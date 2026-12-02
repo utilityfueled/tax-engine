@@ -122,9 +122,9 @@ lines:
     testRef: "tests/engine/federal-ctc-facts.test.ts::Schedule 8812 actual identity and payroll facts"
 
   - line: "2026-draft-tax-table-credit-split"
-    description: "Apply the draft ordinary tax table to the joint return credit limit"
+    description: "Apply the final ordinary tax table to the joint return credit limit"
     formula: "For a joint return with $50,000 in wages, a $32,200 standard deduction, one qualifying child and no other credits affecting the limitation, the final 2026 tax table gives $1,783 for taxable income of at least $17,800 but less than $17,850. Schedule 8812 lines 13 and 14 use $1,783. The remaining $417 of the $2,200 credit is refundable because both the earned income calculation and the per-child cap exceed it."
-    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=2; https://www.irs.gov/pub/irs-dft/f1040s8--dft.pdf"
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=2; https://www.irs.gov/pub/irs-dft/f1040s8--dft.pdf"
     testRef: "tests/engine/federal-ctc-facts.test.ts::uses the final tax table to split the credit with one valid SSN and two timely joint filer TINs"
 
   - line: "2026-qualifying-child-age"

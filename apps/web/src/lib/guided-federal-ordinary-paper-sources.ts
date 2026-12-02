@@ -1,3 +1,4 @@
+import { isCanonicalHostedDocumentId } from "./hosted-document-identity";
 import { EmployerHsaFacts, type PersonalHsaDepositDraft } from "@/engine/forms/ordinary-employer-hsa";
 import { calculateOrdinaryW2WithEmployerHsa, digestOrdinaryEmployerHsaSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension, readGuidedEmployerPension, type GuidedEmployerPension } from "./guided-employer-pension";
@@ -20,7 +21,7 @@ import { hasGuidedCoveredStockSale, readCoveredStockSale, type CoveredStockSaleD
 import { calculateOrdinaryW2WithStockSale, digestCoveredStockSaleSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
+import { BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
@@ -102,6 +103,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
+  cdPenalty?: { recipientTinLastFour?: string; bankTimeDepositConfirmed?: boolean | null };
   treasuryInterest?: {
     reportingHistoryReference?: string; recipientTinLastFour?: string;
     noPreviouslyReportedInterest?: boolean | null; entireBox3TaxableThisYear?: boolean | null;
@@ -186,7 +188,9 @@ export function guidedFederalOrdinaryMainHome(state: GuidedFlowState): boolean |
 
 export function federalOrdinaryW2CopyBDocuments(workspace: ReturnWorkspaceRecord, year: number | null | undefined) {
   return workspace.documents.filter(document => !document.id.startsWith("guided:") && !document.matchedFixtureId
-    && document.taxYear === year && document.kind === "w2" && /\.pdf$/i.test(document.name));
+    && document.taxYear === year && document.kind === "w2"
+    && (/\.pdf$/i.test(document.name) || (document.size > 0 && isCanonicalHostedDocumentId(document.id)
+      && /^Document [1-9]\d*$/u.test(document.name))));
 }
 
 /** Reuses the browser's existing original-document reader, without any provider or server request. */
@@ -782,6 +786,8 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
   const workpaper = {
     ...originals, canonicalInputSha256: digestBankInterestForm1040Sources(sources),
     onlyWagesAndDomesticBankInterestConfirmed: true as const,
+    ...(new Decimal(paper.bankInterest.earlyWithdrawalPenalty).gt(0)
+      ? { cdPenalty: BankCdPenaltyReportingSchema.parse(draft?.cdPenalty) } : {}),
     ...(new Decimal(paper.bankInterest.usSavingsBondInterest).gt(0)
       ? { treasuryInterest: TreasuryInterestReportingSchema.parse(draft?.treasuryInterest) } : {}),
     ...(scheduleBPartThree ? {noOtherScheduleBTriggersConfirmed: true as const} : {noScheduleBTriggersConfirmed: true as const}),

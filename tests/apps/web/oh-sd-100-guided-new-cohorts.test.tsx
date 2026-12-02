@@ -4,6 +4,7 @@
  * saved as JSON, reopened, recalculated and shown on the state section and the review page. Amounts are the engine-pinned
  * values of tests/engine/state/oh-sd-100-reviewer-crosscheck.test.ts and oh-sd-100-non-wage-income.test.ts.
  */
+import { formatGuidedCurrency } from '@/lib/guided-currency';
 import React, { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { calculateFederalTax } from '@/engine/federal';
@@ -53,11 +54,10 @@ describe('OH SD guided new cohorts', () => {
     try {
       const page = dom.container.querySelector('[aria-label="School district final review"]')?.textContent ?? '';
       expect(page).toContain(`SD100 — ${district}`);
-      const money = (value: string) => `$${Number(value).toLocaleString('en-US')}`;
-      expect(page).toContain(`School tax${money(lines[2])}`);
-      expect(page).toContain(`School withholding${money(lines[3])}`);
-      expect(page).toContain(`Calculated school refund${money(lines[5])}`);
-      expect(page).toContain(`School balance due${money(lines[4])}`);
+      expect(page).toContain(`School tax${formatGuidedCurrency(lines[2])}`);
+      expect(page).toContain(`School withholding${formatGuidedCurrency(lines[3])}`);
+      expect(page).toContain(`Calculated school refund${formatGuidedCurrency(lines[5])}`);
+      expect(page).toContain(`School balance due${formatGuidedCurrency(lines[4])}`);
     } finally { await dom.dispose(); }
   });
 

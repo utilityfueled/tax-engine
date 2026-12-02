@@ -269,6 +269,12 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   });
   const result = calculatePAOrdinaryReturn(input, facts, completion);
   const pa = result.pa40;
+  const pensions = input.form1099R ?? [];
+  if (pensions.length && (residence.residency.status !== "resident" || pensions.length !== 1 ||
+      pensions[0].distributionCode !== "7" || pensions[0].iraSepSimple !== false ||
+      !residence.retirementSources || !d(pensions[0].stateWithheld ?? "0").isZero() || !d(pensions[0].stateTaxWithheld ?? "0").isZero())) {
+    throw new Error("This PA-40 requires one eligible employer pension with no state withholding for a full-year resident.");
+  }
   if (result.residencyStatus !== residence.residency.status) {
     throw new Error("The calculated Pennsylvania residency differs from the confirmed residency records.");
   }
@@ -459,6 +465,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
       outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
     compensationStatement, scheduleA: scheduleALines, scheduleC: scheduleCLines,
+    pensionPhotocopies: pensions.map(pension => pension.payer),
     necPhotocopies: input.form1099Nec.map(nec => ({ payer: text(nec.payer), amount: d(nec.nonemployeeCompensation).toFixed(2) })), payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) },
     ...(reciprocal ? { reciprocalRefund: reciprocalRefundAttachments(reciprocal.state) } : {}) };
 }

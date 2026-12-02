@@ -47,9 +47,9 @@ lines:
       $1,900.49 of W-2 Box 2 withholding and $410.25 of qualified unreimbursed
       classroom supplies, the final 2025 result is $34,700 AGI, $18,950 taxable,
       $2,039 tax and $139 owed. The provisional 2026 result is $34,650 AGI,
-      $18,550 taxable, $1,981 draft tax and $81 owed. The separate 2026
+      $18,550 taxable, $1,981 tax and $81 owed. The separate 2026
       public whole-return and filing gates still require qualification.
-    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=5"
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf#page=4; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=4"
     testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::pairs Schedule 1 and Form 1040 for an actual K–12 teacher in both years"
   - line: "paired-paper"
     description: "Print a single teacher's complete 1040 and Schedule 1 from the same receipt and payroll workpapers"

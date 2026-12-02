@@ -22,12 +22,20 @@ export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend
 });
 
 export const SingleFilerBankInterestSchema = OrdinaryBankInterestSchema.extend({
-  interestIncome: money, usSavingsBondInterest: money,
-}).refine(record => taxableStatementInterest(record).gt(0), "Enter positive taxable interest from the statement.");
+  interestIncome: money, earlyWithdrawalPenalty: money, usSavingsBondInterest: money,
+}).refine(record => d(record.earlyWithdrawalPenalty).isZero() || d(record.usSavingsBondInterest).isZero(),
+  "The bank CD penalty return supports Box 1 interest and Box 2 penalties on one statement.")
+  .refine(record => taxableStatementInterest(record).gt(0) || d(record.earlyWithdrawalPenalty).gt(0),
+    "Enter the taxable interest or early withdrawal penalty shown on the statement.");
 
 export function taxableStatementInterest(record: { interestIncome: string; usSavingsBondInterest: string }) {
   return d(record.interestIncome).plus(record.usSavingsBondInterest);
 }
+
+export const BankCdPenaltyReportingSchema = z.strictObject({
+  recipientTinLastFour: z.string().regex(/^\d{4}$/u),
+  bankTimeDepositConfirmed: z.literal(true),
+});
 
 export const TreasuryInterestReportingSchema = z.strictObject({
   reportingHistoryReference: z.string().trim().min(1),

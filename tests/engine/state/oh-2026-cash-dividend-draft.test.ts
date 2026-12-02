@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine.js';
+import { ohio2026ActualBalanceFixture } from '../../fixtures/oh-2026-actual-balance-payment.js';
 import { Form1099DivSchema, Form1099IntSchema } from '@/models/inputs.js';
 import { ohio2026OrdinaryFixture, rebindOhio2026Ordinary } from '../../fixtures/oh-2026-ordinary-return.js';
 
@@ -365,4 +366,31 @@ describe('Ohio 2026 private ordinary cash dividend draft', () => {
     rebindOhio2026Ordinary(wages);
     expect(() => run(wages)).toThrow(/separate actual method/);
   });
+});
+
+it('reconciles a timely payment on the ordinary cash-dividend draft', () => {
+  vi.setSystemTime(new Date(2027, 3, 15, 12));
+  for (const [status, withheld, paid] of [
+    ['full_year_resident', '1000', '42'], ['part_year_resident', '550', '48'], ['nonresident', '150', '43'],
+  ] as const) {
+    const packet = dividendFixture(status);
+    const actual = ohio2026ActualBalanceFixture(status, withheld, paid).input.ohioPayments;
+    const payments = packet.input.ohioPayments, w2 = packet.input.w2s[0], row = w2?.stateLocalSources?.stateRows[0];
+    if (!actual || !payments || !w2?.stateLocalSources || !row) throw new Error('Dividend and payment originals required');
+    w2.stateTaxWithheld = w2.stateLocalSources.originalW2.stateTaxWithheld = row.withheld = withheld;
+    payments.remainingTaxPayment = actual.remainingTaxPayment;
+    payments.currentTiming = actual.currentTiming;
+    rebindOhio2026Ordinary(packet);
+    const result = run(packet);
+    expect(result.incomeTax.toFixed()).toBe(scenarios[status].tax);
+    expect(result.amountDue.toFixed()).toBe(paid);
+    expect(result.actualBalancePayment?.actualBalancePaymentApplied.toFixed()).toBe(paid);
+    expect(result.actualBalancePayment?.outstandingTaxBalance.toFixed()).toBe('0');
+    expect(result.filingQualified).toBe(false);
+    const receipt = payments.remainingTaxPayment;
+    if (receipt.status !== 'actual_payment') throw new Error('Actual cash receipt required');
+    receipt.amountAppliedToTax = receipt.original.amount = '1';
+    rebindOhio2026Ordinary(packet);
+    expect(() => run(packet)).toThrow(/full payment must equal fresh remaining tax/i);
+  }
 });

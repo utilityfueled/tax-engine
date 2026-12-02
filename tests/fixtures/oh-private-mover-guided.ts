@@ -2,6 +2,7 @@
  * Synthetic saved interviews: 2025 Ohio part-year residents (into and out of Ohio) and a New York nonresident on the
  * identified paper path. FICTIONAL people, employers and identifiers only. Spec: spec/state/oh-mover-paper.yaml.
  */
+import Decimal from 'decimal.js';
 import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { confirmGuidedOhioPaymentFacts, type OhioPaymentDraft } from "@/lib/guided-ohio-payment-facts";
@@ -92,7 +93,7 @@ export function ohioPrivateMoverGuided(shape: OhioMoverPaperShape, planned = { a
     const first = required(statement.rows[0]);
     const entry = required(wageSection.entries[index]);
     Object.assign(entry, { wages: statement.wages, federalWithheld: statement.federalWithheld, socialSecurityWages: statement.wages,
-      socialSecurityWithheld: (Number(statement.wages) * 0.062).toFixed(2), medicareWages: statement.wages, medicareWithheld: (Number(statement.wages) * 0.0145).toFixed(2),
+      socialSecurityWithheld: new Decimal(statement.wages).times('0.062').toFixed(2), medicareWages: statement.wages, medicareWithheld: new Decimal(statement.wages).times('0.0145').toFixed(2),
       employerName: statements.length === 1 ? source.employer.name : `FICTIONAL MOVER EMPLOYER ${index + 1}`, employerEin: statement.ein,
       stateTaxReporting: statement.rows.length === 1 ? "single" : "multiple", state: first.state,
       stateWages: first.wages, stateWithheld: first.withheld, localWages: "0", localTaxWithheld: "0", localityName: "" });

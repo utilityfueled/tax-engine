@@ -110,7 +110,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       {secondFields.map(([key, label]) => <label key={key}>{label} <input autoComplete="off" value={second[key]} onChange={event => editSecond(key, event.target.value)} /></label>)}
     </fieldset>}
     <fieldset disabled={pending}>
-      <legend>Where Ohio should mail your refund check</legend>
+      <legend>Mailing address and telephone for your Ohio return</legend>
       {contact.map(input)}
       <label><input type="checkbox" checked={paper.confirmed} onChange={event => edit("confirmed", event.target.checked)} />
         I checked the mailing address and telephone. I have each original Ohio Copy 2 shown above and will include it after the state schedules.</label>
@@ -123,7 +123,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       <p><a href={latest.url} download="2025-Ohio-IT1040-and-Withholding.pdf">Download Ohio IT 1040 and Schedule of Withholding</a></p>
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
       {latest.amountDue === "0"
-        ? <p>Requested refund: ${latest.refund}.</p>
+        ? <p>{latest.refund === "0" ? "No payment is required and Ohio will not issue a refund." : `Requested refund: $${latest.refund}.`}</p>
         : <p>Balance due: ${latest.amountDue} (IT 1040 line 22), due by April 15, 2026. Pay by electronic check or card at tax.ohio.gov/pay, or by check or money order payable to &quot;Ohio Treasurer of State&quot; with an Ohio Universal Payment Coupon (OUPC); write the tax year, &quot;IT 1040&quot; and the last four digits of your SSN on the memo line. Do not mail cash.</p>}
       <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount === 7 ? "seven" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
     </>}

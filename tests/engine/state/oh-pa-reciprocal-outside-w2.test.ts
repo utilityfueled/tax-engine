@@ -1,5 +1,6 @@
 /** Spec: spec/state/oh-pa-reciprocal-outside-w2.yaml. A full-year PA resident with an Ohio W-2 (reciprocity compensation)
  * and a second W-2 for work done entirely in Pennsylvania. Fictional people and employers; amounts derived by hand first. */
+import Decimal from 'decimal.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { calculateOhio2026ReturnDraftFromSources, calculateOhioResidentReturnFromFederal } from '@/engine/state/oh-engine.js';
@@ -66,7 +67,7 @@ function withPennsylvaniaW2In2026(wages: string, paWithheld: string, { serviceSt
       paymentDate: '2026-12-31', serviceState, wages }] });
   const owner = packet.input.ohioResidency?.owners[0];
   if (!owner?.amounts) throw new Error('Fictional owner categories required');
-  owner.amounts.wages.federalAmount = String(75000 + Number(wages));
+  owner.amounts.wages.federalAmount = new Decimal('75000').plus(wages).toFixed();
   rebindOhio2026Ordinary(packet as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
   return packet;
 }

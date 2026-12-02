@@ -45,3 +45,45 @@ lines:
     testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::reconciles each payroll code independently against the printed annual Copy B"
     testRefs:
       - "tests/apps/web/ordinary-w2-saver-credit.test.ts::reopens a saver credit only when the original W-2 carries the claimed contribution"
+  - line: "copy-b-uncollected-tax"
+    description: "Reconcile printed Box 12 amounts that require additional employment tax."
+    formula: |
+      Codes A and B report uncollected tax on tips. Codes M and N report
+      uncollected tax on group-term life insurance. A positive amount requires
+      Schedule 2. The ordinary one-W-2 paper path assumes no additional tax,
+      so stop when any of these codes carries a positive amount on the
+      original, including on reopening an earlier saved confirmation.
+      Informational Code DD on the same statement does not remove that tax.
+    irsRef: "https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::holds a wage-only return when the original reports uncollected employment tax"
+  - line: "copy-b-additional-forms"
+    description: "Route an uploaded W-2 to the required federal form before preparing the wage-only return."
+    formula: |
+      A positive Box 12 Code K reports the excise tax on an excess golden
+      parachute payment. Code Z reports nonqualified deferred compensation
+      subject to additional section 409A tax and possible interest. Both
+      require Schedule 2. A positive Code T reports employer adoption benefits
+      requiring Form 8839 to determine the exclusion and any taxable benefits.
+      An informational Code DD on the same W-2 does not supersede these forms.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i8839"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::identifies the additional federal form required by the original W-2"
+  - line: "copy-b-allocated-tips"
+    description: "Check allocated tips on the employee Copy B before using a wage-only packet."
+    formula: |
+      Read Box 8 from the same annual Copy B as wages and withholding, including
+      when reopening an older saved return. A verified blank or explicit zero
+      adds no allocated tips. An unreadable box remains unknown. A positive
+      amount requires the worker's tip records and Form 4137 review before the
+      wage-only packet can proceed. Allocated tips are separate from Box 1.
+      The amount reportable can differ when adequate tip records support it.
+    irsRef: "https://www.irs.gov/faqs/interest-dividends-other-types-of-income/tips"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::checks printed Box 8 before accepting or reopening a wage-only return"
+  - line: "hosted-copy-b-selection"
+    description: "Select the browser-held W-2 when the saved return has a private document label"
+    formula: |
+      A same-year uploaded W-2 may be selected by its canonical hosted document ID
+      when the server has replaced the filename with a numbered document label.
+      Keep guided summaries and fixtures ineligible. Confirm the original PDF
+      from the workspace-scoped browser cache, match the taxpayer, employer and
+      payroll boxes, and recheck its digest on reopen and after encrypted recovery.
+    testRef: "tests/apps/web/state-cohort-encrypted-recovery.test.ts::selects the two browser-held W-2s behind private hosted document labels"

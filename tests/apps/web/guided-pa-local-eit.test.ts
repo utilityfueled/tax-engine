@@ -40,6 +40,19 @@ const reopenedInput = (state: ReturnType<typeof guidedPAW2Complete>['state']) =>
 };
 
 describe('PA local EIT guided interview', () => {
+  it('compares the full decimal cents of each original local W-2 amount', () => {
+    for (const [field, sourceField, box] of [['box18', 'wages', 'Box 18'], ['box19', 'withheld', 'Box 19']] as const) {
+      const { input } = guidedPAW2Complete('PA', { ...local, [sourceField]: '900719925474099.10' });
+      const draft = cheltenhamDraft(input);
+      draft.w2LocalRows[0][field] = '900,719,925,474,099.1';
+      const confirmed = confirmGuidedPALocalEITSources(input, draft);
+      const saved = structuredClone(confirmed);
+      saved.w2LocalRows[0][field] = '900719925474099.11';
+      expect(() => confirmGuidedPALocalEITSources(input, saved)).toThrow(new RegExp(box + ' differs'));
+      expect(() => buildGuidedPALocalEITSources(input, saved)).toThrow(new RegExp(box + ' differs'));
+    }
+  });
+
   it('PA local guided section confirms, saves, reopens and previews the Act 32 return', () => {
     const f = withLocal();
     const saved = JSON.stringify(f.state);

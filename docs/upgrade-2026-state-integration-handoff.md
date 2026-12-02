@@ -119,14 +119,10 @@ Edits outside the state lanes' own files that need your eyes at merge:
 | `tests/engine/forms/form-1099-da-market-discount.test.ts` | One Ohio expectation moved to whole dollars (booklet p.5). |
 | Guided registries (`guided-interview-bridge.ts`, `guided-interview-flow.ts`, `guided-preview-compute.ts`, `guided-state-engine-inputs.ts`, `section-state-return.tsx`, `section-review.tsx`) | Additive entries for the PA local section and the reciprocity panels. |
 
-Possible gap found in the shared paper path, not changed: a hosted return
-cannot select its uploaded Copy B for the private federal and PA-40 papers,
-because the hosted shell renames documents to "Document N"
-(`apps/web/src/lib/hosted-privacy.ts:141`) and
-`federalOrdinaryW2CopyBDocuments` requires a `.pdf` name
-(`guided-federal-ordinary-paper-sources.ts:172`). Pinned by a
-characterization test in
-`tests/apps/web/state-cohort-encrypted-recovery.test.ts`.
+Integration resolved the hosted Copy B picker. It now accepts the numbered document
+label and verifies each original in the signed-in user's browser cache. Recovery
+tests cover both W-2s for a Pennsylvania mover and the Pennsylvania refund
+packet for an Ohio resident. The hosted state-packet browser rehearsal is pending.
 
 ## Decisions that need a qualified human
 

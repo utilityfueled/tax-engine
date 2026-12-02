@@ -66,3 +66,17 @@ lines:
     testRefs:
       - "tests/apps/web/guided-oh-2026-ordinary-payments.test.ts::confirms and reopens withholding-only Ohio coverage for %s"
       - "tests/apps/web/guided-oh-2026-ordinary-payments.test.ts::holds unobserved or mismatched Ohio receipts and unsupported payment methods"
+  - line: "ordinary-domestic-dividend-receipt"
+    description: "Reconcile a single employee's Ohio tax and timely paid balance after ordinary cash dividends"
+    formula: |
+      Include verified domestic ordinary dividends in Ohio AGI. Preserve the residency
+      allocation and credit before comparing tax with actual Ohio wage withholding.
+      Use the single employee payment method only when the unrounded and reported
+      balances meet its $500 limit and the timely receipt equals the full balance.
+      For $50,000 wages and $4,000 ordinary dividends, the three full-year,
+      part-year and nonresident examples have respectively $1,042, $598 and $193
+      of Ohio tax. With $1,000, $550 and $150 withheld, the payments are $42, $48
+      and $43. Return balances before payment and cash still outstanding are separate.
+      The annual return remains a draft.
+    reference: "https://codes.ohio.gov/ohio-revised-code/section-5747.09"
+    testRef: "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::reconciles a timely payment on the ordinary cash-dividend draft"

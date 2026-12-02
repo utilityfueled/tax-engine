@@ -606,7 +606,9 @@ export function calculateOhioResidentReturn(
   if(input.paymentSourceDigest){
     const coverage=input.paymentTaxCoverage;
     const remaining=it1040.line10_taxAfterCredits.minus(it1040.line16_refundableCredits).minus(it1040.line14_ohioWithholding).minus(it1040.line15_estimatedPayments);
-    if(!coverage||(coverage.status==='no_remaining_tax'?remaining.gt(0):d(coverage.amountAppliedToTax).lt(Decimal.max(remaining,0))))throw new Error('Ohio actual payment sources: remaining-tax payment source does not cover actual remaining tax');
+    // A positive principal of at most $1 requires no remittance if the entire IT 1040 balance also meets that threshold.
+    const requiresPrincipalPayment = remaining.gt(0) && (remaining.gt(1) || it1040.line22_totalAmountDue.gt(0));
+    if(!coverage||(coverage.status==='no_remaining_tax'?requiresPrincipalPayment:d(coverage.amountAppliedToTax).lt(Decimal.max(remaining,0))))throw new Error('Ohio actual payment sources: remaining-tax payment source does not cover actual remaining tax');
   }
   if(input.paymentSourceDigest&&d(input.creditCarryforward).plus(d(input.donations)).gt(it1040.line23_overpayment)){
     throw new Error('Ohio actual payment sources: refund elections exceed actual overpayment');

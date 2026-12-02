@@ -203,8 +203,8 @@ export function calculateEic(input: EicInput, constants: YearConstants): EicResu
     });
 
   audit.record("EIC", "27a", "Earned Income Credit", credit,
-    constants.taxYear === 2026 ? "Smaller of the earned-income and applicable AGI amounts from the final 2026 EIC table"
-      : constants.taxYear === 2025 ? "Smaller of the final2025 earned-income and applicable AGI table amounts"
+    constants.taxYear === 2025 ? "Smaller of the final2025 earned-income and applicable AGI table amounts"
+      : constants.taxYear === 2026 ? "Smaller of the earned-income and applicable AGI amounts from the final 2026 EIC table"
         : `Isolated statutory result: roundDollar(max(0,min($${phaseInCredit},$${rawMaximum} − $${phaseOutReduction}))); final table unqualified`,
     {
       "Filing status": input.filingStatus,

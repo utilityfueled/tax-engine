@@ -11,6 +11,13 @@ type PrintedCopyB = NonNullable<Awaited<ReturnType<typeof inspectFederalW2PaperO
 type Employee = { givenName: string; lastName: string; ssn: string };
 const canonicalName = (name: string) => name.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase();
 
+export function checkWageOnlyAllocatedTips(actual: Pick<PrintedCopyB, "allocatedTips">) {
+  if (actual.allocatedTips === null) throw new Error("Check the allocated tips in Box 8 on your original W-2 Copy B.");
+  if (!parseGuidedCurrency(actual.allocatedTips).isZero()) {
+    throw new Error("Review the allocated tips in Box 8 with your tip records to determine what to report on Form 4137.");
+  }
+}
+
 export function checkDependentCareBenefits(actual: Pick<PrintedCopyB, "dependentCareBenefits">, expected: string) {
   const reported = actual.dependentCareBenefits;
   if (reported === null || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(expected.trim())
@@ -34,7 +41,23 @@ export function matchesFederalW2Original(
     && parseGuidedCurrency(actual.federalWithholding).eq(parseGuidedCurrency(payroll.federalWithheld));
 }
 
+const additionalFormForCode = new Map([
+  ["A", "Report uncollected Social Security or RRTA tax on Schedule 2."],
+  ["B", "Report uncollected Medicare tax on Schedule 2."],
+  ["M", "Report uncollected Social Security or RRTA tax on Schedule 2."],
+  ["N", "Report uncollected Medicare tax on Schedule 2."],
+  ["K", "Report the excise tax on excess golden parachute payments on Schedule 2."],
+  ["Z", "Calculate the additional tax on nonqualified deferred compensation for Schedule 2."],
+  ["T", "Determine the taxable and excludable employer adoption benefits on Form 8839."],
+]);
+
 function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
+  for (const entry of actual.box12Entries ?? []) {
+    const required = additionalFormForCode.get(entry.code);
+    if (required && parseGuidedCurrency(entry.amount).gt(0)) {
+      throw new Error(`Box 12 Code ${entry.code} requires an additional form. ${required}`);
+    }
+  }
   for (const code of ["D", "AA", "TT"] as const) {
     const entries = actual.box12Entries?.filter(entry => entry.code === code);
     const entered = parseGuidedCurrency(payroll[`box12Code${code}`]);
@@ -65,6 +88,7 @@ export async function readSingleW2CopyB(
   }, payroll[0])) {
     throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on the original W-2 Copy B. Reconfirm the correct PDF or use the separate paper copy.");
   }
+  checkWageOnlyAllocatedTips(actual);
   checkDependentCareBenefits(actual, "0");
   assertGuidedHsaCopyB(state, actual);
   checkPrintedPayrollCodes(actual, payroll[0]);

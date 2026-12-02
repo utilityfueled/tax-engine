@@ -25,6 +25,12 @@ it("prints the Ohio refund from a reopened interview with separate physical Copy
   expect(pages[0].map(item => item.str).join("")).toContain("JORDAN");
   expect(JSON.stringify(reopened)).not.toContain("PO Box 761");
   expect(JSON.stringify(reopened)).not.toContain("6145550174");
+  for (const withholding of ["521", "522", "523"]) {
+    const reopenedResident = required(parseGuidedFlowState(JSON.stringify(ohioPrivateW2Guided(undefined, withholding))));
+    const settled = await prepareSavedOhioW2PaperPacket({ ...args, state: reopenedResident,
+      paper: { ...args.paper, stateWithheld: withholding } });
+    expect([settled.amountDue, settled.refund, settled.pageCount]).toEqual(["0", "0", 4]);
+  }
   const december = "2026-12-02";
   const late = required(parseGuidedFlowState(JSON.stringify(ohioPrivateW2Guided({ asOfDate: december, expectedDate: december }))));
   const latePacket = await prepareSavedOhioW2PaperPacket({ ...args, state: late, observedThrough: december });

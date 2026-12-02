@@ -29,6 +29,10 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     for (const amount of ["35000", "2000", ...(year === 2025 ? ["2075", "75"] : ["2023", "23"])]) {
       expect(html).toContain(`<dd>$${amount}</dd>`);
     }
+    expect(html).toContain(`<dt>Standard deduction · line 12e</dt><dd>$${year === 2025 ? "15750" : "16100"}</dd>`);
+    expect(html).toContain(`<dt>Taxable income · line 15</dt><dd>$${year === 2025 ? "19250" : "18900"}</dd>`);
+    expect(html.match(/line 12e<\/dt>/g)).toHaveLength(1);
+    expect(html).toContain("Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return.");
     expect(html).toContain(`final ${year} IRS tax table`);
     expect(html).toContain("filing copy is unavailable");
     expect(html).not.toContain("111223333");
@@ -41,6 +45,11 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     expect(render()).toContain("Reconcile the documents");
     expect(render()).not.toContain("<dd>");
     expect(workspaceMatchesOrdinaryW2Original(workspace, attached)).toBe(true);
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+      ...ordinaryW2PaperFacts(year), copyBDelivery: "uploaded-original", copyBDocumentId: uploaded.id,
+    }, { documentId: uploaded.id, sha256: "0".repeat(64) });
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    expect(render()).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
     workspace.documents = [uploaded, { ...uploaded, id: "second-wage-statement" }];
     expect(workspaceMatchesOrdinaryW2Original(workspace, attached)).toBe(false);
   }

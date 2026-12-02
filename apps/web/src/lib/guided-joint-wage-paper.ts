@@ -20,6 +20,7 @@ export interface JointChildDraft {
   ordinaryWagesAndChildCreditOnly?: boolean | null;
 }
 export interface JointWageDraft {
+  noIncomeSpouse?: "primary" | "spouse";
   daycare?: HeadHouseholdDraft["daycare"];
   child?: JointChildDraft;
   secondChild?: JointChildDraft;
@@ -76,6 +77,11 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     Boolean(draft.secondW2) !== (wages.length === 2) || wages.some(w => !["primary","spouse"].includes(w.accountHolder ?? ""))) {
     throw new Error("Complete both spouses’ identities, standard deduction facts, filing choices and original W-2 statements.");
   }
+  const soleWageOnly = !bankMode && !child && wages.length === 1;
+  const noIncomeSpouse = soleWageOnly ? (wages[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
+  if (joint.noIncomeSpouse !== noIncomeSpouse) {
+    throw new Error("Confirm which spouse had no income and match the W-2 to the person who earned the wages.");
+  }
   const first = collectJointWageOriginal(state, draft, 0, middle);
   const packets = [first];
   if (draft.secondW2) packets.push(collectJointWageOriginal(state,
@@ -112,7 +118,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     originalInterest:{sourceReference:joint.bankStatementReference, recipientName:joint.bankRecipientName,
       recipientLastFour:joint.bankRecipientLastFour, record:bankInterest},
     noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),
-  } : { ...originals, jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
+  } : { ...originals, ...(noIncomeSpouse ? { noIncomeSpouse } : {}), jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
   return { sources, workpaper, paper: { ...identity, originalW2s, spouse: {
     firstName: spouse.firstName.trim(), middleInitial: middle, lastName: spouse.lastName.trim(), ssn: spouse.ssn.trim().replaceAll("-", ""),

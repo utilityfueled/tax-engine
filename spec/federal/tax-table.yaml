@@ -1,13 +1,13 @@
 form: "Tax Table"
 fullName: "Year-specific federal ordinary income tax"
 taxYear: 2025
-irsReference: "https://www.irs.gov/pub/irs-pdf/p1040.pdf"
+irsReference: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
 sources:
   - { taxYear: 2022, url: "https://www.irs.gov/pub/irs-prior/i1040tt--2022.pdf", sha256: "3c39b0db2ada9f9fe5ab60183860c0c3cfe675920f46dc539aab6448e7c1301b" }
   - { taxYear: 2023, url: "https://www.irs.gov/pub/irs-prior/i1040tt--2023.pdf", sha256: "d3d2ad3a1f167a3a9db369fecc2faa4b15b94ec6918e7263db00eac95e066ed4" }
   - { taxYear: 2024, url: "https://www.irs.gov/pub/irs-prior/i1040tt--2024.pdf", sha256: "fb82d748af260815c65e50591ec69cfb566e9c71ea7589abee06ac7de9a7be09" }
   - { taxYear: 2025, url: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf", sha256: "8ae019bd3b28b07b37e46e18597d8e899222a2224ce7482c015b130033403532" }
-  - { taxYear: 2026, url: "https://www.irs.gov/pub/irs-pdf/p1040.pdf", sha256: "c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9" }
+  - { taxYear: 2026, url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf", sha256: "c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9" }
 retrievedAt: "2026-12-02"
 reviewStatus: "independent-review-pending"
 lines:
@@ -23,7 +23,7 @@ lines:
   - line: "year-source"
     description: "Use the final 2026 Publication 1040 tax table for the ordinary tax calculation"
     formula: "Report final-year-tax-table for the 2026 cells from final Publication 1040. Below $100,000 use its printed taxable-income intervals; from $100,000 use its Tax Computation Worksheet. QSS uses the joint column. Full annual rule and filing qualification still require final Form 1040 instructions and independent review."
-    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=2"
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=2"
     notes: "Final Publication 1040 for 2026, dated December 1 in the PDF production header, SHA-256 c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9. Compare all 2,062 income ranges and 8,248 amounts. Unchecked production-proof marks outside the printed page do not identify a public draft; actual draft covers and legends remain disqualifying."
     testRef: "tests/utils/federal-tax-table.test.ts::matches every final 2026 IRS row while keeping annual filing qualification blocked"
     testRefs:
@@ -52,5 +52,9 @@ lines:
       separately, or head of household. Multiply whole-dollar taxable income by column (b), then subtract the
       dollar-and-cent amount in column (d) before rounding the tax. Test the endpoints, neighboring dollars,
       and interior of each band against both IRS products. The final 2025 and 2026 publications give the verified coefficients. Final 2026 instructions still require separate comparison.
-    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=14"
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=14"
     testRef: "tests/utils/federal-tax-table.test.ts::matches each printed computation worksheet band for all five filing statuses"
+  - line: "annual-publication-citations"
+    description: "Keep the rule pack’s table citations tied to the tax year when the IRS current-publication URL changes."
+    formula: "Each annual rule pack records the IRS archive URL and SHA-256 for its final Publication 1040. Historical source entries retain their original tax year."
+    testRef: "tests/models/rule-packs.test.ts::keeps both final tax table citations tied to the archived annual publication"

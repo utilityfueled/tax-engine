@@ -1,6 +1,6 @@
 import { hasGuidedCoveredStockSale } from "./guided-covered-stock-sale";
 import { hasGuidedQualifiedDividendPaperFacts } from "./guided-qualified-dividend-paper";
-import { JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
+import { BankCdPenaltyReportingSchema, JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { enteredInterestSources, type buildInterestInputs } from "./guided-interest-originals";
@@ -41,9 +41,15 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
       confirmed !== true || noOtherTriggers !== true ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
-      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && key === "usSavingsBondInterest")
+      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty"))
         && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
     throw new Error("Confirm the taxable interest and other boxes on one current domestic statement and review the Schedule B questions.");
+  }
+  if (parseGuidedCurrency(entry.earlyWithdrawalPenalty).gt(0)) {
+    const reporting = BankCdPenaltyReportingSchema.safeParse(draft.cdPenalty);
+    if (!reporting.success || reporting.data.recipientTinLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4)) {
+      throw new Error("Match the Box 2 recipient on the original Form 1099-INT and confirm the penalty was for early withdrawal of a bank time deposit.");
+    }
   }
   const box3 = parseGuidedCurrency(entry.usSavingsBondInterest);
   if (box3.gt(0)) {

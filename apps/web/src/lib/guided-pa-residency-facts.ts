@@ -60,6 +60,9 @@ export function confirmGuidedPAResidencySources(input: TaxYearInput, draft: unkn
     ...data, sourceFactsConfirmed: true,
     owner: { accountHolder: data.owner.accountHolder,
       originalTaxpayer: { firstName: owner.firstName, lastName: owner.lastName, ssn: owner.ssn } },
+    ...(data.socialSecurityRetirement ? { socialSecurityRetirement: {
+      ...data.socialSecurityRetirement, original: structuredClone(input.formSSA1099?.[0]),
+    } } : {}),
     ...(royaltySources === undefined ? {} : { royaltySources }),
     ...(data.nrk1Source === undefined ? {} : {
       nrk1Source: {

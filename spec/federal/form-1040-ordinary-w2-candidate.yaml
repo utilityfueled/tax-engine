@@ -37,16 +37,15 @@ lines:
       Single Tax Table entry for line 15. Hold raw wages below the childless
       EIC end ($19,104 final 2025 or $19,540 indexed 2026) and above the Single
       AMT exemption. Require no additional Medicare tax or withholding.
-    irsRef: "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf; https://www.irs.gov/pub/irs-pdf/p1040.pdf; https://www.irs.gov/pub/irs-pdf/p596.pdf; https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-prior/p1040--2025.pdf; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf; https://www.irs.gov/pub/irs-pdf/p596.pdf; https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::uses the final 2025 Single Tax Table amount and exact printed lines"
   - line: "16 authority"
     description: "Expose the actual annual authority for each calculation"
     formula: |
-      2025 uses final annual instructions and the final year Tax Table. 2026
-      uses the pinned 2026 draft Tax Table with awaiting-final instructions.
-      The final 2026 blank does not qualify those instructions or tables or
-      enable the separate public federal calculation or filing export.
-    irsRef: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf; https://www.irs.gov/pub/irs-dft/p1040--dft.pdf"
+      Each year uses its final annual Tax Table. The 2025 Form 1040
+      instructions are final. The 2026 return still requires the final
+      Form 1040 instructions and an independent filing review before release.
+    irsRef: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
     testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::projects 2026 on the final blank with provisional authority and closed public gates"
   - line: "17-37"
     description: "Project tax, payments, and the refund or balance before any penalty"

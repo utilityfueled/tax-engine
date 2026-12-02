@@ -1,4 +1,7 @@
 /** Spec: spec/federal/ordinary-w2-dependent-student.yaml. */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { d } from "@/utils/decimal";
 import { readFile } from "node:fs/promises";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
@@ -34,6 +37,12 @@ it("reopens the claimed student wage return and reconciles original earnings", (
       state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
       const restored=parseGuidedFlowState(JSON.stringify(state));assert.ok(restored);
       expect(guidedFlowForReviewPdfRequest(restored)).not.toHaveProperty("federalOrdinaryPaperDraft");
+      const ws = createWorkspaceRecord("dependent-review");
+      ws.returnSummary.targetTaxYear = year;
+      const review = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, { state: restored, workspace: ws }));
+      expect(review.match(/line 12e<\/dt>/g)).toHaveLength(1);
+      expect(review).toContain(`<dt>Dependent standard deduction · line 12e</dt><dd>$${expected}</dd>`);
+      if (wages === "4000") expect(review).toContain("<dt>Taxable income · line 15</dt><dd>$0</dd>");
       const prepared=prepareGuidedFederalOrdinaryPaperReturn(restored);assert.ok(prepared);
       const result=calculateOrdinaryW2Form1040(prepared.sources,prepared.workpaper,asOf);
       expect(result.lines["12e"]).toBe(expected);

@@ -2,6 +2,7 @@
  * Spec: state/pa-ordinary-return.yaml (saved-interview-round-trip). Engine-only cohorts entered through the guided
  * interview, saved as JSON and reopened: the reopened interview gives the same hand-derived PA lines.
  */
+import Decimal from 'decimal.js';
 import { afterEach, expect, it, vi } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { parseGuidedFlowState, startInterview, type GuidedFlowState } from "@/lib/guided-interview-flow";
@@ -47,7 +48,7 @@ function guided2026(status: Status, deferral?: string) {
     stateResidency: status === "resident" ? "full-year" : status === "part_year" ? "part-year" : "nonresident",
     addressLine1: "10 Fictional Way", city: "Albany", state: "NY", zip: "12201",
   };
-  const box1 = deferral ? (Number(original.wages) - Number(deferral)).toFixed(2) : original.wages;
+  const box1 = deferral ? new Decimal(original.wages).minus(deferral).toFixed(2) : original.wages;
   state.sectionData["income-w2"] = { entries: [{
     ...structuredClone(completeW2Entry), sourceTaxYear: "2026",
     employerName: original.employer.name, employerEin: original.employer.ein,

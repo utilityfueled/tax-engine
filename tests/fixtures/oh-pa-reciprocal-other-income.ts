@@ -1,5 +1,6 @@
 /** Fictional 2025 PA reciprocal claims with other Ohio AGI beside the reciprocal wages (Ohio lane).
  * Specs: state/oh-pa-reciprocal-bank-interest.yaml and state/oh-pa-reciprocal-outside-w2.yaml. */
+import Decimal from 'decimal.js';
 import type { W2 } from '@/models/inputs.js';
 import { rebindReciprocalOuter } from './oh-reciprocal-wage-sources.js';
 import { paResidentOhioCommuter2025 } from './pa-oh-reciprocal-pairs.js';
@@ -34,7 +35,7 @@ export function reciprocalWithPennsylvaniaW2(wages: string, paWithheld: string, 
   ohio.input.w2s.push(second);
   const owner = ohio.facts.owners[0];
   if (!owner?.amounts) throw new Error('Fictional owner categories required');
-  owner.amounts.wages.federalAmount = String(Number(wages) + 60000.25);
+  owner.amounts.wages.federalAmount = new Decimal(wages).plus('60000.25').toFixed();
   const sources = ohio.facts.reciprocalWageSources as typeof ohio.facts.reciprocalWageSources & { outsideOhioW2s?: unknown[] };
   if (list) sources.outsideOhioW2s = [{ w2Index: 1, sourceReference: 'FICTIONAL-PA-ONLY-W2', originalW2: structuredClone(second), workState,
     ...(confirm ? { allServicesOutsideOhioConfirmed: true } : {}) }];

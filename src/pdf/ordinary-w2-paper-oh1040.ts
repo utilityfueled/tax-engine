@@ -14,7 +14,7 @@ import { calculateOhioReturnHeaderSource } from "@/engine/state/oh-return-header
 import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
-import { flattenOhioTemplate, ohio1040Fields, ohio2025BundleHash, openOhioPaperTemplate, selectOhioStatus } from "./mappings/2025/oh-ordinary-paper-template.js";
+import { flattenOhioTemplate, ohioIdentified1040Amounts, ohio2025BundleHash, openOhioPaperTemplate, selectOhioStatus } from "./mappings/2025/oh-ordinary-paper-template.js";
 
 export interface OhioW2PaperDetails {
   firstName: string; middleInitial: string; lastName: string; ssn: string; employerEin: string; ohioEmployerID: string;
@@ -100,10 +100,11 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   // or below $500), paid in full with the return; larger balances need the IT/SD 2210 method.
   const balanceOk = balance && payments.remainingTaxPayment.status === "expected_payment" && due.gt(1) && due.lte(500)
     && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due);
+  const noExchange = !balance && due.abs().lte(1) && it.line22_totalAmountDue.isZero() && it.line26_refund.isZero();
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
   if (!federal.agi.eq(totalWages) || !federal.adjustmentsToIncome.isZero() || !ohio.nonresidentCreditResult?.fullResidentOnly
     || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld)
-    || !(refundOk || balanceOk) || !exemptionCreditOnly
+    || !(refundOk || balanceOk || noExchange) || !exemptionCreditOnly
     || [ohio.scheduleOfAdjustments.line14_totalAdditions, ohio.scheduleOfAdjustments.line47_totalDeductions,
       it.line16_refundableCredits, it.line11_underpaymentPenalty,
       it.line12_useTax, it.line15_estimatedPayments, it.line18_amendedPriorOverpayment, it.line21_latePaymentInterest,
@@ -133,13 +134,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
       [`${line}WAGE`]: roundDollar(d(item.wages)).toFixed(0), [`${line}FITW`]: roundDollar(d(item.federalWithheld)).toFixed(0),
       [`${line}OHWAGE`]: roundDollar(d(copyRow.wages)).toFixed(0), [`${line}OHIT`]: roundDollar(d(copyRow.withheld)).toFixed(0) });
   }
-  // Spec #blank-lines: 2a and 2b stay blank when zero (booklet printed page 16). A refund leaves 20-22 blank (Codex's
-  // original rule); a balance due prints 20-22 and leaves the overpayment lines 23, 24 and 26 blank.
-  const skipped = balance ? ["23", "24", "26"] : ["20", "21", "22"];
-  for (const line of it.lines) {
-    const field = ohio1040Fields[line.line];
-    if (field && !skipped.includes(line.line) && !(["2a", "2b"].includes(line.line) && line.value.isZero())) values[field] = line.value.toFixed(0);
-  }
+  Object.assign(values, ohioIdentified1040Amounts(it));
   if (includeCredits) {
     for (const line of credits.lines) if (/^\d+$/u.test(line.line)) values[`SchedC_L${line.line}`] = line.value.toFixed(0);
     values.SchedC_L40 = credits.line40_totalNonrefundableCredits.toFixed(0);

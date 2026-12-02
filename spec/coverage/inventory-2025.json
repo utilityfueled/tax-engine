@@ -17243,7 +17243,7 @@
       "key": "federal/tax-table",
       "jurisdiction": "federal",
       "taxYear": 2025,
-      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/p1040.pdf",
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf",
       "specPath": "spec/federal/tax-table.yaml",
       "enginePath": null,
       "packetPath": null,

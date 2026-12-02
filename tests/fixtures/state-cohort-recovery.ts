@@ -65,9 +65,6 @@ const fictionalCopyB = (w: Partial<FictionalW2> & Pick<FictionalW2, 'box1' | 'st
 export async function paInboundMoverTwoW2(workspaceId: string, reversed = false, adapter: Adapter = 'self-host') {
   const { state, originals } = await paInboundMoverTwoW2Interview(reversed);
   const { workspace, cacheWorkspaceId } = await ingestOriginals(workspaceId, 2025, originals, adapter);
-  // The private paper drafts select the uploaded Copy B by its local PDF name, which the hosted shell does not keep
-  // (see the hosted Copy B test in tests/apps/web/state-cohort-encrypted-recovery.test.ts); hosted keeps the interview only.
-  if (adapter === 'hosted') return { workspace, state, originals: originals.map(o => o.contents), cacheWorkspaceId } satisfies SavedCohort;
   const ids = workspace.documents.map(document => document.id);
   const facts1040 = ordinaryW2PaperFacts(2025);
   const pick = (i: 0 | 1) => ({ copyBDelivery: 'uploaded-original' as const, copyBDocumentId: needed(ids[i]), sourceReference: `Fictional Copy B ${i + 1}`,

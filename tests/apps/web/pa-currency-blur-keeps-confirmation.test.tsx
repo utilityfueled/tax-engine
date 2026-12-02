@@ -4,6 +4,7 @@
  * such as 60000.25 as 60,000.25 when focus leaves it. Tabbing through without typing is not an edit: each PA panel
  * must keep the saved original and its confirmation, and write nothing.
  */
+import Decimal from 'decimal.js';
 import React, { act, useState, type ReactNode } from "react";
 import { expect, it } from "vitest";
 import { PAResidencyDetails } from "@/components/guided-interview/pa-residency-details";
@@ -73,7 +74,7 @@ async function tabThroughAmounts<T>(initial: T, render: (data: T, onChange: (nex
 it("PA residency panel keeps a confirmed payroll amount and its confirmation when tabbed through", async () => {
   const { input, sources } = paOrdinaryResidencyFixture("part_year");
   const confirmed = { ...structuredClone(sources), sourceFactsConfirmed: true as const };
-  expect(Number(confirmed.wages[0].payroll[0].grossCompensation)).toBeGreaterThanOrEqual(1000);
+  expect(new Decimal(confirmed.wages[0].payroll[0].grossCompensation).gte('1000')).toBe(true);
   await tabThroughAmounts(confirmed, (data, onChange) =>
     <PAResidencyDetails originalInput={input} data={data} onChange={next => { if (next) onChange(next); }} />);
 });

@@ -106,13 +106,12 @@ describe.each(adapters)('encrypted recovery through the %s adapter', adapter => 
   it.each([false, true])('(a) PA inbound mover with two W-2s restores the same return (NY W-2 entered first: %s)', async reversed => {
     const cohort = await paInboundMoverTwoW2(`recovery-pa-mover-${adapter}-${reversed}`, reversed, adapter);
     const { prepareSavedPennsylvaniaW2PaperPacket } = await import('@/lib/saved-pennsylvania-w2-paper-packet');
-    const before = adapter === 'self-host' ? await prepareSavedPennsylvaniaW2PaperPacket(await paPaperArgs(cohort)) : null;
+    const before = await prepareSavedPennsylvaniaW2PaperPacket(await paPaperArgs(cohort));
     const restored = await backupWipeRestore(cohort, adapter);
     try {
       // Hand-derived (pa-private-two-w2-paper mover): only the PA job is PA compensation; 24,000 x 3.07% = 736.80 -> 737, withheld 737.
       expect(stateAmounts(restored.state)).toEqual(['PA', '737', '737', '0', '0']);
       expect(computeGuidedPreview(restored.state)).toEqual(computeGuidedPreview(cohort.state));
-      if (!before) return;
       const after = await prepareSavedPennsylvaniaW2PaperPacket(await paPaperArgs(restored));
       expect(after.lines).toMatchObject({ '1a': '24000', '12': '737', '13': '737', '28': '0' });
       expect(after.lines).toEqual(before.lines);
@@ -180,15 +179,14 @@ describe.each(adapters)('encrypted recovery through the %s adapter', adapter => 
   it('(e) 2B: the Ohio resident PA-40 refund claim restores the same return and the uploaded W-2', async () => {
     const { prepareSavedPennsylvaniaW2PaperPacket } = await import('@/lib/saved-pennsylvania-w2-paper-packet');
     const id = `recovery-2b-pa-${adapter}`;
-    const prepared = await preparedWorkspace(id, { ingest: files => ingestOriginals(id, 2025, files, adapter), federalPaper: adapter === 'self-host' });
+    const prepared = await preparedWorkspace(id, { ingest: files => ingestOriginals(id, 2025, files, adapter) });
     const cohort: SavedCohort = { workspace: prepared.workspace, state: prepared.state, originals: [prepared.contents], cacheWorkspaceId: prepared.cacheWorkspaceId };
-    const before = adapter === 'self-host' ? await prepareSavedPennsylvaniaW2PaperPacket(prepared) : null;
+    const before = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
     const restored = await backupWipeRestore(cohort, adapter);
     try {
       // Hand-derived (paper-2b-2025): PA tax 0; withholding 1,074.50 -> 1,075 refunded.
       expect(stateAmounts(restored.state)).toEqual(['PA', '0', '1075', '1075', '0']);
       expect(computeGuidedPreview(restored.state)).toEqual(computeGuidedPreview(cohort.state));
-      if (!before) return;
       const after = await prepareSavedPennsylvaniaW2PaperPacket(await paPaperArgs(restored, prepared.paper.daytimeTelephone));
       expect(after.lines).toMatchObject({ '1a': '0', '13': '1075', '29': '1075', '30': '1075' });
       expect(after.lines).toEqual(before.lines);
@@ -198,17 +196,21 @@ describe.each(adapters)('encrypted recovery through the %s adapter', adapter => 
   }, 90_000);
 });
 
-// Characterization, reported to the coordinator: the hosted screen hands the paper components the sanitized shell
-// (return-workspace-screen.tsx:474-475, 1391), whose documents are renamed "Document N" (hosted-privacy.ts:141), and
-// the Copy B picker requires a .pdf name (guided-federal-ordinary-paper-sources.ts:172). So a hosted return cannot select
-// its uploaded Copy B for the private PA-40 papers; the self-host return above can. Whether hosted should is a product call.
-it('hosted: the private paper path cannot select an uploaded Copy B from the hosted shell', async () => {
-  const { inspectTwoEmployerOriginal } = await import('@/lib/guided-two-employer-paper');
+it('selects the two browser-held W-2s behind private hosted document labels', async () => {
   const cohort = await paInboundMoverTwoW2('recovery-hosted-copy-b', false, 'hosted');
   try {
     expect(cohort.workspace.documents.map(document => document.name)).toEqual(['Document 1', 'Document 2']);
-    await expect(inspectTwoEmployerOriginal(cohort.state, cohort.workspace, cohort.cacheWorkspaceId, { copyBDelivery: 'uploaded-original',
-      copyBDocumentId: needed(cohort.workspace.documents[0]).id, sourceReference: 'Fictional Copy B 1', copyBConfirmed: true } as never, 0))
-      .rejects.toThrow('Select a completed same-year W-2 for each uploaded Copy B.');
+    const { federalOrdinaryW2CopyBDocuments } = await import('@/lib/guided-federal-ordinary-paper-sources');
+    const original = needed(cohort.workspace.documents[0]);
+    for (const invalid of [{ size: 0 }, { id: 'guided:w2' }, { id: 'unrecognized-id' },
+      { taxYear: 2026 }, { matchedFixtureId: 'example' }]) {
+      expect(federalOrdinaryW2CopyBDocuments({ ...cohort.workspace, documents: [{ ...original, ...invalid }] }, 2025)).toEqual([]);
+    }
+    const { prepareSavedPennsylvaniaW2PaperPacket } = await import('@/lib/saved-pennsylvania-w2-paper-packet');
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(await paPaperArgs(cohort));
+    expect(packet.wageStatements.map(sha)).toEqual(cohort.originals.map(sha));
+    expect(packet.lines).toMatchObject({ '1a': '24000', '12': '737', '13': '737', '28': '0' });
+    await deleteCachedWorkspaceDocumentFiles(cohort.cacheWorkspaceId);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(await paPaperArgs(cohort))).rejects.toThrow(/original|restore/i);
   } finally { await cleanup(cohort.cacheWorkspaceId); }
 }, 90_000);

@@ -12,16 +12,16 @@ import { enteredOhioHeaderDraft } from "./oh-return-header-sources";
 import { confirmCurrentOhioWorkspaceOriginals } from "./oh-workspace-actual-originals";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../guided-interview/ordinary-w2-paper";
 
-export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: string }) {
+export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: string }, withholding = "600") {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "OH";
-  const actual = ohioOrdinaryResidentOneW2Fixture();
+  const actual = ohioOrdinaryResidentOneW2Fixture(withholding);
   const residence = actual.taxpayer.address;
   Object.assign(required(state.sectionData["personal-info"]), { stateResidency: "full-year",
     addressLine1: residence.street, addressLine2: "", city: residence.city, state: "OH", zip: residence.zip });
   const entry = required(state.sectionData["income-w2"]?.entries[0]);
   const original = required(actual.w2s[0]);
-  Object.assign(entry, { stateTaxReporting: "single", state: "OH", stateWages: "35000", stateWithheld: "600",
+  Object.assign(entry, { stateTaxReporting: "single", state: "OH", stateWages: "35000", stateWithheld: withholding,
     wages: "35000", federalWithheld: "2000", socialSecurityWages: "35000", socialSecurityWithheld: "2170",
     medicareWages: "35000", medicareWithheld: "507.50", employerName: original.employer.name, employerEin: original.employer.ein,
     localWages: "0", localTaxWithheld: "0", localityName: "" });

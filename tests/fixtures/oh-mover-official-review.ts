@@ -1,4 +1,5 @@
 /** Independently supplied FICTIONAL originals for Ohio movers and nonreciprocal nonresidents; never product defaults. */
+import Decimal from 'decimal.js';
 import type { OhioPaymentFacts } from '@/models/ohio-payments.js';
 import { OhioReturnHeaderSourcesSchema } from '@/models/ohio-return-header-sources.js';
 import { ohioOrdinaryOfficialReviewFixture } from './oh-ordinary-official-review.js';
@@ -78,7 +79,7 @@ export function ohioMoverFixture(shape: OhioMoverShape) {
     if (!proof) throw new Error('Fictional actual W-2 original required');
     const record = { ...base, employer: { name: statement.employer, ein: statement.ein },
       wages, socialSecurityWages: wages, medicareWages: wages, federalWithheld: statement.federalWithheld,
-      socialSecurityWithheld: (Number(wages) * 0.062).toFixed(2), medicareWithheld: (Number(wages) * 0.0145).toFixed(2),
+      socialSecurityWithheld: new Decimal(wages).times('0.062').toFixed(2), medicareWithheld: new Decimal(wages).times('0.0145').toFixed(2),
       state: first.state, stateWages: first.wages, stateTaxWithheld: first.withheld, ...(position === 0 ? shape.box12 : {}) };
     return { ...record, stateLocalSources: { ...proof, sourceReference: `PRIVATE-FICTIONAL-W2-ORIGINAL-${position + 1}`, originalW2: structuredClone(record),
       stateReporting: statement.rows.length === 1 ? 'single' as const : 'multiple' as const,

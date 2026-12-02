@@ -415,3 +415,19 @@ lines:
       - "tests/apps/web/pa-private-w2-paper-residency.test.ts::prints the NY commuter's PA-40 from a W-2 with a PA row and a NY row"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::prints a NY commuter's PA-40 with a second NY-only W-2 listed as not PA compensation"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message when one W-2 has Box 5 above Box 16"
+  - line: "resident-retirement-statements"
+    description: "Resident with one W-2 and one confirmed eligible employer pension or retirement SSA-1099"
+    formula: |
+      PA-40 IN 2025 pages 8, 10, 12-13 and 38. On a full-year resident's return the
+      primary taxpayer's ordinary current-year Social Security retirement benefit and an
+      eligible plan's benefit paid after retirement at plan age are excluded from PA-40
+      lines 1a, 1c, 9 and 11 and Schedule SP eligibility. Federal benefit withholding
+      never enters PA-40 line 13. The printed pension cohort has no state withholding
+      on its 1099-R. A separate state withholding entry requires its own reconciliation.
+      Include every original W-2 and an actual copy or photocopy of the 1099-R when
+      paper filing, even though the pension is excluded. Supply the verified 1099-R
+      bytes when the taxpayer stored Copy B, or identify the physically held copy. For one $35,000 W-2 with
+      $1,074.50 PA withholding, line 12 is $1,075, lines 13 and 24 are $1,075
+      and there is no balance. The state source, beneficiary and original must
+      still match after reopening. Mixed, unknown and railroad benefits stay held.
+    testRef: "tests/apps/web/pa-private-retirement-paper.test.ts::prints the reopened resident with one %s"

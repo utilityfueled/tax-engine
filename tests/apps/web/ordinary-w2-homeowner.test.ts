@@ -1,4 +1,7 @@
 /** Spec: spec/federal/ordinary-w2-homeowner.yaml */
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { completeMortgageSource, completeMortgageWorksheet } from "../../guided-interview/complete-facts";
@@ -38,6 +41,10 @@ it("prints the beneficial itemized deduction from original loan and property tax
     const reopened=parseGuidedFlowState(JSON.stringify(state))!;
     const {prepareSavedHomeownerPacket} = await import("@/lib/saved-homeowner-paper");
     const workspace=createWorkspaceRecord("homeowner");workspace.returnSummary.targetTaxYear=year;
+    const review = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, { state: reopened, workspace: workspace }));
+    expect(review.match(/line 12e<\/dt>/g)).toHaveLength(1);
+    expect(review).toContain("<dt>Itemized deductions · line 12e</dt><dd>$22175</dd>");
+    expect(review).toContain("<dt>Taxable income · line 15</dt><dd>$12825</dd>");
     const packet=await prepareSavedHomeownerPacket({state:reopened,workspace,cacheWorkspaceId:null,
       template:await readFile('forms/blank/'+year+'/f1040.pdf'),scheduleATemplate:await readFile('forms/blank/'+year+'/'+(year===2025?'f1040sa.pdf':'f1040sa-draft.pdf')),
       observedThrough:"2026-12-02"});

@@ -16,8 +16,8 @@ notes: |
   other state; the other state must be a recognized nonreciprocal state, or, for a part-year resident only, a reciprocity
   state (IN, KY, MI, PA, WV), whose Ohio pay earned while living there goes on Schedule of Adjustments line 14 (booklet
   p.20) and adds that page after the IT 1040 when it is not 0 (round four item 6); each W-2 has one Ohio row (it may be below box 1)
-  and only the other domicile state's row besides; Schedule of Credits lines 9 and 38 only; refund, or a balance of at
-  most $500 paid with the return. Everything else holds with a named message, including a reciprocity state (its line 14
+  and only the other domicile state's row besides; Schedule of Credits lines 9 and 38 only; refund, exact withholding, or a balance of at
+  most $500. No payment is required for a balance of $1 or less. Everything else holds with a named message, including a reciprocity state (its line 14
   method is on the review path only), a balance above $500 (IT/SD 2210), interest, pensions and business income.
   IT NRC pages (checked 2026-12-02 against the 2025 booklet): printed page 5, "Include all necessary schedules and
   worksheets."; printed page 36, Section II: "List every sole proprietorship or pass-through entity in which you held an
@@ -33,6 +33,19 @@ lines:
     description: "Mover into Ohio (VA to Ohio 7/1): IT 1040, Credits, Withholding and IT NRC from a saved interview"
     formula: "Line 1 61,000; exemption 2,150; line 5 58,850; tax 1,244; IT NRC 1b 36,600, line 18 24,400, .4000, credit 498; tax 746; withholding 800; refund 54."
     testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the identified part-year return for a move into Ohio from a saved interview"
+  - line: "no-remittance"
+    description: "Print the reconciliation even when Ohio requires no remittance and issues no refund"
+    formula: |
+      On the final IT 1040 page 2, use lines 20 through 22 when line 19 is
+      at most line 13, including equality. Use lines 23 through 26 when line 19
+      exceeds line 13. Print line 22 as line 20 plus line 21 and line 26 as
+      line 23 minus lines 24 and 25g. At a $746 liability, $745 withheld
+      gives lines 20 and 22 of $1; $746 gives $0; $747 gives lines 23 and 26
+      of $1. The footnotes waive payment or issuance at $1 or less but do
+      not change those printed calculations. The filer owes no remittance
+      and receives no refund check in each case.
+    reference: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle.pdf#page=2"
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the reconciled seven-page mover return when no payment or refund will be exchanged"
   - line: "mover-out"
     description: "Mover out of Ohio (Ohio to NC 8/1) with a balance due of 66"
     formula: "Line 1 62,150; exemption 2,150; line 5 60,000; tax 1,276; IT NRC 1b 37,290, line 18 24,860, .4000, credit 510; tax 766; withholding 700; lines 20 and 22 66."

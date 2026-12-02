@@ -41,7 +41,7 @@
     "eval:models:check": "node --import tsx ./scripts/benchmark-model-stack.ts --check",
     "eval:models:live-summary": "node --import tsx ./scripts/benchmark-model-stack.ts --live-summary",
     "sample-docs:fetch": "tsx scripts/fetch-sample-tax-docs.ts",
-    "test:setup": "node ./scripts/setup-pdf-tests.mjs",
+    "test:setup": "node ./scripts/setup-pdf-tests.mjs && node --import tsx scripts/fetch-sample-tax-docs.ts irs-w2-2025 irs-w2-2026",
     "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json",
     "spec:inventory": "node --import tsx scripts/generate-coverage-inventory.ts",
     "spec:inventory:check": "node --import tsx scripts/generate-coverage-inventory.ts --check"

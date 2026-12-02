@@ -238,7 +238,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         const { prepareSavedBankInterestPaperPacket } = await import("@/lib/saved-bank-interest-paper-packet");
         const bankSources = prepareGuidedFederalBankInterestReturn(state);
         const scheduleBTemplate = bankSources?.sources.scheduleBPartThree ? await loadAnnualBlank(year, "f1040sb") : undefined;
-        const packet = await prepareSavedBankInterestPaperPacket({ ...input, scheduleBTemplate, refundElection, cacheWorkspaceId });
+        const schedule1Template = bankSources?.workpaper.cdPenalty ? await loadAnnualBlank(year, "f1040s1") : undefined;
+        const packet = await prepareSavedBankInterestPaperPacket({ ...input, scheduleBTemplate, schedule1Template, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (business) {
         const {prepareSavedOrdinarySideBusinessPacket}=await import("@/lib/saved-ordinary-side-business-paper");

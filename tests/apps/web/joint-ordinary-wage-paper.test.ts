@@ -1,4 +1,5 @@
 /** Spec: spec/federal/form-1040-joint-ordinary-wages.yaml. */
+import { calculateJointOrdinaryWageForm1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
@@ -8,7 +9,7 @@ import { prepareSavedJointWagePacket } from "@/lib/saved-joint-wage-paper";
 import { emptyCreditsData, parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
-import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
+import { printed1040Amount, printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
 import { jointWageInterview as jointCase } from "../../fixtures/ordinary-joint-wages";
 
@@ -29,7 +30,8 @@ it("requires separate original W-2 ownership and each spouse’s filing choices"
   wages.entries.splice(1);
   Object.assign(wages.entries[0], { wages: "70000", federalWithheld: "4000" });
   const one = { ...draft, secondW2: undefined };
-  expect(confirmJointWagePaperDraft(state, one).confirmation).toBeTruthy();
+  expect(() => confirmJointWagePaperDraft(state, one)).toThrow(/no income/);
+  expect(confirmJointWagePaperDraft(state, { ...one, jointWages: { ...one.jointWages, noIncomeSpouse: "spouse" } }).confirmation).toBeTruthy();
 });
 
 function printed(items: PrintedItem[], x: number, y: number, right = 576, height = 14) {
@@ -191,4 +193,40 @@ it.each([2025,2026] as const)("reopens the parent's documented care payment and 
   await expect(prepareSavedJointWagePacket({...input,form2441Template:await blank("f1040")})).rejects.toThrow(/annual/);
   reopened.sectionData.credits!.dependentCare.providers![0].name = "Different provider";
   expect(prepareGuidedJointWageReturn(reopened)).toBeNull();
+});
+
+it("binds the named spouse with no income to the sole employee Copy B", async () => {
+  for (const year of [2025, 2026] as const) {
+    for (const earner of ["primary", "spouse"] as const) {
+      const { state, draft } = jointCase(year);
+      const other = earner === "primary" ? "spouse" : "primary";
+      const wages = state.sectionData["income-w2"]!.entries;
+      wages.splice(earner === "primary" ? 1 : 0, 1);
+      const first = earner === "primary" ? draft : { ...draft, ...draft.secondW2 };
+      const one = { ...first, secondW2: undefined, jointWages: { ...draft.jointWages, noIncomeSpouse: other } } as const;
+      expect(() => confirmJointWagePaperDraft(state, { ...one, jointWages: { ...one.jointWages, noIncomeSpouse: earner } })).toThrow(/no income/);
+      state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, one);
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(reopened);
+      const prepared = prepareGuidedJointWageReturn(reopened);
+      assert.ok(prepared);
+      expect(prepared.sources.w2s).toHaveLength(1);
+      const changed = { ...prepared.workpaper, noIncomeSpouse: undefined };
+      expect(() => calculateJointOrdinaryWageForm1040(prepared.sources, changed, "2026-12-02")).toThrow(/no income/);
+      const refund = year === 2025 ? "1647" : "1719";
+      const workspace = createWorkspaceRecord("one-joint-wage-" + earner); workspace.returnSummary.targetTaxYear = year;
+      const packet = await prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null,
+        observedThrough: "2026-12-02", template: await readFile(`forms/blank/${year}/f1040.pdf`),
+        refundElection: { taxYear: year, refundAmount: refund, routingNumber: "021000021", accountNumber: "01344987", accountType: "checking", confirmed: true } });
+      expect(packet.employeeCopyBs).toEqual([undefined]);
+      const [front, back] = await printedRows(packet.form1040, [1, 2]);
+      expect(front.map(item => item.str)).toEqual(expect.arrayContaining(["Jordan A", "Example", "Casey J", "River"]));
+      expect(printed1040Amount(front, "1a")).toBe("35000");
+      expect(printed1040Amount(back, "12e")).toBe(year === 2025 ? "31500" : "32200");
+      expect(printed1040Amount(back, "16")).toBe(year === 2025 ? "353" : "281");
+      expect(printed1040Amount(back, "35a")).toBe(refund);
+      reopened.sectionData["income-w2"]!.entries[0].accountHolder = other;
+      expect(prepareGuidedJointWageReturn(reopened)).toBeNull();
+    }
+  }
 });

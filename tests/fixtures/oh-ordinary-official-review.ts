@@ -42,7 +42,7 @@ export function ohioOrdinaryOfficialReviewFixture(ohioWithholding = '1000') {
   return input;
 }
 
-export function ohioOrdinaryResidentOneW2Fixture() {
+export function ohioOrdinaryResidentOneW2Fixture(withholding = '600') {
   const baseline = ohioOrdinaryOfficialReviewFixture();
   const { ohioResidency: _residency, ohioPayments: _payments, ...original } = baseline;
   const { ohioResidency, ohioPayments } = ohioPaymentFixture('full_year_resident');
@@ -53,11 +53,11 @@ export function ohioOrdinaryResidentOneW2Fixture() {
   const { stateLocalSources: proof, ...record } = w2;
   Object.assign(record, {
     wages: '35000', federalWithheld: '2000', socialSecurityWages: '35000', socialSecurityWithheld: '2170',
-    medicareWages: '35000', medicareWithheld: '507.50', state: 'OH', stateWages: '35000', stateTaxWithheld: '600',
+    medicareWages: '35000', medicareWithheld: '507.50', state: 'OH', stateWages: '35000', stateTaxWithheld: withholding,
   });
   original.w2s[0] = { ...record, stateLocalSources: { ...proof, originalW2: record,
     stateReporting: 'single', stateRows: [{ printedRow: 1, sourceReference: 'PRIVATE-FICTIONAL-OH-SOLE-ROW', state: 'OH',
-      employerStateIDStatus: 'reported', employerStateID: '071004129', wages: '35000', withheld: '600' }],
+      employerStateIDStatus: 'reported', employerStateID: '071004129', wages: '35000', withheld: withholding }],
   } };
   const owner = ohioResidency.owners[0];
   const wages = owner?.amounts.wages;

@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedEmployerPensionReturn, prepareGuidedFederalSocialSecurityReturn, prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -42,6 +42,12 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
   if (hsa) {
     return { taxYear: hsa.paper.taxYear, occupation: hsa.paper.occupation, originals: [hsa.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, hsa.paper) };
+  }
+  const pension = prepareGuidedEmployerPensionReturn(state);
+  const retirement = pension ?? prepareGuidedFederalSocialSecurityReturn(state);
+  if (retirement) {
+    return { taxYear: retirement.paper.taxYear, occupation: retirement.paper.occupation, originals: [retirement.paper.originalW2] as ConfirmedOriginal[],
+      inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, retirement.paper), pensionEvidence: pension?.workpaper.pensionEvidence };
   }
   const two = prepareGuidedTwoEmployerPaperReturn(state);
   if (!two) return null;
@@ -101,9 +107,16 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   if (!first) throw new Error("This Pennsylvania packet needs the confirmed original W-2 in the current workspace.");
   // Either entered W-2 may be the one without a Pennsylvania row (for example a mover's earlier out-of-state job).
   if (!statements.some(statement => statement.original)) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
-  return preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original: first.original, template,
+  const proof = confirmed.pensionEvidence;
+  if (proof && (!("firstPaymentDate" in proof) || input.paResidencySources?.retirementSources?.statements[0]?.qualification.distributionDate !== proof.firstPaymentDate)) {
+    throw new Error("Match the first pension payment date in the Pennsylvania plan records to the federal retirement statement.");
+  }
+  const pensionCopyB = proof?.copyBDelivery === "local-copy-b"
+    ? await (await import("./ordinary-pension-copy-b")).readConfirmedPensionCopyB(state, proof, cacheWorkspaceId) : undefined;
+  const packet = await preparePennsylvaniaW2PaperPacket({ input, paper, observedThrough, occupation: confirmed.occupation, original: first.original, template,
     wageStatement: first.wageStatement, wageStatementSha256: first.wageStatementSha256, ...(second ? { secondW2: second } : {}),
     ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}),
     ...(args.scheduleATemplate ? { scheduleATemplate: Uint8Array.from(args.scheduleATemplate) } : {}),
     ...(args.scheduleCTemplate ? { scheduleCTemplate: Uint8Array.from(args.scheduleCTemplate) } : {}) });
+  return { ...packet, pensionCopyB };
 }

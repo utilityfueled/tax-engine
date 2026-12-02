@@ -29,10 +29,10 @@ const pages = (path: string): string[] => JSON.parse(execFileSync(process.env.TA
 function talawandaRows(count: number, withheld: string) {
   const input = talawandaTraditional(), first = schoolW2(input), packet = schoolW2Packet(input), coverage = input.ohioSchoolDistrict.w2Sources[0];
   if (!coverage) throw new Error('Fictional coverage missing');
-  const forms = count, each = Math.floor(80000 / forms);
+  const forms = count, total = new Decimal('80000'), each = total.dividedToIntegerBy(forms);
   input.w2s = []; input.ohioSchoolDistrict.w2Sources = [];
   for (let index = 0; index < forms; index += 1) {
-    const wages = String(index === forms - 1 ? 80000 - each * (forms - 1) : each);
+    const wages = (index === forms - 1 ? total.minus(each.times(forms - 1)) : each).toFixed();
     const w2 = { ...structuredClone(first), employer: { name: `FICTIONAL SD EMPLOYER ${index + 1}`, ein: `91-00${1000 + index}` }, wages,
       federalWithheld: index === 0 ? first.federalWithheld : '0', socialSecurityWages: wages, socialSecurityWithheld: new Decimal(wages).times('0.062').toFixed(2),
       medicareWages: wages, medicareWithheld: new Decimal(wages).times('0.0145').toFixed(2), stateWages: wages, stateTaxWithheld: index === 0 ? first.stateTaxWithheld : '0',

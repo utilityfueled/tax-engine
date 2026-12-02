@@ -31,7 +31,20 @@ it("matches every published2025 EIC table cell and final footnote", () => {
 
 it("uses independent earned and AGI limits and the published Grey example", () => {
   expect(result("1000", 1, false, "30000").credit.toFixed()).toBe("349");
-  expect(result("33030", 2, true, "33555").credit.toFixed()).toBe("6498");
+  const grey = result("33030", 2, true, "33555");
+  expect(grey.credit.toFixed()).toBe("6498");
+  for (const lookup of ["earned", "agi"]) {
+    expect(grey.lines.find(row => row.line === `${lookup}:interval`)).toMatchObject({
+      description: "Published2025 income interval",
+      formula: "Final2025 table interval; last eligible interval ends at the published limit",
+    });
+    expect(grey.lines.find(row => row.line === `${lookup}:credit`)).toMatchObject({
+      description: "Published2025 EIC table amount",
+      formula: "Final2025 Pub596 table, including partial-row footnotes; source amount retained",
+    });
+  }
+  expect(grey.lines.find(row => row.form === "EIC" && row.line === "27a")?.formula)
+    .toBe("Smaller of the final2025 earned-income and applicable AGI table amounts");
   expect(result("5000", 1, false, "-100").credit.toFixed()).toBe("1709");
   expect(result("5000", 1, false, "1000").credit.toFixed()).toBe("1709");
   for (const filingStatus of ["head_of_household", "qualifying_surviving_spouse", "married_filing_separately"] as FilingStatus[]) {

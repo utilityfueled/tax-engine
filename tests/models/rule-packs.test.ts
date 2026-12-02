@@ -91,4 +91,22 @@ describe("explicit federal rule packs", () => {
     expect(annual.calculationStatus).toBe("incomplete");
     expect(annual.filingQualified).toBe(false);
   });
+  it("keeps both final tax table citations tied to the archived annual publication", () => {
+    const historical = {
+      url: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf",
+      revision: expect.stringContaining("8ae019bd3b28b07b37e46e18597d8e899222a2224ce7482c015b130033403532"),
+    };
+    const current = {
+      url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf",
+      revision: expect.stringContaining("c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9"),
+    };
+    for (const year of [2025, 2026] as const) {
+      const sources = getRulePack(year).sources;
+      expect(sources).toContainEqual(expect.objectContaining(historical));
+      expect(sources.map(source => source.url)).not.toContain("https://www.irs.gov/pub/irs-pdf/p1040.pdf");
+    }
+    expect(getRulePack(2026).sources).toContainEqual(expect.objectContaining(current));
+    expect(getRulePack(2025).sources.map(source => source.url)).not.toContain(current.url);
+  });
+
 });
