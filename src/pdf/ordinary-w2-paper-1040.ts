@@ -3,7 +3,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryW2WithStudentLoan, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateHeadOfHouseholdChildForm1040, calculateJointTwoChildForm1040, calculateJointFamilyForm1040, calculateJointOrdinaryWageForm1040, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense, type OrdinaryW2Form1040Result } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
@@ -405,6 +405,10 @@ export async function prepareOrdinaryW2SaverCreditPaperPacket(input: WagePaperFo
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, ...attachments, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export function prepareOrdinaryStudentLoanPaperPacket(input: Schedule1PaperInput) {
+  return schedule1PaperPacket(input, calculateOrdinaryW2WithStudentLoan(input.sources, input.workpaper, input.observedThrough));
 }
 
 export async function prepareOrdinaryUnemploymentPaperPacket(input: Schedule1PaperInput) {

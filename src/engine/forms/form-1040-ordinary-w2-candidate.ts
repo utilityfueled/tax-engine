@@ -11,6 +11,8 @@ import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-div
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
 import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
 import { calculateCapitalGainsTax, calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
+import { assertObservedStudentLoanOriginations, calculateStudentLoanInterestDeduction } from "./student-loan-interest.js";
+import { Form1098ESchema, StudentLoanInterestFactsSchema } from "@/models/inputs.js";
 import { calculateEducatorExpensesDeduction } from "./educator-expenses.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import { Form1099GSchema } from "@/models/inputs.js";
@@ -144,6 +146,43 @@ const educatorWorkpaperSchema = workpaperSchema.omit({ onlyOrdinaryWagesAndWithh
   onlyOrdinaryWagesWithholdingAndEducatorExpenseConfirmed: z.literal(true),
   originalEducatorExpense: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: educatorExpenseSchema }),
 });
+
+const loanWorksheet = StudentLoanInterestFactsSchema.strict().extend({
+  sourceFactsConfirmed: z.literal(true), primaryClaimedAsDependent: z.literal(false),
+  puertoRicoIncomeExclusion: originalZero, americanSamoaIncomeExclusion: originalZero,
+  loans: z.tuple([StudentLoanInterestFactsSchema.shape.loans.unwrap().element.strict().extend({
+    sourceKind: z.literal("form1098e"), accountHolder: z.literal("primary"),
+  })]),
+});
+const loanStatement = Form1098ESchema.strict().extend({ sourceId: reference, accountHolder: z.literal("primary") });
+const studentLoanSources = sourcesSchema.extend({ studentLoan: z.strictObject({ facts: loanWorksheet, form: loanStatement }) });
+const studentLoanWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed: true, noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true }).extend({
+  onlyWagesAndStudentLoanConfirmed: z.literal(true),
+  originalStudentLoan: z.strictObject({ taxpayerSsn: ssn, record: studentLoanSources.shape.studentLoan }),
+});
+
+export function digestOrdinaryStudentLoanSources(raw: unknown) {
+  return sourceDigest(studentLoanSources.parse(raw));
+}
+
+export function calculateOrdinaryW2WithStudentLoan(rawSources: unknown, rawOriginals: unknown, observedThrough: string) {
+  const sources = studentLoanSources.parse(rawSources);
+  const originals = studentLoanWorkpaper.parse(rawOriginals);
+  const { form, facts } = sources.studentLoan;
+  const year = originals.taxYear;
+  if (originals.originalStudentLoan.taxpayerSsn !== ssn.parse(sources.taxpayer.primary.ssn) ||
+      JSON.stringify(sources.studentLoan) !== JSON.stringify(originals.originalStudentLoan.record) ||
+      form.sourceId === originals.originalW2.sourceReference || form.taxYear !== year) {
+    throw new Error("Check the original 1098-E borrower, year, and amounts against this return.");
+  }
+  assertObservedStudentLoanOriginations(facts.loans, observedThrough);
+  const worksheet = calculateStudentLoanInterestDeduction({taxYear: year, filingStatus: "single", forms: [form], facts,
+    modifiedAgi: roundDollar(d(sources.w2.wages))});
+  if (!worksheet.calculationComplete) throw new Error("Complete the student loan interest worksheet.");
+  const adjustment = roundDollar(worksheet.deduction);
+  const form1040 = projectOrdinaryW2(sources, originals, observedThrough, {studentLoan: adjustment});
+  return {form1040, schedule1: {lines: {"9":"0", "10":"0", "11":"0", "21":adjustment.toFixed(), "25":"0", "26":adjustment.toFixed()}}};
+}
 
 const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema });
 const dividendOriginals = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
@@ -612,10 +651,11 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { claimedStudent = false, senior, overtime, educator, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { claimedStudent = false, senior, overtime, educator, studentLoan, bankInterest, dividend, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     claimedStudent?: boolean;
     senior?: ReturnType<typeof d>;
     overtime?: ReturnType<typeof d>;
+    studentLoan?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     bankInterest?: ReturnType<typeof d>;
@@ -694,7 +734,7 @@ function projectOrdinaryW2(
     throw new Error("Form 1040 does not cover additional Medicare tax or withholding.");
   }
 
-  let adjustment = d(0);
+  let adjustment = studentLoan ?? d(0);
   if (educator) {
     const { source, original } = educator;
     if (source.taxYear !== taxYear || original.taxpayerSsn !== employeeId.data ||
@@ -741,7 +781,7 @@ function projectOrdinaryW2(
     },
     ...(capital ? {dividendWorksheet:capital.lines} : {}),
     lines: {
-      "1a": income, "1z": income, ...(educator || government ? { "8": benefits.toFixed() } : {}),
+      "1a": income, "1z": income, ...(educator || government || studentLoan ? { "8": benefits.toFixed() } : {}),
       ...(dividend ? { "3a": roundDollar(dividend.qualified).toFixed(), "3b": roundDollar(dividend.ordinary).toFixed() } : {}),
       ...(bankInterest ? { "2b": reportedInterest.toFixed() } : {}), "9": totalIncome.toFixed(),
       "10": adjustment.toFixed(), "11a": agi.toFixed(), "11b": agi.toFixed(),

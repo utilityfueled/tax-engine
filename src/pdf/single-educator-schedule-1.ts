@@ -12,19 +12,20 @@ const blanks = {
 };
 
 export async function renderOrdinarySchedule1(
-  input: Uint8Array, year: 2025 | 2026, name: string, ssn: string, result: OrdinaryW2EducatorForm1040Result & { schedule1: { lines: { "7"?: string } } },
+  input: Uint8Array, year: 2025 | 2026, name: string, ssn: string, result: OrdinaryW2EducatorForm1040Result & { schedule1: { lines: { "7"?: string; "21"?: string } } },
 ) {
   const template = Uint8Array.from(input);
   if (bytesToHex(sha256(template)) !== blanks[year]) throw new Error("Unexpected Schedule 1 revision.");
   const lines = result.schedule1.lines;
   if (result.form1040.taxYear !== year || lines["10"] !== result.form1040.lines["8"] ||
-      (lines["7"] !== undefined && lines["7"] !== lines["10"]) || lines["11"] !== lines["26"] || lines["26"] !== result.form1040.lines["10"]) {
+      (lines["7"] !== undefined && lines["7"] !== lines["10"]) || (lines["21"] !== undefined ? lines["11"] !== "0" || lines["21"] !== lines["26"] : lines["11"] !== lines["26"]) || lines["26"] !== result.form1040.lines["10"]) {
     throw new Error("The Schedule 1 and Form 1040 transfers must agree.");
   }
   const document = await PDFDocument.load(template);
   removeTrustedTemplateLegacyFormData(document);
   const write = await officialPaperTextWriter(document);
   if (lines["7"] !== undefined) write("topmostSubform[0].Page1[0].f1_12[0]", lines["7"]);
+  if (lines["21"] !== undefined) write("topmostSubform[0].Page2[0].f2_13[0]", lines["21"]);
   for (const [page, field, value] of [
     [1, "f1_01", name], [1, "f1_02", ssn], [1, "f1_37", lines["9"]], [1, "f1_38", lines["10"]],
     [2, "f2_01", lines["11"]], [2, "f2_29", lines["25"]], [2, "f2_30", lines["26"]],
