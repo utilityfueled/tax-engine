@@ -1,0 +1,18 @@
+form: "Form 1040 with one W-2 and one traditional IRA distribution"
+taxYears: [2025, 2026]
+irsReference: "https://www.irs.gov/instructions/i1040gi"
+references:
+  - "https://www.irs.gov/instructions/i1099r"
+  - "https://www.irs.gov/publications/p590b"
+scope: "Single worker under 65, one distribution on or after age 59½ from the worker's own traditional IRA. Code 7, IRA box and Box 2b taxable amount not determined marked, total distribution unchecked, Boxes 1 and 2a equal. The owner checked traditional, SEP and SIMPLE IRA basis history, including current contributions. Exclude rollovers, conversions, inherited accounts, required minimum distributions, QCDs, HSA funding and all other retirement transactions."
+lines:
+  - line: "4a, 4b, 9 and 11a"
+    formula: "With one fully taxable traditional IRA distribution, leave 4a and all 4c boxes blank. Enter Box 1 once on line 4b and add to wages. Affirmative owner records establishing zero basis are required independently of Box 2a. The IRA is distinct from an employer pension on line 5b."
+    testRef: "tests/apps/web/ordinary-w2-traditional-ira.test.ts::places a single fully taxable traditional IRA on its actual 1040 row"
+  - line: "16, 25a, 25b, 25d and 37"
+    formula: "Apply the annual standard deduction and income tax table. W-2 Box 2 transfers to 25a and 1099-R Box 4 to 25b. Preserve the payer's original Copy B if Box 4 is positive. For 35000 wages plus 10000 taxable IRA, withholdings 2200 and 1000, tax is 3275 for 2025 and provisionally 3223 for 2026. Balance due 75 and 23 respectively."
+    testRef: "tests/apps/web/ordinary-w2-traditional-ira.test.ts::places a single fully taxable traditional IRA on its actual 1040 row"
+  - line: "Payer Copy B boxes 2b through 19"
+    formula: "On the one-page annual payer Copy B, reconcile the printed custodian, identifiers, account, taxable and gross distribution, Box 4 withholding and classification marks. Confirm zero or blank basis and other unsupported amounts, no Roth year or special payment date, and no state or local records. Reject ambiguous or contradictory printed values or PDF widgets and re-read cached originals after reopening. Preserve a separately confirmed physical Copy B when the PDF layout cannot be established."
+    testRef: "tests/apps/web/ordinary-retirement-original-boxes.test.ts::requires the annual payer copy to agree with the zero-basis and excluded boxes"
+status: "Final 2025 instructions and tax table. The 2026 annual 1040 instructions and tax table require final verification."

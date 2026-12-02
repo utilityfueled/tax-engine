@@ -45,9 +45,9 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -63,17 +63,17 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
       TAX_ENGINE_DEPLOYMENT_MODE: self-host
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The timing contract reads the reviewed frozen source from Git.
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Verify original-entry timing contracts
@@ -85,7 +85,7 @@ jobs:
         env:
           TAX_BROWSER_OHIO_SCHEDULER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'managed' || '' }}
           TAX_BROWSER_OHIO_SCHEDULER_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.compare_ohio_runtimes && 'full' || '' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-failures
@@ -108,16 +108,16 @@ jobs:
       TAX_ENGINE_DEPLOYMENT_MODE: self-host
       TAX_ENGINE_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: pnpm test:setup
@@ -230,7 +230,7 @@ jobs:
           CANDIDATE_IMAGE_ID: ${{ steps.candidate.outputs.image_id }}
       - name: Retain sanitized browser sampling diagnostics
         if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.cpu_diagnostics && steps.browser_cpu_diagnostic.outcome != 'skipped' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browser-cpu-diagnostics
           path: artifacts/browser-cpu-diagnostics/
@@ -305,7 +305,7 @@ jobs:
           candidate-image-id: ${{ steps.candidate.outputs.image_id }}
           expected-architecture: amd64
           archive-outcome: ${{ steps.archive.outcome }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: container-runtime-evidence

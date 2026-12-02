@@ -1,11 +1,15 @@
 /** Spec: spec/federal/guided-ordinary-w2-saver-credit.yaml. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { afterEach, expect, it, vi } from "vitest";
 import { confirmGuidedFederalOrdinaryPaperDraft, guidedFlowForReviewPdfRequest, prepareGuidedFederalOrdinaryPaperReturn, prepareGuidedFederalSaverCreditReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareSavedSaverCreditPaperPacket } from "@/lib/saved-saver-credit-paper-packet";
-import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { calculateOrdinaryW2Form1040WithSaverCredit } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { printedRows } from "../../pdf/printed-page-text";
@@ -92,4 +96,40 @@ it("counts designated Roth deferrals once for the retirement savings credit", ()
   expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: {
     ...draft.traditional401k, plan: "non-simple-401k-with-designated-roth", totalElectiveDeferrals: "23500",
   } })).toThrow(/deferral|wages/i);
+});
+
+it("reopens a saver credit only when the original W-2 carries the claimed contribution", async () => {
+  const year = 2025;
+  const observedThrough = "2026-12-02";
+  const [template, schedule3Template, form8880Template] = await Promise.all(["f1040", "f1040s3", "f8880"]
+    .map(name => readFile(`forms/blank/${year}/${name}.pdf`)));
+  const refundElection = {taxYear: year, refundAmount: "25", accountType: "checking" as const,
+    routingNumber: "021000021", accountNumber: "0001234500", confirmed: true as const};
+  for (const contribution of ["1000.00", "999.99", ""]) {
+    const { state, draft } = saver(year);
+    const bytes = await ordinaryW2CopyB(year, {wages: "35000.00", federalWithheld: "2000.00",
+      box12: contribution ? [["D", contribution]] : []});
+    const file = new File([bytes], "employee-w2.pdf", {type: "application/pdf"});
+    const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("saver-original"), await prepareUploadableFiles([file]));
+    workspace.returnSummary.targetTaxYear = year;
+    const documentId = workspace.documents[0].id;
+    await cacheWorkspaceDocumentFiles(workspace.id, [{documentId, file}]);
+    try {
+      // Earlier confirmations stored the exact original hash without checking the amount printed beside Code D.
+      state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {...draft,
+        copyBDelivery: "uploaded-original", sourceReference: "workspace-copy-b:" + documentId, copyBDocumentId: documentId},
+        {documentId, sha256: createHash("sha256").update(bytes).digest("hex")});
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(reopened);
+      const packet = prepareSavedSaverCreditPaperPacket({state: reopened, workspace, cacheWorkspaceId: workspace.id,
+        template, schedule3Template, form8880Template, observedThrough, refundElection});
+      if (contribution === "1000.00") {
+        expect((await packet).lines).toMatchObject({"20": "100", "35a": "25"});
+      } else {
+        await expect(packet).rejects.toThrow(/Box 12 Code D/);
+      }
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(workspace.id);
+    }
+  }
 });

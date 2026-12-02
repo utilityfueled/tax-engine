@@ -15,7 +15,7 @@ describe("independent provider evaluation review handoff", () => {
     };
     for (const packet of [sources, decisions]) {
       expect(packet.version).toBe(3);
-      expect(packet.bindingVersion).toBe("source-proposals/3/evaluation-8");
+      expect(packet.bindingVersion).toBe("source-proposals/4/evaluation-8");
       expect(packet.corpusDigest).toBe(providerEvalCorpusDigest());
       expect(packet.cases.filter(item => item.split === "development")).toHaveLength(160);
       expect(packet.cases.filter(item => item.split === "held-out")).toHaveLength(80);

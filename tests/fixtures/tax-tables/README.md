@@ -19,3 +19,16 @@ August 28 draft Publication 1040. Its SHA-256 is
 The pypdf layout and PDF.js coordinate extractions agreed on every cell.
 See `docs/upgrade-2026-draft-federal-tables-work.md` for the source PDF hash
 and extraction evidence. The final 2026 table fixture is pending publication.
+
+The computation worksheet fixture records the income bounds, multiplication rate
+and subtraction amount printed in sections A through D. The first row includes
+$100,000. Later rows begin above their lower bound, and each finite upper bound
+is inclusive. Section B also applies to qualifying surviving spouses.
+
+| Year and status | Form 1040 instructions, PDF page | Publication 1040, PDF pages |
+| --- | --- | --- |
+| 2025 final | [80](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=80) | [14–15](https://www.irs.gov/pub/irs-prior/p1040--2025.pdf#page=14) |
+| 2026 draft, retrieved December 2 | [85](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=85) | [15–16](https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=15) |
+
+The two PDFs agreed on all 20 bands in 2025 and all 21 in the 2026 draft.
+Final 2026 filing review requires checking the final annual PDFs.
