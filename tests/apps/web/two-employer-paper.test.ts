@@ -8,7 +8,7 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { prepareSavedTwoEmployerPaperPacket } from "@/lib/saved-two-employer-paper-packet";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
-import { printedRows } from "../../pdf/printed-page-text";
+import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 
 function twoEmployers(year: 2025 | 2026) {
   const state = ordinaryW2Interview(year);
@@ -96,5 +96,30 @@ it("checks the original employee and employer even when two statements have the 
     await expect(inspectTwoEmployerOriginal(state, workspace, workspace.id, { ...chosen, employeeSsn: "111-22-3334" }, 0)).rejects.toThrow(/employee name and SSN/);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
+  }
+});
+
+it("prints the full refund from both employers after reopening", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = twoEmployers(year);
+    state.sectionData["income-w2"]!.entries[1].federalWithheld = "1600.25";
+    state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, draft);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("two-employer-refund-example");
+    workspace.returnSummary.targetTaxYear = year;
+    const input = { state: reopened, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-02",
+      template: await readFile(`forms/blank/${year}/f1040.pdf`) };
+    const refund = year === 2025 ? "425" : "477";
+    const election = { taxYear: year, routingNumber: "021000021", accountNumber: "00012345",
+      accountType: "checking" as const, confirmed: true as const, refundAmount: refund };
+    await expect(prepareSavedTwoEmployerPaperPacket({ ...input, refundElection: { ...election, refundAmount: "424" } })).rejects.toThrow(/refund/i);
+    const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, refundElection: election });
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(printed1040Amount(front, "1a")).toBe("35001");
+    expect(printed1040Amount(back, "16")).toBe(year === 2025 ? "2075" : "2023");
+    expect(printed1040Amount(back, "25d")).toBe("2500");
+    for (const line of ["34", "35a"]) expect(printed1040Amount(back, line)).toBe(refund);
+    expect(printed1040Amount(back, "37")).toBe("");
   }
 });

@@ -70,20 +70,25 @@ export async function fillPALocalEITFinalReturnReview(input: TaxYearInput, outpu
     write('Line structure of DCED CLGS-32-1 (04/2024). File the collector\'s own form; this page is not that form.', 9);
     y -= 4;
     write(`Taxpayer: ${person.firstName} ${person.lastName}`.toUpperCase(), 11, bold);
+    // Spec #married-columns: CLGS-32-1 taxpayer and spouse columns, never combined.
+    const spouse = r.spouse, spousePerson = input.taxpayer.spouse;
+    if (spouse && spousePerson) write(`Spouse: ${spousePerson.firstName} ${spousePerson.lastName}   (separate column; combining income is not permitted)`.toUpperCase(), 11, bold);
     write(`Resident PSD code: ${r.psdCode}   Municipality: ${r.municipality}   School district: ${r.schoolDistrict}`);
     write(`County: ${r.county}   Tax collection district: ${r.taxCollectionDistrict}`);
     write(`Collector: ${r.collector ?? 'NOT NAMED IN THE REGISTER - CONFIRM WITH THE TAX COLLECTION DISTRICT'}`);
     write(`Dates living at this address: ${r.from} to ${r.through}   Months: ${r.months}   Resident rate: ${r.residentRate.times(100).toString()}%`);
     y -= 6;
+    if (spouse) { page.drawText('Taxpayer', { x: 440, y, size: 9, font: bold }); page.drawText('Spouse', { x: 520, y, size: 9, font: bold }); y -= 13; }
     for (const [key, label] of labels) {
       const value = r[key];
       page.drawText(label, { x: 48, y, size: 10, font: regular });
-      page.drawText(value.toFixed(0), { x: 470, y, size: 10, font: bold });
+      page.drawText(value.toFixed(0), { x: spouse ? 440 : 470, y, size: 10, font: bold });
+      if (spouse) page.drawText(spouse[key].toFixed(0), { x: 520, y, size: 10, font: bold });
       y -= 15;
     }
     y -= 6;
     write('Line 10 worksheet and W-2 local rows (Boxes 18-20)', 11, bold);
-    for (const row of r.w2Rows) {
+    for (const row of [...r.w2Rows, ...(spouse?.w2Rows ?? [])]) {
       write(`W-2 ${row.w2Index + 1} row ${row.printedRow}: ${row.classification}${row.workPsdCode ? ` work PSD ${row.workPsdCode}` : ''}  wages ${row.localWages.toFixed(2)}  withheld ${row.withheld.toFixed(2)}`, 9);
       if (row.classification === 'act32_eit') write(`   prorated wages ${row.proratedWages.toFixed(2)}  prorated withheld ${row.proratedWithheld.toFixed(2)}  disallowed ${row.disallowed.toFixed(2)}  allowed ${row.allowed.toFixed(2)}`, 9);
     }

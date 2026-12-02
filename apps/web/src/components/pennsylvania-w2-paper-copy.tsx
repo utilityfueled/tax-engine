@@ -20,6 +20,8 @@ interface PreparedCopy {
   pa40: string;
   w2s: string[];
   amountDue: string;
+  necPhotocopies: Array<{ payer: string; amount: string }>;
+  scheduleC: boolean;
 }
 
 function pdfURL(bytes: Uint8Array) {
@@ -86,14 +88,18 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       const worksheet = await fetch(templateURL.replace("form=pa-40", "form=pa-40-w2-rw"), { cache: "no-store" }).catch(() => null);
       // PA Schedule A is attached only when Schedule A Lines 2 to 15 carry an amount.
       const scheduleA = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-a"), { cache: "no-store" }).catch(() => null);
+      // PA Schedule C is attached only for the business confirmed at the federal Schedule C step.
+      const scheduleC = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-c"), { cache: "no-store" }).catch(() => null);
       const packet = await prepareSavedPennsylvaniaW2PaperPacket({
         state, workspace, cacheWorkspaceId, template: new Uint8Array(await blank.arrayBuffer()),
         ...(worksheet?.ok ? { w2rwTemplate: new Uint8Array(await worksheet.arrayBuffer()) } : {}),
         ...(scheduleA?.ok ? { scheduleATemplate: new Uint8Array(await scheduleA.arrayBuffer()) } : {}),
+        ...(scheduleC?.ok ? { scheduleCTemplate: new Uint8Array(await scheduleC.arrayBuffer()) } : {}),
         paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
-      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue });
+      setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue,
+        necPhotocopies: packet.necPhotocopies, scheduleC: Boolean(packet.scheduleC) });
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Pennsylvania paper return.");
     } finally {
@@ -125,6 +131,8 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>
         <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
           download={latest.w2s.length > 1 ? `2025-PA-W-2-${index + 1}.pdf` : "2025-PA-W-2.pdf"}>Download original W-2{latest.w2s.length > 1 ? ` ${index + 1}` : ""}</a></span>)}</p>
+        {latest.scheduleC && <p>The PA-40 file includes PA Schedule C after the PA-40 pages.</p>}
+        {latest.necPhotocopies.map(nec => <p key={nec.payer + nec.amount}>Include a photocopy of the 1099-NEC from {nec.payer} (${nec.amount}) with the state return.</p>)}
         <p>PA-40 payment due: ${latest.amountDue}.{separatePayment && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
       </>}
     </section>

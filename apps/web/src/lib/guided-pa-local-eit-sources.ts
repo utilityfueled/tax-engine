@@ -19,14 +19,20 @@ export interface GuidedPALocalEITDraft {
   income: { sourceReference: string; ordinaryW2CompensationOnlyConfirmed: Confirmation; noUnreimbursedEmployeeExpensesConfirmed: Confirmation;
     noOtherEarnedIncomeConfirmed: Confirmation; noNetProfitsOrLossesConfirmed: Confirmation; noOutOfStateOrAct172CreditConfirmed: Confirmation };
   w2LocalRows: GuidedPALocalEITW2RowDraft[];
-  payments: { sourceReference: string; allPaymentsIncludedConfirmed: Confirmation;
-    estimatedPayments: Array<{ psdCode: string; date: string; amount: string; confirmationNumber: string }>;
-    priorYearCredits: Array<{ psdCode: string; amount: string; sourceReference: string }> };
+  /** Spec #guided-payments. `status` '' is unknown (never none); 'none' requires empty lists; 'some' requires at least one row.
+   * Amounts '' are unknown and never zero. Drafts saved before the question have no `status`. */
+  payments: { sourceReference: string; allPaymentsIncludedConfirmed: Confirmation; status?: '' | 'none' | 'some';
+    estimatedPayments: GuidedPALocalEITEstimatedPaymentDraft[];
+    priorYearCredits: GuidedPALocalEITPriorCreditDraft[] };
   overpaymentDisposition: '' | 'refund' | 'credit_next_year';
   timing: { kind: '' | 'expected' | 'filed'; date: string };
   /** Captured only by the explicit confirmation: the owner and the printed W-2 local rows it was checked against. */
   confirmedOriginals?: { owner: { firstName: string; lastName: string; ssn: string }; w2LocalRows: GuidedPALocalEITW2Original[] };
 }
+export interface GuidedPALocalEITEstimatedPaymentDraft { psdCode: string; date: string; amount: string; confirmationNumber: string }
+export interface GuidedPALocalEITPriorCreditDraft { psdCode: string; amount: string; sourceReference: string }
+export const emptyGuidedPALocalEITEstimatedPayment = (): GuidedPALocalEITEstimatedPaymentDraft => ({ psdCode: '', date: '', amount: '', confirmationNumber: '' });
+export const emptyGuidedPALocalEITPriorCredit = (): GuidedPALocalEITPriorCreditDraft => ({ psdCode: '', amount: '', sourceReference: '' });
 export interface GuidedPALocalEITW2Original { w2Index: number; printedRow: number; employer: string; box18: string; box19: string; box20: string }
 
 function fail(message: string): never { throw new Error(`Pennsylvania local earned income tax: ${message}`); }
@@ -37,7 +43,7 @@ export function emptyGuidedPALocalEITDraft(taxYear: number | null | undefined): 
     residence: { sourceReference: '', periods: [] },
     income: { sourceReference: '', ordinaryW2CompensationOnlyConfirmed: null, noUnreimbursedEmployeeExpensesConfirmed: null,
       noOtherEarnedIncomeConfirmed: null, noNetProfitsOrLossesConfirmed: null, noOutOfStateOrAct172CreditConfirmed: null },
-    w2LocalRows: [], payments: { sourceReference: '', allPaymentsIncludedConfirmed: null, estimatedPayments: [], priorYearCredits: [] },
+    w2LocalRows: [], payments: { sourceReference: '', allPaymentsIncludedConfirmed: null, status: '', estimatedPayments: [], priorYearCredits: [] },
     overpaymentDisposition: '', timing: { kind: '', date: '' } };
 }
 
@@ -121,6 +127,8 @@ export function buildGuidedPALocalEITSources(input: TaxYearInput, draft: GuidedP
     return { w2Index: p.w2Index, printedRow: p.printedRow, sourceReference: row.sourceReference, classification: row.classification, ...(workPsdCode ? { workPsdCode } : {}) };
   });
 
+  const payments = guidedPayments(draft, periods.map(p => p.psdCode));
+
   const confirmed = draft.confirmedOriginals;
   if (draft.sourceFactsConfirmed !== true || !confirmed) fail('confirm the local records after the last edit');
   const person = input.taxpayer.primary;
@@ -131,13 +139,46 @@ export function buildGuidedPALocalEITSources(input: TaxYearInput, draft: GuidedP
     taxYear: year, sourceReference: draft.sourceReference, sourceFactsConfirmed: true,
     owner: { accountHolder: 'primary', originalTaxpayer: confirmed.owner },
     residence: { sourceReference: draft.residence.sourceReference, periods },
-    income: draft.income, w2LocalRows, payments: draft.payments,
+    income: draft.income, w2LocalRows, payments,
     overpaymentDisposition: draft.overpaymentDisposition || undefined,
     timing: { kind: draft.timing.kind || undefined, date: draft.timing.date, returnKind: 'original' },
   };
   const parsed = PALocalEITSourcesSchema.safeParse(raw);
   if (!parsed.success) fail(`complete and confirm every local fact (${parsed.error.issues.map(issue => issue.path.join('.')).join('; ')})`);
   return parsed.data;
+}
+
+/** Spec #guided-payments. Quarterly estimates and prior-year credit as actual payments to a residence municipality. */
+function guidedPayments(draft: GuidedPALocalEITDraft, residencePsds: string[]): Record<string, unknown> {
+  const p = draft.payments, money = (value: string) => value.trim().replaceAll(',', '');
+  // A draft saved before the question confirmed "I made no local estimated payments and have no prior-year local credit".
+  const status = p.status ?? (p.allPaymentsIncludedConfirmed === true && !p.estimatedPayments.length && !p.priorYearCredits.length ? 'none' : '');
+  if (status === '') fail('answer whether you made local estimated payments or have a prior-year local credit; unknown is not none');
+  if (status === 'none' && (p.estimatedPayments.length || p.priorYearCredits.length)) fail('you answered no local payments but listed some; remove them or change the answer');
+  if (status === 'some' && !p.estimatedPayments.length && !p.priorYearCredits.length) fail('list each local estimated payment or prior-year credit from the collector account');
+  const psd = (value: string, label: string) => {
+    const code = value.trim();
+    if (!residencePsds.includes(code)) fail(`${label} must name one of your residence municipalities`);
+    return code;
+  };
+  const amount = (value: string, label: string) => {
+    const v = money(value);
+    if (v === '') fail(`${label} amount is unknown; enter it from the collector account (0 is not assumed)`);
+    if (!/^\d+(?:\.\d{1,2})?$/u.test(v) || Number(v) <= 0) fail(`${label} amount must be a positive dollar amount`);
+    return v;
+  };
+  return { sourceReference: p.sourceReference, allPaymentsIncludedConfirmed: p.allPaymentsIncludedConfirmed,
+    estimatedPayments: p.estimatedPayments.map((row, index) => {
+      const label = `Estimated payment ${index + 1}`;
+      if (!row.date) fail(`${label} needs its payment date`);
+      if (!row.confirmationNumber.trim()) fail(`${label} needs its confirmation or check number`);
+      return { psdCode: psd(row.psdCode, label), date: row.date, amount: amount(row.amount, label), confirmationNumber: row.confirmationNumber.trim() };
+    }),
+    priorYearCredits: p.priorYearCredits.map((row, index) => {
+      const label = `Prior-year credit ${index + 1}`;
+      if (!row.sourceReference.trim()) fail(`${label} needs the prior return or collector notice it comes from`);
+      return { psdCode: psd(row.psdCode, label), amount: amount(row.amount, label), sourceReference: row.sourceReference.trim() };
+    }) };
 }
 
 /** Builds and calculates; throws the hold message. */

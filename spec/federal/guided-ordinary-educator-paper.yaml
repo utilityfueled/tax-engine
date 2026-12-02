@@ -24,3 +24,14 @@ lines:
     testRef: "tests/apps/web/saved-ordinary-educator-paper.test.tsx::prepares both private forms and rejects changed originals and wage-only exports"
     testRefs:
       - "tests/apps/web/saved-ordinary-educator-paper.test.tsx::returns only the original confirmed Copy B with the teacher packet"
+  - line: "Form 1040 lines 34, 35a–d and 36"
+    description: "Use the educator adjustment when determining the refund election"
+    formula: >-
+      With $35,000 wages, $2,500 withheld and $410.25 of eligible classroom
+      supplies, Schedule 1 lines 11 and 26 and Form 1040 line 10 show the
+      $300 cap for 2025 or $350 in 2026. The final 2025 single tax table gives
+      $2,039 tax and a $461 refund. The provisional 2026 control gives $1,981
+      tax and a $519 refund. A full direct deposit requires a matching
+      election for this return and year. Reopening retains the receipt and W-2
+      and requires re-entry of the bank details.
+    testRef: "tests/apps/web/saved-ordinary-educator-paper.test.tsx::uses the educator adjustment for the private refund election and printed settlement"

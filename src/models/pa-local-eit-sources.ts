@@ -15,6 +15,11 @@ export const PALocalEITSourcesSchema = z.strictObject({
     // SSN equality is checked against the taxpayer; review rendering redacts both to empty.
     originalTaxpayer: z.strictObject({ firstName: reference, lastName: reference, ssn: z.string() }),
   }),
+  /** Spec: state/pa-local-eit-final-return.yaml#married-columns. The spouse column of the same CLGS-32-1 (same residence calendar). */
+  spouse: z.strictObject({
+    originalTaxpayer: z.strictObject({ firstName: reference, lastName: reference, ssn: z.string() }),
+    sameResidenceCalendarConfirmed: z.literal(true),
+  }).optional(),
   /** Complete calendar of PA residence. Several periods use the full-month part-year schedule. */
   residence: z.strictObject({
     sourceReference: reference,
@@ -52,8 +57,9 @@ export const PALocalEITSourcesSchema = z.strictObject({
   payments: z.strictObject({
     sourceReference: reference,
     allPaymentsIncludedConfirmed: z.literal(true),
-    estimatedPayments: z.array(z.strictObject({ psdCode: psd, date, amount: money, confirmationNumber: reference })),
-    priorYearCredits: z.array(z.strictObject({ psdCode: psd, amount: money, sourceReference: reference })),
+    /** `owner` names the CLGS-32-1 column; absent means the taxpayer (primary) column. */
+    estimatedPayments: z.array(z.strictObject({ psdCode: psd, date, amount: money, confirmationNumber: reference, owner: z.enum(['primary', 'spouse']).optional() })),
+    priorYearCredits: z.array(z.strictObject({ psdCode: psd, amount: money, sourceReference: reference, owner: z.enum(['primary', 'spouse']).optional() })),
   }),
   overpaymentDisposition: z.enum(['refund', 'credit_next_year']),
   /** Timely original only; late returns need the separate penalty and interest method. */

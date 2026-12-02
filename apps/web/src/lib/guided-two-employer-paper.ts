@@ -2,12 +2,14 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { d } from "@/utils/decimal";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
   type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
+import { expectedGuidedDaycareBox10 } from "./guided-daycare-employee-benefits";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
-import { parseGuidedCurrency } from "./guided-currency";
+import { checkDependentCareBenefits, matchesFederalW2Original } from "./verified-federal-w2-original";
 import { isStartedW2 } from "./guided-w2-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
@@ -64,7 +66,24 @@ export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord,
   return actual.length === selected.length && selected.every(id => eligible.some(doc => doc.id === id));
 }
 
-const name = (value: string) => value.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase();
+type EmployeeOnCopyB = Pick<GuidedW2OriginalDraft, "employeeFirstName" | "employeeMiddleInitial" | "employeeLastName" | "employeeSsn">;
+
+async function verifyHouseholdOriginal(file: File, state: GuidedFlowState, original: EmployeeOnCopyB, index: number) {
+  const { inspectFederalW2PaperOriginal } = await import("./uploaded-document-detection");
+  const actual = await inspectFederalW2PaperOriginal(file);
+  const entry = state.sectionData["income-w2"]?.entries.filter(isStartedW2)[index];
+  if (!actual || !entry || !matchesFederalW2Original(actual, state.taxYear, {
+    givenName: [original.employeeFirstName, original.employeeMiddleInitial].filter(Boolean).join(" "),
+    lastName: original.employeeLastName, ssn: original.employeeSsn,
+  }, entry)) {
+    throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on this Copy B. If the PDF cannot be read, confirm the paper original separately.");
+  }
+  const expectedBenefits = state.segmentation.filingStatus === "hoh" && index === 0 ? expectedGuidedDaycareBox10(state) : "0";
+  checkDependentCareBenefits(actual, expectedBenefits);
+  if (!actual.box12Entries || actual.box12Entries.some(row => row.code !== "DD" && d(row.amount).gt(0))) {
+    throw new Error("Review the reported Box 12 codes for this employee. This wage-only return supports informational Code DD. Retirement deferrals and Code W HSA contributions need additional review.");
+  }
+}
 
 export async function inspectTwoEmployerOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
   cache: string | null, original: GuidedW2OriginalDraft, index: 0 | 1) {
@@ -75,16 +94,24 @@ export async function inspectTwoEmployerOriginal(state: GuidedFlowState, workspa
   }
   const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
   const file = await getCachedWorkspaceDocumentFile(cache, id);
-  const { inspectFederalW2PaperOriginal } = await import("./uploaded-document-detection");
-  const actual = file && await inspectFederalW2PaperOriginal(file);
-  const entry = state.sectionData["income-w2"]?.entries.filter(isStartedW2)[index];
-  if (!file || !actual || !entry || actual.year !== state.taxYear || actual.employerEin !== entry.employerEin.replaceAll("-", "") ||
-      actual.employeeSsn !== original.employeeSsn.replaceAll("-", "") || actual.lastName !== name(original.employeeLastName) ||
-      actual.firstNameAndInitial !== name([original.employeeFirstName, original.employeeMiddleInitial].filter(Boolean).join(" ")) ||
-      !parseGuidedCurrency(actual.wages).eq(parseGuidedCurrency(entry.wages)) ||
-      !parseGuidedCurrency(actual.federalWithholding).eq(parseGuidedCurrency(entry.federalWithheld))) {
-    throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on this Copy B. If the PDF cannot be read, confirm the paper original separately.");
-  }
+  if (!file) throw new Error("Restore each original W-2 Copy B in this browser.");
+  await verifyHouseholdOriginal(file, state, original, index);
   const attachment = { documentId: id, sha256: bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) };
   return { ...original, sourceReference: "workspace-copy-b:" + id, attachment };
+}
+
+export async function readSavedHouseholdCopies(
+  state: GuidedFlowState, cache: string | null,
+  originals: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>,
+) {
+  const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
+  return Promise.all(originals.map(async (original, index) => {
+    if (original.copyBDelivery === "separate-paper") return undefined;
+    const file = cache && await getCachedWorkspaceDocumentFile(cache, original.copyBDocumentId);
+    if (!file) throw new Error("Restore each original W-2 Copy B in this browser.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytesToHex(sha256(bytes)) !== original.copyBDocumentSha256) throw new Error("The confirmed W-2 Copy B has changed.");
+    await verifyHouseholdOriginal(file, state, original, index);
+    return bytes;
+  }));
 }
