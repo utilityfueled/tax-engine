@@ -136,11 +136,26 @@ lines:
   - line: "reviewer-401k"
     description: "Reviewer taxpayers 1, 2, 3 and 5 carry 401(k) deferrals (Box 12 D)"
     formula: |
-      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals), so these
-      taxpayers need the PA 401(k) compensation method; the PA residency
-      sources reject Box 12 D and the Ohio 2025 reciprocal packet does not
-      parse. Both returns reject; no amounts are compared.
-    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rejects the reviewer W-2 with Box 12 D on both returns with a specific message"
+      PA-40 line 1a is Box 5 (Box 1 plus elective deferrals); the PA lane's Box
+      12 D method is still in progress, so every PA side rejects. Ohio line 1
+      is federal AGI and Box 1 already excludes deferrals. After the Ohio lane
+      admitted Box 12 D (2025 ordinary resident, mover and nonresident paths;
+      2026 drafts): taxpayer 1 2025 Ohio still rejects (the 2025 reciprocal
+      wage source requires a zero code D; generic message); taxpayer 2 needs
+      no Ohio return; taxpayer 3 2025 Ohio matches the reviewer line for line
+      (AGI 57,982.40, exemption 2,150, tax 1,161, IT/SD 2210 interest 52 on
+      the 1,032 prior-year safe harbour, total due 1,213); taxpayer 5 2025
+      Ohio is blocked by the reciprocal period, with or without Box 12 D. In
+      2026, taxpayer 1 (wages only) gives tax 0 and refund 1,312 as the
+      reviewer; taxpayer 5 (wages only, fixture withholding) gives Ohio AGI
+      38,205, exemption 2,400, tax 600 with or without Box 12 D (the reviewer's
+      610 includes 128 of resident-period interest the fixture lacks);
+      taxpayer 3 is held because a 2026 balance due needs its payment method.
+    testRef: "tests/engine/state/pa-oh-reviewer-comparison.test.ts::rejects the reviewer W-2 with Box 12 D on both returns of reciprocal taxpayer 1 in 2025"
+    testRefs:
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::matches the reviewer 2025 Ohio IT 1040 for taxpayer 3 with Box 12 D: tax 1161, IT/SD 2210 interest 52, due 1213"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::keeps reviewer taxpayer 5 blocked in 2025 for the reciprocal period, not for Box 12 D"
+      - "tests/engine/state/pa-oh-reviewer-comparison.test.ts::admits Box 12 D on the 2026 Ohio drafts for reviewer taxpayers 1 and 5 and holds taxpayer 3 for its balance due"
   - line: "saved-reopen"
     description: "Save and reopen evidence for each completed cohort"
     formula: |
