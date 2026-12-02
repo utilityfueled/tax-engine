@@ -2,6 +2,7 @@ import {prepareOhioBusinessOfficialReview,stageOhioBusinessOfficialReview,writeO
 import { prepareOhioResidentCreditOfficialReview, fillOhioResidentCreditOfficialReview } from './fill-oh-resident-credit-official-review.js';
 import { fillOhioSchoolDistrictOfficialReview } from './fill-oh-school-district-official-review.js';
 import {resolveOhioResidencyReview,type PreparedOhioResidencyReview} from "../../../engine/state/oh-residency-source.js";
+import {calculateOhioReturnHeaderSource} from "../../../engine/state/oh-return-header-source.js";
 import { assertPdfExportAllowed, markReviewPdf } from "../../export-policy.js";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -368,10 +369,11 @@ async function renderOhioOrdinaryOfficialReview(
     original.royaltyPropertySources||(original.rentalProperties?.length??0)>0||original.cryptoIncome||original.netOperatingLoss||original.adjustments||
     original.ohioResidency?.businessSources)return [];
   const owner=original.ohioResidency?.owners[0],w2=original.w2s[0],nrc=result.nonresidentCreditResult;
+  const resident=owner?.status==='full_year_resident';
   if(original.taxpayer.filingStatus!=='single'||original.taxpayer.spouse||original.taxpayer.dependents.length||original.w2s.length!==1||!w2||w2.stateLocalSources===undefined||
-    original.ohioResidency?.owners.length!==1||owner?.accountHolder!=='primary'||owner.status!=='nonresident'||owner.periods.length!==1||
-    owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!==(reciprocal?'PA':'VA')||
-    original.ohioSchoolDistrict||!nrc||nrc.fullResidentOnly||!federal.agi.eq(w2.wages)||!federal.adjustmentsToIncome.isZero()||
+    original.ohioResidency?.owners.length!==1||owner?.accountHolder!=='primary'||(!resident&&owner.status!=='nonresident')||owner.periods.length!==1||
+    owner.periods[0]?.from!=='2025-01-01'||owner.periods[0]?.to!=='2025-12-31'||owner.periods[0]?.domicileState!==(resident?'OH':reciprocal?'PA':'VA')||
+    original.ohioSchoolDistrict||!nrc||nrc.fullResidentOnly!==resident||!federal.agi.eq(w2.wages)||!federal.adjustmentsToIncome.isZero()||
     !result.scheduleOfAdjustments.line14_totalAdditions.isZero()||
     (reciprocal?(!result.scheduleOfAdjustments.line14_reciprocityWages.eq(adapted.federalAgi)||!result.scheduleOfAdjustments.line47_totalDeductions.eq(adapted.federalAgi)):!result.scheduleOfAdjustments.line47_totalDeductions.isZero())||
     !result.scheduleOfCredits.line40_totalNonrefundableCredits.eq(nrc.line20)||!result.it1040.line16_refundableCredits.isZero()||
@@ -382,6 +384,11 @@ async function renderOhioOrdinaryOfficialReview(
   if([nrc.line2,nrc.line3,nrc.line4,nrc.line5,nrc.line6,nrc.line7,nrc.line8,nrc.line10,nrc.line11,nrc.line12,nrc.line13,nrc.line14].some(value=>!value.isZero()))return [];
   if(oh.length!==1||sources.localRows.length||!sources.stateRows.every(row=>row.state==='OH'||(reciprocal?row.state==='PA':row.withheld.isZero())))return [];
   const ohioRow=oh[0];if(!ohioRow)throw new Error('Actual Ohio withholding row required.');
+  if(resident&&(!original.ohioReturnHeaderSources||original.ohioResidency?.residentCreditSources||result.residentCredit||
+    original.standardDeductionFacts?.primaryCanBeClaimedAsDependent!==false||
+    original.standardDeductionFacts.primaryDeathDate||sources.stateRows.length!==1||!ohioRow.wages.eq(w2.wages)||
+    !result.it1040.line14_ohioWithholding.eq(roundDollar(ohioRow.withheld))))return [];
+  const residentHeader=resident?calculateOhioReturnHeaderSource(original,original.ohioReturnHeaderSources):undefined;
   // Schedule W lists only statements with actual Ohio withholding; raw cents
   // remain source facts even when the reported whole-dollar total rounds to zero.
   const includeWithholding=ohioRow.withheld.gt(0);
@@ -394,14 +401,17 @@ async function renderOhioOrdinaryOfficialReview(
   if(printedCreditTotal!==undefined&&!result.it1040.line10_taxAfterCredits.eq(zeroFloor(result.it1040.line8c_totalTax.minus(printedCreditTotal))))
     throw new Error('Ohio printed review credit arithmetic disagrees with canonical tax.');
   const sourceDirectory=resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear);
-  const display=redactReviewIdentifiers(original),bundle=await loadExact(sourceDirectory,'oh-it1040-bundle.pdf',bundleHash,13),nrcDoc=await loadExact(sourceDirectory,'oh-it-nrc.pdf',nrcHash,3);
+  const display=redactReviewIdentifiers(original),bundle=await loadExact(sourceDirectory,'oh-it1040-bundle.pdf',bundleHash,13);
+  const nrcDoc=resident?undefined:await loadExact(sourceDirectory,'oh-it-nrc.pdf',nrcHash,3);
   const primary=display.taxpayer.primary,address=display.taxpayer.address;
-  for(const[name,value]of Object.entries({TP_FN:primary.firstName.toUpperCase(),TP_LN:primary.lastName.toUpperCase(),ADDRESS1:address.street.toUpperCase(),CITY:address.city.toUpperCase(),STATE:address.state,ZIP:address.zip,SD_NUM:'9999',PRIM_NON_RES_STATE:reciprocal?'PA':'VA',L4_EXEMPT:'1'}))text(bundle,name,value);
+  for(const[name,value]of Object.entries({TP_FN:primary.firstName.toUpperCase(),TP_LN:primary.lastName.toUpperCase(),ADDRESS1:address.street.toUpperCase(),CITY:address.city.toUpperCase(),STATE:address.state,ZIP:address.zip,
+    ...(residentHeader?{SD_NUM:residentHeader.header.schoolDistrictNumber,COUNTY:residentHeader.header.ohioCounty}:{SD_NUM:'9999',PRIM_NON_RES_STATE:reciprocal?'PA':'VA'}),L4_EXEMPT:'1'}))text(bundle,name,value);
+  if(residentHeader&&address.apt?.trim())text(bundle,'ADDRESS2',address.apt.trim().toUpperCase());
   const skipsAmountDue=result.it1040.line19_netPayments.gt(result.it1040.line13_totalLiability);
   for(const line of result.it1040.lines){const name=itFields[line.line];if(name&&!(skipsAmountDue&&['20','21','22'].includes(line.line)))text(bundle,name,line.value.toFixed(0));}
   text(bundle,'L7a',result.it1040.line7_taxableNonbusinessIncome.toFixed(0));
   for(const name of ['L25A','L25B','L25C','L25D','L25E','L25F','L25G'])text(bundle,name,'0');
-  for(const line of result.scheduleOfCredits.lines){if(/^\d+$/.test(line.line))text(bundle,`SchedC_L${line.line}`,line.value.toFixed(0));}
+  if(!resident)for(const line of result.scheduleOfCredits.lines){if(/^\d+$/.test(line.line))text(bundle,`SchedC_L${line.line}`,line.value.toFixed(0));}
   if(printedCreditTotal!==undefined){
     text(bundle,'SchedC_L40',printedCreditTotal.toFixed(0));
     text(bundle,'L9',printedCreditTotal.toFixed(0));
@@ -415,14 +425,14 @@ async function renderOhioOrdinaryOfficialReview(
     text(bundle,'SchedA_L47',result.scheduleOfAdjustments.line47_totalDeductions.toFixed(0));
   }
   if(includeWithholding)for(const[name,value]of Object.entries({SchedW_A:result.it1040.line14_ohioWithholding.toFixed(0),SchedW_B_L1_PS:'P',SchedW_B_L1_WAGE:roundDollar(d(w2.wages)).toFixed(0),SchedW_B_L1_FITW:roundDollar(d(w2.federalWithheld)).toFixed(0),SchedW_B_L1_OHWAGE:roundDollar(ohioRow.wages).toFixed(0),SchedW_B_L1_OHIT:roundDollar(ohioRow.withheld).toFixed(0)}))text(bundle,name,value);
-  for(const[name,value]of Object.entries({'1a':roundDollar(federal.totalWages).toFixed(0),'1b':nrc.line1.toFixed(0),'2a':'0','2b':'0','3a':'0','3b':'0','4a':'0','4b':'0','5b':'0','6b':'0','7b':'0','8b':'0','9b':nrc.line9.toFixed(0),'16b':nrc.line16.toFixed(0),'17b':nrc.line17.toFixed(0),'18b':nrc.line18.toFixed(0),'19':nrc.line19.toFixed(4).replace(/^0\./,'.'),'20':nrc.line20.toFixed(0)}))text(nrcDoc,name,value);
+  if(nrcDoc)for(const[name,value]of Object.entries({'1a':roundDollar(federal.totalWages).toFixed(0),'1b':nrc.line1.toFixed(0),'2a':'0','2b':'0','3a':'0','3b':'0','4a':'0','4b':'0','5b':'0','6b':'0','7b':'0','8b':'0','9b':nrc.line9.toFixed(0),'16b':nrc.line16.toFixed(0),'17b':nrc.line17.toFixed(0),'18b':nrc.line18.toFixed(0),'19':nrc.line19.toFixed(4).replace(/^0\./,'.'),'20':nrc.line20.toFixed(0)}))text(nrcDoc,name,value);
   await bundle.getForm().updateFieldAppearances(await bundle.embedFont(StandardFonts.Helvetica));
-  await nrcDoc.getForm().updateFieldAppearances(await nrcDoc.embedFont(StandardFonts.Helvetica));
-  group(bundle,'CHK_PRIM_RES','3');group(bundle,'CHK_FILING_STATUS','1');
-  await flattenSource(bundle,true);await flattenSource(nrcDoc,false);
-  const plans=[{source:bundle,pages:[0,1],name:'oh-it-1040-review.pdf'},{source:nrcDoc,pages:[0],name:'oh-it-nrc-review.pdf'},
+  if(nrcDoc)await nrcDoc.getForm().updateFieldAppearances(await nrcDoc.embedFont(StandardFonts.Helvetica));
+  group(bundle,'CHK_PRIM_RES',resident?'1':'3');group(bundle,'CHK_FILING_STATUS','1');
+  await flattenSource(bundle,true);if(nrcDoc)await flattenSource(nrcDoc,false);
+  const plans=[{source:bundle,pages:[0,1],name:'oh-it-1040-review.pdf'},...(nrcDoc?[{source:nrcDoc,pages:[0],name:'oh-it-nrc-review.pdf'}]:[]),
     ...(reciprocal?[{source:bundle,pages:[2,3],name:'oh-schedule-adjustments-review.pdf'}]:[]),
-    {source:bundle,pages:[6,7],name:'oh-schedule-credits-review.pdf'},
+    ...(!resident?[{source:bundle,pages:[6,7],name:'oh-schedule-credits-review.pdf'}]:[]),
     ...(includeWithholding?[{source:bundle,pages:[10,11],name:'oh-schedule-of-withholding-review.pdf'}]:[])];
   const prepared: Array<{path:string;bytes:Uint8Array}>=[];
   for(const plan of plans){

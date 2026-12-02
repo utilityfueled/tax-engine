@@ -58,3 +58,22 @@ lines:
     description: Existing source-complete payment reference remains available without actual W2 printed-row packet
     formula: Canonical nonresident legacy scalar W2 inputs still emit existing redacted reference summaries with tax465 and balance465. The narrower official companion needs its complete actual printed-row source packet; absent packet returns no new physical companions, never guesses rows and never blocks the existing summary. Forged or stale retained sources still reject before output.
     testRef: "tests/pdf/oh-ordinary-official-review.test.ts::Ohio ordinary physical boundary preserves legacy reference without inventing actual rows"
+  - line: "resident-one-w2"
+    description: "Full-year single Ohio resident with one original Ohio W-2"
+    formula: |
+      Reuse the confirmed full-year residential, Finder and county sources for
+      the actual IT 1040 header. The Ohio employer reports $35,000 in both
+      federal and Ohio wages and $600 of Ohio withholding. Ohio AGI $35,000
+      minus one $2,400 exemption leaves $32,600 taxable. Booklet page 18
+      yields $342 plus 2.75% of $6,550, rounded to $522. No adjustments or
+      applicable credits; $600 withholding gives a requested $78 refund.
+      The physical review includes IT 1040 and positive-withholding Schedule
+      of Withholding without IT NRC or a credit schedule. A missing verified
+      header or a missing W-2 row does not establish official review eligibility.
+      A stale present header is not refreshed. Annual 2026 still requires its
+      own released form and instructions. Filing authority is unchanged.
+    testRef: "tests/pdf/oh-ordinary-official-review.test.ts::renders the actual full-year Ohio resident one-W-2 form and withholding schedule"
+  - line: "resident-guided-packet"
+    description: "Carry the independently confirmed resident originals through the normal workspace review export"
+    formula: "Build and replay the saved interview's actual federal W-2, Ohio domicile, account and county/district header. The merged redacted review lists the official IT 1040 and applicable withholding schedule, with no unnecessary NRC or school return for the confirmed 2025 non-taxing district."
+    testRef: "tests/apps/web/oh-state-packet.test.ts::exports the complete guided Ohio resident one-W-2 review packet"

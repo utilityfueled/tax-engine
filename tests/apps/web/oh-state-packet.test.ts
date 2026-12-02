@@ -4,6 +4,14 @@ import {resolveOhioResidencyReview} from "@/engine/state/oh-residency-source";
 import {buildOhioResidentReturnInput,extractOhioWithholding} from "@/engine/state/oh-input-adapter";
 import {buildOhioPaymentSource} from "@/engine/state/oh-payment-source";
 import {confirmCurrentOhioWorkspaceOriginals} from "../../fixtures/oh-workspace-actual-originals";
+import {ohioOrdinaryResidentOneW2Fixture} from "../../fixtures/oh-ordinary-official-review";
+import {enteredOhioHeaderDraft} from "../../fixtures/oh-return-header-sources";
+import {required} from "../../fixtures/guided-oh-resident-credit-complete";
+import {buildGuidedW2SourceContext,buildTaxInputFromGuidedData} from "@/lib/guided-interview-bridge";
+import {confirmGuidedW2StateLocalSources} from "@/lib/guided-w2-state-local-facts";
+import {W2_SOURCE_BOX12_FIELDS} from "@/lib/guided-w2-facts";
+import {confirmGuidedOhioReturnHeaderSources} from "@/lib/guided-ohio-return-header-sources";
+import {TaxYearInputSchema} from "@/models/inputs";
 import { rm, writeFile } from "fs/promises";
 import { execFileSync } from "node:child_process";
 import { join } from "path";
@@ -132,6 +140,34 @@ function createWorkspace(): ReturnWorkspaceRecord {
     auditTrail: [],
   };
 }
+
+it('exports the complete guided Ohio resident one-W-2 review packet', async () => {
+  const actual = ohioOrdinaryResidentOneW2Fixture(), taxpayer = actual.taxpayer;
+  const state = startCompleteInterview({filingStatus:'single',incomeTypes:['w2-wages'],lifeEvents:[],stateCode:'OH'});
+  const personal = required(state.sectionData['personal-info']), w2 = required(actual.w2s[0]);
+  Object.assign(personal, { ...taxpayer.primary, stateResidency:'full-year', addressLine1:taxpayer.address.street,addressLine2:'',
+    city:taxpayer.address.city,state:'OH',zip:taxpayer.address.zip });
+  const entry = { ...structuredClone(completeW2Entry), employerName:w2.employer.name,employerEin:w2.employer.ein,
+    sourceTaxYear:'2025',wages:'35000',federalWithheld:'2000',socialSecurityWages:'35000',socialSecurityWithheld:'2170',
+    medicareWages:'35000',medicareWithheld:'507.50',stateTaxReporting:'single' as const,state:'OH',stateWages:'35000',stateWithheld:'600',
+    localWages:'0',localTaxWithheld:'0',localityName:'',stateLocalSources:required(w2.stateLocalSources) };
+  for (const key of [...W2_SOURCE_BOX12_FIELDS, 'allocatedTips'] as const) entry[key] = required(w2[key]);
+  state.sectionData['income-w2'] = {entries:[entry]};
+  entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)),0,entry.stateLocalSources);
+  state.sectionData['state-return'] = {stateEstimatedPayments:[],additionalStateWithholding:''};
+  confirmCurrentOhioWorkspaceOriginals(state);
+  const data = required(state.sectionData['state-return']);
+  const federal = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
+  const draft = {...enteredOhioHeaderDraft(),owner:actual.ohioReturnHeaderSources.owner};
+  data.ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(federal,draft,data.ohioResidency,data.ohioPayments);
+  const originalState = structuredClone(state);
+  const packet = await buildWorkspaceFilledReturnDownload(createWorkspace(),state);
+  expect(packet.includedForms).toContain('oh-it-1040-review.pdf');
+  expect(packet.includedForms).toContain('oh-schedule-of-withholding-review.pdf');
+  expect(packet.includedForms).not.toContain('oh-it-nrc-review.pdf');
+  expect(packet.includedForms).not.toContain('oh-sd-100-review.pdf');
+  expect(state).toEqual(originalState);
+});
 
 function createGuidedFlowStateWithOhioStateSelection(): GuidedFlowState {
   // Explicit complete fictional source facts replace the old incomplete interview shell.

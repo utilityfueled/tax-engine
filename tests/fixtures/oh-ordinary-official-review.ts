@@ -1,7 +1,9 @@
 /** Independently supplied FICTIONAL actual originals; not user or agency evidence. */
 import type { OhioPaymentFacts } from '@/models/ohio-payments.js';
 import type { W2StateLocalSources } from '@/models/w2-state-local.js';
+import { OhioReturnHeaderSourcesSchema } from '@/models/ohio-return-header-sources.js';
 import { ohioPaymentFixture } from './oh-payments.js';
+import { ohioReturnHeaderFixture } from './oh-return-header-sources.js';
 
 export function ohioOrdinaryOfficialReviewFixture(ohioWithholding = '1000') {
   const base = ohioPaymentFixture('nonresident');
@@ -38,4 +40,38 @@ export function ohioOrdinaryOfficialReviewFixture(ohioWithholding = '1000') {
   input.ohioResidency.originalFederalSources = structuredClone(original);
   input.ohioPayments.originalFederalSources = structuredClone(original);
   return input;
+}
+
+export function ohioOrdinaryResidentOneW2Fixture() {
+  const baseline = ohioOrdinaryOfficialReviewFixture();
+  const { ohioResidency: _residency, ohioPayments: _payments, ...original } = baseline;
+  const { ohioResidency, ohioPayments } = ohioPaymentFixture('full_year_resident');
+  const { header } = ohioReturnHeaderFixture();
+  original.taxpayer.address = structuredClone(header.residence.originalAddress);
+  const w2 = original.w2s[0];
+  if (!w2?.stateLocalSources) throw new Error('Fictional actual one-W-2 source required');
+  const { stateLocalSources: proof, ...record } = w2;
+  Object.assign(record, {
+    wages: '35000', federalWithheld: '2000', socialSecurityWages: '35000', socialSecurityWithheld: '2170',
+    medicareWages: '35000', medicareWithheld: '507.50', state: 'OH', stateWages: '35000', stateTaxWithheld: '600',
+  });
+  original.w2s[0] = { ...record, stateLocalSources: { ...proof, originalW2: record,
+    stateReporting: 'single', stateRows: [{ printedRow: 1, sourceReference: 'PRIVATE-FICTIONAL-OH-SOLE-ROW', state: 'OH',
+      employerStateIDStatus: 'reported', employerStateID: '071004129', wages: '35000', withheld: '600' }],
+  } };
+  const owner = ohioResidency.owners[0];
+  const wages = owner?.amounts.wages;
+  if (!wages) throw new Error('Fictional full-year Ohio wages required');
+  Object.assign(wages, { federalAmount: '35000', residentAmount: '35000' });
+  ohioResidency.originalFederalSources = structuredClone(original);
+  const payments = { ...ohioPayments, originalFederalSources: structuredClone(original),
+    remainingTaxPayment: baseline.ohioPayments.remainingTaxPayment };
+  const { firstName, lastName, ssn, dateOfBirth } = original.taxpayer.primary;
+  return { ...original, ohioResidency, ohioPayments: payments,
+    ohioReturnHeaderSources: OhioReturnHeaderSourcesSchema.parse({ ...header,
+      owner: { accountHolder: 'primary', originalTaxpayer: { firstName, lastName, ssn, dateOfBirth } },
+      originalFederalSources: structuredClone(original), originalOhioResidencySources: structuredClone(ohioResidency),
+      originalOhioPaymentSources: structuredClone(payments),
+    }),
+  };
 }
