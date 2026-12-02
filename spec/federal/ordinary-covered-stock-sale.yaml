@@ -1,0 +1,43 @@
+form: "Schedule D and Form 1040 with one employer and one covered stock sale"
+taxYears: [2025, 2026]
+irsReference: "https://www.irs.gov/instructions/i1040sd"
+references:
+  - "https://www.irs.gov/instructions/i8949"
+  - "https://www.irs.gov/pub/irs-pdf/f1040sd.pdf"
+  - "https://www.irs.gov/pub/irs-dft/f1040sd--dft.pdf"
+  - "https://www.irs.gov/publications/p550"
+scope: |
+  A single worker reports one gain on an outright sale of ordinary corporate stock.
+  The domestic broker reported the basis to the IRS and the taxpayer elects to report
+  the sale directly on Schedule D. The statement has no ordinary-income or QOF box
+  checked, no adjustment, market discount, wash sale, withholding or other transaction.
+  The owner has no other gains, losses, carryovers, investment-interest deduction
+  or deferral elections. Validate
+  the calendar dates and actual long-term classification against the statement.
+  Use only a verified matching annual form for the filing copy. Annual 2026
+  instructions and tax-table qualification remain outstanding.
+lines:
+  - line: "Schedule D 8a, 15 and 16"
+    formula: |
+      Match broker, statement, account, owner, acquisition and disposition dates,
+      reported proceeds and basis. Require a holding period longer than one year.
+      Enter the proceeds in column (d) and basis in (e); subtract basis from
+      proceeds for (h). Carry the gain to lines 15 and 16. With one transaction
+      and no other gains or losses, apply consistent whole-dollar rounding.
+    testRef: "tests/engine/forms/ordinary-covered-stock-sale.test.ts::requires a covered long-term sale with no adjustments"
+  - line: "Form 1040 7a, 15, 16 and 37"
+    formula: |
+      Carry Schedule D line 16 to Form 1040 line 7a. Leave the Schedule D not
+      required box blank. Add the gain to wage income, subtract the standard
+      deduction and calculate line 16 with the Qualified Dividends and Capital
+      Gain Tax Worksheet. Withholding comes from the original W-2.
+    testRef: "tests/engine/forms/ordinary-covered-stock-sale.test.ts::carries one reported stock sale through the preferential tax worksheet"
+  - line: "Printed Schedule D 8a, 15, 16, 17 and 20"
+    formula: |
+      Print the identified Schedule D and transfer its line 16 to Form 1040.
+      Mark No for QOF disposition. For reported gains, mark Yes for lines 17 and
+      20, leave 18, 19, 21 and 22 blank, and retain the tax worksheet. If the
+      confirmed gain rounds to zero, enter zero on 1040 line 7a, skip 17–21 and
+      mark No on 22 for this filer with no qualified dividends. The 2026 draft
+      retains its IRS cover and draft legend.
+    testRef: "tests/pdf/ordinary-covered-stock-sale-paper.test.ts::prints the actual brokerage proceeds, basis and gain on the annual Schedule D"
