@@ -176,7 +176,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
       if (amount === undefined) continue;
       if (line === "23" && (!amount || amount === "0")) continue;
       if (["25b", "27a", "28"].includes(line) && (!amount || !d(amount).gt(0))) continue;
-      write(ordinary1040WidgetName(page, field), amount);
+      write(ordinary1040WidgetName(page, field), line === "7a" && amount.startsWith("-") ? `(${amount.slice(1)})` : amount);
     }
   }
   if (refund) {
@@ -379,9 +379,12 @@ export async function prepareCoveredStockSalePaperPacket(input: WagePaperFormInp
   write(fields.ssn, paper.ssn);
   write(fields.line8aProceeds, scheduleD.proceeds);
   write(fields.line8aCostBasis, scheduleD.costBasis);
-  write(fields.line8aGainLoss, scheduleD.gain);
-  write(fields.line15, scheduleD.gain);
-  write(fields.line16, scheduleD.gain);
+  const loss = d(scheduleD.gain).lt(0);
+  const gainOrLoss = loss ? `(${scheduleD.gain.slice(1)})` : scheduleD.gain;
+  write(fields.line8aGainLoss, gainOrLoss);
+  write(fields.line15, gainOrLoss);
+  write(fields.line16, gainOrLoss);
+  if (loss) write(fields.line21, scheduleD.gain.slice(1)); // The annual blank already prints parentheses.
   const form = doc.getForm();
   form.getCheckBox(fields.qofDispositionNo).check();
   for (const field of reportedGain ? [fields.line17Yes, fields.line20Yes] : [fields.line22No]) form.getCheckBox(field).check();

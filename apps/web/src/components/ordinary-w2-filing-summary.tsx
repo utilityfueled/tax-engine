@@ -113,6 +113,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
   const ira = summary.pension && state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;
   const statementWithholding = ira ? "IRA withholding" : summary.pension ? "Pension withholding" : summary.government ? "Form 1099-G withholding"
     : lines?.["6a"] !== undefined ? "Benefit withholding" : undefined;
+  const stockLoss = summary.stockSale && lines?.["7a"]?.startsWith("-");
   const annualHold = state.taxYear === 2026;
   const method = summary.result?.authority.regularTaxMethod === "computation-worksheet" ? "tax computation worksheet" : "tax table";
   return (
@@ -121,7 +122,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       {lines ? (
         <>
           <p>{annualHold ? `Estimated amounts using the final 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
-          {summary.stockSale && lines["7a"] !== "0" && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
+          {summary.stockSale && !stockLoss && lines["7a"] !== "0" && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
             {ira && <div><dt>Taxable IRA distribution · line 4b</dt><dd>${lines["4b"]}</dd></div>}
@@ -132,7 +133,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             {lines["6a"] && <><div><dt>Social Security benefits · line 6a</dt><dd>${lines["6a"]}</dd></div><div><dt>Taxable benefits · line 6b</dt><dd>${lines["6b"]}</dd></div></>}
             {summary.business && <><div><dt>Business profit · Schedule C line 31</dt><dd>${lines["8"]}</dd></div><div><dt>Qualified business income deduction</dt><dd>${lines[state.taxYear===2025?"13a":"13b"]}</dd></div><div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div></>}
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
-            {summary.stockSale && <div><dt>Long-term capital gain · Schedule D and Form 1040 line 7a</dt><dd>${lines["7a"]}</dd></div>}
+            {summary.stockSale && <div><dt>Long-term capital {stockLoss ? "loss" : "gain"} · Schedule D and Form 1040 line 7a</dt><dd>{stockLoss ? `-$${lines["7a"]?.slice(1)}` : `$${lines["7a"]}`}</dd></div>}
             {lines["3a"] && <>
               <div><dt>Qualified dividends · line 3a</dt><dd>${lines["3a"]}</dd></div>
               <div><dt>Ordinary dividends · line 3b</dt><dd>${lines["3b"]}</dd></div>

@@ -1,6 +1,6 @@
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { isStartedInvestment } from "./guided-investment-facts";
-import { parseGuidedCurrency } from "./guided-currency";
+import { parseGuidedCurrency, parseGuidedDisplayAmount } from "./guided-currency";
 
 export interface CoveredStockSaleDraft {
   recipientLastFour?: string;
@@ -11,6 +11,7 @@ export interface CoveredStockSaleDraft {
   onlyWagesAndCoveredSaleConfirmed?: boolean | null;
   noCapitalLossCarryoverConfirmed?: boolean | null;
   noQofElectionConfirmed?: boolean | null;
+  deductibleLossConfirmed?: boolean | null;
 }
 
 function brokerageOriginals(state: GuidedFlowState) {
@@ -22,6 +23,12 @@ export function hasGuidedCoveredStockSale(state: GuidedFlowState) {
   const { filingStatus, incomeTypes, lifeEvents } = state.segmentation;
   return filingStatus === "single" && !lifeEvents.length && incomeTypes.length === 2 &&
     incomeTypes.includes("w2-wages") && incomeTypes.includes("investments") && brokerageOriginals(state).length > 0;
+}
+
+export function hasGuidedStockLoss(state: GuidedFlowState) {
+  const sale = brokerageOriginals(state)[0]?.transactions.find(isStartedInvestment);
+  return Boolean(sale?.proceeds.trim() && sale.costBasis.trim() &&
+    parseGuidedDisplayAmount(sale.proceeds).lt(parseGuidedDisplayAmount(sale.costBasis)));
 }
 
 function sourceAmount(value: string | undefined, label: string) {

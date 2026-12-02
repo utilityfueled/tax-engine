@@ -256,6 +256,7 @@ const coveredStockSources = sourcesSchema.extend({ stockSale: coveredStockStatem
 const coveredStockWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
   originalStockSale: coveredStockStatement, onlyWagesAndCoveredSaleConfirmed: z.literal(true),
   noCapitalLossCarryoverConfirmed: z.literal(true), noQofElectionConfirmed: z.literal(true),
+  deductibleLossConfirmed: z.boolean().optional(),
 });
 
 const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, bankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
@@ -385,10 +386,26 @@ export function calculateOrdinaryW2WithStockSale(raw: unknown, original: unknown
   }
   const proceeds = d(sale.proceeds);
   const basis = d(sale.costBasis);
-  if (proceeds.lte(basis)) throw new Error("Review the Schedule D loss and carryover rules for this sale.");
+  if (proceeds.lt(basis)) {
+    const washSaleEnd = new Date(sale.sold + "T00:00:00Z");
+    washSaleEnd.setUTCDate(washSaleEnd.getUTCDate() + 30);
+    if (observedThrough <= washSaleEnd.toISOString().slice(0, 10)) {
+      throw new Error("The 30-day period after the loss sale must end before checking for replacement shares.");
+    }
+    if (!workpaper.deductibleLossConfirmed) {
+      throw new Error("Check related-party sales and wash sales across all accounts before deducting this loss.");
+    }
+  }
   const reportedProceeds = roundDollar(proceeds);
   const reportedBasis = roundDollar(basis);
   const gain = reportedProceeds.minus(reportedBasis);
+  if (gain.lt(0)) {
+    const constants = sale.taxYear === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS;
+    const taxableBeforeLoss = roundDollar(d(sources.w2.wages)).minus(constants.standardDeduction.single);
+    if (gain.abs().gt(constants.capitalLossLimit) || taxableBeforeLoss.plus(gain).lt(0)) {
+      throw new Error("This sale requires a capital loss carryover. The paper return supports losses up to $3,000 fully absorbed by taxable income.");
+    }
+  }
   const form1040 = projectOrdinaryW2(sources, workpaper, observedThrough, { longTermCapitalGain: gain });
   const scheduleD = { proceeds: reportedProceeds.toFixed(), costBasis: reportedBasis.toFixed(), gain: gain.toFixed() };
   // Line 16 of an attached Schedule D also transfers an explicit zero to Form 1040.
@@ -1022,7 +1039,8 @@ function projectOrdinaryW2(
   const deductionUsed = itemized ?? standard.standardDeduction;
   const totalDeductions = deductionUsed.plus(schedule1A ?? 0).plus(cashGift ?? 0);
   const taxable = zeroFloor(agi.minus(totalDeductions));
-  const capital = (dividend || longTermCapitalGain) && calculateCapitalGainsTax(taxable, d(dividend?.qualified), reportedGain, taxpayer.filingStatus, constants);
+  const capital = dividend || reportedGain.gt(0)
+    ? calculateCapitalGainsTax(taxable, d(dividend?.qualified), reportedGain, taxpayer.filingStatus, constants) : undefined;
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   if (minimumTax) checkOrdinaryW2MinimumTax(taxYear, agi, standard.standardDeduction, tax);
   const payrollPaid = roundDollar(withholding);

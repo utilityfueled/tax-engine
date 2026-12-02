@@ -7,7 +7,7 @@ references:
   - "https://www.irs.gov/pub/irs-dft/f1040sd--dft.pdf"
   - "https://www.irs.gov/publications/p550"
 scope: |
-  A single worker reports one gain on an outright sale of ordinary corporate stock.
+  A single worker reports one outright sale of ordinary corporate stock.
   The domestic broker reported the basis to the IRS and the taxpayer elects to report
   the sale directly on Schedule D. The statement has no ordinary-income or QOF box
   checked, no adjustment, market discount, wash sale, withholding or other transaction.
@@ -15,31 +15,42 @@ scope: |
   or deferral elections. Validate
   the calendar dates and actual long-term classification against the statement.
   Use only a verified matching annual form for the filing copy. Annual 2026
-  instructions and tax-table qualification remain outstanding.
+  Form 1040 instructions and final Schedule D remain outstanding. The 2026 tax table is final.
 lines:
   - line: "Schedule D 8a, 15 and 16"
     formula: |
       Match broker, statement, account, owner, acquisition and disposition dates,
       reported proceeds and basis. Require a holding period longer than one year
-      and a gain on the actual sale before rounding. Round proceeds and basis to
+      and a deductible arm’s-length sale of investment shares. For an actual loss,
+      confirm no disallowed related-party loss or wash sale across accounts,
+      including IRAs and options during the 30 days before or after the sale.
+      Round proceeds and basis to
       whole dollars in columns (d) and (e), then subtract (e) from (d) for (h).
-      Carry that difference to lines 15 and 16, including zero when a positive
-      sale gain has equal whole-dollar proceeds and basis. A loss or break-even
-      sale before rounding is outside this gain-only path.
+      Carry that difference to lines 15 and 16, including unsigned zero for equal whole-dollar columns.
     testRef: "tests/engine/forms/ordinary-covered-stock-sale.test.ts::requires a covered long-term sale with no adjustments"
   - line: "Form 1040 7a, 15, 16 and 37"
     formula: |
-      Carry Schedule D line 16 to Form 1040 line 7a. Leave the Schedule D not
-      required box blank. Add the gain to wage income, subtract the standard
-      deduction and calculate line 16 with the Qualified Dividends and Capital
-      Gain Tax Worksheet. Withholding comes from the original W-2.
+      Carry Schedule D line 16 (line 21 for a deductible loss) to Form 1040 line 7a. Leave the Schedule D not
+      required box blank. Add the signed gain or loss to wage income, subtract the standard
+      deduction and use the Qualified Dividends and Capital Gain Tax Worksheet
+      for a positive reported gain only. Use the regular tax table for a loss or zero. Withholding comes from the original W-2.
     testRef: "tests/engine/forms/ordinary-covered-stock-sale.test.ts::carries one reported stock sale through the preferential tax worksheet"
   - line: "Printed Schedule D 8a, 15, 16, 17 and 20"
     formula: |
       Print the identified Schedule D and transfer its line 16 to Form 1040.
       Mark No for QOF disposition. For reported gains, mark Yes for lines 17 and
       20, leave 18, 19, 21 and 22 blank, and retain the tax worksheet. If the
-      confirmed gain rounds to zero, enter zero on 1040 line 7a, skip 17–21 and
+      rounded columns are equal, enter zero on 1040 line 7a, skip 17–21 and
       mark No on 22 for this filer with no qualified dividends. The 2026 draft
       retains its IRS cover and draft legend.
     testRef: "tests/pdf/ordinary-covered-stock-sale-paper.test.ts::prints the actual brokerage proceeds, basis and gain on the annual Schedule D"
+  - line: "Schedule D 21 and 22; Form 1040 7a"
+    formula: |
+      For a reported loss, skip Schedule D lines 17 through 20. Deduct the
+      smaller of the loss or the single annual $3,000 limit. This path requires
+      the entire reported loss to fit the limit and be absorbed by wages after
+      the standard deduction. A negative unclamped Form 1040 line 15 or an
+      excess line 16 loss requires carryover review. Print losses in parentheses
+      on Schedule D 8a(h), 15, 16 and Form 1040 7a. Enter the magnitude in the
+      printed parentheses on Schedule D line 21. Mark line 22 No.
+    testRef: "tests/engine/forms/ordinary-covered-stock-sale.test.ts::deducts an absorbed loss and rejects a required capital loss carryover"
