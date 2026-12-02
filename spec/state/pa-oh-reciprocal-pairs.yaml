@@ -534,12 +534,14 @@ lines:
       fill or assigned focus (apps/web/tests/helpers/journey-actor.ts). Same
       amounts as browser-1b-2025 ($1,842 tax, $1,919 due) and browser-2b-2025
       ($1,075 refund). Found: tabbing past a confirmed PA payroll amount, with
-      no typing, saves 60000.25 as 60,000.25 and clears the PA residency
+      no typing, saved 60000.25 as 60,000.25 and cleared the PA residency
       confirmation (CurrencyField blur reformat, currency-field.tsx:78-82, and
-      pa-residency-details.tsx:58). Assigned to the PA lane and held as
-      test.fixme; the 1B keyboard journey reconfirms the reopened packets as a
-      keyboard user would and records which. The 2B side of the same grouping
-      is fixed here (guided-2b-grouped-payroll).
+      pa-residency-details.tsx). Fixed by the PA lane in 38738140
+      (SourceCurrencyField); the focus spec now passes and both keyboard
+      journeys expect no packet to need reconfirming. The 2B confirmation side
+      of the same grouping is fixed here (guided-2b-grouped-payroll). Run on
+      the self-host production build and the hosted development server with
+      the preview actor.
     testRef: "apps/web/tests/pa-oh-reciprocal-1b-refund.spec.ts::enters the Ohio refund records, confirms, reviews, saves and reopens"
     testRefs:
       - "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts::enters the PA reciprocity refund proof, confirms, reviews, saves and reopens"
