@@ -19,7 +19,7 @@ import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import type { OhioW2PaperDetails } from "./ordinary-w2-paper-oh1040.js";
-import { flattenOhioTemplate, ohio1040Fields, ohio2025BundleHash, openOhioPaperTemplate, selectOhioStatus } from "./mappings/2025/oh-ordinary-paper-template.js";
+import { flattenOhioTemplate, ohioIdentified1040Amounts, ohio2025BundleHash, openOhioPaperTemplate, selectOhioStatus } from "./mappings/2025/oh-ordinary-paper-template.js";
 
 /** The exact 2025 IT NRC (three pages; only the Section I page applies to wages). */
 export const ohio2025NrcHash = "7e2f83559370510e129a6d720e090ae08aeefffcc75083c0b91561df85639c52";
@@ -153,14 +153,7 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
       [`${line}WAGE`]: roundDollar(d(item.wages)).toFixed(0), [`${line}FITW`]: roundDollar(d(item.federalWithheld)).toFixed(0),
       [`${line}OHWAGE`]: roundDollar(d(row.wages)).toFixed(0), [`${line}OHIT`]: roundDollar(d(row.withheld)).toFixed(0) });
   }
-  const skipped = due.gte(0) ? ["23", "24", "26"] : ["20", "21", "22"];
-  for (const line of it.lines) {
-    const field = ohio1040Fields[line.line];
-    if (field && !skipped.includes(line.line) && !(["2a", "2b"].includes(line.line) && line.value.isZero())) values[field] = line.value.toFixed(0);
-  }
-  // The printed lines show the arithmetic amount. Ohio waives the payment or refund if it is $1 or less.
-  if (noExchange && due.gt(0)) values.L22 = it.line20_taxDue.plus(it.line21_latePaymentInterest).toFixed(0);
-  if (noExchange && due.lt(0)) values.L26 = it.line23_overpayment.minus(it.line24_creditCarryforward).minus(it.line25_donations).toFixed(0);
+  Object.assign(values, ohioIdentified1040Amounts(it));
   for (const line of credits.lines) if (/^\d+$/u.test(line.line)) values[`SchedC_L${line.line}`] = line.value.toFixed(0);
   values.SchedC_L40 = credits.line40_totalNonrefundableCredits.toFixed(0);
   // Schedule of Adjustments: line 14 reciprocity wages and line 47 total deductions; other lines stay blank.

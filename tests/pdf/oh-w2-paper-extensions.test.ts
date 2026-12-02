@@ -88,3 +88,20 @@ it("prints the Schedule of Credits pages for the exemption credit", async () => 
     { SchedW_A: "400", SchedW_B_L1_OHIT: "400" },
     { TP_SSN1: "900700311" }]);
 });
+
+it("prints a resident's exact and one-dollar settlements on the correct side of page two", async () => {
+  for (const [withholding, amountDue, overpayment] of [["521", "1", ""], ["522", "0", ""], ["523", "", "1"]] as const) {
+    const input = ohioResidentPaperFixture([{ wages: "35000", federalWithheld: "2000", ohioWithheld: withholding,
+      ein: "90-7000612", ohioId: "07100412" }]);
+    const paper = { ...person, employerEin: "90-7000612", ohioEmployerID: "07100412", wages: "35000",
+      federalWithheld: "2000", stateWages: "35000", stateWithheld: withholding };
+    const result = await prepareOhioW2PaperPacket({ input, paper, template });
+    expect([result.amountDue, result.refund, result.pageCount]).toEqual(["0", "0", 4]);
+    verify(result.packet, [0, 1, 10, 11], [
+      { ...header, L1: "35000", L5: "32600" },
+      { L13: "522", L14: withholding, L19: withholding, L20: amountDue,
+        L21: amountDue ? "0" : "", L22: amountDue, L23: overpayment, L26: overpayment },
+      { SchedW_A: withholding, SchedW_B_L1_OHIT: withholding }, {},
+    ]);
+  }
+});
