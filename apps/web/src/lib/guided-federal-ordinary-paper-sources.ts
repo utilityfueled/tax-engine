@@ -21,7 +21,7 @@ import { hasGuidedCoveredStockSale, readCoveredStockSale, type CoveredStockSaleD
 import { calculateOrdinaryW2WithStockSale, digestCoveredStockSaleSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { BankCdPenaltyReportingSchema, BankInterestCopyBSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
+import { BankCdPenaltyReportingSchema, BankInterestCopyBSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
@@ -357,6 +357,9 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ? readBankInterestPaperSource(state, draft, input?.form1099Int, taxYear) : undefined;
   const secondBankInterest = bankInterest && input?.form1099Int?.length === 2
     ? readBankInterestPaperSource(state, draft, input.form1099Int, taxYear, 1) : undefined;
+  if (bankInterest && secondBankInterest && !bankStatementPayerCount(bankInterest, secondBankInterest)) {
+    throw new Error("Match the payer name and EIN on each original. For two statements from one bank, enter different printed account endings in Interest income.");
+  }
   const singleBankSelected = employerIndex === undefined && Boolean(draft.bankCopyDocumentId || draft.bankAttachment);
   if (singleBankSelected && (secondBankInterest || combinedInvestments || !BankInterestCopyBSchema.safeParse(bankInterest).success ||
       !draft.bankAttachment || draft.bankCopyDocumentId !== draft.bankAttachment.documentId || !draft.bankCopyDocumentId ||

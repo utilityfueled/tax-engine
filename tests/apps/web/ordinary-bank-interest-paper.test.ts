@@ -511,3 +511,48 @@ describe.each([2025, 2026] as const)("Two accounts at one bank in %i", year => {
     expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
   });
 });
+
+it("requires actual printed account endings even on previously confirmed same-bank returns", async () => {
+  const { state, record, draft } = interestCase(2025, "800.49");
+  const investments = state.sectionData["income-investments"];
+  assert.ok(investments);
+  record.accountReference = "Account ending 2187, statement reference 1101";
+  const second = { ...record, accountReference: "Account ending 2187, statement reference 1102", interestIncome: "700.49" };
+  investments.interestEntries.push(second);
+  state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
+    2025: { hasForeignAccounts: false, hasForeignTrust: false },
+  } };
+  const checked = { ...draft, secondBankStatementReference: "Second statement 1102", twoBankStatementsConfirmed: true };
+  // This synthetic return was confirmed by aa85fa11a using statement numbers as account endings.
+  state.federalOrdinaryPaperDraft = { ...checked, confirmation: "4b41ac79155544f2a39740d04947bb9f851b5480240af90442f09188a7b618a8" };
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
+  expect(reopened.sectionData["income-investments"]?.interestEntries[1].accountReference).toBe(second.accountReference);
+
+  for (const [firstReference, otherReference] of [
+    ["Account ending 2187, statement reference 1101", "Account ending 2187, statement reference 1102"],
+    ["Statement year 2024", "Statement year 2025"], ["12", "1234"],
+    ["Savings ending 2187", "Checking 002187"],
+  ]) {
+    record.accountReference = firstReference;
+    second.accountReference = otherReference;
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, checked)).toThrow(/account/i);
+  }
+  for (const [firstReference, otherReference] of [
+    ["Savings ending 2187", "Checking 1234"], ["002187", "1234"], ["0010", "0002"],
+    ["Savings account ending in 2187", "****1234"],
+  ]) {
+    record.accountReference = firstReference;
+    second.accountReference = otherReference;
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, checked);
+    const corrected = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(corrected);
+    expect(prepareGuidedFederalBankInterestReturn(corrected)).toBeTruthy();
+  }
+  second.payer = "Different Bank";
+  second.payerTin = "98-7654321";
+  record.accountReference = "Original savings statement";
+  second.accountReference = "Original checking statement";
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, checked)).not.toThrow();
+});

@@ -288,7 +288,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />}
             </> : hasGuidedBankInterestPaperFacts(state) ? <>
               {!hasTreasuryInterest && !hasCdPenalty && !twoBanks && bankSelection}
-              {sameBank && <p className="guided-hint">In Interest income, enter the last four account digits from each statement in its account reference. Confirm that the statements cover different accounts.</p>}
+              {sameBank && <p className="guided-hint">In Interest income, enter the last four printed account digits in each Form 1099-INT card. Confirm that the statements cover different accounts.</p>}
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
               <TextFact label={twoBanks ? statementLabel(0) : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null, twoBankStatementsConfirmed: null })} />

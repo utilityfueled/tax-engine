@@ -100,3 +100,18 @@ describe("actual investment input interactions", () => {
     await click("+ Add another 1099-B"); await click("Remove", card("1099-B #2")); expect(latest.brokerageEntries).toHaveLength(1);
   });
 });
+
+it("enters each same-bank statement's printed account ending without replacing other account references", async () => {
+  await render({ interestEntries: [
+    { ...completeInterestSource, accountReference: "Savings ending 2187" },
+    { ...completeInterestSource, accountReference: "Statement ref 9001" },
+  ], dividendEntries: [], brokerageEntries: [] });
+  const first = card("1099-INT #1"), second = card("1099-INT #2");
+  expect(control(first, "Last four account digits on Form 1099-INT #1").value).toBe("2187");
+  expect(control(second, "Last four account digits on Form 1099-INT #2").value).toBe("Statement ref 9001");
+  await change(second, "Last four account digits on Form 1099-INT #2", "0002");
+  expect(latest.interestEntries[0].accountReference).toBe("Savings ending 2187");
+  expect(latest.interestEntries[1].accountReference).toBe("0002");
+  await change(first, "Box 3 Treasury and savings-bond interest", "12");
+  expect(control(first, "Actual investment account reference, if available").value).toBe("Savings ending 2187");
+});

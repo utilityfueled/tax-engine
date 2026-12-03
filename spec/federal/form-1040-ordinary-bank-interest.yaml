@@ -128,3 +128,7 @@ lines:
       statement. A changed original requires confirmation again.
     irsRef: "Instructions for Schedule B, Part I, line 1, https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf; Instructions for Forms 1099-INT and 1099-OID, Account Number, https://www.irs.gov/instructions/i1099int"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reports two separately identified accounts under one Schedule B payer"
+  - line: "Printed account endings for two statements from the same bank"
+    formula: |
+      For a single payer, accept the last four printed account digits or an unambiguous saved account identifier. Reject trailing statement numbers, years, duplicate endings and unrelated free text on both confirmation and reopening. Show each same-bank interest entry its own account-ending field. Keep each distinct payer's existing free-text account reference.
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::requires actual printed account endings even on previously confirmed same-bank returns"

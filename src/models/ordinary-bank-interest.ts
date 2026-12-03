@@ -21,6 +21,12 @@ const bankEmployerId = z.string().trim().regex(/^\d{2}-?\d{7}$/u)
 
 type BankIdentification = Pick<OrdinaryBankStatement, "payer" | "payerTin" | "accountReference">;
 
+/** Read only an account identifier. A statement date or document number can also end in four digits. */
+export function printedBankAccountEnding(reference: string | undefined): string | undefined {
+  const match = reference?.trim().match(/^(?:(?:checking|savings)(?: account)? |account )?(?:ending(?: in)? )?(?:[*x•]+[ -]?)?(\d{4,})$/iu);
+  return match?.[1]?.slice(-4);
+}
+
 /** Identify the payers on two separate statements, holding ambiguous or repeated accounts. */
 export function bankStatementPayerCount(first: BankIdentification, second: BankIdentification): 1 | 2 | undefined {
   const firstTin = bankEmployerId.safeParse(first.payerTin);
@@ -30,8 +36,8 @@ export function bankStatementPayerCount(first: BankIdentification, second: BankI
   const sameName = first.payer.toLowerCase() === second.payer.toLowerCase();
   if (sameTin !== sameName) return undefined;
   if (!sameTin) return 2;
-  const firstEnding = first.accountReference.match(/\d{4}$/u)?.[0];
-  const secondEnding = second.accountReference.match(/\d{4}$/u)?.[0];
+  const firstEnding = printedBankAccountEnding(first.accountReference);
+  const secondEnding = printedBankAccountEnding(second.accountReference);
   return firstEnding && secondEnding && firstEnding !== secondEnding ? 1 : undefined;
 }
 

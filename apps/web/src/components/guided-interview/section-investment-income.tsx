@@ -1,4 +1,6 @@
 "use client";
+import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
+import { interestSourceAmounts } from "@/lib/guided-investment-facts";
 import type { MarketDiscountContext } from "@/lib/guided-market-discount-sources";
 import type { FilingStatus } from "@/lib/guided-interview-flow";
 import { QofDispositionDetails } from "./qof-disposition-details";
@@ -38,6 +40,7 @@ import type { ChildElectionData } from "@/lib/guided-child-election-facts";
 // ── 1099-INT Card ─────────────────────────────────────────────────────────
 
 function InterestCard({
+  sameBank,
   index,
   entry,
   onUpdate,
@@ -45,6 +48,7 @@ function InterestCard({
   removable,
 }: {
   index: number;
+  sameBank: boolean;
   entry: InterestEntryData;
   onUpdate: (field: keyof InterestEntryData, value: string) => void;
   onRemove: () => void;
@@ -95,7 +99,7 @@ function InterestCard({
         />
       </div>
       <InterestSourceDetails data={entry} onChange={onUpdate} />
-      <InvestmentSourceIdentity data={entry} onChange={patch => { for (const [field, value] of Object.entries(patch)) onUpdate(field as keyof InterestEntryData, value); }} />
+      <InvestmentSourceIdentity data={entry} sameBankStatement={sameBank ? index + 1 : undefined} onChange={patch => { for (const [field, value] of Object.entries(patch)) onUpdate(field as keyof InterestEntryData, value); }} />
     </div>
   );
 }
@@ -461,6 +465,13 @@ export function SectionInvestmentIncome({
   onSection1202SourcesChange?: (data: QsbsSourceData | undefined) => void;
 }) {
   const currentInterest = interestEntries.length > 0 ? interestEntries : [emptyInterestEntry];
+  const [firstBank, secondBank] = currentInterest;
+  const sameBank = currentInterest.length === 2 && !!firstBank?.payer.trim() && !!secondBank &&
+    firstBank.payer.trim().toLowerCase() === secondBank.payer.trim().toLowerCase() &&
+    currentInterest.every(statement => (!statement.accountHolder || statement.accountHolder === "primary") &&
+      (!statement.stateTaxReporting || statement.stateTaxReporting === "none") &&
+      interestSourceAmounts.every(([field]) => field === "interestIncome" ||
+        !statement[field]?.trim() || parseGuidedDisplayAmount(statement[field]).isZero()));
   const currentDividends = dividendEntries.length > 0 ? dividendEntries : [emptyDividendEntry];
   const currentBrokerage = brokerageEntries.length > 0 ? brokerageEntries : [emptyBrokerageEntry];
 
@@ -520,6 +531,7 @@ export function SectionInvestmentIncome({
         <div className="guided-w2-stack">
           {currentInterest.map((entry, index) => (
             <InterestCard
+              sameBank={sameBank}
               key={index}
               index={index}
               entry={entry}
