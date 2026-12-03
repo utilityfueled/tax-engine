@@ -15,13 +15,16 @@ export function OrdinaryWithholdingReview({ year, value = {}, onChange }: {
       value={value.farmerOrFisher} onChange={farmerOrFisher => onChange({ ...value, farmerOrFisher })} />
     <BooleanFact label="I use the regular equal-installment treatment for payroll withholding. I am not requesting a waiver, annualizing income or electing actual withholding dates."
       value={value.regularMethodConfirmed} onChange={regularMethodConfirmed => onChange({ ...value, regularMethodConfirmed })} />
-    <label className="guided-field"><span className="guided-field-label">Basis for the penalty exception</span>
-      <select className="guided-input" value={previous ? "prior" : "withholding"} onChange={event =>
-        onChange({ ...value, priorZeroTax: event.target.value === "prior" ? { year: year - 1 } : undefined })}>
+    <label className="guided-field"><span className="guided-field-label">Estimated tax penalty treatment</span>
+      <select className="guided-input" value={previous ? "prior" : value.requestIrsPenaltyBill ? "irs-bill" : "withholding"} onChange={event =>
+        onChange({ ...value, requestIrsPenaltyBill: event.target.value === "irs-bill" ? true : undefined,
+          priorZeroTax: event.target.value === "prior" ? { year: year - 1 } : undefined })}>
         <option value="withholding">This year's W-2 withholding covers the required installments</option>
         <option value="prior">I had no federal tax liability last year</option>
+        {year === 2025 && <option value="irs-bill">Have the IRS figure any penalty and bill me</option>}
       </select>
     </label>
+    {year === 2025 && value.requestIrsPenaltyBill && <p>Line 37 shows the tax you owe. The IRS may bill you separately for an estimated tax penalty.</p>}
     {previous && <>
       <BooleanFact label={`Did your filed ${year - 1} federal return cover all 12 months?`} value={previous.filedForFullYear}
         onChange={filedForFullYear => onChange({ ...value, priorZeroTax: { ...previous, filedForFullYear } })} />

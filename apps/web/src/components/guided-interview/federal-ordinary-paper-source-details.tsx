@@ -155,6 +155,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const contributors = payroll.filter(entry => ordinaryPlanPayrollFields.some(field => parseGuidedDisplayAmount(entry[field]).gt(0)));
   const planEmployers = canConfirmSingleEmployeePlan(state, payroll.length) ? contributors : [];
+  const minimumTaxCheck = needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages);
+  const dependentStudent = hasGuidedDependentStudentFacts(state) || Boolean(draft.dependentStudent);
+  const plainWageWithholdingReview = isSingleWagePlanReturn(state, payroll.length) && !contributors.length
+    && !draft.traditional401k && !dependentStudent && !minimumTaxCheck;
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 
   return (
@@ -292,17 +296,17 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
             : <><BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />
-              {state.taxYear && isSingleWagePlanReturn(state, payroll.length) && <OrdinaryWithholdingReview year={state.taxYear}
+              {state.taxYear && plainWageWithholdingReview && <OrdinaryWithholdingReview year={state.taxYear}
                 value={draft.withholdingReview} onChange={withholdingReview => edit({ withholdingReview })} />}
             </>}
           </div>
-          {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
+          {minimumTaxCheck &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
           {two && planEmployers.length > 1 ? <p>Both W-2s report retirement contributions. Review both plan records and the combined annual limit before preparing the return.</p>
             : (planEmployers.length > 0 || draft.traditional401k) &&
               <Traditional401kPaperFields employerName={two ? planEmployers[0]?.employerName : undefined}
                 value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
-          {(hasGuidedDependentStudentFacts(state) || draft.dependentStudent) && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
+          {dependentStudent && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
           {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields retirement={retirement} value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}
             onChange={overtimePayroll => edit({ overtimePayroll })} />}

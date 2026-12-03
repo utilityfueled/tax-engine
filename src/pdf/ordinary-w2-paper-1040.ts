@@ -4,7 +4,7 @@ import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ord
 import { renderEmployerHsaForm } from "./ordinary-employer-hsa-paper.js";
 import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { PensionEvidence } from "@/engine/forms/ordinary-employer-pension.js";
-import { ordinaryWithholdingCoversInstallments } from "@/engine/forms/ordinary-w2-withholding-safe-harbor.js";
+import { ordinaryW2PenaltyTreatment, type OrdinaryW2PenaltyTreatment } from "@/engine/forms/ordinary-w2-withholding-safe-harbor.js";
 import { renderOrdinaryHomeownerScheduleA } from "./ordinary-homeowner-schedule-a.js";
 import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { calculateOrdinaryW2WithCashGift } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -116,11 +116,11 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof p
   return { paper, name, template, jointSpouse };
 }
 
-async function renderPaperForm({ paper, name, template, jointSpouse, withholdingCoversInstallments }: ReturnType<typeof checkPaperForm> & { withholdingCoversInstallments?: boolean },
+async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanceTreatment }: ReturnType<typeof checkPaperForm> & { largeBalanceTreatment?: OrdinaryW2PenaltyTreatment },
   result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = [], primaryAgeBox = false) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
-  if ((result.lines["34"] !== undefined && result.lines["36"] === undefined && !refund) || (d(result.lines["37"]).gte(1000) && !withholdingCoversInstallments)) {
+  if ((result.lines["34"] !== undefined && result.lines["36"] === undefined && !refund) || (d(result.lines["37"]).gte(1000) && !largeBalanceTreatment)) {
     throw new Error("This paper return requires separate refund or estimated-payment instructions.");
   }
   const doc = await PDFDocument.load(template);
@@ -188,7 +188,8 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
     form.getCheckBox(pg(2, accountTypeBox + (refund.accountType === "checking" ? "[0]" : "[1]"))).check();
   }
   await flattenForm(form, { requireCurrentAppearances: true });
-  return { form1040: await doc.save(), lines: result.lines, authority: result.authority };
+  return { form1040: await doc.save(), lines: result.lines, authority: result.authority,
+    ...(largeBalanceTreatment === "irs-bill" && { irsMayBillPenalty: true as const }) };
 }
 
 function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<typeof checkPaperForm>) {
@@ -205,14 +206,16 @@ function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<ty
     const credit = confirmedEstimatedTaxCredit(input.creditElection, result.taxYear, result.lines["34"]);
     return renderPaperForm(checked, { ...result, lines: { ...result.lines, "36": credit } });
   }
-  let withholdingCoversInstallments = false;
+  let largeBalanceTreatment: OrdinaryW2PenaltyTreatment | undefined;
   if (d(result.lines["37"]).gte(1000)) {
     const workpaper = input.workpaper as { canonicalInputSha256: string; dependentStudent?: unknown; traditional401k?: unknown; minimumTax?: unknown };
-    withholdingCoversInstallments = !workpaper.dependentStudent && !workpaper.traditional401k && !workpaper.minimumTax
-      && ordinaryWithholdingCoversInstallments(result, checked.paper.originalW2.box2FederalWithholding, workpaper.canonicalInputSha256, input.withholdingReview);
-    if (!withholdingCoversInstallments) throw new Error("Review estimated payments, your prior filing status and your withholding method for this balance.");
+    if (workpaper.dependentStudent || workpaper.traditional401k || workpaper.minimumTax) {
+      throw new Error("Estimated tax review for this wage return is unavailable.", { cause: "unsupported-wage-penalty-treatment" });
+    }
+    largeBalanceTreatment = ordinaryW2PenaltyTreatment(result, checked.paper.originalW2.box2FederalWithholding, workpaper.canonicalInputSha256, input.withholdingReview);
+    if (!largeBalanceTreatment) throw new Error("Review estimated payments, your prior filing status and your withholding method for this balance.", { cause: "ordinary-w2-withholding-review" });
   }
-  return renderPaperForm({ ...checked, withholdingCoversInstallments }, result, input.refundElection);
+  return renderPaperForm({ ...checked, largeBalanceTreatment }, result, input.refundElection);
 }
 
 /** Prepare the private specimen for a taxpayer who will attach their own physical Copy B. */

@@ -113,7 +113,7 @@ function WagePaymentVoucher({ identity, amountOwed }: { identity: WageVoucherIde
 export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const hsa = hasGuidedEmployerHsa(state);
   const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
@@ -265,8 +265,15 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
           : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       }
-    } catch {
-      setError("Could not prepare these forms. Check the confirmed facts, original W-2 and available annual templates.");
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      if (cause === "ordinary-w2-withholding-review") {
+        setError("Complete the W-2 withholding review and confirm your federal paper sources again before preparing this balance due.");
+      } else if (cause === "unsupported-wage-penalty-treatment") {
+        setError("Preparing a paper copy for a balance of $1,000 or more with these additional tax facts is unavailable.");
+      } else {
+        setError("Could not prepare these forms. Check the confirmed facts, original W-2 and available annual templates.");
+      }
     } finally {
       setPending(false);
     }
@@ -317,6 +324,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     </ul>}
     {current?.refundElection && year===2025 && state.segmentation.stateCode==="PA" && two && "refundableChild" in two.sources &&
       <PAJointFamilyPaperCopy state={state} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId} refundElection={current.refundElection} />}
+    {current?.irsMayBillPenalty && <p>Line 38 is blank. The IRS may send you a separate bill for an estimated tax penalty.</p>}
     {current?.lines?.["37"] && (state.segmentation.filingStatus === "single" ||
       (state.segmentation.filingStatus === "mfj" && "spouse" in confirmed.paper && confirmed.paper.spouse)) &&
       <WagePaymentVoucher identity={confirmed.paper} amountOwed={current.lines["37"]} />}

@@ -45,6 +45,25 @@ function firstW2(state: GuidedFlowState) {
   return w2;
 }
 
+it("preserves the selected 2025 IRS billing option and clears it when the taxpayer changes treatment", async () => {
+  const saved = await openSources(ordinaryW2Interview(2025));
+  await answer("Estimated tax penalty treatment", "prior");
+  expect(saved()?.withholdingReview?.priorZeroTax?.year).toBe(2024);
+  await answer("Estimated tax penalty treatment", "irs-bill");
+  expect(saved()?.withholdingReview).toEqual({ requestIrsPenaltyBill: true });
+  expect(panel.container.textContent).toContain("The IRS may bill you separately");
+  await answer("Estimated tax penalty treatment", "withholding");
+  expect(saved()?.withholdingReview?.requestIrsPenaltyBill).toBeUndefined();
+});
+
+it.each(["2026", "plan", "minimum tax"])("does not offer the IRS billing option for %s", async cohort => {
+  const state = ordinaryW2Interview(cohort === "2026" ? 2026 : 2025);
+  if (cohort === "plan") firstW2(state).box12CodeD = "1000";
+  if (cohort === "minimum tax") firstW2(state).wages = "350000";
+  await openSources(state);
+  expect(panel.container.querySelector('option[value="irs-bill"]')).toBeNull();
+});
+
 it("keeps a personal HSA deposit separate from Code W and withdraws both confirmations on a receipt edit", async () => {
   const state = ordinaryW2Interview(2025);
   state.segmentation.lifeEvents = ["hsa-contributions"];

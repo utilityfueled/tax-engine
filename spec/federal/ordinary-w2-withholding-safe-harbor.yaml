@@ -6,6 +6,27 @@ notes: |
   One single taxpayer, standard deduction, wages alone, only federal payment is this employer's Box 2. Require the prior year's filing record showing no joint return,
   neither year qualifying under the farming or fishing rules, ordinary equal withholding installments and no Part II waiver, annualization or actual-withholding-date elections. No prior-tax amount or penalty rate is needed.
 lines:
+  - line: "2025 Form 1040 lines 37 and 38; no Form 2210 attachment"
+    description: "Let the IRS determine any estimated-tax penalty when no Part II box applies"
+    formula: |
+      A single 2025 wage earner can explicitly choose IRS billing when Box 2
+      withholding is the only payment and the tax balance is at least $1,000.
+      Require the original W-2, the matching source confirmation, a checked
+      prior filing record showing no joint return, neither year qualifying
+      for the farming or fishing rule, regular equal withholding installments,
+      and no waiver, annualization or actual-withholding-date election.
+      No Form 2210 Part II box then requires an attachment. Print all unpaid
+      income tax on line 37 and leave line 38 blank. Tell the taxpayer the IRS
+      may bill a penalty separately. Do not label this choice as zero liability
+      or a safe harbor. A missing choice, contradictory zero-tax claim, or any
+      unsupported filing facts keeps the paper copy held. This instruction
+      applies only to the final 2025 annual instructions. Offer it only in the
+      plain-wage interview. The separate student, minimum-tax and employee
+      retirement-plan workpapers have no large-balance penalty treatment here.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i2210--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    testRef: "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::prints a 2025 wage balance when the taxpayer asks the IRS to figure any penalty"
+    testRefs:
+      - "tests/apps/web/ordinary-payroll-source-interactions.test.tsx::preserves the selected 2025 IRS billing option and clears it when the taxpayer changes treatment"
   - line: "Form 1040 line 38, prior-year zero tax"
     description: "A single wage earner who had no liability in the preceding full tax year can owe $1,000 or more with no estimated-tax penalty"
     formula: "IRC 6654(e)(2). Require the taxpayer's filed individual return for the immediately preceding year, a 12-month tax year, US citizenship or resident-alien status throughout it, and confirmed zero tax liability before withholding or estimated payments. A zero balance after payments does not establish zero liability. Restrict this paper path to a prior nonjoint return with the same single-employer and Part II checks. When the exception applies, print all of the current balance on line 37 and leave line 38 blank."

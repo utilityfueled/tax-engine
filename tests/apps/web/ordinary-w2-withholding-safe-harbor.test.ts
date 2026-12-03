@@ -79,6 +79,26 @@ it("prints the full wage balance after verifying zero tax on the preceding full-
   }
 });
 
+it("prints a 2025 wage balance when the taxpayer asks the IRS to figure any penalty", async () => {
+  const review = { ...evidence, requestIrsPenaltyBill: true as const };
+  const packet = await prepare(2025, "2000.25", review);
+  const [, page] = await printedRows(packet.form1040, [1, 2]);
+  expect(printed1040Amount(page, "37")).toBe("8705");
+  expectBlankPenalty(page);
+  expect(packet.irsMayBillPenalty).toBe(true);
+  const state = confirmedPayroll(2025, "2000.25", review);
+  const candidate = prepareGuidedFederalOrdinaryPaperReturn(state);
+  assert.ok(candidate?.withholdingReview);
+  const result = calculateOrdinaryW2Form1040(candidate.sources, candidate.workpaper, "2026-04-10");
+  expect(ordinaryWithholdingCoversInstallments(result, "2000.25", candidate.workpaper.canonicalInputSha256, candidate.withholdingReview)).toBe(false);
+  for (const invalid of [
+    { priorReturnWasJoint: true }, { farmerOrFisher: true }, { regularMethodConfirmed: null }, { priorReturnReference: "" },
+    { priorZeroTax: { year: 2024, filedForFullYear: true, citizenOrResidentAllYear: true, totalTaxBeforePayments: "0" } },
+  ]) await expect(prepare(2025, "2000.25", { ...review, ...invalid })).rejects.toThrow(/estimated|withholding/i);
+  await expect(prepare(2026, "2000.25", review)).rejects.toThrow(/estimated|withholding/i);
+  await expect(prepare(2025, "2000.25", evidence)).rejects.toThrow(/estimated|withholding/i);
+});
+
 function expectBlankPenalty(page: Awaited<ReturnType<typeof printedRows>>[number]) {
   const label = page.find(item => item.str.trim() === "38" && item.transform[4] > 350);
   assert.ok(label);
