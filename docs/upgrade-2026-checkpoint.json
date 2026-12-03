@@ -3,7 +3,7 @@
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Restore the approved synthetic account to reopen the single W-2 on stock final-table Preview 8734ce35e. Its signed-in stock check verifies the tax summary and closed public filing gate. Verify the actual download separately on a protected final-table deployment configured for that account. Final general Form 1040 instructions and independent review remain outstanding.",
+      "Verify the actual final-table PDFs and sign-out for the single and married savers on the approved protected ec923b9be Preview after its full release checks pass. Both signed-in stock cases already reopened on 8734ce35e with the private download closed.",
       "Verify the existing Pennsylvania and Ohio packets on protected hosting. The December commuter and part-year calculations passed. Obtain both final 2026 state filing packets.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
@@ -41,11 +41,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "b42ea721bbebf0d9f4dbf9cd64d1368e5e237f33",
-      "status": "All 21 local release checks passed. Unit and coverage each passed 33,946 cases with 96 skips. Chromium passed 676 with five skips. Both PostgreSQL runs passed 44 cases. Coverage was 91.75% statements, 88.73% branches, 90.00% functions and 94.60% lines.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/b42ea721bbebf0d9f4dbf9cd64d1368e5e237f33/release-outcome.json",
+      "source": "8aacd18eec593bb51b0bfae88a1465ce7ad57ddb",
+      "status": "All 21 checks passed. Unit and coverage each passed 34,033 tests with 96 skips. Chromium passed 676 with five audited skips. Each PostgreSQL run passed 44 cases. Coverage was 91.75% statements, 88.77% branches, 90.01% functions and 94.59% lines.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/8aacd18eec593bb51b0bfae88a1465ce7ad57ddb/release-outcome.json",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.latestChecks"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.integratedRelease8aac"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -476,6 +476,51 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "paperPublisherRequirements": {
+        "federal": "Revenue Procedure 2026-31 §6.2.2 requires the IRS-assigned three-letter software source code on individual software-produced paper tax returns. §2.2.1 addresses official-master copies. Document the applicable form reproduction or substitute approval basis with the publisher. No assignment or agency approval is evidenced. The December 4 deadline in §2.3.9 is for the separate software lockbox voucher program. Classification of the filled over-the-counter 1040-V is open; its optional check route does not affect refunds or electronic payment.",
+        "irs": "https://www.irs.gov/irb/2026-44_irb",
+        "pa": "Pennsylvania Miscellaneous Tax Bulletin 2008-02 distinguishes a personal taxpayer copy from a developer-distributed reproduction. Verify the product approval for each PA form and applicable annual scan band.",
+        "paBulletin": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxlawpoliciesbulletinsnotices/taxbulletins/misc/documents/misc_bulletin_2008-02.pdf",
+        "ohio": "Verify IT 1040 and SD 100 separately against the annual approved paper-products list and applicable developer specification. No product approval established.",
+        "ohioRegister": "https://tax.ohio.gov/individual/resources/2025-paper-forms-approval-status",
+        "research": ".local/upgrade-evidence/dec03-protected-final-table-ec923/paper-approval.md"
+      },
+      "ohioIdentifiedSchoolCoupon": {
+        "source": "d46a36209",
+        "result": "2025 Amanda-Clearcreek, $100 school balance and $37 state refund on April 15, 2026. For a check, page five contains the verified taxpayer, address, district and amount. Independent checks covered 117 printed coupon/return cells, all 37 scanline characters and the native OCR-A font. Electronic payment and refunds omit the coupon. Self-host produced 14 downloads; authenticated local PostgreSQL reopened the same result.",
+        "evidence": ".local/upgrade-evidence/dec03-oh-sd-coupon/summary.json"
+      },
+      "hostedFinalTableStock": {
+        "source": "8734ce35e",
+        "result": "Authenticated protected stock Preview. Single: $35,000 wages, $2,000 withheld, $2,023 tax, $23 due. Joint: $70,000 wages, $1,701 interest, $71,701 AGI, $4,000 withheld, $4,247 tax, $247 due. Both reentered via saved return; three W-2 hashes matched, private downloads stayed closed, both signed out. The ec923b9be actor-bound positive download remains pending.",
+        "evidence": [
+          ".local/upgrade-evidence/dec03-preview-actor-recovery/stock-result.json",
+          ".local/upgrade-evidence/dec03-preview-actor-recovery/joint-stock-result.json"
+        ]
+      },
+      "oneEmployerUploadedBank": {
+        "source": "ec923b9be",
+        "result": "One W-2 ($35,000) plus an official $250 1099-INT, $2,000 withholding. The 2025 paper return and voucher showed $105 due ($2,105 tax). The 2026 return and voucher showed $53 due ($2,053 tax). Four vouchers matched the taxpayer, payment and address on actual downloaded forms. Both originals matched after reopening.",
+        "evidence": ".local/upgrade-evidence/dec03-single-w2-uploaded-bank/physical-browser-replay/summary.json"
+      },
+      "nativeEncryptedSingle": {
+        "source": "f5a137e9f",
+        "result": "Local optimized app ec923b9be. An empty browser restored the synthetic W-2 and rechecked 15 filled 1040 fields, 12 checkboxes, three blank regions, the original W-2 bytes and eight $23 voucher fields. Native Linux evidence tracked independently.",
+        "evidence": ".local/upgrade-evidence/dec03-native-w2-encrypted-recovery/local-receipt.json",
+        "linuxRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47143165280",
+        "verifiedARM64": ".local/upgrade-evidence/dec03-native-w2-encrypted-recovery/linux-arm64/single-w2-receipt.json",
+        "verifiedARM64SHA256": "c0f5f1c3e200c1050042994b366f8c412135b360c90c45734eb2bdce2df24cba"
+      },
+      "ohioTimelyDistrictPayment": {
+        "source": "7c03df957",
+        "result": "With April 15, 2026 timing, a 2025 Amanda-Clearcreek resident owes $100 school tax after $600 school withholding and separately receives a $37 Ohio refund. Reopened return supports the original coupon or electronic payment. A December unpaid balance remains held for late interest.",
+        "evidence": ".local/upgrade-evidence/dec03-oh-sd-balance/summary.json"
+      },
+      "federalOfficialBackground": {
+        "source": "ec923b9be",
+        "result": "At 144 dpi, each reopened 2025 and 2026 single wage-and-bank return and payment voucher matched the entire official form background outside the IRS entry rectangles, including the signature areas outside those rectangles. Other field-level tests cover the actual entries. This is private visual evidence only.",
+        "evidence": ".local/upgrade-evidence/dec03-federal-official-paper-comparison/one-job-bank.json"
+      },
       "ohioSchoolDistrictRefunds": {
         "source": "1df983e08",
         "result": "Two 2025 full-year residents with $35,000 wages, $1,500.01 bank interest and $800 school withholding reopened separate IT 1040 and SD 100 returns. Both received a $37 state refund. Talawanda 0909 had $341 school tax and a $459 refund. Amanda-Clearcreek 2301 had $700 school tax and a $100 refund. Across first and reopened private self-host downloads, both W-2s, 65 or 68 school cells, and single/resident marks matched. Both signed-in local PostgreSQL interviews reopened and retained the public filing gate.",
