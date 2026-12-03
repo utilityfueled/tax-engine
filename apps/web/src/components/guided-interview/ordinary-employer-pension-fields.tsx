@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
-import type { GuidedEmployerPension } from "@/lib/guided-employer-pension";
+import { hasPARetireePensionStateBoxes, type GuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { BooleanFact, TextFact } from "./fact-fields";
 
 export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requireRetireeOriginal = false, onChange}: {
@@ -63,6 +63,8 @@ export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requi
         <option value="not-required">I confirmed Box 4 withholding is zero</option>
       </select>
     </label>}
+    {requireRetireeOriginal && hasPARetireePensionStateBoxes(state) && <TextFact label="Pennsylvania payer identification number in Box 15"
+      value={value.paStatePayerId ?? ""} onChange={paStatePayerId => edit({paStatePayerId, copyBSha256: undefined})} />}
     {(value.copyBDelivery === "local-copy-b" || requireRetireeOriginal && cacheId) && <label>Original Form 1099-R Copy B PDF
       <input type="file" accept="application/pdf" onChange={event => void attach(event.target.files?.[0])} />
       {value.copyBSha256 && <span>Original {ira ? "IRA" : "pension"} Copy B matched in this browser.</span>}

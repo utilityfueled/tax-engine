@@ -2,11 +2,42 @@ import { createHash } from "node:crypto";
 import { enablePdfCanvas, payerCopy } from "../../fixtures/retirement-copy-b/payer-copy";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inspectEmployerPensionCopyB, readConfirmedPensionCopyB } from "@/lib/ordinary-pension-copy-b";
+import { readGuidedEmployerPension } from "@/lib/guided-employer-pension";
+import { buildRetirementInputs } from "@/lib/guided-interview-bridge";
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { ordinaryW2Interview } from "../../guided-interview/ordinary-w2-paper";
 import { completeRetirementSource } from "../../guided-interview/complete-facts";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("matches the one Pennsylvania withholding row on a 2025 retiree pension original", async () => {
+  enablePdfCanvas();
+  const state = ordinaryW2Interview(2025);
+  state.segmentation.stateCode = "PA";
+  state.segmentation.incomeTypes = ["retirement", "social-security"];
+  delete state.sectionData["income-w2"];
+  const row = { ...completeRetirementSource, payer: "Example Retirement Plan", accountReference: "Test-4490",
+    grossDistribution: "10000", taxableAmount: "10000", federalWithheld: "1000", stateTaxReporting: "single" as const,
+    state: "PA", stateWithheld: "100.23", stateDistribution: "10000" };
+  state.sectionData["income-retirement"] = { entries: [row] };
+  const proof = { recipientName: "Jordan A Example", recipientTinLast4: "3333", paStatePayerId: "12345678",
+    sourceReference: "Confirmed annual pension original", firstPaymentDate: "2025-01-15", lastPaymentDate: "2025-12-15",
+    ownPeriodicEmployerPensionConfirmed: true, noAfterTaxInvestmentOrRolloverConfirmed: true, otherBoxesAndItemsConfirmed: true,
+    copyBDelivery: "local-copy-b" as const };
+  const file = await payerCopy(2025, false, { withholding: "100.23", payer: "PA 12345678", distribution: "10,000.00" });
+  const hash = createHash("sha256").update(new Uint8Array(await file.arrayBuffer())).digest("hex");
+  expect(await inspectEmployerPensionCopyB(file, state, proof)).toBe(hash);
+  const originals = buildRetirementInputs([row], "single", 2025);
+  expect(readGuidedEmployerPension(state, proof, originals).statement.federalWithheld).toBe("1000");
+  await expect(inspectEmployerPensionCopyB(await payerCopy(2025, false), state, { ...proof, paStatePayerId: "" })).rejects.toThrow(/payer Copy B/);
+  await expect(inspectEmployerPensionCopyB(file, state, { ...proof, paStatePayerId: "12345679" })).rejects.toThrow(/payer Copy B/);
+  row.stateWithheld = "100.24";
+  await expect(inspectEmployerPensionCopyB(file, state, proof)).rejects.toThrow(/payer Copy B/);
+  expect(() => readGuidedEmployerPension(state, proof, originals)).toThrow(/Reconcile the Pennsylvania boxes/);
+  row.stateWithheld = "100.23";
+  state.segmentation.incomeTypes = ["w2-wages", "retirement"];
+  await expect(inspectEmployerPensionCopyB(file, state, proof)).rejects.toThrow(/payer Copy B/);
+});
 
 describe.each([2025, 2026] as const)("Form 1099-R for %i", year => {
   it("reopens the verified payer Copy B and distinguishes pension from IRA", async () => {

@@ -159,6 +159,10 @@ lines:
       500.00: line 1a 60000; line 9 and 11 60000; line 12 = 60000 x 0.0307 = 1842; line 13 = 2500; line 24 =
       2500; line 26 = 0; line 29 = 658.
     testRef: "tests/engine/state/pa-retirement-methods.test.ts::PA ordinary return composes a defined benefit retiree with the pension excluded"
+  - line: "pension-withholding-copy-b"
+    description: "Match the payer's actual Box 14, state and payer identifier in Box 15, and Box 16 on the admitted two-source Pennsylvania retiree original."
+    formula: "2025 PA-40 IN p.13 requires the real PA withholding on line 13 and a copy of that 1099-R. The same state row may appear on the pension Copy B that accompanies the 2025 federal return. Compare dollars and cents and the actual payer identifier; never infer a second jurisdiction or alter either original. A confirmed state box is evidence only and does not supply any refund disposition."
+    testRef: "tests/apps/web/pension-copy-b-physical.test.ts::matches the one Pennsylvania withholding row on a 2025 retiree pension original"
   - line: "nonresident-excluded"
     description: "Nonresident 1099-R distribution excluded as non-PA-source income"
     formula: >-

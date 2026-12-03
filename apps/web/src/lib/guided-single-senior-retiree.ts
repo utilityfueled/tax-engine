@@ -5,7 +5,7 @@ import { calculateOrdinarySeniorRetiree } from "@/engine/forms/ordinary-single-s
 import type { OrdinarySeniorWorksheet } from "@/engine/forms/ordinary-w2-senior";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import type { z } from "zod";
-import { readGuidedEmployerPension, type GuidedEmployerPension } from "./guided-employer-pension";
+import { readGuidedEmployerPension, readPARetireePensionStateBoxes, type GuidedEmployerPension } from "./guided-employer-pension";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import { meaningful } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
@@ -111,8 +111,9 @@ function preparation(state: GuidedFlowState, draft: GuidedSeniorRetireeDraft) {
   };
   // The date of preparation can change between sessions without changing an original.
   const { observedThrough: _checkedToday, ...originalSources } = sources;
+  const paStateBoxes = readPARetireePensionStateBoxes(state, draft.pension);
   const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([
-    originalSources, paper, draft.ssaDocumentId, draft.ssaSha256,
+    originalSources, paper, draft.ssaDocumentId, draft.ssaSha256, ...(paStateBoxes ? [paStateBoxes] : []),
   ]))));
   return { paper, sources, result, confirmation };
 }

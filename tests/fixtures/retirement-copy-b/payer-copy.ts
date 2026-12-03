@@ -5,7 +5,7 @@ import { vi } from "vitest";
 
 // Unfilled Copy B, page 4 of each official IRS Form 1099-R, with empty widgets
 // removed to model the printed statement that a payer sends to its recipient.
-export async function payerCopy(year: 2025 | 2026, ira: boolean) {
+export async function payerCopy(year: 2025 | 2026, ira: boolean, state?: { withholding: string; payer: string; distribution: string }) {
   const blank = await readFile(new URL(`./blank-${year}.pdf`, import.meta.url));
   const doc = await PDFDocument.load(blank);
   const page = doc.getPage(0);
@@ -20,6 +20,11 @@ export async function payerCopy(year: 2025 | 2026, ira: boolean) {
   draw("1,000.00", 410, year === 2025 ? 617 : 635);
   draw("7", 300, year === 2025 ? 533 : 557);
   if (ira) draw("X", year === 2025 ? 379 : 366, year === 2025 ? 531 : 558);
+  if (state) {
+    draw(state.withholding, 315, 485);
+    draw(state.payer, 405, 485);
+    draw(state.distribution, 515, 485);
+  }
   return new File([Uint8Array.from(await doc.save())], `fictional-1099-r-${year}.pdf`, { type: "application/pdf" });
 }
 
