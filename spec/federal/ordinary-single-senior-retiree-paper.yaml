@@ -60,6 +60,22 @@ lines:
     testRefs:
       - "tests/apps/web/ordinary-single-senior-retiree.test.ts::asks the taxpayer to attach the pension original before validating its remaining facts"
     description: "Require exactly one uploaded original SSA-1099 for the current return year and the separately stored pension Copy B. When the Copy B attachment has not been saved, give a retry instruction before validating the rest of the pension facts. Recheck the upload inventory on confirmation, reopening, and preparing the packet."
+  - line: "2026 ordinary guided preview"
+    testRef: "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::previews confirmed 2026 pension and Social Security after saving and reopening"
+    testRefs:
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::uses reported whole dollars at the 2026 $35,700 tax table boundary"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::applies the 2026 senior deduction phaseout to AGI with taxable Social Security"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds an unsupported distribution or unconfirmed original"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::requires a current observation date and holds other income or deductions"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::requires a new observation date after either actual statement changes"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds an eligible governmental 457(b) distribution"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::shows dated actual amounts on the guided ticker, review, and advanced ticker"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds a recognized additional W-2 of year 2026 in both modes"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds a recognized additional W-2 of year unknown in both modes"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds two recognized current SSA originals in both modes"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds an unclassified image upload without a known tax year in both modes"
+      - "tests/apps/web/guided-2026-senior-retiree-preview.test.ts::holds an unclassified image upload confirmed as 2026 in both modes"
+    description: "Use the confirmed 2026 source figures for a provisional federal preview only. See the 2026 scope and rules below."
 paper_copy:
   - Require each source's separately verified local PDF identity before preview or download and recheck after reopening.
   - Leave both W-2 wage lines blank. Include Schedule 1-A and retain the Social Security Benefits Worksheet in taxpayer records.
@@ -84,3 +100,22 @@ fixtures:
     taxable_benefits: 25500
     agi: 77600
     enhanced_deduction: 5844
+provisional_guided_2026:
+  irs_sources:
+    - https://www.irs.gov/pub/irs-prior/p915--2026.pdf#page=17
+    - https://www.irs.gov/pub/irs-prior/f1040s1a--2026.pdf#page=3
+    - https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=4
+    - https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=6
+    - https://www.irs.gov/pub/irs-drop/rp-25-32.pdf#page=18
+  scope:
+    - The ordinary guided federal preview accepts one confirmed 2026 Code 7 fully taxable non-IRA employer pension and one confirmed primary-recipient 2026 SSA-1099 with original Box 3, Box 4, Box 5 and Box 6 amounts. Require an observation date in 2026 no later than today and use actual source amounts confirmed after the last edit. Clear the observation date when the pension or benefits records change. Hold benefit repayments and governmental section 457(b) distributions.
+    - In guided and advanced views, hold estimates for recognized conflicting uploads with a current or unknown year, including duplicate current pension or Social Security originals. An unclassified actual upload also holds the estimate when its year is current or unknown. Identified training documents, synthetic records and known other-year originals do not hold this preview. Show the checked-through date and the actual-only basis with each provisional amount.
+    - Require a living single U.S. senior with a timely employment-valid SSN, explicit standard deduction facts, no dependents, and only the enhanced senior deduction from Schedule 1-A. Hold other income, adjustments, credits, payments, additional taxes and unresolved source facts.
+    - The preview is provisional while final general Form 1040 instructions are pending. This path does not qualify a filing copy, complete the 2026 federal rule pack or certify state calculation.
+  rules:
+    - Use whole dollars reported for the pension and net Social Security on Publication 915 Worksheet 1. Round the taxable result for Form 1040 line 6b after completing the worksheet.
+    - Use $16,100 plus the $2,050 age addition for the standard deduction; calculate Schedule 1-A Part V from reported AGI and the senior phaseout. The applicable final 2026 form carries Schedule 1-A to line 13a.
+    - After rounding combined withholding, compare it to tax from the final 2026 single Tax Table or Tax Computation Worksheet.
+  fixtures:
+    pension_and_benefits: { pension: 31000, benefits: 18000, taxable_benefits: 9600, agi: 40600, standard: 18150, enhanced: 6000, taxable: 16450, withholding: 1800, tax: 1729, refund: 71 }
+    reported_dollars: { pension: 40000.49, benefits: 24116.49, taxable_benefits: 19849, agi: 59849, taxable: 35699, tax: 4033, balance_due: 2233 }

@@ -18,6 +18,7 @@ import { formatGuidedCurrency, parseGuidedDisplayAmount, sumGuidedDisplayAmounts
 import { guidedDependentCountError } from "@/lib/guided-taxpayer-facts";
 import type { ScheduleBPartThreeDraft } from "@/lib/guided-schedule-b-part-three";
 
+import { ProvisionalFederalEstimateBasis, provisionalFederalTickerLabel } from "@/components/refund-ticker";
 import { RetroShell } from "@/components/retro-shell";
 import { ScheduleBPartThreeDetails } from "./schedule-b-part-three-details";
 import type { GuidedPreviewMetrics } from "@/lib/guided-interview-bridge";
@@ -786,11 +787,15 @@ export function SectionReview({
           Skipped and partially filled sections stay marked so you can revisit them before you finish.
         </p>
 
+        {preview?.provisionalFederal && <p className="guided-hint">
+          Final Form 1040 instructions are pending. Filing is unavailable.
+        </p>}
         {preview && (
           <div className="guided-review-result-banner">
             <div className={`guided-ticker-item guided-ticker-item-hero ${refund.gt(0) ? "guided-ticker-positive" : owed.gt(0) ? "guided-ticker-negative" : ""}`}>
               <span className="guided-ticker-label">
-                {refund.gt(0) ? "Estimated Refund" : owed.gt(0) ? "Estimated Balance Due" : "Estimated Result"}
+                {preview.provisionalFederal ? provisionalFederalTickerLabel(refund, owed)
+                  : refund.gt(0) ? "Estimated Refund" : owed.gt(0) ? "Estimated Balance Due" : "Estimated Result"}
               </span>
               <strong className="guided-ticker-value guided-ticker-value-hero">
                 {refund.gt(0)
@@ -799,6 +804,7 @@ export function SectionReview({
                     ? formatCurrency(preview.amountOwed)
                     : "—"}
               </strong>
+              {preview.provisionalFederal && <ProvisionalFederalEstimateBasis {...preview.provisionalFederal} />}
             </div>
             <div className="guided-review-result-details">
               <div className="guided-review-row">

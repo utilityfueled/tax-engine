@@ -12,6 +12,7 @@ export interface RefundTickerPreviewData {
   filingStatus: string;
   taxYear: number;
   filingState?: string;
+  provisionalFederal?: { observedThrough: string };
   metrics: WorkspaceEnginePreview["metrics"];
   stateMetrics?: WorkspaceEnginePreview["stateMetrics"];
   paNonpayableRefund?: string;
@@ -58,6 +59,18 @@ export function computeTickerLabel(
   if (refund.gt(0)) return "Estimated Refund";
   if (owed.gt(0)) return "Estimated Balance Due";
   return "Estimated Result";
+}
+
+export function provisionalFederalTickerLabel(refund: Decimal, owed: Decimal): string {
+  if (refund.gt(0)) return "Provisional Federal Refund";
+  if (owed.gt(0)) return "Provisional Federal Balance Due";
+  return "Provisional Federal Estimate";
+}
+
+export function ProvisionalFederalEstimateBasis({ observedThrough }: { observedThrough: string }) {
+  return <p className="guided-hint">
+    Actual income and withholding through <time dateTime={observedThrough}>{observedThrough}</time>. Later payments are excluded.
+  </p>;
 }
 
 export function computeTickerClass(animatedValue: Decimal.Value): string {
@@ -509,12 +522,15 @@ export function RefundTicker({
   const activePreview = preview as RefundTickerPreviewData;
   const { metrics } = activePreview;
 
-  const tickerLabel = separateMetrics
-    ? computeFederalTickerInfo(activePreview.metrics).label
-    : hasState
-      ? computeCombinedTickerLabel(combinedInput as CombinedTickerInput)
-      : computeTickerLabel(activePreview);
-  const tickerValue = formatTickerCurrency(new Decimal(animatedValue).abs());
+  const tickerLabel = activePreview.provisionalFederal
+    ? provisionalFederalTickerLabel(new Decimal(metrics.refund), new Decimal(metrics.amountOwed))
+    : separateMetrics
+      ? computeFederalTickerInfo(activePreview.metrics).label
+      : hasState
+        ? computeCombinedTickerLabel(combinedInput as CombinedTickerInput)
+        : computeTickerLabel(activePreview);
+  const displayedAmount = activePreview.provisionalFederal ? rawTarget : animatedValue;
+  const tickerValue = formatTickerCurrency(new Decimal(displayedAmount).abs());
   const tickerClass = hasState
     ? computeCombinedTickerClass(combinedInput as CombinedTickerInput)
     : computeTickerClass(animatedValue);
@@ -559,6 +575,7 @@ export function RefundTicker({
             <strong className="guided-ticker-value guided-ticker-value-hero" aria-live="polite">
               {tickerValue}
             </strong>
+            {activePreview.provisionalFederal && <ProvisionalFederalEstimateBasis {...activePreview.provisionalFederal} />}
             {!collapsed ? (
               <span className="guided-ticker-expand-hint">
                 {breakdownOpen ? "Collapse" : "View breakdown"}

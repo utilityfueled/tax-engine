@@ -2888,7 +2888,9 @@ export function updateSectionData(
     if (sectionId === "additional-deductions") return rrtaDocumentaryValues(value);
     if (sectionId === "income-unemployment") return refundDocumentaryValues(value);
     if (sectionId === "credits") return educationDocumentaryValues(value);
-    if (sectionId === "income-social-security" && value) return { ...(value as SocialSecurityData), noOtherPriorYearRepaymentsConfirmed: undefined };
+    if (sectionId === "income-social-security" && value) return {
+      ...(value as SocialSecurityData), noOtherPriorYearRepaymentsConfirmed: undefined, ordinary2026ObservedThrough: undefined,
+    };
     return value;
   };
   const sourceValuesChanged = guidedSourceValuesChanged(documentaryValues(state.sectionData[sectionId as keyof SectionDataMap]),documentaryValues(data));
@@ -2897,6 +2899,9 @@ export function updateSectionData(
     if (next?.noOtherPriorYearRepaymentsConfirmed != null) data = { ...next, noOtherPriorYearRepaymentsConfirmed: null };
   }
   const socialSecurity = state.sectionData["income-social-security"];
+  const nextSocialSecurity = sectionId === "income-social-security" ? data as SocialSecurityData | undefined : socialSecurity;
+  const invalidateRetirementObservation = state.taxYear === 2026 && !!nextSocialSecurity?.ordinary2026ObservedThrough
+    && sourceValuesChanged && (sectionId === "income-retirement" || sectionId === "income-social-security");
   const changedRepaymentOwner = sectionId === "personal-info" && socialSecurity
     && isSmall2026SocialSecurityRepayment(socialSecurity, state.taxYear, state.segmentation.filingStatus)
     && guidedSourceValuesChanged(guidedTaxpayerIdentity(state.sectionData["personal-info"]), guidedTaxpayerIdentity(data as PersonalInfoData | undefined));
@@ -3411,6 +3416,9 @@ export function updateSectionData(
     sectionData: {
       ...state.sectionData,
       [sectionId]: sectionId === "credits" ? nextCredits : data,
+      ...(invalidateRetirementObservation && nextSocialSecurity ? { "income-social-security": {
+        ...nextSocialSecurity, ordinary2026ObservedThrough: undefined,
+      } } : {}),
       ...(changedRepaymentOwner && socialSecurity ? { "income-social-security": {
         ...socialSecurity,
         entries: socialSecurity.entries?.map(entry => ({ ...entry, sourceFactsConfirmed: null })),
@@ -3636,6 +3644,7 @@ export const emptyRetirementEntry: RetirementEntryData = {
 // ── Social security data ──────────────────────────────────────────────────
 
 export interface SocialSecurityData extends SocialSecuritySourceData {
+  ordinary2026ObservedThrough?: string;
   netBenefits: string;
   federalWithheld: string;
 }

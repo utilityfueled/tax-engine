@@ -1,13 +1,15 @@
 "use client";
 
+import { currentLocalCivilDate } from "@/utils/civil-date";
 import { RetroShell } from "@/components/retro-shell";
 import { type FilingStatus, type SocialSecurityData, emptySocialSecurityData } from "@/lib/guided-interview-flow";
 import { emptySocialSecurityEntry, emptySocialSecurityEarlierYear, isSmall2026SocialSecurityRepayment, socialSecurityEntries, withSocialSecurityEntries, type SocialSecurityEntryData, type SocialSecurityEarlierYearData } from "@/lib/guided-social-security-facts";
 import { CurrencyField } from "./currency-field";
 import { BenefitFact, SocialSecuritySourceFields, SocialSecurityEarlierYearFields } from "./social-security-source-fields";
 
-export function SectionSocialSecurity({ data, taxYear, filingStatus, onDataChange }: { data: SocialSecurityData | undefined; taxYear: number | null; filingStatus: FilingStatus | null; onDataChange: (data: SocialSecurityData) => void }) {
+export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionIncome = false, onDataChange }: { data: SocialSecurityData | undefined; taxYear: number | null; filingStatus: FilingStatus | null; hasPensionIncome?: boolean; onDataChange: (data: SocialSecurityData) => void }) {
   const current = data ?? emptySocialSecurityData;
+  const today = currentLocalCivilDate();
   const savedEntries = socialSecurityEntries(current);
   const entries = savedEntries.length ? savedEntries : [{ ...emptySocialSecurityEntry }];
   const update = (change: Partial<SocialSecurityData>) => onDataChange({ ...current, sourceFactsConfirmed: null, ...change });
@@ -38,6 +40,13 @@ export function SectionSocialSecurity({ data, taxYear, filingStatus, onDataChang
       <button type="button" className="utility-button" onClick={() => update({ earlierYears: [...current.earlierYears ?? [], { ...emptySocialSecurityEarlierYear }] })}>Add earlier-year worksheet</button>
     </>}
     <BenefitFact label="Have you checked current-year benefit treatment and exclusion facts after the last edit?" value={current.sourceFactsConfirmed} onChange={sourceFactsConfirmed => update({ sourceFactsConfirmed })} />
+    {taxYear === 2026 && filingStatus === "single" && hasPensionIncome && <label className="guided-field">
+      <span className="guided-field-label">Date covered by both actual retirement records</span>
+      <input type="date" className="guided-input" min="2026-01-01" max={today < "2026-12-31" ? today : "2026-12-31"}
+        value={current.ordinary2026ObservedThrough ?? ""}
+        onChange={event => onDataChange({ ...current, ordinary2026ObservedThrough: event.target.value })} />
+      <span className="guided-field-hint">Use a date through which you checked the pension and Social Security amounts received and the tax withheld. Leave out future payments.</span>
+    </label>}
     <p className="guided-hint">Enter zero withholding only if your statement shows zero. Nonresident or foreign statements, other excess repayments, and unresolved IRA and benefit interactions stay saved for separate review.</p>
   </div></RetroShell>;
 }

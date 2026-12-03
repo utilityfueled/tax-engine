@@ -1340,6 +1340,7 @@ export interface SeparateStatePreviewMetrics{
 export type StatePreviewMetrics=SingleStatePreviewMetrics|SeparateStatePreviewMetrics;
 export function isSeparateStatePreview(value:StatePreviewMetrics|null|undefined):value is SeparateStatePreviewMetrics{return value?.kind==='separate-returns';}
 export interface GuidedPreviewMetrics {
+  provisionalFederal?: { observedThrough: string };
   totalIncome: string;
   agi: string;
   taxableIncome: string;

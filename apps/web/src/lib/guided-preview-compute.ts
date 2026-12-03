@@ -9,6 +9,7 @@ import Decimal from "decimal.js";
 import { sumAdditionalStateWithholding } from "./guided-state-facts";
 import { parseGuidedCurrency } from "./guided-currency";
 import { assertSupportedWholeReturnAccountingPeriod } from "./guided-standard-deduction-facts";
+import { tryGuided2026SeniorRetireePreview } from "./guided-2026-senior-retiree-preview";
 import { calculateFederalTax } from "@/engine/federal";
 import {calculatePAOrdinaryReturn} from "@/engine/state/pa-ordinary-return";
 import { calculatePAOrdinaryReturnFacts } from "@/engine/state/pa-ordinary-return-facts";
@@ -273,6 +274,8 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
     let requiresOhioReplacementSettlement = false;
     try {
       assertSupportedWholeReturnAccountingPeriod(baseInput.standardDeductionFacts);
+      const provisionalRetiree = tryGuided2026SeniorRetireePreview(state, baseInput);
+      if (provisionalRetiree) return provisionalRetiree;
       const stateData = state.sectionData["state-return"];
       const paymentDraft = stateData?.ohioPayments;
       if (state.segmentation.stateCode === "OH" && canUseOhioEstimatesForScheduleA(baseInput)) {

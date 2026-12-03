@@ -52,6 +52,7 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { buildTaxInputFromGuidedData, mapFilingStatus } from "@/lib/guided-interview-bridge";
 import { guidedFlowForReviewPdfRequest } from "@/lib/guided-federal-ordinary-paper-sources";
 import { createLocalWorkspaceDraftRead, reconcileWorkspaceGuidedState } from "@/lib/workspace-guided-state";
+import { hasConflictingProvisionalRetirementDocuments, hasGuided2026SeniorRetireeIncome, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { getInterviewQuestionUiHint } from "@/lib/interview-question-ui";
 import {
@@ -488,17 +489,21 @@ export function ReturnWorkspaceScreen({
     const issues = collectGuidedReviewIssues(nextGuidedFlowState);
     const { filingStatus } = nextGuidedFlowState.segmentation;
     let fallbackPreview: RefundTickerPreviewData | null = null;
+    let provisionalDocumentConflict = false;
+    const allowsGuidedFallback = workspace.returnSummary.status === "ready-to-recompute" || workspace.returnSummary.status === "awaiting-interview";
     if (!workspace.enginePreview
-      && (workspace.returnSummary.status === "ready-to-recompute" || workspace.returnSummary.status === "awaiting-interview")
+      && (allowsGuidedFallback || hasGuided2026SeniorRetireeIncome(nextGuidedFlowState))
       && workspace.returnSummary.targetTaxYear !== null
       && nextGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
       && filingStatus !== null
     ) {
       const guidedPreview = computeGuidedPreview(nextGuidedFlowState);
-      if (guidedPreview) fallbackPreview = {
+      provisionalDocumentConflict = guidedPreview?.provisionalFederal !== undefined && hasConflictingProvisionalRetirementDocuments(workspace.documents);
+      if (guidedPreview && !provisionalDocumentConflict && (allowsGuidedFallback || guidedPreview.provisionalFederal)) fallbackPreview = {
         filingStatus: mapFilingStatus(filingStatus),
         taxYear: workspace.returnSummary.targetTaxYear,
         filingState: nextGuidedFlowState.segmentation.stateCode ?? undefined,
+        ...(guidedPreview.provisionalFederal && { provisionalFederal: guidedPreview.provisionalFederal }),
         metrics: {
           totalIncome: guidedPreview.totalIncome,
           agi: guidedPreview.agi,
@@ -521,7 +526,7 @@ export function ReturnWorkspaceScreen({
           : undefined
       };
     }
-    return { state: nextGuidedFlowState, issues, fallbackPreview };
+    return { state: nextGuidedFlowState, issues, fallbackPreview, provisionalDocumentConflict };
   }, [guidedDraft, guidedMode, workspace, workspaceId]);
   const persistedGuidedFlowState = advancedGuidedReview?.state ?? null;
   const guidedFallbackPreview = advancedGuidedReview?.fallbackPreview ?? null;
@@ -1739,6 +1744,7 @@ export function ReturnWorkspaceScreen({
         </div>
       ) : null}
 
+      {advancedGuidedReview?.provisionalDocumentConflict && <p role="status" className="guided-hint">{provisionalRetirementDocumentHold}</p>}
       <RefundTicker
         enginePreview={workspace.enginePreview}
         fallbackPreview={guidedFallbackPreview}

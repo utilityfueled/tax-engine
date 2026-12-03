@@ -1,4 +1,5 @@
 "use client";
+import { hasConflictingProvisionalRetirementDocuments, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
 import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
@@ -19,6 +20,8 @@ import {
   computeBreakdownRows,
   computeHeroAmount,
   computeCombinedTickerLabel,
+  provisionalFederalTickerLabel,
+  ProvisionalFederalEstimateBasis,
   computeCombinedTickerClass,
   useAnimatedValue,
   usePulse,
@@ -321,9 +324,11 @@ function RefundTicker({
   const animatedStateAmount = useAnimatedValue(stateRawAmount);
   const pulsing = usePulse(heroAmount);
 
-  const tickerLabel = !hasMetrics
-    ? "Estimated Result"
-    : computeCombinedTickerLabel(combinedInput);
+  const tickerLabel = metrics?.provisionalFederal
+    ? provisionalFederalTickerLabel(refund, owed)
+    : !hasMetrics
+      ? "Estimated Result"
+      : computeCombinedTickerLabel(combinedInput);
 
   const tickerClass = computeCombinedTickerClass(combinedInput);
   const toggleCollapsed = () => {
@@ -374,9 +379,10 @@ function RefundTicker({
             <span className="guided-ticker-label">{tickerLabel}</span>
             <strong className="guided-ticker-value guided-ticker-value-hero">
               {hasMetrics
-                ? formatAnimatedCurrency(animatedAmount)
+                ? formatAnimatedCurrency(metrics.provisionalFederal ? heroAmount : animatedAmount)
                 : "Enter more info for an estimate"}
             </strong>
+            {metrics?.provisionalFederal && <ProvisionalFederalEstimateBasis {...metrics.provisionalFederal} />}
             {hasMetrics && !collapsed && (
               <span className="guided-ticker-expand-hint">
                 {breakdownOpen ? "Hide details" : "Show details"}
@@ -679,6 +685,7 @@ function SectionContent({
           data={getSectionData(state, "income-social-security")}
           taxYear={state.taxYear ?? null}
           filingStatus={state.segmentation.filingStatus}
+          hasPensionIncome={state.segmentation.incomeTypes.length === 2 && state.segmentation.incomeTypes.includes("retirement")}
           onDataChange={(data: SocialSecurityData) =>
             onStateChange(updateSectionData(state, "income-social-security", data))
           }
@@ -1409,9 +1416,11 @@ export function GuidedInterviewShell({
 
   // Fresh whole-state evaluation for this render; never retain a prepared source context.
   const currentEvaluation = evaluateGuidedRender(flowState);
-  const { metrics: guidedPreview, blockedBy: guidedPreviewBlockedBy } =
-    workspace.returnSummary.targetTaxYear != null && flowState.taxYear !== workspace.returnSummary.targetTaxYear
-      ? { metrics: null, blockedBy: null } : currentEvaluation.preview;
+  const previewMatchesYear = workspace.returnSummary.targetTaxYear == null || flowState.taxYear === workspace.returnSummary.targetTaxYear;
+  const preview = previewMatchesYear ? currentEvaluation.preview : { metrics: null, blockedBy: null };
+  const documentConflict = preview.metrics?.provisionalFederal && hasConflictingProvisionalRetirementDocuments(workspace.documents);
+  const { metrics: guidedPreview, blockedBy: guidedPreviewBlockedBy } = documentConflict
+    ? { metrics: null, blockedBy: provisionalRetirementDocumentHold } : preview;
   const renderAnalysis = flowState.phase === "segmentation" ? null : currentEvaluation.analysis;
   const currentSection = flowState.phase === "interview"
     ? renderAnalysis?.progress.currentSection ?? null
