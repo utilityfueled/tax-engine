@@ -44,7 +44,7 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
   state.segmentation.incomeTypes.push("investments");
   if (year === 2026) state.sectionData.review = { qof2026Disclosure: false };
   // Above $1,500 Codex's federal step attaches Schedule B (2bd588c4) and needs the year's Part III foreign answers.
-  if (new Decimal(interest.box1).plus(change.box3 ?? "0").gt(1500)) {
+  if (new Decimal(interest.box1).plus(change.box3 ?? "0").plus(change.secondBank ?? "0").gt(1500)) {
     state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: { [year]: { hasForeignAccounts: false, hasForeignTrust: false } } };
   }
   const person = needed(state.sectionData["personal-info"]);
@@ -66,6 +66,10 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
     residency.interest = [{ originalIndex: 0, sourceTaxYear: 2025, sourceReference: "Fictional bank 1099-INT original", sourceFactsConfirmed: true,
       ordinaryPersonalBankInterestConfirmed: true, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
       credits: interest.credits.map((credit, index) => ({ ...credit, sourceReference: `Fictional bank statement credit ${index + 1}` })) }];
+    if (change.secondBank) residency.interest.push({
+      ...needed(residency.interest[0]), originalIndex: 1, sourceReference: "Fictional Lehigh checking 1099-INT",
+      credits: [{ creditedOn: "2025-12-31", amount: change.secondBank, sourceReference: "Lehigh December posting" }],
+    });
     f.facts.timing.asOfDate = "2026-04-10";
     // A zero balance keeps the fixture's confirmed "no remaining tax"; otherwise the balance is paid separately by myPATH.
     if (change.due !== "0") f.facts.timing.remainingTaxPayment = { status: "expected_payment", date: "2026-04-15", amountAppliedToTax: change.due, sourceReference: "Fictional planned myPATH payment" };
@@ -268,19 +272,57 @@ it("serves the official 2025 Schedule A blank to the private paper panel and no 
   expect(rehearsalBlankFile("2026", "pa-schedule-a")).toBeNull();
 });
 
-it("requires two federal originals and holds a confirmed two-bank Pennsylvania return", async () => {
-  const interest = { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] };
-  const options = { due: "38", federalOnly: true, secondBank: "200.00" };
-  await expect(preparedInterest("resident", interest, options))
+it("requires both federal originals and dated Pennsylvania records for two banks", async () => {
+  const interest = { box1: "800.49", credits: [{ creditedOn: "2025-11-30", amount: "800.49" }] };
+  const options = { due: "46", secondBank: "700.49" };
+  await expect(preparedInterest("resident", interest, { ...options, federalOnly: true }))
     .rejects.toThrow("Confirm the two different original Forms 1099-INT and identify each bank statement.");
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const federalOnly = await preparedInterest("resident", interest, { ...options, bothConfirmed: true, federalOnly: true });
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(federalOnly)).rejects.toThrow(/Pennsylvania full-year residency/);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(federalOnly.workspace.id);
+  }
   const prepared = await preparedInterest("resident", interest, { ...options, bothConfirmed: true });
   try {
     const sources = prepareGuidedFederalBankInterestReturn(prepared.state)?.sources;
-    expect(sources?.bankInterest.interestIncome).toBe("1234.56");
-    expect(sources?.secondBankInterest?.interestIncome).toBe("200.00");
-    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared))
-      .rejects.toThrow("This Pennsylvania paper path requires one original bank statement.");
+    expect(sources?.bankInterest.interestIncome).toBe("800.49");
+    expect(sources?.secondBankInterest?.interestIncome).toBe("700.49");
+    expect(sources?.scheduleBPartThree).toBeDefined();
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.scheduleA).toBeUndefined();
+    expect(packet.wageStatements).toEqual([prepared.contents]);
+    expect(packet.payment).toEqual({ kind: "mypath", amountDue: "46" });
+    expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(2);
+    const [first, second] = await printedRows(packet.pa40, [1, 2]);
+    for (const [line, value] of [["2", "1501"], ["9", "60437"], ["11", "60437"]] as const) {
+      const y = line === "2" ? 297 : page1Line[line];
+      expect(printedAt(first, value, 420, 555, y, y + 20), line).toBe(1);
+    }
+    for (const [line, value] of [["12", "1855"], ["13", "1809"], ["26", "46"]] as const) {
+      const y = page2Line[line];
+      expect(printedAt(second, value, 420, 557, y, y + 20), line).toBe(1);
+    }
+    const stateSources = needed(prepared.state.sectionData["state-return"]?.paResidencySources);
+    const posting = needed(needed(stateSources.interest[1]).credits[0]);
+    posting.amount = "700.50";
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/interest|reconcile|original|confirm/i);
+    posting.amount = "700.49";
+    stateSources.interest.pop();
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/original|reconfirm|interest|Pennsylvania sources/i);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it("keeps the two-bank part-year Pennsylvania packet held even when both originals and dated ledgers are confirmed", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedInterest("mover", {
+    box1: "800.49", credits: [{ creditedOn: "2025-11-30", amount: "800.49" }],
+  }, { due: "46", secondBank: "700.49", bothConfirmed: true });
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/Pennsylvania full-year residency/);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }

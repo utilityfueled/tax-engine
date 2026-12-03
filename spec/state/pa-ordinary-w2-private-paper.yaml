@@ -216,7 +216,7 @@ lines:
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::holds two W-2s when one needs the W-2 Reconciliation Worksheet"
       - "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the 2026 two W-2 Pennsylvania return unprinted"
   - line: "bank-interest-and-schedule-a"
-    description: "Print PA-40 Line 2 for one bank statement and attach the official Schedule A only when Lines 2-15 carry an amount"
+    description: "Print PA-40 Line 2 from the confirmed bank statements and attach the official Schedule A only when Lines 2-15 carry an amount"
     formula: |
       Settled rule (no dollar threshold). PA-40 A (EX) 04-25 (FI), page 1
       (SHA-256 dd32da96a856d033725e772c9a7dc4339131b4abe776e4caa4e7de722c0cbfce):
@@ -239,9 +239,13 @@ lines:
       attaches the federal Schedule B with the year's Part III answers,
       2bd588c4, and the PA packet prints unchanged: reviewer taxpayer 6B,
       3,456.78 -> line 2 3457, 9 62393, 12 1915, 13 1809, 26 106, no PA
-      Schedule A). Two bank statements require separate confirmation of both federal originals.
-      The PA paper packet still requires a single bank statement and holds even after
-      federal confirmation of both statements. Line 2 is Schedule A Line 16;
+      Schedule A). Two domestic Box 1-only statements for a full-year resident require each federal
+      original and each state ledger of dated credits. With $58,936 of wages,
+      $800.49 and $700.49 of interest from different banks, PA-40 line 2 is
+      $1,501, lines 9 and 11 are $60,437, line 12 is $1,855, and line 26 is
+      $46 after $1,809 withholding. The federal return includes Schedule B;
+      the state return has no PA Schedule A adjustments. Two-statement
+      part-year and nonresident packets remain held. Line 2 is Schedule A Line 16;
       Lines 9 and 11 are Line 1c plus Line 2. Schedule A Line 8 instructions
       (IN page 2): reductions include "interest income earned while a
       nonresident", described as "Non-Residency Period Interest"; that is the
@@ -262,7 +266,7 @@ lines:
     testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints the %s on the private PA-40 and attaches Schedule A only when required"
     testRefs:
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::holds a required Schedule A when the official Schedule A template is missing"
-      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::requires two federal originals and holds a confirmed two-bank Pennsylvania return"
+      - "tests/apps/web/pa-private-bank-interest-paper.test.ts::requires both federal originals and dated Pennsylvania records for two banks"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::keeps the 2026 wage and bank interest Pennsylvania return unprinted"
       - "tests/apps/web/pa-private-bank-interest-paper.test.ts::serves the official 2025 Schedule A blank to the private paper panel and no 2026 Schedule A"
   - line: "treasury-interest-schedule-a-line-7"

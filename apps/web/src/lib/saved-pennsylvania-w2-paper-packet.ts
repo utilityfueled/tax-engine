@@ -31,9 +31,11 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
     return { taxYear: business.paper.taxYear, occupation: business.paper.occupation, originals: [business.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, business.paper) };
   }
-  // Wages and one bank statement confirmed through the identified federal bank-interest step.
+  // Both federal statements must pass the same saved-original checks before the state ledgers are replayed.
   const interest = prepareGuidedFederalBankInterestReturn(state);
-  if (interest?.sources.secondBankInterest) throw new Error("This Pennsylvania paper path requires one original bank statement.");
+  if (interest?.sources.secondBankInterest && !isResident) {
+    throw new Error("Two bank statements require confirmed Pennsylvania full-year residency and both dated interest ledgers.");
+  }
   if (interest) {
     return { taxYear: interest.paper.taxYear, occupation: interest.paper.occupation, originals: [interest.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, interest.paper) };

@@ -5,6 +5,7 @@ import { PDFButton, PDFCheckBox, PDFDocument, PDFName } from "pdf-lib";
 import { calculatePAOrdinaryReturn } from "@/engine/state/pa-ordinary-return.js";
 import { calculatePAReciprocalCompensation } from "@/engine/state/pa-reciprocity.js";
 import type { TaxYearInput } from "@/models/inputs.js";
+import { haveDistinctBankPayers, OrdinaryBankInterestSchema } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
@@ -282,12 +283,25 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   // PA-40 IN page 4: whole dollars. Line 1a and Line 13 round the summed W-2 amounts once.
   const wages = statementRows.reduce((sum, row) => sum.plus(row.paWages), d(0));
   const withholding = statementRows.reduce((sum, row) => sum.plus(row.paWithheld), d(0));
-  // Line 2: one bank statement admitted by the identified federal bank-interest step. Schedule A Line 16 is Line 2.
+  // PA-40 line 2 uses Schedule A line 16 even when Schedule A need not be attached.
   // Schedule A (PA-40 A 04-25) page 1: no amounts on Lines 2 through 15 means no Schedule A; there is no dollar threshold.
   const scheduleA = result.scheduleA;
   const scheduleARequired = shouldIncludePAScheduleAReferenceSummary(scheduleA, residence.residency.status);
-  if (input.form1099Int.length > 1 || (input.form1099Int.length === 0 ? pa.interest.gt(0) : !pa.interest.eq(scheduleA.line16))) {
-    throw new Error("This Pennsylvania paper return prints interest from one bank statement only.");
+  const banks = input.form1099Int;
+  if (banks.length > 2) throw new Error("This Pennsylvania paper return supports at most two original bank statements.");
+  if (banks.length === 2) {
+    const box1Total = banks.reduce((sum, bank) => sum.plus(bank.interestIncome), d(0));
+    const [first, second] = banks.map(bank => OrdinaryBankInterestSchema.safeParse(
+      Object.fromEntries(Object.entries(bank).filter(([, value]) => value !== undefined)),
+    ));
+    if (residence.residency.status !== "resident" || input.w2s.length !== 1 || !first.success || !second.success ||
+        !haveDistinctBankPayers(first.data, second.data) || scheduleARequired ||
+        !roundDollar(box1Total).eq(pa.interest)) {
+      throw new Error("This two-bank Pennsylvania paper return requires a full-year resident with one W-2 and two ordinary Box 1 statements.");
+    }
+  }
+  if (banks.length === 0 ? pa.interest.gt(0) : !pa.interest.eq(scheduleA.line16)) {
+    throw new Error("Reconcile taxable interest from the original statements with PA Schedule A line 16.");
   }
   // Line 7 (PA-40 A IN p.4): the one statement's U.S. Treasury interest (Box 3), admitted by the PA engine for a full-year
   // 2025 resident only. Any other Line 7 amount (for example OID from U.S. obligations) has no printed source here.

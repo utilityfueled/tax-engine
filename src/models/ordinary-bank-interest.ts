@@ -14,6 +14,17 @@ export const OrdinaryBankInterestSchema = z.strictObject({
   stateWithheld: zero, paDirectObligationInterest: zero.optional(),
 });
 
+type OrdinaryBankStatement = z.infer<typeof OrdinaryBankInterestSchema>;
+
+export function haveDistinctBankPayers(first: OrdinaryBankStatement, second: OrdinaryBankStatement): boolean {
+  const firstTin = first.payerTin?.replace("-", "") ?? "";
+  const secondTin = second.payerTin?.replace("-", "") ?? "";
+  const payerTin = /^(?!0{9}$)\d{9}$/u;
+  return Boolean(first.accountReference && second.accountReference) &&
+    payerTin.test(firstTin) && payerTin.test(secondTin) && firstTin !== secondTin &&
+    first.payer.toLowerCase() !== second.payer.toLowerCase();
+}
+
 export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend({
   accountHolder: z.enum(["primary", "spouse"]),
   accountReference: z.string().trim().min(1),

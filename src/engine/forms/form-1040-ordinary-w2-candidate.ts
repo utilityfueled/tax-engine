@@ -15,7 +15,7 @@ import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import {
   BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
-  SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
+  SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, haveDistinctBankPayers, taxableStatementInterest,
 } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
@@ -497,12 +497,9 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
   }
   if (second && secondProof) {
     const first = OrdinaryBankInterestSchema.parse(sources.bankInterest);
-    const banks = [first, second];
-    const tins = banks.map(bank => bank.payerTin?.replace("-", ""));
     const references = [originals.originalW2.sourceReference, record.sourceReference, secondProof.sourceReference];
     if (originals.traditional401k) references.push(originals.traditional401k.planSourceReference);
-    if (banks.some((bank, i) => !bank.accountReference || !/^(?!0{9}$)\d{9}$/u.test(tins[i] ?? "")) ||
-        tins[0] === tins[1] || first.payer.toLowerCase() === second.payer.toLowerCase() ||
+    if (!haveDistinctBankPayers(first, second) ||
         new Set(references.map(ref => ref.toLowerCase())).size !== references.length ||
         second.taxYear !== originals.taxYear || secondProof.taxpayerSsn !== record.taxpayerSsn ||
         JSON.stringify(secondProof.record) !== JSON.stringify(second)) {
