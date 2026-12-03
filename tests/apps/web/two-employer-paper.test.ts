@@ -1,7 +1,7 @@
 /** Spec: spec/federal/form-1040-two-ordinary-w2-paper.yaml. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
@@ -197,8 +197,8 @@ it("prints the full refund from both employers after reopening", async () => {
 });
 
 
-it("prints both employers and the confirmed domestic bank interest", async () => {
-  for (const year of [2025, 2026] as const) {
+describe.each([2025, 2026] as const)("tax year %i", year => {
+  it("prints both employers and the confirmed domestic bank interest", async () => {
     const { state, draft } = twoEmployers(year);
     const wages = state.sectionData["income-w2"]!.entries;
     Object.assign(wages[0], { wages: "35000", federalWithheld: "2900", socialSecurityWages: "35000", socialSecurityWithheld: "2170", medicareWages: "35000", medicareWithheld: "507.50" });
@@ -260,5 +260,5 @@ it("prints both employers and the confirmed domestic bank interest", async () =>
     bank.interestIncome = "250";
     bank.federalWithheld = "30";
     expect(() => confirmTwoEmployerPaperDraft(state, evidence)).toThrow();
-  }
+  });
 });
