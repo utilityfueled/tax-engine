@@ -2,6 +2,8 @@
   "resume": {
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "singleWorkerBlindnessEvidence": "activeContinuation.dec03SingleWorkerBlindness",
+    "ohioResidentDualWithholdingEvidence": "activeContinuation.dec03OhioResidentDualWithholding",
+    "marketplacePaperEvidence": "activeContinuation.dec03MarketplacePaper",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Complete federal paper publisher and form approvals and independent review for the exercised single and joint returns. Confirm the final 2026 general instructions once issued.",
@@ -42,11 +44,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "ec923b9be3e5507452272527256ac41458a7eb22",
-      "status": "All 21 passed. Unit and coverage each passed 34,075 tests with 96 skips. Chromium passed 676 with five existing skips. Each PostgreSQL run passed 44 cases. Coverage: 91.76% statements, 88.81% branches, 90.04% functions, 94.60% lines.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/ec923b9be3e5507452272527256ac41458a7eb22/release-outcome.json",
+      "source": "a9ee813a3579765f00ee2b55aadef81fba37c39c",
+      "status": "All 21 passed. Unit and coverage each passed 34,200 tests with 96 skips. Chromium passed 676 with five existing skips. Each PostgreSQL run passed 44 cases. Coverage was 88.82% branch.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/a9ee813a3579765f00ee2b55aadef81fba37c39c/release-outcome.json",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.protectedWageAndJointSavings"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.integratedReleaseA9ee"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -471,12 +473,35 @@
     ]
   },
   "activeContinuation": {
+    "dec03OhPaPhysicalTestReuse": {
+      "source": [
+        "634e1999f6869f50fbaf9950947fac31801f9723",
+        "1c6c8159afa62bb0487311c8738a7e6e3c1bc195"
+      ],
+      "testResults": "35 integrated PDF tests and 30 Pennsylvania care tests passed on Node 26.13.1. The existing 5-second per-test deadline, independent readers and all assertions were preserved.",
+      "receipt": ".local/upgrade-evidence/dec03-oh-reuse-pdf-analysis/reused-reader-tests.log"
+    },
+    "dec03OhioResidentDualWithholding": {
+      "source": "14d7c168b9d213ee33302373b4d71fb2ec275293",
+      "receipt": ".local/upgrade-evidence/dec03-oh-reciprocal-resident-copy/summary.json",
+      "sha256": "7a9cd9cd1e5782e824e12b4897c028d989e9a0370b7d07ab0e88ea6b3c4393ca",
+      "status": "2025 exact isolated self-host and signed-in HTTPS hosted rehearsals reopened the original and identified Ohio and federal returns. Ohio showed $522 tax, $600 Ohio withholding and $78 refund. The first two Ohio return pages were checked for the PA-40 attachment. Stock held downloads. 67 integrated tests passed, following 112 isolated targeted tests."
+    },
+    "dec03MarketplacePaper": {
+      "source": "23edb52c2bb34898e7136caec7d6c16917122b3a",
+      "receipt": ".local/upgrade-evidence/dec03-marketplace-filing-cohort/marketplace-rehearsal-summary.json",
+      "sha256": "542a7ca5e2128a45e0f0b6ab8c3b1a7b9c729604f77b88c7901bcd47013e2c5d",
+      "status": "2025 isolated self-host private paper both net credit and repayment, including Form 8962 and the applicable schedule, opened and reopened. Signed-in stock hosted saved/reopened and held the identified download. Exact main 42 focused tests and web typecheck passed, after 113 isolated targeted tests.",
+      "open": "Authenticated private hosted download and final 2026 Form 8962 and instructions."
+    },
     "dec03SingleWorkerBlindness": {
       "source": "eea73845100554d2f0080bcc9d1be9ce7a150705",
       "irsSources": ["https://www.irs.gov/publications/p501", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"],
       "tests": "37 focused guided, engine and official PDF tests passed for 2025 and 2026. Optimized web build passed.",
       "selfHost": "2026 single wage worker with $35,000 wages and $2,500 withholding. The two printed returns show blindness, $18,150 deduction, $1,777 tax and $723 refund, verified across 136 cells and boxes. The original W-2 matched on both downloads.",
-      "hosted": "A signed-in local PostgreSQL rehearsal confirmed and reopened the return and kept the private download closed.",
+      "hosted": "The isolated signed-in HTTPS application reopened the return, downloaded and printed Form 1040 and the original W-2, and signed out. A separate stock application rehearsal kept the download closed.",
+      "privateHostedReceipt": ".local/upgrade-evidence/dec03-blind-w2/verified-private-hosted.json",
+      "privateHostedSha256": "2625d4a423069c1075dc0a409576d24cce6b888b7aa03d516eccdf09b6bcd6ea",
       "receipt": ".local/upgrade-evidence/dec03-blind-w2/verified.json",
       "sha256": "087e294243a810754b91bbf352e02871cd2f29678514b34306206a8568ab11a7",
       "open": "Private rehearsal evidence. The usual publisher, final instructions, external hosted and independent review gates remain."
@@ -24013,7 +24038,7 @@
     "State filing. The selected PA and OH full-year, part-year and nonresident paths retain their individual source, form and review boundaries. Final annual 2026 PA-40 and OH IT 1040 return packets and instructions, matching state attachments and qualified independent review remain outstanding. Selected 2025 identified paper packets and 2026 wage estimates have separate evidence.",
     "AI release. The December 3 catalogs list the selected OpenAI and Google candidates. The last four-case development comparison used $0.01427665 across 26 requests. It is development evidence only. Retain prior unresolved spending reservations in their original ledgers. Independently reviewed held-out labels, route quality and cost/latency results, privacy review and promotion approval remain open.",
     "Runtime and dependencies. December 3 pnpm audit reported zero advisories for 550 dependencies. Final release image SBOMs, platform-specific current scan results, and accountable ownership and expiration for unresolved system advisories remain qualification gates. Historical counts cover specific earlier images. Independent security/privacy review is still required.",
-    "Integrated release. Exact local and remote checks, native Linux platform receipts and self-host recovery are tracked by commit. The December 3 integrated local and ARM64 recovery source is c752e735c. Confirm the final release evidence and operator authorization before enabling filing, model promotion or production deployment."
+    "Integrated release. The last passing 21-check local run covers a9ee813a3. The 672d77484 unit suite had 11 timeouts and two PDF layout expectation failures. The Ohio and Pennsylvania PDF readers now reuse their existing checks, and the layout expectations passed focused checks on 23edb52c2. The 23edb52c2 release harness and immutable samples are prepared; its checks and the queued GitHub workflows are outstanding. Final native recovery, release evidence and operator authorization remain required."
   ],
   "ongoingExecution": {
     "historicalSnapshotNotice": "This nested execution snapshot and its dated source-specific subrecords are retained history; current state is in top-level nov14 entries, releaseBlockers and docs/upgrade-2026-current-status.md. Historical credential and provider-availability gaps below are not current blockers.",
