@@ -72,18 +72,18 @@ export function workspaceMatchesSeniorRetireeOriginal(workspace: Pick<ReturnWork
 }
 
 async function readOriginals(state: GuidedFlowState, draft: GuidedSeniorRetireeDraft,
-  workspace: ReturnWorkspaceRecord, cacheWorkspaceId: string | null) {
+  workspace: Parameters<typeof workspaceMatchesSeniorRetireeOriginal>[0], cacheWorkspaceId: string | null) {
+  const { ssaDocumentId, ssaSha256 } = draft;
+  if (!cacheWorkspaceId) throw new Error("Restore both original retirement statements in this browser.");
+  if (draft.pension?.copyBDelivery !== "local-copy-b" || !draft.pension.copyBSha256) {
+    throw new Error("Attach your original Form 1099-R Copy B PDF again before confirming both statements.");
+  }
+  if (!ssaDocumentId || !workspaceMatchesSeniorRetireeOriginal(workspace, ssaDocumentId)) {
+    throw new Error("Your Documents must contain only the selected 2025 SSA-1099 for this filing copy.");
+  }
   const { retirement, sources } = collectRetiree(state, draft);
   const { readConfirmedPensionCopyB } = await import("./ordinary-pension-copy-b");
   const { readSsaOriginal } = await import("./ordinary-ssa-original");
-  const { ssaDocumentId, ssaSha256 } = draft;
-  if (!workspaceMatchesSeniorRetireeOriginal(workspace, ssaDocumentId)) {
-    throw new Error("Your Documents must contain only the selected 2025 SSA-1099 for this filing copy.");
-  }
-  if (!cacheWorkspaceId || !ssaDocumentId ||
-      draft.pension?.copyBDelivery !== "local-copy-b" || !draft.pension.copyBSha256) {
-    throw new Error("Restore both original retirement statements in this browser.");
-  }
   const [pensionCopyB, ssa] = await Promise.all([
     readConfirmedPensionCopyB(state, draft.pension, cacheWorkspaceId),
     readSsaOriginal(cacheWorkspaceId, ssaDocumentId, ssaFacts(retirement), ssaSha256),
@@ -118,7 +118,7 @@ function preparation(state: GuidedFlowState, draft: GuidedSeniorRetireeDraft) {
 }
 
 export async function confirmSingleSeniorRetiree(state: GuidedFlowState, draft: GuidedSeniorRetireeDraft,
-  workspace: ReturnWorkspaceRecord, cacheWorkspaceId: string | null) {
+  workspace: Parameters<typeof workspaceMatchesSeniorRetireeOriginal>[0], cacheWorkspaceId: string | null) {
   const { ssaSha256 } = await readOriginals(state, draft, workspace, cacheWorkspaceId);
   const next = { ...draft, ssaSha256 };
   return { ...next, confirmation: preparation(state, next).confirmation };

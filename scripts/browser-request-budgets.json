@@ -508,7 +508,7 @@
     "apps/web/src/lib/guided-schedule-d-sources.ts": "d98eece79a0e85393818b84d0bda4086c9dcbd0b2b51981e6c0446e906140099",
     "apps/web/src/lib/guided-senior-paper.ts": "58b267fe85714c52cacff1243851e7576ede89a69f64c0b4973e439cb69b36fa",
     "apps/web/src/lib/guided-shared-policy.ts": "a377f3397779ac122a9243f54256f4744eea89dc0c35c8d52d1a036eccf64bfc",
-    "apps/web/src/lib/guided-single-senior-retiree.ts": "16559fdecc821ee8e2b538391cfbe43edd3dea893c745d50adb6f18e2ab2749a",
+    "apps/web/src/lib/guided-single-senior-retiree.ts": "4105445c32e1974dea74a3ab9bc3b469629cdbee32ac322abbc5ee749d231500",
     "apps/web/src/lib/guided-single-w2-saver-credit.ts": "5e47871d92d297cd0dd1ca7906535f2f6e55ed3bd8e64241a59194433ec41416",
     "apps/web/src/lib/guided-social-security-facts.ts": "9eb59cdee8ea44a52e995c3f47bcd384b41d4225ebc179531ffaafc119e9e503",
     "apps/web/src/lib/guided-source-confirmation.ts": "ec7852748f3d0766471545a5999883c1fc92556aed4377fc4549f989bbfe670e",

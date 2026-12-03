@@ -57,7 +57,9 @@ lines:
     description: "Compare total payments with total tax; apply the full overpayment to refund or report the remaining balance due."
   - line: "Original document inventory"
     testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::holds the existing retirement copy after a second source document is added"
-    description: "Require exactly one uploaded original SSA-1099 for the current return year and the separately stored pension Copy B. Recheck the upload inventory on confirmation, reopening, and preparing the packet."
+    testRefs:
+      - "tests/apps/web/ordinary-single-senior-retiree.test.ts::asks the taxpayer to attach the pension original before validating its remaining facts"
+    description: "Require exactly one uploaded original SSA-1099 for the current return year and the separately stored pension Copy B. When the Copy B attachment has not been saved, give a retry instruction before validating the rest of the pension facts. Recheck the upload inventory on confirmation, reopening, and preparing the packet."
 paper_copy:
   - Require each source's separately verified local PDF identity before preview or download and recheck after reopening.
   - Leave both W-2 wage lines blank. Include Schedule 1-A and retain the Social Security Benefits Worksheet in taxpayer records.

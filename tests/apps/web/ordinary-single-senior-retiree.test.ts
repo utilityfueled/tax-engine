@@ -92,6 +92,16 @@ it("holds the existing retirement copy after a second source document is added",
   expect(workspaceMatchesSeniorRetireeOriginal({ ...workspace, documents: [added] }, ssa.id)).toBe(false);
 });
 
+it("asks the taxpayer to attach the pension original before validating its remaining facts", async () => {
+  const { confirmSingleSeniorRetiree } = await import("@/lib/guided-single-senior-retiree");
+  const state = ordinaryW2Interview(2025);
+  state.segmentation.incomeTypes = ["retirement", "social-security"];
+  state.segmentation.lifeEvents = ["additional-deductions"];
+  const workspace = { returnSummary: { targetTaxYear: 2025 }, documents: [] };
+  await expect(confirmSingleSeniorRetiree(state, { pension: {} }, workspace, "retiree-cache"))
+    .rejects.toThrow("Attach your original Form 1099-R Copy B PDF again before confirming both statements.");
+});
+
 it("holds unsupported years, unknown withholding, and a missing original statement identity", () => {
   const known = input();
   expect(() => calculateOrdinarySeniorRetiree({ ...known, taxpayer: { ...known.taxpayer, taxYear: 2026 } })).toThrow();
