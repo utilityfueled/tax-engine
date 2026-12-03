@@ -24,6 +24,8 @@
     "ssaAndMedicalHostedEvidence": "activeContinuation.dec03SsaAndMedicalHosted",
     "publicSupportDisclosureEvidence": "activeContinuation.dec03PublicSupportDisclosure",
     "finalSelfEmploymentInstructionsEvidence": "activeContinuation.dec03FinalSelfEmploymentInstructions",
+    "finalAdoptionInstructionsEvidence": "activeContinuation.dec03FinalAdoptionInstructions",
+    "finalEarnedIncomeCreditAuthorityEvidence": "activeContinuation.dec03FinalEarnedIncomeCreditAuthority",
     "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
     "currentCombinedCandidate": "activeContinuation.dec03CurrentIntegratedCommuterRelease",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -636,6 +638,21 @@
       "checks": "The Schedule C line-label regression failed first. Separate focused run passed 114 tests. Integrated root ran 68 Schedule C tests and 12 Form 7206 PDF tests. Exact clean spec inventory matched and all 11,461 spec references passed. Filing qualification remains open.",
       "specReceiptSha256": "d7375773561da9151ddfe10906f73160047968b3cc5995e100595b26e9e473ac"
     },
+    "dec03FinalAdoptionInstructions": {
+      "source": "b6df79fbe616e6140f73e3d03d9d32640901b9fd",
+      "authority": ["https://www.irs.gov/pub/irs-pdf/i8839.pdf#page=9", "https://www.irs.gov/irb/2025-45_IRB"],
+      "result": "The final 2026 Form 8839 instructions' $20,000 expense example reproduced $5,120 refundable credit, $10,000 nonrefundable credit and $2,550 unused 2026 carryforward. Fixed source references to the final instructions and correct revenue procedure sections. Existing calculations were unchanged.",
+      "checks": "94 focused tests and all spec references passed. The current official Form 8839 PDF showed tax year 2025 when checked. Filing qualification remains open.",
+      "focusedReceiptSha256": "c3920d2b68601c5583dd70ae8d377491c083767f2a61c2346fe59faf837ed37b"
+    },
+    "dec03FinalEarnedIncomeCreditAuthority": {
+      "source": "e0af28ab795d21124e34c7e4b5a1a57fbb8e516c",
+      "authority": ["https://www.irs.gov/pub/irs-pdf/p596.pdf#page=22", "https://www.irs.gov/pub/irs-pdf/p596.pdf#page=28", "https://www.irs.gov/irb/2025-45_IRB"],
+      "result": "The final Publication 596 table agreed with all 1,405 income intervals, 11,240 amounts and eight partial-table footnotes. The published Smith and Grey examples yielded zero and $6,807 respectively. Existing application calculation and qualification are unchanged. Final Form 1040 instructions and the referenced Schedule 3-A remain required.",
+      "checks": "34 isolated and 7 integrated EIC tests passed. Exact clean spec inventory and spec validation passed. Browser budget metadata updated for the fixture reference hash.",
+      "comparisonReceiptSha256": "50f916fd0c0ef4a5862f76980b74ed32a30e2c109338bc7a6e519602372921dd",
+      "finalPublicationSha256": "e3834ba44254b49098e7d42a21b4df464aa4091e077274e0c03b35bff1cdb262"
+    },
     "dec03PaDelawareCommuter": {
       "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
       "scope": "2025 private PA-40 for a single full-year PA resident with one Delaware W-2. The taxpayer confirms the filed 2025 Delaware PIT-NON and withholding-only settlement. The synthetic full-year case has $50,000 PA compensation, $1,535 PA tax, a $1,535 credit and $5 late filing amount due. No Delaware preparation or acceptance claim.",
@@ -654,7 +671,8 @@
       "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/30b3ad9c6c4b52aacdfe983c1cd3d95821a536da/schedule.log",
       "failedFirstAttempt": "The restricted local install could not resolve the public npm registry. Original logs saved in restricted-network-attempt. No release checks completed in that attempt.",
-      "status": "Restarted from the same commit with the pinned 15 sample hashes, 49 PostgreSQL cases for each ledger run and original thresholds. Combined and remote checks pending."
+      "status": "Restarted from the same commit with the pinned 15 sample hashes, 49 PostgreSQL cases for each ledger run and original thresholds. Install, both ledger runs, package audits and initial checks passed. Coverage and browser completion are pending. GitHub queued CI 47225283316, Web 47225283477 and Docker 47225283497 for this source.",
+      "olderCandidateCoverage": "Exact bf8b8c310 recorded 88.68% branches and 89.86% functions. It failed the unchanged 90% functions threshold. This source predates the focused coverage additions."
     },
     "dec03RetireeHostedPostgres": {
       "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
