@@ -4,7 +4,7 @@
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Reopen the single W-2 on final-table protected Preview 8734ce35e once the existing synthetic account credentials are restored. The independent reviewer and final 2026 Form 1040 instructions remain outstanding.",
-      "Verify the identified state packets on protected hosting and advance a 2026 part-year wage earner with actual dated income and withholding.",
+      "Verify the existing Pennsylvania and Ohio packets on protected hosting. The December commuter and part-year calculations passed. Obtain both final 2026 state filing packets.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "9ec8f60d8",
+    "latestScopedApplicationCommit": "a3f3d23a0",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,15 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "twoBankEditReview": {
+        "source": "a3f3d23a0",
+        "result": "After replacing a second bank with a dividend statement, reconfirmation now releases the removed proof and binds the revised return. Confirmed two-bank federal returns continue to hold the PA one-statement state packet. 41 integrated tests passed.",
+        "review": ".local/upgrade-evidence/dec03-two-banks-review/printed-schedule-review.json"
+      },
+      "statePublicationStatus": {
+        "result": "The four year-specific 2026 Ohio and Pennsylvania final return and instruction URLs returned 404. Ohio published its draft booklet. Pennsylvania labels its current downloadable return 2025.",
+        "receipt": ".local/upgrade-evidence/dec03-stock-hosted-state/publication-requests.json"
+      },
       "ohioFamily": {
         "source": "9ec8f60d8",
         "receipt": ".local/upgrade-evidence/dec03-oh-joint-child-paper/summary.json",

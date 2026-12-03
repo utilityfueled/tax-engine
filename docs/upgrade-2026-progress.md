@@ -6,6 +6,15 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
+| Return or release check | Verified | Still needed |
+| --- | --- | --- |
+| Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Self-host verified $23 due, $477 refunded or zero balance. | Final IRS general Form 1040 instructions, qualified independent review and the final-table download on protected Preview. |
+| Protected hosted filing copy | The earlier single and joint Preview produced 28 checked downloads and four sign-outs. Locally authenticated hosted returns also reopened with the final table. | The existing synthetic account’s sign-in is needed to repeat this on the published final-table Preview. |
+| Pennsylvania and Ohio | Selected 2025 federal and state family packets reopened. December 2026 wage estimates cover the NY–PA commuter and VA–OH mover. | Both states’ final 2026 return packets, independent review and protected-host verification. |
+| Release and AI | The December 3 package audit reported zero advisories. The last fully passing 21-check local run is identified in the checkpoint. | Final integrated CI and native image evidence, independent review of held-out AI cases and launch authorization. |
+
+## Evidence by taxpayer and distribution
+
 - **Full-year Ohio couple with two W-2s and one child.** For 2025, the family reopened a $1,954 federal refund and a $340 Ohio refund. Their downloaded state packet included the Schedule of Dependents and showed $6,450 in exemptions, a $151 joint credit, $1,360 of tax and $1,700 withheld (`9ec8f60d8`). For 2026, the [Ohio instruction booklet](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf) still carries a draft label.
 - **Recovery after losing the original browser.** The worker with two savings accounts restored both years from encrypted backups into empty browsers and reopened them. All 32 downloads across the original and recovered workspaces matched the expected figures and original W-2s (`562524deb`).
 - **Worker with two savings accounts at different banks.** The self-host interview reopened both originals’ interest entries. Two statements for $800.49 and $700.49 produced $1,501 on Schedule B and Form 1040, with $255 due for 2025 and $203 for 2026. All 16 downloaded forms, vouchers and original W-2 copies were checked (`562524deb`).
