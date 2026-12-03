@@ -492,3 +492,19 @@ lines:
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40a.pdf"
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::reports the two employers and both sides of the move on the saved PA return"
+  - line: "PA-40 lines 1a, 2, 12 and 13 — full-year nonresident commuter"
+    description: "Retain federal savings interest and exclude the nonresident's ordinary personal bank interest from PA tax"
+    formula: |
+      For a New York resident working two jobs in Pennsylvania, include both
+      employers' Pennsylvania wages and withholding. Keep personal bank interest
+      from the confirmed domestic Form 1099-INT in federal income. Pennsylvania
+      does not tax a full-year nonresident on ordinary personal bank interest,
+      including interest from a Pennsylvania bank. Leave PA-40 line 2 blank and
+      omit PA Schedule A. Confirm the nonbusiness classification, domicile and
+      postings before making that exclusion. For $59,250.80 of PA wages and
+      $1,500.01 of personal interest, federal Schedule B is required. PA wages
+      are $59,251; PA tax and withholding are each $1,819.
+    sources:
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/interest"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the commuter's personal savings interest on the federal return only"

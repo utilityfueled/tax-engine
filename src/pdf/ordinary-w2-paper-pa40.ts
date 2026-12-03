@@ -291,8 +291,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   if (banks.length > 2) throw new Error("This Pennsylvania paper return supports at most two original bank statements.");
   if (banks.length === 1 && statements.length === 2) {
     const bank = OrdinaryBankInterestSchema.safeParse(Object.fromEntries(Object.entries(banks[0]).filter(([, value]) => value !== undefined)));
-    if (!bank.success || residence.residency.status === "nonresident" ||
-        (residence.residency.status === "resident" && scheduleARequired) ||
+    if (!bank.success || (residence.residency.status !== "part_year" && scheduleARequired) ||
+        (residence.residency.status === "nonresident" && !pa.interest.isZero()) ||
         !roundDollar(d(bank.data.interestIncome)).eq(scheduleA.line1)) {
       throw new Error("Match both W-2s and the dated Box 1 interest from one domestic bank to the Pennsylvania residency records.");
     }

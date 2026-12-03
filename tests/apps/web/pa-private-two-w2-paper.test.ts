@@ -426,10 +426,35 @@ it("omits PA Schedule A when all the mover's savings interest arrived after the 
   } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
 });
 
-it("holds a two-job bank packet for a full-year nonresident", async () => {
+it("keeps the commuter's personal savings interest on the federal return only", async () => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
+  const { readFile } = await import("node:fs/promises");
   const prepared = await preparedTwoW2("commuter", { interest: "1500.01" });
   try {
-    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/Confirm the 2025 taxpayer, original W-2 and Pennsylvania return/);
+    for (const state of [prepared.firstState, prepared.state]) {
+      const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, state });
+      expect(packet.scheduleA).toBeUndefined();
+      expect(packet.lines["2"]).toBeUndefined();
+      expect(packet.wageStatements).toEqual(prepared.originals);
+      const [front, back, statement] = await printedRows(packet.pa40, [1, 2, 3]);
+      expect(front.filter(({str, transform: [,,,,x,y]}) => /\d/u.test(str) && x >= 420 && x <= 555 && y >= 297 && y < 317)).toEqual([]);
+      expect(printedAt(front, "59251", 420, 555, page1Line["9"], page1Line["9"] + 20)).toBe(1);
+      for (const line of ["12", "13"] as const)
+        expect(printedAt(back, "1819", 420, 557, page2Line[line], page2Line[line] + 20)).toBe(1);
+      expect(statement.map(row => row.str).join(" ")).toContain("SYNTHETIC SUSQUEHANNA DEPOT");
+      const federal = await prepareSavedTwoEmployerPaperPacket({ ...prepared, state,
+        template: await readFile("forms/blank/2025/f1040.pdf"), scheduleBTemplate: await readFile("forms/blank/2025/f1040sb.pdf"),
+        refundElection: { taxYear: 2025, refundAmount: "235", accountType: "checking", accountNumber: "001234567", routingNumber: "021000021", confirmed: true } });
+      const [first, second] = await printedRows(federal.form1040, [1, 2]);
+      expect(printed1040Amount(first, "2b")).toBe("1500");
+      expect(printed1040Amount(second, "16")).toBe("5165");
+      expect(printed1040Amount(second, "35a")).toBe("235");
+      const [scheduleB] = await printedRows(needed(federal.scheduleB), [1]);
+      expect(scheduleB.some(row => row.str === completeInterestSource.payer)).toBe(true);
+    }
+    const residence = needed(prepared.state.sectionData["state-return"]?.paResidencySources);
+    needed(residence.interest[0]).ordinaryPersonalBankInterestConfirmed = false;
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow();
   } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
 });
