@@ -3,12 +3,12 @@
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Reopen the single W-2 on final-table protected Preview 8734ce35e once the existing synthetic account credentials are restored. The independent reviewer and final 2026 Form 1040 instructions remain outstanding.",
+      "Restore the approved synthetic account to reopen the single W-2 on stock final-table Preview 8734ce35e. Its signed-in stock check verifies the tax summary and closed public filing gate. Verify the actual download separately on a protected final-table deployment configured for that account. Final general Form 1040 instructions and independent review remain outstanding.",
       "Verify the existing Pennsylvania and Ohio packets on protected hosting. The December commuter and part-year calculations passed. Obtain both final 2026 state filing packets.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
-    "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec01FundedDevelopmentComparison48",
+    "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec02OpenAiDevelopment.smallRunResult",
     "latestAnnualFormBatchEvidenceKey": "activeContinuation.dec01IrsFinal1040Batch",
     "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec02ProtectedSingleAndJoint",
     "exactPreviewMigrationRestoreEvidenceKey": "activeContinuation.dec01PersistentPreviewSchema8f",
@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "a3f3d23a0",
+    "latestScopedApplicationCommit": "3a11479a7",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,59 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "paResidentTwoBanks": {
+        "source": "3a11479a7",
+        "result": "One 2025 Reading resident with one W-2 and two domestic 1099-INTs. Confirmed dated state credits of $800.49 and $700.49. Optimized local self-host browser on a saved April 10, 2026 synthetic case uploaded the W-2, reconfirmed the federal sources and downloaded both packets before and after reopening. Federal $58,936 wages, $1,501 interest, $5,123 tax, $5,200 withholding, $77 refund; Schedule B included. PA $60,437 taxable income, $1,855 tax, $1,809 withholding, $46 due; two-page PA-40, no PA Schedule A. Encrypted backup restored the two original bank records and W-2 into an empty browser. Original, reopened, restored, and restored-reopened copies passed 108 printed-field checks, including eight byte-identical W-2 downloads across 20 PDFs. Stock hosted loopback verified the actual owner-scoped PostgreSQL workspace row, both saved ledger amounts, the $77 federal refund, an unavailable filing copy and sign-out. 133 focused tests, 28 audit controls, engine and web types, spec and clean inventory passed. Other residency types with two statements remain held. Final 2026 state forms and independent review pending.",
+        "receipt": ".local/upgrade-evidence/dec03-pa-two-banks/recovery-printed-fields.json",
+        "stockHostedReceipt": ".local/upgrade-evidence/dec03-pa-two-banks/hosted/stock-receipt.json"
+      },
+      "paCommuterControlCoverage": {
+        "source": "e2d3eb58b",
+        "result": "Filled both payroll statements, all five confirmations, revised PA withholding and transitioned to annual documents through actual controls. Three cases passed; component had 12/12 functions, 19/20 branches. Repository-wide coverage remains a separate gate."
+      },
+      "scheduleBAttachmentInstructions": {
+        "source": "f48e85f38",
+        "result": "The reopened single-worker print instructions identify the attached Schedule B for taxable interest or dividends when required. $1,500.00 and $1,500.01 match the actual generated packet. 59 focused tests and controls passed."
+      },
+      "linuxOhioBrowserDeadlines": {
+        "source": "daf0aa8c5",
+        "run": "https://github.com/utilityfueled/tax-engine/actions/runs/47082575201",
+        "result": "Existing 30-second deadlines failed on two Ohio school-district cases in the container and eight Ohio cases managed standalone. Both container cases produced the review PDF. Browser traces show the final check began past 30 seconds. The original deadlines and end-to-end assertions remain required."
+      },
+      "signedOutPreview": {
+        "preview": "8734ce35e",
+        "receipt": ".local/upgrade-evidence/dec03-existing-final-table-preview/public-response-receipt.json",
+        "result": "December 3 Vercel-authenticated HTTP and signed-out application. Health returned 200, the session endpoint returned no application session, and the private 2026 Form 1040 blank returned 404."
+      },
+      "amd64ImageScan": {
+        "source": "daf0aa8c5",
+        "receipt": ".local/upgrade-evidence/dec03-combined-release/container-47082575201/local-summary.json",
+        "result": "Public Linux amd64 archive, SBOM and scan were source-bound. All six evidence digests matched locally. 199 reported matches: zero Critical, 70 High, 64 Medium, 11 Low, 51 Negligible and three Unknown. None was ignored. The scanner reported no fixed version for these findings. Risk disposition remains pending. The browser job separately failed two strict school-district time limits."
+      },
+      "officialFederalTable": {
+        "source": "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf",
+        "receipt": ".local/upgrade-evidence/dec03-combined-release/irs/all-published-rows.json",
+        "result": "December 3 direct read of printed pages 2–13 matched all 2,062 income intervals and 8,248 tax amounts against the fixture. The six tax-table tests passed. Independently read $2,023 single, $4,603 single and $6,443 joint from pages 4, 7 and 9."
+      },
+      "selectedProviderCatalogs": {
+        "openai": ".local/upgrade-evidence/dec03-provider-catalog/openai.json",
+        "google": ".local/upgrade-evidence/dec03-provider-catalog/google.json",
+        "result": "Four selected OpenAI model IDs listed. Both Google IDs listed generateContent. No generation, evaluation or promotion used for this check."
+      },
+      "ohioFamilyFromBlank": {
+        "source": "c752e735c",
+        "receipt": ".local/upgrade-evidence/dec03-oh-child-blank-guided/comparison.json",
+        "result": "Empty browser, ordinary 2025 household, child, two W-2s, Ohio dates and source confirmations. Ten downloads across two openings matched every printed page of the optimized saved control. Original W-2s matched byte for byte. This blank run used development mode."
+      },
+      "localHostedState": {
+        "receipt": ".local/upgrade-evidence/dec03-stock-hosted-state/summary.json",
+        "result": "On stock hosted with real local PostgreSQL, a NY commuter reopened both PA 2026 withholding estimates. The 2025 Ohio two-earner household reopened $388 tax, $600 payments and $212 refund. Private state and federal download gates stayed closed."
+      },
+      "nativeCombined": {
+        "source": "c752e735c",
+        "url": "https://github.com/utilityfueled/tax-engine/actions/runs/47100476076",
+        "result": "Native ARM64 image, recovery and scan submitted. Awaiting run evidence."
+      },
       "twoBankEditReview": {
         "source": "a3f3d23a0",
         "result": "After replacing a second bank with a dividend statement, reconfirmation now releases the removed proof and binds the revised return. Confirmed two-bank federal returns continue to hold the PA one-statement state packet. 41 integrated tests passed.",
@@ -498,7 +551,7 @@
       "twoBankHosted": {
         "source": "562524deb",
         "receipt": ".local/upgrade-evidence/dec03-two-banks-review/hosted/hosted-2026-loopback-receipt.json",
-        "result": "Stock hosted on local Postgres preserved the two original bank entries, W-2 file and employer plan after reopening in each year. Public download gate remained closed."
+        "result": "Stock hosted with PostgreSQL authentication preserved the two original bank entries, W-2 file and employer plan in the browser after reopening in each year. The workspace backend was not explicitly selected in this run. Public downloads remained gated. For independent workspace database-row evidence see paResidentTwoBanks."
       },
       "twoBanks": {
         "source": "562524deb",
@@ -23491,12 +23544,12 @@
     "testContainerRemoved": true
   },
   "releaseBlockers": [
-    "The charitable recipient successor 6e21266e passed all local checks at 88.26% branch coverage, six ordinary remote CI jobs and the Docker build. Its exact ARM64 recovery and native browser workloads passed. A separate cleanup restored the VMs after the combined controller hit a duplicate receipt filename. Matching remote Web gates remain failed with two RRTA and eight Ohio timeouts at the original limits.",
-    "PA/OH finite full-year, part-year and nonresident methods retain individual source/form boundaries. Qualified independent tax/spec/expected-result review and remaining applicable final 2026 forms remain open. Filing remains disabled and exports are review-only.",
-    "Qualified human AI-label/held-out/privacy review and route qualification remain open. Google access is unavailable for the explicitly optional Gemini alternate; record candidate unavailability without treating it as a requirement to enable a deterministic or separately qualified OpenAI-only route. Known 181 provider calls cost 0.27233030 USD plus the unchanged 0.022384 USD unresolved reserve; exposure is 0.29471430 USD. No model promotion or invoice reconciliation is inferred.",
-    "Current configured ARM64 app scan retains 191 matches: 0 Critical/56 High/61 Medium/17 Low/47 Negligible/10 Unknown; ignored 0. The separate strict AMD64 app scan retains 192 matches, also with 56 High; the earlier stock PostgreSQL scan retains 9 Critical/138 High. These remain unaccepted. Accountable advisory/security/privacy dispositions and final distribution qualification remain open. The engineering recheck is due November 15 at 18:30 UTC or before qualification; accountable advisory and human security/privacy review owners remain unassigned. Configured scan execution does not establish unfiltered findings, risk acceptance, ABI or release qualification.",
-    "The complete 2026 federal return remains unavailable in production pending final parent Form 1040, ordinary/EIC tables and other applicable official annual packages, complete scenarios and qualified review. Production is unchanged; no overall completion or release claim is established.",
-    "Current package refresh reports picomatch GHSA-fc5q-39xc-vjpf: two high full-audit paths and one high production-declared path. No published patched version or adequate referenced upstream PR fix was found. Inspected build/test consumers do not establish an untrusted request-glob route, but complete artifact reachability and risk acceptance remain unproven. Engineering follow-up is owned by this upgrade goal, due November 18 16:00 UTC or before qualification; see the dedicated picomatch ledger."
+    "Federal paper filing. Final 2026 Form 1040 and Publication 1040 tax tables are available. The first single-W-2 case still needs final general 2026 Form 1040 instructions, independent professional review of expected lines and attachments, and a repeat signed-in download on the protected final-table Preview. Later federal returns also need the final forms and instructions applicable to them.",
+    "Protected hosting. Stock final-table Preview 8734ce35e answered the health check and held its paper blank closed to signed-out users. Restore access to the existing synthetic account to check its signed-in stock workflow. Actual identified federal and state downloads need a protected final-table deployment with the private actor binding. Earlier protected staging and local PostgreSQL receipts remain separately identified.",
+    "State filing. The selected PA and OH full-year, part-year and nonresident paths retain their individual source, form and review boundaries. Final annual 2026 PA-40 and OH IT 1040 return packets and instructions, matching state attachments and qualified independent review remain outstanding. Selected 2025 identified paper packets and 2026 wage estimates have separate evidence.",
+    "AI release. The December 3 catalogs list the selected OpenAI and Google candidates. The last four-case development comparison used $0.01427665 across 26 requests. It is development evidence only. Retain prior unresolved spending reservations in their original ledgers. Independently reviewed held-out labels, route quality and cost/latency results, privacy review and promotion approval remain open.",
+    "Runtime and dependencies. December 3 pnpm audit reported zero advisories for 550 dependencies. Final release image SBOMs, platform-specific current scan results, and accountable ownership and expiration for unresolved system advisories remain qualification gates. Historical counts cover specific earlier images. Independent security/privacy review is still required.",
+    "Integrated release. Exact local and remote checks, native Linux platform receipts and self-host recovery are tracked by commit. The December 3 integrated local and ARM64 recovery source is c752e735c. Confirm the final release evidence and operator authorization before enabling filing, model promotion or production deployment."
   ],
   "ongoingExecution": {
     "historicalSnapshotNotice": "This nested execution snapshot and its dated source-specific subrecords are retained history; current state is in top-level nov14 entries, releaseBlockers and docs/upgrade-2026-current-status.md. Historical credential and provider-availability gaps below are not current blockers.",
