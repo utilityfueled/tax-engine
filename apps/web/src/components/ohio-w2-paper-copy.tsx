@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { computeGuidedPreview } from "@/lib/guided-preview-compute";
+import { isSeparateStatePreview } from "@/lib/guided-interview-bridge";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import type { OhioW2PaperCopy, OhioW2PaperDetails } from "@/pdf/ordinary-w2-paper-oh1040";
 
@@ -51,6 +53,13 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   const residency = state.sectionData["personal-info"]?.stateResidency;
   const needsSchool = Boolean(state.sectionData["state-return"]?.ohioSchoolDistrict);
   const schoolBalance = state.sectionData["state-return"]?.ohioSchoolDistrict?.payments.remainingTaxPayment.status === "expected_payment";
+  const exactSchool = useMemo(() => {
+    if (!needsSchool || schoolBalance) return false;
+    const metrics = computeGuidedPreview(state)?.state;
+    const school = isSeparateStatePreview(metrics) ? undefined : metrics?.schoolDistrict;
+    return school?.tax !== undefined && school.tax !== "0" && school.tax === school.withholding &&
+      school.overpayment === "0" && school.amountOwed === "0";
+  }, [needsSchool, schoolBalance, state]);
   const mover = residency === "part-year" || residency === "nonresident";
   const [second, setSecond] = useState(emptyCopy);
   const [pending, setPending] = useState(false);
@@ -98,6 +107,9 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       if (request.current === id) {
         const pdfUrl = (bytes: Uint8Array) => URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "application/pdf" }));
         const sd = "schoolReturn" in result ? result.schoolReturn : null;
+        if (sd && exactSchool !== (sd.amountDue === "0" && sd.refund === "0")) {
+          throw new Error("Review the current school settlement and both Ohio account records.");
+        }
         setPrepared({ state, workspace, refund: result.refund, amountDue: result.amountDue, pageCount: result.pageCount, url: pdfUrl(result.packet),
           ...(sd ? { school: { url: pdfUrl(sd.packet), refund: sd.refund, amountDue: sd.amountDue, paymentMethod: sd.paymentMethod } } : {}) });
       }
@@ -137,7 +149,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       <legend>Mailing address and telephone for your Ohio return</legend>
       {contact.map(input)}
       {needsSchool && <label><input type="checkbox" checked={paper.schoolWithholdingConfirmed ?? false} onChange={event => edit("schoolWithholdingConfirmed", event.target.checked)} />
-        I checked each printed W-2 school district, Box 18 wages and Box 19 withholding against my school records. {!schoolBalance && "I want the full school refund by mailed check."}</label>}
+        I checked each printed W-2 school district, Box 18 wages and Box 19 withholding against my school records. {!schoolBalance && !exactSchool && "I want the full school refund by mailed check."}</label>}
       {schoolBalance && <label>How will you pay the school district balance?
         <select value={paper.schoolPaymentMethod ?? ""} onChange={event => edit("schoolPaymentMethod", event.target.value)}>
           <option value="">Choose a payment method</option><option value="paper-check">Check or money order with my return</option>
@@ -160,7 +172,9 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
             ? <p>Check the amount and your details on page five, print in black ink and cut out the school district payment coupon. Make your check or money order payable to School District Income Tax. On the memo line write 2025, SD 100, the last four digits of your SSN and your district number. Mail the signed school return, coupon and payment together to the payment-included address on page two by April 15, 2026.</p>
             : <p>Pay the full school district amount by the confirmed payment date at <a href="https://tax.ohio.gov/pay">Ohio’s payment service</a>. Mail the signed school return separately to the no-payment address printed on page two.</p>}
           <p>Place the employer statements showing school withholding after the school schedule.</p>
-        </> : <p>School district refund: ${latest.school.refund}. Sign and date SD 100 page two and mail the school return separately to the no-payment address printed on that page. Place copies of the employer statements showing school withholding after the school schedule.</p>}</>}
+        </> : latest.school.refund === "0"
+          ? <p>Your school withholding exactly covers your district tax. No school payment or refund is due. Sign and date page two and mail the school return separately to the no-payment address on that page. Place your employer statements showing school withholding after the school schedule.</p>
+          : <p>School district refund: ${latest.school.refund}. Sign and date SD 100 page two and mail the school return separately to the no-payment address printed on that page. Place copies of the employer statements showing school withholding after the school schedule.</p>}</>}
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
       {late && latest.amountDue !== "0"
         ? <p>Balance due: ${latest.amountDue}, including interest through {String(timing?.expectedDate)}. Pay the full amount electronically on that date. Ohio may assess a separate late-payment penalty.</p>

@@ -13,7 +13,9 @@ import { required, enteredSchoolDraft } from "./guided-oh-school-district-comple
 import { talawandaWithInterest, reviewerB2 } from "./oh-sd-100-non-wage-income";
 import { enteredOhioHeaderDraft } from "./oh-return-header-sources";
 
-export function ohioSchoolWagesAndBank(code: "0909" | "2301", singleEmployer = false, timelyBalance = false) {
+export function ohioSchoolWagesAndBank(code: "0909" | "2301", singleEmployer = false, settlement: "refund" | "timely-balance" | "exact" | "exact-missing-credit" = "refund") {
+  const timelyBalance = settlement === "timely-balance";
+  const exact = settlement === "exact" || settlement === "exact-missing-credit";
   const through = timelyBalance ? "2026-04-15" : "2026-12-03";
   const state = ohioPrivateTwoW2Guided({ interest: "1500.01" });
   const input = code === "0909" ? talawandaWithInterest() : reviewerB2();
@@ -29,8 +31,9 @@ export function ohioSchoolWagesAndBank(code: "0909" | "2301", singleEmployer = f
     Object.assign(first, { wages:"35000",federalWithheld:"2000",socialSecurityWages:"35000",socialSecurityWithheld:"2170",medicareWages:"35000",medicareWithheld:"507.50",stateWages:"35000",stateWithheld:"600" });
     Object.assign(required(required(first.stateLocalSources).stateRows[0]),{wages:"35000",withheld:"600"});
   }
-  const schoolWithholding = timelyBalance ? "300" : singleEmployer ? "800" : "400";
   for (const [index, item] of wages.entries()) {
+    const exactWithholding = code === "0909" ? (index === 0 ? "170" : "171") : "350";
+    const schoolWithholding = exact ? exactWithholding : timelyBalance ? "300" : singleEmployer ? "800" : "400";
     item.localWages = item.wages;
     item.localTaxWithheld = schoolWithholding;
     item.localityName = code;
@@ -55,8 +58,8 @@ export function ohioSchoolWagesAndBank(code: "0909" | "2301", singleEmployer = f
   if (!singleEmployer) school.w2Sources.push({ ...structuredClone(coverage), w2Index: 1, sourceReference: "Second employer school original" });
   Object.assign(school.payments.account, { accountName: person.firstName + " " + person.lastName, accountSsn: person.ssn, asOfDate: through });
   school.payments.currentTiming = { kind: "expected", expectedDate: through, asOfDate: through };
+  if (timelyBalance || settlement === "exact") school.payments.account.currentOriginalReturnPaymentCredited = "0";
   if (timelyBalance) {
-    school.payments.account.currentOriginalReturnPaymentCredited = "0";
     school.payments.remainingTaxPayment = {status:"expected_payment",sourceReference:"Planned district return payment",sourceFactsConfirmed:true,date:through,amountAppliedToTax:"100"};
   }
   data.ohioSchoolDistrict = confirmGuidedOhioSchoolDistrictFacts(federal, enteredSchoolDraft(school), data.ohioResidency, data.ohioPayments);

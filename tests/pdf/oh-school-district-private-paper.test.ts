@@ -118,7 +118,7 @@ it("holds the second uploaded Copy B when its printed school tax disagrees with 
 });
 
 async function verifyTimelySchoolPayment(method: "paper-check" | "electronic") {
-  const state = ohioSchoolWagesAndBank("2301", false, true);
+  const state = ohioSchoolWagesAndBank("2301", false, "timely-balance");
   const workspace = createWorkspaceRecord("local-timely-school-payment");
   workspace.returnSummary.targetTaxYear = 2025;
   const template = await readFile("forms/blank/2025/oh-it1040-bundle.pdf");
@@ -165,4 +165,33 @@ it("retains the leading district zero, apartment and two-letter surname on a sch
     .toEqual(["0909", "LI", "PO BOX 761 APT 2", "9", "7", "2"]);
   expect(() => fillOhioSchoolPaymentCoupon(doc, { ...payer, apartment: "X".repeat(35) }, "0909", "341.00", "2026-04-15", write))
     .toThrow(/complete value will not fit/);
+});
+
+it.each(["0909", "2301"] as const)("prints exact school withholding on the balance side without a refund or payment coupon", async code => {
+  const state = ohioSchoolWagesAndBank(code, false, "exact");
+  const workspace = createWorkspaceRecord("actual-exact-school-account");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const template = await readFile("forms/blank/2025/oh-it1040-bundle.pdf");
+  const schoolTemplate = await readFile("forms/blank/2025/oh-sd100-bundle.pdf");
+  for (const current of [state, needed(parseGuidedFlowState(JSON.stringify(state)))]) {
+    const args = {state:current, workspace, cacheWorkspaceId:null, template, schoolTemplate, paper, observedThrough:"2026-12-03"};
+    const result = await prepareSavedOhioW2PaperPacket(args);
+    if (!("schoolReturn" in result) || !result.schoolReturn) throw new Error("School return required");
+    expect([result.refund, result.schoolReturn.refund, result.schoolReturn.amountDue, result.schoolReturn.paymentMethod])
+      .toEqual(["37", "0", "0", undefined]);
+    expect((await PDFDocument.load(result.schoolReturn.packet)).getPageCount()).toBe(4);
+    const [second] = await printedRows(result.schoolReturn.packet, [2]);
+    const amounts = second.filter(x => x.transform[4] > 455 && /^\d+$/u.test(x.str.trim())).map(x => x.str.trim());
+    expect(amounts.filter(x => x === "0")).toHaveLength(2);
+    expect(amounts).toContain(code === "0909" ? "341" : "700");
+  }
+});
+
+it("holds missing original-payment credit for an otherwise exact school settlement", async () => {
+  const state = ohioSchoolWagesAndBank("0909", false, "exact-missing-credit");
+  const workspace = createWorkspaceRecord("missing-school-account-credit");
+  workspace.returnSummary.targetTaxYear = 2025;
+  await expect(prepareSavedOhioW2PaperPacket({state,workspace,cacheWorkspaceId:null,paper,observedThrough:"2026-12-03",
+    template:await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), schoolTemplate:await readFile("forms/blank/2025/oh-sd100-bundle.pdf")}))
+    .rejects.toThrow(/original.payment credit/);
 });

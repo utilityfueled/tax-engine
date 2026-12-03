@@ -142,3 +142,19 @@ lines:
       value exceeding an official field rather than shortening the source.
     reference: "https://dam.assets.ohio.gov/image/upload/v1760476414/tax.ohio.gov/forms/ohio_individual/individual/2025/sd100-bundle.pdf#page=5"
     testRef: "tests/pdf/oh-school-district-private-paper.test.ts::prints the timely district balance and its elected payment instructions"
+  - line: "exact-school-withholding"
+    description: "A full-year resident's school W-2 withholding exactly pays the identified district tax."
+    formula: |
+      Use the SD 100 page-two instructions. Where net payments on line 15 equal
+      line 10, continue to line 16 and print zero on lines 16 and 18. Leave
+      the overpayment side (19–21) blank. Require all employer originals,
+      the district's actual account through today, an explicit zero credited
+      toward the original return, no credit election, and no interest or penalty.
+      Talawanda 0909 with $35,000 wages and $1,500.01 personal interest has
+      $341 tax and $170 + $171 withheld. Amanda-Clearcreek 2301 has $700 tax
+      and $350 + $350 withheld. Each IT 1040 independently refunds $37.
+      No school repayment, refund election, or payment coupon is needed.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1760476414/tax.ohio.gov/forms/ohio_individual/individual/2025/sd100-bundle.pdf#page=2"
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=58"
+    testRef: "tests/pdf/oh-school-district-private-paper.test.ts::prints exact school withholding on the balance side without a refund or payment coupon"

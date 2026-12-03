@@ -34,7 +34,15 @@ export async function renderOhioResidentSchoolPaper(input: TaxYearInput, ohio: O
     sd.line10_totalLiability.minus(sd.line11_sdWithholding).eq(balance) && sd.line19_overpayment.isZero() && refund.isZero();
   const refundByCheck = source.methodVersion === "oh-2025-sd100-ordinary-sources-v1" && payment.status === "no_remaining_tax" &&
     balance.isZero() && sd.line16_taxDue.isZero() && refund.gt(1) && sd.line11_sdWithholding.minus(sd.line10_totalLiability).eq(refund);
-  if (!due && !refundByCheck) throw new Error("Check the school refund election or the full timely district payment and its date.");
+  const exact = source.methodVersion === "oh-2025-sd100-ordinary-sources-v1" && payment.status === "no_remaining_tax" &&
+    sd.line11_sdWithholding.gt(0) && sd.line11_sdWithholding.eq(sd.line10_totalLiability) &&
+    sd.line15_netPayments.eq(sd.line10_totalLiability) && sd.line16_taxDue.isZero() && balance.isZero() &&
+    sd.line19_overpayment.isZero() && refund.isZero();
+  if (exact) {
+    const credited = school.payments.account.currentOriginalReturnPaymentCredited;
+    if (credited === undefined || !d(credited).isZero()) throw new Error("Confirm the school's actual original-payment credit, including a known zero.");
+  }
+  if (!due && !exact && !refundByCheck) throw new Error("Check the school refund election or the full timely district payment and its date.");
   const method = due ? paper.schoolPaymentMethod : undefined;
   if (due && method !== "paper-check" && method !== "electronic") throw new Error("Choose the payment method for your school district balance.");
   const doc = await openOhioSchoolPaperTemplate(template, method === "paper-check");
@@ -48,7 +56,7 @@ export async function renderOhioResidentSchoolPaper(input: TaxYearInput, ohio: O
     L5: sd.line5_magiLessExemptions.toFixed(0), L8: sd.line8_totalTaxAfterCredits.toFixed(0),
     L10: sd.line10_totalLiability.toFixed(0), L11: sd.line11_sdWithholding.toFixed(0), L14: sd.line13_totalPayments.toFixed(0),
     L16: sd.line15_netPayments.toFixed(0),
-    ...(due ? { L17: balance.toFixed(0), L19: balance.toFixed(0) } : { L20: sd.line19_overpayment.toFixed(0), L22: refund.toFixed(0) }),
+    ...(due || exact ? { L17: balance.toFixed(0), L19: balance.toFixed(0) } : { L20: sd.line19_overpayment.toFixed(0), L22: refund.toFixed(0) }),
     TotalWithholding: sd.line11_sdWithholding.toFixed(0),
   };
   const earned = district.taxType === "earned_income";
