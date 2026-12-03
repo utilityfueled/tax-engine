@@ -18,6 +18,7 @@ import { prepareReciprocalResidencyStatement } from "./reciprocal-residency-stat
 import { shouldIncludePAScheduleAReferenceSummary } from "./mappings/2025/pa-schedule-a-inclusion.js";
 import { fillPAScheduleAPaper, PA_NONRESIDENCY_PERIOD_INTEREST } from "./pa-schedule-a-paper.js";
 import { fillPAScheduleCPaper } from "./pa-schedule-c-paper.js";
+import { fillPAOrdinaryResidentCreditPaper, oneDelawareResidentCreditClaim, verifyFiledDelawarePITNON } from "./pa-resident-credit-paper.js";
 
 const pa40TemplateSha256 = "fcd7648601f3ce5a7a258be49c54aa1c604e1c61c1fe9175351451ac6087d8b3";
 const text = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -178,6 +179,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   scheduleATemplate?: Uint8Array;
   /** Official PA Schedule C (PA-40 C 03-26); required only for the business confirmed at the identified federal Schedule C step. */
   scheduleCTemplate?: Uint8Array;
+  residentCreditPaper?: { filedDelawareReturn: Uint8Array; scheduleGLTemplate: Uint8Array };
 }) {
   const { input, paper, occupation } = args;
   const template = Uint8Array.from(args.template);
@@ -189,6 +191,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const { primary, address } = taxpayer;
   const name = facts?.paperName;
   const reciprocal = reciprocalRefundClaim(input);
+  const delawareClaim = oneDelawareResidentCreditClaim(input);
   if (taxpayer.taxYear !== 2025 || input.w2s.length !== statements.length || input.w2s.some(w2 => w2.taxYear !== 2025 || w2.accountHolder !== "primary")
     || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length || !facts || !completion || !residence
     || !paperResidencyOvals.has(residence.residency.status)
@@ -228,7 +231,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
       || (original?.pennsylvaniaPrintedRow ?? 1) !== row.printedRow)) {
       throw new Error("The printed W-2 reciprocal home-state row must match the confirmed state rows exactly.");
     }
-    if (row.state !== "PA") {
+    if (row.state !== "PA" && !delawareClaim) {
       // The second original carries no PA row to inspect; its identity and Boxes 1 and 2 were matched at the federal Copy B step.
       if (original) throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
       return { w2, state: row.state, paWages: d(0), paWithheld: d(0), amount: d(w2.wages), withheld: d(0),
@@ -244,7 +247,12 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     // W-2 itself cannot reconcile the difference. Box 1 below Box 16 is explained by Box 12 deferrals.
     // Box 5 below Box 16 (for example a FICA-exempt employee) needs nothing more: line 1a uses Box 16 (PA-40 IN 2025 page 10).
     const box5 = d(w2.medicareWages), box16 = d(row.wages);
-    if (box5.gt(box16)) {
+    if (delawareClaim) {
+      if (!args.w2rwTemplate || !box5.eq(box16) || !box5.eq(w2.wages) || !d(row.withheld).gt(0)) {
+        throw new Error("Use the complete Delaware W-2 and the official Pennsylvania W-2 Reconciliation Worksheet.");
+      }
+      w2rw = { lines: reconcilePAW2(w2, d(0)), original };
+    } else if (box5.gt(box16)) {
       const status = residence.residency.status;
       // Out-of-state services while domiciled outside Pennsylvania are not PA compensation (PA-40 IN page 42).
       const periods = residence.residency.domicilePeriods;
@@ -262,10 +270,10 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
       || !d(original.wages).eq(w2.wages) || !d(original.medicareWages ?? original.stateWages).eq(w2.medicareWages)
       || !d(original.stateWages).eq(box16) || !d(original.federalWithholding).eq(w2.federalWithheld)
       || !d(original.stateWages).eq(row.wages) || !d(original.stateWithholding).eq(row.withheld)
-      || !otherRowsMatch(original, rows.filter(stateRow => stateRow.state !== "PA"), stateSources.localRows)) {
+      || !otherRowsMatch(original, rows.filter(stateRow => stateRow !== row), stateSources.localRows)) {
       throw new Error("The printed W-2 state wages and withholding must match the confirmed Pennsylvania row exactly.");
     }
-    return { w2, state: "PA", paWages: d(original.stateWages), paWithheld: d(original.stateWithholding),
+    return { w2, state: row.state, paWages: d(original.stateWages), paWithheld: delawareClaim ? d(0) : d(original.stateWithholding),
       amount: d(original.stateWages), withheld: d(original.stateWithholding), excludedReason: undefined };
   });
   const result = calculatePAOrdinaryReturn(input, facts, completion);
@@ -279,10 +287,34 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   if (result.residencyStatus !== residence.residency.status) {
     throw new Error("The calculated Pennsylvania residency differs from the confirmed residency records.");
   }
-  if (!statementRows.some(row => row.state === "PA")) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
+  if (!delawareClaim && !statementRows.some(row => row.state === "PA")) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
   // PA-40 IN page 4: whole dollars. Line 1a and Line 13 round the summed W-2 amounts once.
   const wages = statementRows.reduce((sum, row) => sum.plus(row.paWages), d(0));
   const withholding = statementRows.reduce((sum, row) => sum.plus(row.paWithheld), d(0));
+  const delawareCredit = delawareClaim ? result.residentCreditSources?.perState[0] : undefined;
+  const residentCredit = delawareCredit?.credit ?? d(0);
+  let filedDelawareReturn: Uint8Array | undefined;
+  if (delawareClaim) {
+    if (result.residentCreditSources?.perState.length !== 1 || !delawareCredit || delawareCredit.state !== "DE"
+      || !residentCredit.gt(0) || !pa.residentCredit.eq(residentCredit) || !delawareCredit.taxAdjustment.isZero()
+      || !delawareCredit.eligibleCompensation.eq(wages) || !delawareCredit.reportedEligibleCompensation.eq(roundDollar(wages))
+      || !d(delawareClaim.filedReturn.reportedTaxableCompensation).eq(wages) || !args.residentCreditPaper) {
+      throw new Error("Complete the one Delaware compensation-only resident credit and its actual filed 2025 Delaware return.");
+    }
+    const [payment] = delawareClaim.payments;
+    const reportedWithholding = statementRows[0].withheld;
+    if (delawareClaim.payments.length !== 1 || payment?.kind !== "withholding" || delawareClaim.refunds.length
+      || !reportedWithholding.eq(payment.amountAppliedToTax)
+      || !reportedWithholding.eq(delawareCredit.actualNetPayments) || !reportedWithholding.eq(delawareCredit.taxLiabilityAfterCredits)
+      || !d(delawareClaim.account.unpaidTaxReported).isZero() || !d(delawareClaim.account.overpaymentOutstandingReported).isZero()) {
+      throw new Error("The filed Delaware copy requires a reconciled account settled entirely by its original W-2 withholding.");
+    }
+    filedDelawareReturn = await verifyFiledDelawarePITNON(args.residentCreditPaper.filedDelawareReturn, {
+      taxpayer: name, compensation: wages.toFixed(), preCreditTax: delawareClaim.filedReturn.taxBeforeNonpaymentCredits,
+      taxAfterCredits: delawareClaim.filedReturn.taxAfterNonpaymentCredits, withholding: reportedWithholding.toFixed(),
+      filedOn: delawareClaim.filedReturn.filedOn, nonpaymentCredits: delawareClaim.filedReturn.nonpaymentCredits,
+    });
+  }
   // PA-40 line 2 uses Schedule A line 16 even when Schedule A need not be attached.
   // Schedule A (PA-40 A 04-25) page 1: no amounts on Lines 2 through 15 means no Schedule A; there is no dollar threshold.
   const scheduleA = result.scheduleA;
@@ -346,11 +378,11 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   if (!wages.gt(0) || (reciprocal && (!reciprocal.excluded.eq(wages) || !reciprocal.withheld.eq(withholding) || result.reciprocalOhioRefund))
     || ![pa.compensation, pa.netCompensation].every(value => value.eq(reportedWages))
     || ![pa.totalPATaxableIncome, pa.adjustedPATaxableIncome].every(value => value.eq(reportedWages.plus(pa.interest).plus(businessIncome)))
-    || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding)
+    || !pa.stateWithholding.eq(roundDollar(withholding)) || !pa.totalPaymentsAndCredits.eq(pa.stateWithholding.plus(residentCredit))
     || [pa.dividends, pa.netBusinessIncome.minus(businessIncome), pa.netGainOrLoss, pa.netRentalIncome, pa.estateTrustIncome, pa.gamblingIncome,
-      pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits, pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
+      pa.unreimbursedExpenses, pa.otherDeductions, pa.useTax, pa.totalCredits.minus(residentCredit), pa.refundableCredits, pa.totalEstimatedPaymentsAndCredits,
       result.wptcProcessing.credit].some(value => !value.isZero())
-    || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
+    || result.scheduleD || result.scheduleE || result.scheduleDC || (result.residentCreditSources && !delawareCredit) || result.rev1630.penaltyRequired) {
     throw new Error("This Pennsylvania paper return requires a separate schedule, payment or refund decision.");
   }
   const late = facts.timing.date > "2026-04-15" && !(reciprocal && result.voluntaryReciprocalRefund);
@@ -420,6 +452,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   writeLine("11", fields.line11, pa.adjustedPATaxableIncome.toFixed(0));
   writeLine("12", fields.line12, pa.taxLiability.toFixed(0));
   writeLine("13", fields.line13, pa.stateWithholding.toFixed(0));
+  if (delawareCredit) writeLine("22", fields.line22, residentCredit.toFixed(0));
   writeLine("24", fields.line24, pa.totalPaymentsAndCredits.toFixed(0));
   writeLine("25", fields.line25, pa.useTax.toFixed(0));
   if (due.gt(0)) writeLine("26", fields.line26, due.toFixed(0));
@@ -467,6 +500,15 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     const [page] = await print.copyPages(worksheet, [0]);
     print.addPage(page);
   }
+  if (delawareCredit && args.residentCreditPaper) {
+    const gl = await fillPAOrdinaryResidentCreditPaper({
+      template: Uint8Array.from(args.residentCreditPaper.scheduleGLTemplate),
+      name: text(`${name.firstName} ${name.middleInitial} ${name.lastName} ${suffix}`),
+      ssn: primary.ssn.replaceAll("-", ""), employer: text(statementRows[0].w2.employer.name),
+      compensation: reportedWages.toFixed(0), source: delawareCredit,
+    });
+    for (const page of await print.copyPages(gl, [0])) print.addPage(page);
+  }
   let compensationStatement: { rows: Array<{ payor: string; includedOnLine1a: string }>; total: string; line1a: string } | undefined;
   if (statementRows.length > 1) {
     // PA-40 IN page 10: multiple W-2s need a statement of payors and amounts with the Line 1a total.
@@ -496,7 +538,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   return { pa40: await print.save(), wageStatement: wageStatements[0] ?? args.wageStatement, wageStatements, lines, residency, taxpayerSignatureRequired: true as const,
     w2rw: w2rw && Object.fromEntries(Object.entries({ startA: w2rw.lines.startA, startC: w2rw.lines.startC, additions: w2rw.lines.additions,
       outsidePA: w2rw.lines.outsidePA, finishA: w2rw.lines.finishA, finishB: w2rw.lines.finishB, finishC: w2rw.lines.finishC }).map(([key, value]) => [key, value.toFixed(0)])),
-    compensationStatement, scheduleA: scheduleALines, scheduleC: scheduleCLines,
+    compensationStatement, scheduleA: scheduleALines, scheduleC: scheduleCLines, filedDelawareReturn,
     pensionPhotocopies: pensions.map(pension => pension.payer),
     necPhotocopies: input.form1099Nec.map(nec => ({ payer: text(nec.payer), amount: d(nec.nonemployeeCompensation).toFixed(2) })), payment: { kind: paper.payment, amountDue: pa.totalAmountDue.toFixed(0) },
     ...(reciprocal ? { reciprocalRefund: reciprocalRefundAttachments(reciprocal.state) } : {}) };

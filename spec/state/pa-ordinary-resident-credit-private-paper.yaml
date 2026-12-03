@@ -1,0 +1,44 @@
+form: "2025 PA-40 and Schedule G-L private resident-credit paper"
+taxYear: 2025
+reference: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+notes: |
+  Scope one full-year Pennsylvania resident, single without dependents, ordinary wages from
+  one employer for services entirely in Delaware, one W-2 with one Delaware row, and one
+  positive compensation-only Schedule G-L credit. The taxpayer already filed an original
+  2025 Delaware PIT-NON as a full-year Delaware nonresident. This method accepts the
+  ordinary standard-deduction return where withholding covers exactly the net Delaware tax. Use its annual official source:
+  https://revenuefiles.delaware.gov/2025/PITForms_Instructions/PIT-NON_2025-01_PaperInteractiveIPM.pdf
+  Reuse the canonical PA credit calculation and account/annual timing replay. No filing,
+  Delaware calculation, local tax or new case for any other year, state, or residency.
+lines:
+  - line: "PA-40 1a, 1c, 13 and W-2 RW"
+    description: "Report Pennsylvania compensation from the verified Delaware-only W-2"
+    formula: "2025 PA-40 IN page 10 requires the reconciliation worksheet and original W-2 for the resident with out-of-state withholding and no PA withholding. Support only federal Box 1, Medicare Box 5, Delaware Box 16 and Pennsylvania classified compensation equal, and no compensation adjustments, special boxes, local reporting or companion income. Complete all three worksheet columns with the actual employer, taxpayer and supported wage amount. Wages transfer to lines 1a and 1c. Line 13 is zero from absence of Pennsylvania withholding."
+    testRef: "tests/apps/web/pa-private-resident-credit-paper.test.ts::prints the identified PA-40, compensation reconciliation and Schedule G-L from actual originals"
+  - line: "PA-40 22 and Schedule G-L"
+    description: "Print the existing positive nonreciprocal-state employee credit on the identified forms"
+    formula: "2025 PA-40 IN page 22 and continuous official Schedule G-L MOD03-24 require Schedule G-L, supporting W-2 and a copy of the actual return filed with Delaware. Enter tax year 25 and file only the populated first physical page. Omit the blank duplex page and instructions. Section I includes Pennsylvania and Delaware wages and the lesser amount, Delaware tax due after nonpayment credits and net paid, limit and credit. Section II includes actual compensation and the actual employer even if there is only one. Section III remains unused when all wages are shared and no adjustment applies. Transfer Schedule G-L line 6 to PA-40 line 22, then use the canonical total credits and settled return. Apply ordinary printed tax and penalty rules, with required additional forms held."
+    testRef: "tests/apps/web/pa-private-resident-credit-paper.test.ts::prints the identified PA-40, compensation reconciliation and Schedule G-L from actual originals"
+  - line: "filed Delaware attachment custody"
+    description: "Require original W-2 and the actual retained filed other-state return"
+    formula: |
+      Match the pinned PIT-NON physical revision 20260414, full Letter page geometry and actual filed date, taxpayer,
+      single status and full-year nonresidency. Read Form PIT-NON lines 1–38 for the single
+      Delaware wage and zero other income/modifications. Match the standard deduction
+      computation and tax proration to the form at lines 39–43. Match confirmed original
+      nonpayment credit lines and totals at lines 44–48. Line 49 is exact original W-2
+      Delaware withholding. Lines 50–53 must show no other payment or refundable credit;
+      line 54 must equal line 49. Lines 55–60 must show no liability, overpayment, transfer,
+      donation or penalty. Require the instructions' explicit zero on line 61. Only the
+      exact reconciled posted withholding, with no adjustments or other settlement facts,
+      supports this paper packet. Reference:
+      https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-NON_Instructions_2025-01.pdf
+      Require physically printable current appearance with the official widget geometry on each consulted field; never synthesize
+      any Delaware fields or rewrite its original. Failed replacement displaces any prior
+      active copy in the workspace. A durable unique marker for the same claim records the current
+      selection. Compare and replace that marker in one IndexedDB write transaction to prevent
+      delayed older selections from overwriting newer ones in any tab. The filed-copy claim and
+      posting records are the taxpayer's confirmations. Agency acceptance is outside this check.
+      Match tax to the confirmed original withholding row. Repeat original checks when preparing the packet after
+      reopen and require current account-through date when downloading any attachment.
+    testRef: "tests/apps/web/pa-private-resident-credit-paper.test.ts::holds missing and mismatched actual Delaware returns"

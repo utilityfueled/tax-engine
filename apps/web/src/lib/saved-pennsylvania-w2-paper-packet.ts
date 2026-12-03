@@ -4,6 +4,7 @@ import Decimal from "decimal.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
+import { oneDelawareResidentCreditClaim } from "@/pdf/pa-resident-credit-paper.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { prepareGuidedEmployerPensionReturn, prepareGuidedFederalSocialSecurityReturn, prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
@@ -11,7 +12,8 @@ import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
 import { prepareGuidedTwoEmployerPaperReturn, readSavedBankCopy, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
-import { inspectPennsylvaniaW2PaperOriginal } from "./uploaded-document-detection";
+import { inspectDelawareW2PaperOriginal, inspectPennsylvaniaW2PaperOriginal } from "./uploaded-document-detection";
+import { readFiledDelawareReturn } from "./saved-pennsylvania-delaware-return";
 import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
 
 type ConfirmedOriginal = { copyBDelivery: "uploaded-original"; copyBDocumentId: string; copyBDocumentSha256: string }
@@ -71,6 +73,7 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   w2rwTemplate?: Uint8Array;
   scheduleATemplate?: Uint8Array;
   scheduleCTemplate?: Uint8Array;
+  scheduleGLTemplate?: Uint8Array;
 }) {
   const { state, workspace, cacheWorkspaceId } = args;
   const confirmed = confirmedOriginals(state, workspace);
@@ -90,6 +93,8 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   const paState = stateData?.paLocalEITSources
     ? { ...state, sectionData: { ...state.sectionData, "state-return": { ...stateData, paLocalEITSources: undefined } } } : state;
   const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), paState);
+  const delaware = oneDelawareResidentCreditClaim(input);
+  const filedDelawareReturn = delaware ? await readFiledDelawareReturn(cacheWorkspaceId, delaware.filedReturn) : undefined;
   const observedThrough = args.observedThrough ?? currentLocalCivilDate();
   const paper = { ...args.paper };
   const template = Uint8Array.from(args.template);
@@ -110,8 +115,10 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
     const medicareAboveStateWages = new Decimal(w2?.medicareWages ?? "0").gt(paWages);
     // A reciprocal-state resident's refund claim may print the home-state row first and the PA row second.
     const reciprocalState = input.paReciprocitySources?.segments.find(segment => segment.originalIndex === index)?.reciprocalState;
-    const original = pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages, ...(reciprocalState ? { reciprocalState } : {}) })
-      .catch(() => null) : null;
+    const original = delaware ? await inspectDelawareW2PaperOriginal(file).catch(() => null)
+      : pennsylvaniaRow ? await inspectPennsylvaniaW2PaperOriginal(file, { medicareAboveStateWages, ...(reciprocalState ? { reciprocalState } : {}) })
+        .catch(() => null) : null;
+    if (delaware && !original) throw new Error("Use the complete printed W-2 with its sole Delaware wages and withholding row.");
     if (pennsylvaniaRow && !original) throw new Error("Use the complete printed W-2 with its single Pennsylvania wages and withholding row.");
     statements.push({ original, wageStatement, wageStatementSha256: source.copyBDocumentSha256 });
   }
@@ -129,6 +136,8 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
     wageStatement: first.wageStatement, wageStatementSha256: first.wageStatementSha256, ...(second ? { secondW2: second } : {}),
     ...(args.w2rwTemplate ? { w2rwTemplate: Uint8Array.from(args.w2rwTemplate) } : {}),
     ...(args.scheduleATemplate ? { scheduleATemplate: Uint8Array.from(args.scheduleATemplate) } : {}),
-    ...(args.scheduleCTemplate ? { scheduleCTemplate: Uint8Array.from(args.scheduleCTemplate) } : {}) });
+    ...(args.scheduleCTemplate ? { scheduleCTemplate: Uint8Array.from(args.scheduleCTemplate) } : {}),
+    ...(filedDelawareReturn && args.scheduleGLTemplate ? { residentCreditPaper: { filedDelawareReturn,
+      scheduleGLTemplate: Uint8Array.from(args.scheduleGLTemplate) } } : {}) });
   return { ...packet, pensionCopyB };
 }

@@ -2488,6 +2488,16 @@
         "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints a late refund after applying the five-dollar filing penalty to withholding"
       ],
       "note": "Private 2025 single full-year resident PA-40 with a confirmed original, whole-dollar amounts and a separately elected late payment."
+    },
+    {
+      "key": "state/pa-ordinary-resident-credit-private-paper",
+      "enginePath": "src/engine/state/pa-resident-credit-sources.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-pa40.ts",
+      "testRefs": [
+        "tests/apps/web/pa-private-resident-credit-paper.test.ts::prints the identified PA-40, compensation reconciliation and Schedule G-L from actual originals",
+        "tests/apps/web/pa-private-resident-credit-paper.test.ts::holds missing and mismatched actual Delaware returns"
+      ],
+      "note": "Private 2025 Pennsylvania PA-40 with one wholly Delaware wage original and verified prior Delaware return settled entirely by posted withholding. Includes Schedule G-L and the W-2 reconciliation worksheet."
     }
   ]
 }

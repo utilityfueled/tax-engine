@@ -27,6 +27,7 @@ interface PreparedCopy {
   credit?: string;
   pensionPhotocopies: string[];
   pensionCopyB?: string;
+  filedDelawareReturn?: string;
   retireeRefund?: boolean;
   necPhotocopies: Array<{ payer: string; amount: string }>;
   scheduleA: boolean;
@@ -51,6 +52,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   const [prepared, setPrepared] = useState<PreparedCopy | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [delawareAttachment, setDelawareAttachment] = useState<"retained" | "invalid" | null>(null);
   const request = useRef(0);
   const retiree = hasPennsylvaniaRetireeRefundApplicant(state);
   const sourceState = retiree ? JSON.stringify([state.taxYear, state.segmentation, state.sectionData, state.federalOrdinaryPaperDraft]) : state;
@@ -69,12 +71,14 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
     setPhone("");
     setSuffix("");
     setError("");
+    setDelawareAttachment(null);
     return () => { request.current += 1; };
   }, [sourceState, sourceWorkspace, cacheWorkspaceId, templateURL, targetTaxYear]);
   useEffect(() => () => {
     if (prepared) {
       URL.revokeObjectURL(prepared.pa40);
       if (prepared.pensionCopyB) URL.revokeObjectURL(prepared.pensionCopyB);
+      if (prepared.filedDelawareReturn) URL.revokeObjectURL(prepared.filedDelawareReturn);
       for (const w2 of prepared.w2s) URL.revokeObjectURL(w2);
     }
   }, [prepared]);
@@ -85,6 +89,10 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   const stateReturn = state.sectionData["state-return"];
   const facts = stateReturn?.paOrdinaryReturnFacts;
   const timing = facts?.timing;
+  const claims = stateReturn?.paOrdinaryReturnCompletionSources?.otherStateTaxes.residentCreditSources?.claims;
+  const wageSources = state.sectionData["income-w2"]?.entries;
+  const delaware = !retiree && claims?.length === 1 && claims[0]?.state === "DE" && wageSources?.length === 1
+    && wageSources[0]?.state === "DE" && stateReturn?.paResidencySources?.residency.status === "resident";
   if (!retiree && hasGuidedSingleSeniorRetiree(state)) return null;
   const asOf = currentLocalCivilDate();
   const hold = retiree ? pennsylvaniaRetireeRefundHold(facts, asOf) : null;
@@ -95,18 +103,37 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
     && /^\d+(?:\.\d+)?$/u.test(remaining.amountAppliedToTax ?? "") && d(remaining.amountAppliedToTax ?? "0").gt(1) ? remaining.amountAppliedToTax : undefined;
   const latePayment = late && stateReturn?.paOrdinaryReturnFacts?.disposition?.kind !== "allocation";
   const separatePayment = latePayment || balance !== undefined;
-  const usable = cacheWorkspaceId && current && confirmed && (!separatePayment || paySeparately);
+  const usable = cacheWorkspaceId && current && confirmed && (!separatePayment || paySeparately) && (!delaware || delawareAttachment !== "invalid");
   const latest = prepared?.state === state && prepared.workspace === workspace && prepared.asOf === asOf ? prepared : null;
   function edit() {
     setPrepared(null);
     setConfirmed(false);
     setError("");
   }
-  function guardRetireeDownload(event: MouseEvent<HTMLAnchorElement>) {
-    if (!latest?.retireeRefund || latest.asOf === currentLocalCivilDate()) return;
+  function guardCurrentDownload(event: MouseEvent<HTMLAnchorElement>) {
+    if ((!latest?.retireeRefund && !latest?.filedDelawareReturn) || latest.asOf === currentLocalCivilDate()) return;
     event.preventDefault();
     setPrepared(null);
-    setError("Confirm the Pennsylvania refund evidence through today and prepare the papers again.");
+    setError(latest.retireeRefund ? "Confirm the Pennsylvania refund evidence through today and prepare the papers again."
+      : "Confirm the Pennsylvania account evidence through today and prepare the papers again.");
+  }
+  async function retainDelawarePDF(file: File | undefined) {
+    if (!file || !cacheWorkspaceId) return;
+    const id = ++request.current;
+    setPrepared(null);
+    setError("");
+    setPending(true);
+    try {
+      const { retainFiledDelawareReturn } = await import("@/lib/saved-pennsylvania-delaware-return");
+      await retainFiledDelawareReturn(state, cacheWorkspaceId, file);
+      if (request.current === id) setDelawareAttachment("retained");
+    } catch (failure) {
+      if (request.current !== id) return;
+      setDelawareAttachment("invalid");
+      setError(failure instanceof Error ? failure.message : "Unable to save the filed Delaware return.");
+    } finally {
+      if (request.current === id) setPending(false);
+    }
   }
   async function prepare() {
     if (!usable || !cacheWorkspaceId) return;
@@ -139,22 +166,27 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         return;
       }
       const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
-      // The PA-40 W-2 RW is attached only when a W-2's Medicare wages exceed its PA wages.
+      // The W-2 RW also accompanies a full-year resident’s Delaware-only W-2 with Delaware withholding.
       const worksheet = await fetch(templateURL.replace("form=pa-40", "form=pa-40-w2-rw"), { cache: "no-store" }).catch(() => null);
       // PA Schedule A is attached only when Schedule A Lines 2 to 15 carry an amount.
       const scheduleA = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-a"), { cache: "no-store" }).catch(() => null);
       // PA Schedule C is attached only for the business confirmed at the federal Schedule C step.
       const scheduleC = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-c"), { cache: "no-store" }).catch(() => null);
+      const scheduleGL = delaware ? await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-g-l"), { cache: "no-store" }) : null;
+      if (delaware && !scheduleGL?.ok) throw new Error("The official 2025 PA Schedule G-L is unavailable.");
       const packet = await prepareSavedPennsylvaniaW2PaperPacket({
         state, workspace, cacheWorkspaceId, template,
         ...(worksheet?.ok ? { w2rwTemplate: new Uint8Array(await worksheet.arrayBuffer()) } : {}),
         ...(scheduleA?.ok ? { scheduleATemplate: new Uint8Array(await scheduleA.arrayBuffer()) } : {}),
         ...(scheduleC?.ok ? { scheduleCTemplate: new Uint8Array(await scheduleC.arrayBuffer()) } : {}),
+        ...(scheduleGL?.ok ? { scheduleGLTemplate: new Uint8Array(await scheduleGL.arrayBuffer()) } : {}),
         paper: { ...paper, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
+      if (delaware && asOf !== currentLocalCivilDate()) throw new Error("Confirm the Pennsylvania account evidence through today and prepare the papers again.");
       setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue,
         refund: packet.lines["30"], credit: packet.lines["31"],
+        filedDelawareReturn: packet.filedDelawareReturn && pdfURL(packet.filedDelawareReturn),
         pensionCopyB: packet.pensionCopyB && pdfURL(packet.pensionCopyB), pensionPhotocopies: packet.pensionPhotocopies, necPhotocopies: packet.necPhotocopies,
         scheduleA: Boolean(packet.scheduleA), scheduleC: Boolean(packet.scheduleC), w2Reconciliation: Boolean(packet.w2rw),
         taxpayerAttachments: packet.reciprocalRefund?.attachments.filter(attachment => !attachment.provided).map(attachment => attachment.document) ?? [],
@@ -181,6 +213,15 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
             I will pay the $5 late filing penalty separately through myPATH.</label>}
           {balance !== undefined && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
             I will pay the ${balance} balance due separately through myPATH by April 15, 2026.</label>}
+          {delaware && <>
+            <p>Choose the complete Delaware return you filed using the official 2025 PIT-NON fillable PDF. If you already added it in this browser, prepare your papers below.</p>
+            <label>Copy of your filed 2025 Delaware PIT-NON <input type="file" accept="application/pdf,.pdf" onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              void retainDelawarePDF(file);
+            }} /></label>
+            {delawareAttachment === "retained" && <p role="status">Filed Delaware return saved in this browser.</p>}
+          </>}
           <label><input type="checkbox" checked={confirmed} onChange={event => { setPrepared(null); setConfirmed(event.target.checked); }} />
             I checked my telephone and suffix against my paper return details.</label>
           <button type="button" className="utility-button" disabled={!usable || pending} onClick={() => void prepare()}>
@@ -192,9 +233,11 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         {latest.retireeRefund
           ? <p>Print both files, sign and date page two of the PA-40, and attach the original Form 1099-R Copy B to the state return.</p>
           : <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>}
-        <p><a href={latest.pa40} onClick={guardRetireeDownload} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
+        <p><a href={latest.pa40} onClick={guardCurrentDownload} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2} onClick={guardCurrentDownload}
           download={latest.w2s.length > 1 ? `2025-PA-W-2-${index + 1}.pdf` : "2025-PA-W-2.pdf"}>Download original W-2{latest.w2s.length > 1 ? ` ${index + 1}` : ""}</a></span>)}</p>
-        {latest.pensionCopyB && <p><a href={latest.pensionCopyB} onClick={guardRetireeDownload} download="2025-PA-1099-R.pdf">Download original 1099-R</a></p>}
+        {latest.filedDelawareReturn && <p>The PA-40 PDF includes Schedule G-L. Attach the <a href={latest.filedDelawareReturn} onClick={guardCurrentDownload}
+          download="2025-filed-Delaware-PIT-NON.pdf">filed Delaware return</a> with the original W-2.</p>}
+        {latest.pensionCopyB && <p><a href={latest.pensionCopyB} onClick={guardCurrentDownload} download="2025-PA-1099-R.pdf">Download original 1099-R</a></p>}
         {latest.pensionPhotocopies.map(payer => <p key={payer}>Attach a copy of the Form 1099-R from {payer} with your PA-40, even though Pennsylvania excludes this pension.</p>)}
         {latest.w2Reconciliation && <p>The PA-40 file includes the W-2 Reconciliation Worksheet.</p>}
         {latest.scheduleA && <p>The PA-40 file includes PA Schedule A for interest income.</p>}

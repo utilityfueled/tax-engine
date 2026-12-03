@@ -351,7 +351,7 @@ function readW2Box12Entries(
 
 async function read2025W2CopyB(
   items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
-  inspectState: false | "OH" | "PA" = false, inspectFederal = false,
+  inspectState: false | "OH" | "PA" | "DE" = false, inspectFederal = false,
 ): Promise<W2CopyB | null> {
   const positioned = positionW2CopyB(items);
   if (!hasW2CopyBAnchors(positioned, 2025, 396)) return null;
@@ -393,7 +393,7 @@ async function read2025W2CopyB(
 
 // Exact 2025 employee Copy B rectangles. Private inspection does not flow into upload summaries.
 function readStateW2CopyB(
-  positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], native: boolean, wanted: "PA" | "OH",
+  positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], native: boolean, wanted: "PA" | "OH" | "DE",
 ): StateW2CopyB | undefined {
   const cells = (field: string, rect: PdfRectangle, parse: NecFieldParser = value => value.trim().replace(/\s+/gu, " ") || null) => [
     readW2CopyBPrintedAmount(positioned, rect, parse), readTextWidget(annotations, copyBFieldPrefix + field, rect, parse),
@@ -539,7 +539,7 @@ async function read2026W2CopyB(
   };
 }
 
-async function readPdf(file: File, detectOriginal: boolean, inspectState: false | "OH" | "PA" = false, inspectFederal = false): Promise<{
+async function readPdf(file: File, detectOriginal: boolean, inspectState: false | "OH" | "PA" | "DE" = false, inspectFederal = false): Promise<{
   text: string;
   necCopyB: NecCopyB | null;
   w2CopyB: W2CopyB | null;
@@ -672,6 +672,15 @@ export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { 
   if (!options.medicareAboveStateWages && new Decimal(medicareWages).gt(stateWages)) return null;
   return { ...read, ...(statePrintedRow === 2 ? { pennsylvaniaPrintedRow: statePrintedRow } : {}),
     wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+}
+
+/** Read the one Delaware wage row on the actual W-2 for the PA resident-credit filing packet. */
+export async function inspectDelawareW2PaperOriginal(file: File) {
+  const { w2CopyB } = await readPdf(file, true, "DE");
+  if (w2CopyB?.taxYear !== 2025 || !w2CopyB.stateOriginal || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  const { statePrintedRow, ...original } = w2CopyB.stateOriginal;
+  if (statePrintedRow || original.otherStateRows.length || original.localRows.length) return null;
+  return { ...original, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
 /** Read a sole Ohio row for school withholding, or the complete Ohio–Pennsylvania pair for a resident refund. */

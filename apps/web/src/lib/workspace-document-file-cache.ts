@@ -229,6 +229,7 @@ async function writeDurableWorkspaceDocumentFiles(
   workspaceId: string,
   uploads: WorkspaceDocumentFileUpload[],
   mode: "restore" | "upload",
+  replaceFileName?: string,
 ) {
   if (uploads.length === 0) return;
   const database = await openCacheDatabase();
@@ -244,15 +245,29 @@ async function writeDurableWorkspaceDocumentFiles(
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readwrite");
+      let superseded = false;
       transaction.oncomplete = () => resolve();
-      transaction.onabort = () => reject(transaction.error
-        ? new Error("Document recovery failed. Your existing returns were not changed.")
-        : new Error("Document recovery was interrupted."));
+      transaction.onabort = () => reject(superseded
+        ? new Error("A newer selection replaced this document. Use the current file or select it again.")
+        : new Error(transaction.error ? "Document recovery failed. Your existing returns were not changed."
+          : "Document recovery was interrupted."));
       try {
         const store = transaction.objectStore(STORE_NAME);
         for (const record of records) {
           if (mode === "upload") store.add(record);
-          else store.put(record);
+          else if (replaceFileName === undefined) store.put(record);
+          else {
+            const read = store.get(record.key);
+            read.onsuccess = () => {
+              const prior = read.result as CachedWorkspaceDocumentFileRecord | undefined;
+              if (isOwnedRecord(prior, workspaceId, record.key) && prior.documentId === record.documentId
+                && prior.fileName === replaceFileName) store.put(record);
+              else {
+                superseded = true;
+                transaction.abort();
+              }
+            };
+          }
         }
       } catch {
         transaction.abort();
@@ -275,6 +290,11 @@ export function storeNewWorkspaceDocumentFiles(workspaceId: string, uploads: Wor
 /** Recovery must not report success after falling back to an in-memory cache. */
 export function restoreWorkspaceDocumentFiles(workspaceId: string, uploads: WorkspaceDocumentFileUpload[]) {
   return writeDurableWorkspaceDocumentFiles(workspaceId, uploads, "restore");
+}
+
+/** Replace exactly one pending original after it has finished validation, including across browser tabs. */
+export function restoreCurrentWorkspaceDocumentFile(workspaceId: string, upload: WorkspaceDocumentFileUpload, expectedFileName: string) {
+  return writeDurableWorkspaceDocumentFiles(workspaceId, [upload], "restore", expectedFileName);
 }
 
 /** Keep a matched Copy B at its content-derived key, including on reattachment. */

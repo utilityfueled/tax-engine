@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
       "../../forms/blank/{2025,2026}/f1040s3.pdf", "../../forms/blank/{2025,2026}/f8863.pdf", "../../forms/blank/2025/f8962.pdf", "../../forms/blank/{2025,2026}/f8880.pdf", "../../forms/blank/{2025,2026}/f8889.pdf", "../../forms/blank/2025/pa-40.pdf",
       "../../forms/blank/2025/oh-unreimbursed-medical-worksheet.pdf",
       "../../forms/blank/2025/oh-it1040-bundle.pdf", "../../forms/blank/2025/oh-sd100-bundle.pdf", "../../forms/blank/2025/oh-it-nrc.pdf", "../../forms/blank/2025/pa-40-w2-rw.pdf",
-      "../../forms/blank/2025/pa-schedule-sp.pdf", "../../forms/blank/2025/pa-schedule-a.pdf", "../../forms/blank/2025/pa-schedule-c.pdf",
+      "../../forms/blank/2025/pa-schedule-sp.pdf", "../../forms/blank/2025/pa-schedule-a.pdf", "../../forms/blank/2025/pa-schedule-c.pdf", "../../forms/blank/2025/pa-schedule-g-l.pdf",
     ],
   },
   poweredByHeader: false,

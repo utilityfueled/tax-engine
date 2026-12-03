@@ -25328,6 +25328,29 @@
       ]
     },
     {
+      "key": "state/pa-ordinary-resident-credit-private-paper",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf",
+      "specPath": "spec/state/pa-ordinary-resident-credit-private-paper.yaml",
+      "enginePath": "src/engine/state/pa-resident-credit-sources.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-pa40.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/pa-private-resident-credit-paper.test.ts::prints the identified PA-40, compensation reconciliation and Schedule G-L from actual originals",
+        "tests/apps/web/pa-private-resident-credit-paper.test.ts::holds missing and mismatched actual Delaware returns"
+      ],
+      "implementationNote": "Private 2025 Pennsylvania PA-40 with one wholly Delaware wage original and verified prior Delaware return settled entirely by posted withholding. Includes Schedule G-L and the W-2 reconciliation worksheet.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/pa-ordinary-resident-credit-source-pdf",
       "jurisdiction": "state",
       "taxYear": 2025,

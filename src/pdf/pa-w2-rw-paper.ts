@@ -82,9 +82,11 @@ export async function fillPAW2ReconciliationWorksheet(args: {
   write("TOTAL SECTION II (add lines 1 through 9e.) Column A", money(lines.additions));
   write("TOTAL SECTION II (add lines 1 through 9e.) Column B", money(lines.additions));
   write("TOTAL SECTION II (add lines 1 through 9e.) Column C", "0");
-  write("19a. OTHER SUBTRACTIONS (provide full descriptions)", "WAGES FOR SERVICES OUTSIDE PA WHILE NONRESIDENT");
-  write("19a. OTHER SUBTRACTIONS (provide full descriptions) Column B", money(lines.outsidePA));
-  write("19a. OTHER SUBTRACTIONS (provide full descriptions) Column C", money(lines.outsidePA));
+  if (lines.outsidePA.gt(0)) {
+    write("19a. OTHER SUBTRACTIONS (provide full descriptions)", "WAGES FOR SERVICES OUTSIDE PA WHILE NONRESIDENT");
+    write("19a. OTHER SUBTRACTIONS (provide full descriptions) Column B", money(lines.outsidePA));
+    write("19a. OTHER SUBTRACTIONS (provide full descriptions) Column C", money(lines.outsidePA));
+  }
   write("TOTAL SECTION III (add lines 11 through 19d.) Column A", "0");
   write("TOTAL SECTION III (add lines 11 through 19d.) Column B", money(lines.subtractions));
   write("TOTAL SECTION III (add lines 11 through 19d.) Column C", money(lines.subtractions));
