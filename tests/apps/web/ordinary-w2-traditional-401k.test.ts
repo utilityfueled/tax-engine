@@ -89,3 +89,45 @@ it("reopens designated Roth wages and reconciles both kinds of elective deferral
     }
   }
 });
+
+it("reopens a 403(b) employee's wages and verifies the plan's annual limits", async () => {
+  for (const year of [2025, 2026] as const) {
+    for (const [pretax, roth] of [["3000", "0"], ["1000.49", "1999.51"], ["0", "3000"]] as const) {
+      const { state, entry, draft } = employee(year);
+      const fica = new Decimal("55000").plus(pretax);
+      Object.assign(entry, { box12CodeD: "", box12CodeE: pretax, box12CodeBB: roth, socialSecurityWages: fica.toFixed(2),
+        socialSecurityWithheld: fica.times("0.062").toFixed(2), medicareWages: fica.toFixed(2), medicareWithheld: fica.times("0.0145").toFixed(2) });
+      const plan = { ...draft.traditional401k, plan: roth === "0" ? "traditional-403b" as const : "403b-with-designated-roth" as const,
+        annualAdditionsWithinLimitConfirmed: true };
+      const confirm = () => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: plan });
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: { ...plan, annualAdditionsWithinLimitConfirmed: false } })).toThrow();
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow();
+      state.federalOrdinaryPaperDraft = confirm();
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(reopened);
+      expect(prepareGuidedFederalOrdinaryPaperReturn(reopened)?.workpaper.traditional401k).toMatchObject({ plan: plan.plan, totalElectiveDeferrals: "3000.00" });
+      const workspace = createWorkspaceRecord("single-403b-employee");
+      workspace.returnSummary.targetTaxYear = year;
+      const packet = await prepareSavedOrdinaryW2PaperSpecimen({ state: reopened, workspace, observedThrough: "2026-12-03", template: await readFile(`forms/blank/${year}/f1040.pdf`) });
+      expect(packet.lines).toMatchObject({ "1a": "55000", "16": year === 2025 ? "4475" : "4423", "25a": "4400", "37": year === 2025 ? "75" : "23" });
+      entry.box12CodeD = "1.00";
+      expect(confirm).toThrow();
+      expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+    }
+  }
+});
+
+it("holds a 403(b) employee above the combined annual base limit by one cent", () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, entry, draft } = employee(year);
+    const limit = new Decimal(year === 2025 ? "23500" : "24500");
+    Object.assign(entry, { box12CodeD: "", box12CodeE: "3000", box12CodeBB: limit.minus("3000").toFixed(2) });
+    const plan = { ...draft.traditional401k, plan: "403b-with-designated-roth" as const,
+      annualAdditionsWithinLimitConfirmed: true, totalElectiveDeferrals: limit.toFixed(2) };
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: plan })).not.toThrow();
+    entry.box12CodeBB = limit.minus("3000").plus("0.01").toFixed(2);
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: {
+      ...plan, totalElectiveDeferrals: limit.plus("0.01").toFixed(2),
+    } })).toThrow(/annual elective deferral/);
+  }
+});

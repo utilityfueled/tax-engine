@@ -29,7 +29,7 @@ import { Form1099GSchema } from "@/models/inputs.js";
 import { DependentStudentEvidence, verifyOrdinaryDependentStudent } from "./ordinary-dependent-student.js";
 import { RefundableChildSources, calculateRefundableChildEic } from "./ordinary-refundable-child.js";
 import { calculateForm8812 } from "./form-8812.js";
-import { Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
+import { ordinaryPlanPayrollFields, Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
 import { checkOrdinaryW2MinimumTax, OrdinaryW2MinimumTaxSchema } from "./ordinary-w2-minimum-tax.js";
 import { calculateForm8959 } from "./form-8959.js";
@@ -771,7 +771,7 @@ function calculateFamilyCredit(sources: z.output<typeof refundableJointSources> 
 }
 
 function hasSpecialPayroll(w2: z.output<typeof ordinaryW2Schema>, traditionalDeferral = false, overtime = false, employerHsa = false, employeeDaycare = false): boolean {
-  return specialW2Boxes.some(box => !(employeeDaycare && box === "box10DependentCareBenefits") && !(employerHsa && box === "box12CodeW") && !(overtime && box === "box12CodeTT") && !(traditionalDeferral && (box === "box12CodeD" || box === "box12CodeAA")) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
+  return specialW2Boxes.some(box => !(employeeDaycare && box === "box10DependentCareBenefits") && !(employerHsa && box === "box12CodeW") && !(overtime && box === "box12CodeTT") && !(traditionalDeferral && ordinaryPlanPayrollFields.some(field => field === box)) && w2[box] !== undefined && !originalZero.safeParse(w2[box]).success) ||
     Boolean(w2.treasuryTippedOccupationCodes?.length || w2.militaryService);
 }
 
@@ -787,7 +787,7 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
       sources.standardDeductionFacts.dependentEarnedIncome, originalW2.sourceReference, observedThrough);
   }
   if (traditional401k) {
-    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, sources.w2.box12CodeAA, originalW2.sourceReference, traditional401k);
+    verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2, originalW2.sourceReference, traditional401k);
     if (!saverCreditRateAtIncome("single", roundDollar(d(sources.w2.wages)), taxYear).isZero()) {
       throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
     }
@@ -944,7 +944,7 @@ export function calculateOrdinaryW2Form1040WithSaverCredit(rawSources: unknown, 
       !isActualDate(observedThrough) || observedThrough < `${taxYear + 1}-04-15`) {
     throw new Error("Review all countable distributions before the ordinary return due date, including the two preceding years.");
   }
-  verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2.box12CodeD, sources.w2.box12CodeAA, originalW2.sourceReference, traditional401k);
+  verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2, originalW2.sourceReference, traditional401k);
   const base = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: true });
   const regularTax = d(base.lines["18"]!);
   const form8880 = calculateForm8880({

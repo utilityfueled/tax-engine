@@ -1,3 +1,4 @@
+import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { hasGuidedDependentStudentFacts } from "./guided-dependent-student";
 import { calculateEicCreditTable } from "@/engine/forms/eic-credit-table";
 import { ChildlessEicPaperSources } from "@/engine/forms/ordinary-w2-childless-eic";
@@ -25,7 +26,7 @@ export function hasGuidedChildlessEicPaperFacts(state: GuidedFlowState) {
   const year = state.taxYear;
   if (hasGuidedDependentStudentFacts(state) || !isSingleWagePlanReturn(state,wages.length) || (year !== 2025 && year !== 2026)) return false;
   try {
-    return parseGuidedCurrency(wages[0].box12CodeD).plus(parseGuidedCurrency(wages[0].box12CodeAA)).isZero() && calculateEicCreditTable({
+    return ordinaryPlanPayrollFields.every(field => parseGuidedCurrency(wages[0][field]).isZero()) && calculateEicCreditTable({
       income: parseGuidedCurrency(wages[0].wages), filingStatus: "single", qualifyingChildren: 0, lookup: "earned",
     },year === 2025 ? getConstants(year) : FEDERAL_2026_CONSTANTS).credit.gt(0);
   } catch { return false; }

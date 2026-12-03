@@ -43,3 +43,17 @@ lines:
       employee amounts once, with all ordinary eligibility and distribution checks intact.
     irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/retirement-plans/retirement-plans-faqs-on-designated-roth-accounts; https://www.irs.gov/pub/irs-prior/f8880--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens designated Roth wages and reconciles both kinds of elective deferrals"
+  - line: "1a and Form 8880 line 2 for a 403(b) employee"
+    description: "One 403(b) plan with pre-tax or designated Roth employee deferrals"
+    formula: |
+      Compare code E (pre-tax) and code BB (designated Roth) separately with the
+      original W-2 and the employer's 403(b) plan record. Their sum must match the
+      annual employee elective deferral amount. Hold mixed plan types, corrective
+      distributions, totals above the base elective limit, and annual additions
+      that the plan records do not confirm are within both the dollar and compensation
+      limits. Retain Box 1 once: it already excludes E and includes BB. For a worker
+      with $55,000 in Box 1 and $4,400 withheld, 2025 tax is $4,475 and 2026 tax
+      is $4,423. Apply the same Form 8880 eligibility and distribution checks to
+      either contribution type. Keep the confirmation in private return storage.
+    irsRef: "https://www.irs.gov/publications/p571; https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/forms-pubs/about-form-8880"
+    testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens a 403(b) employee's wages and verifies the plan's annual limits"

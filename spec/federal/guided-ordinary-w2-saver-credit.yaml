@@ -5,9 +5,13 @@ notes: Final 2025 control. Future-observation 2026 amounts are provisional. The 
 lines:
   - line: "Form 8880 lines 2, 4, 8 and 12"
     description: Tie the confirmed one-plan W-2 to the complete distribution window and the taxpayer's eligibility.
-    formula: Require confirmed adult nonstudent taxpayer, current sole traditional non-SIMPLE 401(k) contribution, no modified-AGI additions or other credits, ordinary unextended due date and actual zero countable distributions. Require evidence references and both entered calendar dates. Hold a future observation through the day before the actual due date.
+    formula: Require confirmed adult nonstudent taxpayer, current sole non-SIMPLE 401(k) or 403(b) contribution, no modified-AGI additions or other credits, ordinary unextended due date and actual zero countable distributions. Require evidence references and both entered calendar dates. Hold a future observation through the day before the actual due date.
     testRef: "tests/apps/web/ordinary-w2-saver-credit.test.ts::requires complete observed distribution records and fresh original credit facts"
   - line: "Schedule 3 lines 4 and 8; Form 1040 lines 20, 21, 22 and 34"
     description: Prepare the identified filing copy plus the two required credit attachments and separate record copy.
     formula: At 35000 of box 1 wages, 2000 withheld and 1000 in Code D, the retirement savings contributions credit is 100. For 2025, request a 25 refund; the future-observation 2026 provisional refund is 77. Reopening must reconcile the saved W-2 and workpaper and require fresh transient bank details.
     testRef: "tests/apps/web/ordinary-w2-saver-credit.test.ts::prints the reopened credit return and its attachments with the confirmed refund election"
+  - line: "403(b) employee contribution"
+    description: Reconcile the single plan's pre-tax and designated Roth contributions on the original W-2.
+    formula: Combine the E and BB employee contributions once on Form 8880 line 2. A 2025 single worker with $35,000 wages, $250.49 pre-tax and $749.51 designated Roth reports $1,000 and receives a $100 credit when the other eligibility and distribution tests pass.
+    testRef: "tests/apps/web/ordinary-w2-saver-credit.test.ts::counts a 403(b) employee's pre-tax and Roth contributions once on Form 8880"

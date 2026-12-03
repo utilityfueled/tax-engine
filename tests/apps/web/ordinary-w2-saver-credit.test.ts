@@ -133,3 +133,20 @@ it("reopens a saver credit only when the original W-2 carries the claimed contri
     }
   }
 });
+
+it("counts a 403(b) employee's pre-tax and Roth contributions once on Form 8880", () => {
+  const { state, draft } = saver(2025);
+  const entry = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(entry);
+  Object.assign(entry, { box12CodeD: "", box12CodeE: "250.49", box12CodeBB: "749.51", socialSecurityWages: "35250.49",
+    socialSecurityWithheld: "2185.53", medicareWages: "35250.49", medicareWithheld: "511.13" });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, traditional401k: { ...draft.traditional401k, plan: "403b-with-designated-roth", annualAdditionsWithinLimitConfirmed: true },
+  });
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const prepared = prepareGuidedFederalSaverCreditReturn(reopened);
+  assert.ok(prepared);
+  const packet = calculateOrdinaryW2Form1040WithSaverCredit(prepared.sources, prepared.workpaper, "2026-12-03");
+  expect(packet.form1040.lines).toMatchObject({ "1a": "35000", "20": "100", "34": "25" });
+});

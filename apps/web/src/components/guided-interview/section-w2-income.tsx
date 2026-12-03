@@ -660,6 +660,10 @@ function W2Card({
             value={entry.box12CodeD ?? ""} onChange={value => onUpdate("box12CodeD", value)} />}
           {entry.stateLocalSources === undefined && <CurrencyField label="Actual Box 12 code AA" hint="Enter the designated Roth 401(k) contributions printed next to code AA."
             value={entry.box12CodeAA ?? ""} onChange={value => onUpdate("box12CodeAA", value)} />}
+          {entry.stateLocalSources === undefined && <CurrencyField label="Actual Box 12 code E" hint="Enter the pre-tax 403(b) deferrals printed next to code E."
+            value={entry.box12CodeE ?? ""} onChange={value => onUpdate("box12CodeE", value)} />}
+          {entry.stateLocalSources === undefined && <CurrencyField label="Actual Box 12 code BB" hint="Enter the designated Roth 403(b) contributions printed next to code BB."
+            value={entry.box12CodeBB ?? ""} onChange={value => onUpdate("box12CodeBB", value)} />}
           {(taxYear === 2026 || entry.box12CodeP) && (
             <CurrencyField label="Box 12 Code P — Qualified moving expense reimbursements"
               hint="Use the original 2026 W-2 and confirm its recipient and year. Leave unknown amounts blank."

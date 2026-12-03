@@ -1,9 +1,10 @@
 import Decimal from "decimal.js";
-import { Traditional401kWorkpaperSchema } from "@/engine/forms/ordinary-w2-traditional-401k";
+import { Traditional401kWorkpaperSchema, ordinaryPlanPayrollFields, verifyOrdinaryW2TraditionalDeferral, type OrdinaryPlanPayroll } from "@/engine/forms/ordinary-w2-traditional-401k";
 import type { GuidedFlowState } from "./guided-interview-flow";
 
 export interface GuidedTraditional401kDraft {
-  plan?: "" | "traditional-non-simple-401k" | "non-simple-401k-with-designated-roth" | "other";
+  plan?: "" | "traditional-non-simple-401k" | "non-simple-401k-with-designated-roth" | "traditional-403b" | "403b-with-designated-roth" | "other";
+  annualAdditionsWithinLimitConfirmed?: boolean | null;
   planSourceReference?: string;
   totalElectiveDeferrals?: string;
   onlyPlanConfirmed?: boolean | null;
@@ -15,18 +16,14 @@ export function isSingleWagePlanReturn(state: GuidedFlowState, wageCount: number
     && state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0;
 }
 
-export function readTraditional401kPlan(state: GuidedFlowState, wageCount: number, codeD: string, codeAA: string, draft?: GuidedTraditional401kDraft) {
-  const roth = new Decimal(codeAA);
-  const total = new Decimal(codeD).plus(roth);
-  if (!draft && total.isZero()) return undefined;
+export function readTraditional401kPlan(state: GuidedFlowState, wageCount: number, payroll: OrdinaryPlanPayroll & { wages: string }, originalReference: string, draft?: GuidedTraditional401kDraft) {
+  if (!draft && ordinaryPlanPayrollFields.every(field => new Decimal(payroll[field] ?? "0").isZero())) return undefined;
   const recorded = draft?.totalElectiveDeferrals?.trim() ?? "";
   const checked = Traditional401kWorkpaperSchema.safeParse({ ...draft, totalElectiveDeferrals: recorded.replaceAll(",", "") });
   if (!isSingleWagePlanReturn(state, wageCount) || !checked.success || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(recorded)) {
     throw new Error("Review the plan type, annual deferrals and corrections on the employer plan record.");
   }
-  const amount = new Decimal(checked.data.totalElectiveDeferrals);
-  if (amount.lte(0) || !amount.eq(total) || roth.gt(0) !== (checked.data.plan === "non-simple-401k-with-designated-roth")) {
-    throw new Error("Match the plan type and total employee deferrals to Box 12 codes D and AA on your W-2.");
-  }
-  return { ...checked.data, totalElectiveDeferrals: amount.toFixed(2) };
+  if (state.taxYear !== 2025 && state.taxYear !== 2026) throw new Error("Select the year of the employer plan record.");
+  verifyOrdinaryW2TraditionalDeferral(state.taxYear, payroll.wages, payroll, originalReference, checked.data);
+  return { ...checked.data, totalElectiveDeferrals: new Decimal(checked.data.totalElectiveDeferrals).toFixed(2) };
 }

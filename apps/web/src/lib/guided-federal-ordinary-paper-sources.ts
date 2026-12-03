@@ -26,6 +26,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts, readUnemploymentPaperSource } from "./guided-unemployment-paper";
+import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
 import { hasGuidedSeniorPaperFacts, readGuidedSeniorProof, type GuidedSeniorEvidenceDraft } from "./guided-senior-paper";
 import { calculateOrdinaryW2WithSeniorDeduction, digestOrdinarySeniorSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -371,13 +372,13 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];
   const record = W2Schema.parse({ ...federalW2, accountHolder: joint ? federalW2.accountHolder : "primary" });
   const minimumTax = readSingleWageMinimumTax(state, originals.length, record.wages, draft.minimumTax);
-  const traditional401k = readTraditional401kPlan(state, originals.length, record.box12CodeD, record.box12CodeAA, draft.traditional401k);
+  const traditional401k = readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "", draft.traditional401k);
   const eligibleCredit = Boolean(traditional401k) && hasGuidedSaverCreditPaperFacts(state);
   if (eligibleCredit && (!draft.saverCredit || draft.noOtherItemsExceptSaverCreditConfirmed !== true || input.eic?.primaryIsFullTimeStudent === true)) {
     throw new Error("Complete the retirement savings credit questions, including your student status and distribution records.");
   }
   if (!eligibleCredit && draft.saverCredit) throw new Error("Review the saved retirement savings credit details against the current wages and contributions.");
-  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(employeeDaycare && key === "box10DependentCareBenefits") && !(employerHsa && key === "box12CodeW") && !(overtime && key === "box12CodeTT") && !(traditional401k && (key === "box12CodeD" || key === "box12CodeAA")) && meaningful(record[key]))) {
+  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(employeeDaycare && key === "box10DependentCareBenefits") && !(employerHsa && key === "box12CodeW") && !(overtime && key === "box12CodeTT") && !(traditional401k && ordinaryPlanPayrollFields.some(field => field === key)) && meaningful(record[key]))) {
     throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
   }
   if (record.employer.ein.replaceAll("-", "") === "000000000" || new Decimal(record.wages).lte(0)

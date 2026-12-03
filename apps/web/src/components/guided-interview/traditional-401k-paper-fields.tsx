@@ -10,13 +10,15 @@ export function Traditional401kPaperFields({ value = {}, onChange }: {
 }) {
   const edit = (patch: Partial<GuidedTraditional401kDraft>) => onChange({ ...value, ...patch });
   return <fieldset className="guided-card">
-    <legend>Employer 401(k) plan</legend>
+    <legend>Employer retirement plan</legend>
     <label className="guided-field">
       <span className="guided-field-label">Plan type in your employer’s records</span>
-      <select className="guided-input" value={value.plan ?? ""} onChange={event => edit({ plan: event.target.value as GuidedTraditional401kDraft["plan"] })}>
+      <select className="guided-input" value={value.plan ?? ""} onChange={event => edit({ plan: event.target.value as GuidedTraditional401kDraft["plan"], annualAdditionsWithinLimitConfirmed: undefined })}>
         <option value="">Choose the plan type</option>
         <option value="traditional-non-simple-401k">Traditional 401(k), other than a SIMPLE 401(k)</option>
         <option value="non-simple-401k-with-designated-roth">401(k) with designated Roth contributions, other than a SIMPLE 401(k)</option>
+        <option value="traditional-403b">403(b) with pre-tax deferrals only</option>
+        <option value="403b-with-designated-roth">403(b) with designated Roth contributions</option>
         <option value="other">SIMPLE 401(k), another plan or unknown</option>
       </select>
     </label>
@@ -28,6 +30,9 @@ export function Traditional401kPaperFields({ value = {}, onChange }: {
       onChange={onlyPlanConfirmed => edit({ onlyPlanConfirmed })} />
     <BooleanFact label="Do your records confirm there were no excess elective deferrals or corrective distributions?" value={value.noExcessOrCorrectiveDistributionsConfirmed}
       onChange={noExcessOrCorrectiveDistributionsConfirmed => edit({ noExcessOrCorrectiveDistributionsConfirmed })} />
+    {(value.plan === "traditional-403b" || value.plan === "403b-with-designated-roth") &&
+      <BooleanFact label="Do the plan records show that annual additions were within both the dollar limit and your includible compensation limit?"
+        value={value.annualAdditionsWithinLimitConfirmed} onChange={annualAdditionsWithinLimitConfirmed => edit({ annualAdditionsWithinLimitConfirmed })} />}
     {Object.keys(value).length > 0 && <button type="button" className="utility-button" onClick={() => onChange()}>Clear these plan details</button>}
   </fieldset>;
 }
