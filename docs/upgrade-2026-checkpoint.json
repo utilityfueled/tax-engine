@@ -14,6 +14,10 @@
     "wageSocialSecurityRoundingEvidence": "activeContinuation.dec03WageSocialSecurityRounding",
     "aiReceiptReconciliationEvidence": "activeContinuation.dec03AiReceiptReconciliation",
     "queuedIntegratedReleaseEvidence": "activeContinuation.dec03QueuedIntegratedRelease",
+    "socialSecurityOnlyPaperEvidence": "activeContinuation.dec03SocialSecurityOnlyPaper",
+    "ohioRetireeMedicalPaperEvidence": "activeContinuation.dec03OhioRetireeMedicalPaper",
+    "stateRetireeStockPreviewEvidence": "activeContinuation.dec03StateRetireeStockPreview",
+    "exactReleaseCoverageEvidence": "activeContinuation.dec03ReleaseCoverageOutcome",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -558,13 +562,49 @@
       "tests": "22 integrated tests, all 1,262 Ohio spec lines, web typecheck and scoped lint passed. The isolated candidate passed 373 tests.",
       "open": "Qualify actual Ohio annual pension payments and any required penalty/account history before the IT 1040 balance, coupon and paper packet."
     },
+    "dec03SocialSecurityOnlyPaper": {
+      "source": "56fae4539cfe5987160dbfd8b1b8b4ba682e248c",
+      "officialSources": [
+        "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=39",
+        "https://www.irs.gov/pub/irs-prior/p915--2025.pdf#page=6"
+      ],
+      "result": "Private 2025 single Social Security-only self-host browser prepared and reopened actual Form 1040, Schedule 1-A, the benefits worksheet and the byte-identical SSA-1099. Form 1040 lines 6a $18,000, 6b and 24 $0, 25b and 35a $300, Schedule 1-A line 38 $6,000. Missing original and a missing fresh first-original confirmation block preparation.",
+      "checks": "47 isolated focused tests, all five spec references, 15 root focused tests, exact inventory and web typecheck passed. Independent review found stale consent; the revised browser run required a fresh checkbox before each preparation, including after reopening. Stock route returned 404.",
+      "receipt": ".local/upgrade-evidence/dec03-ssa-only-app/freshness/receipt.json",
+      "receiptSha256": "33c8c9ea418ed9ed8c2f614719c663b8afe9d5cd60a52d67bbb1d3fed5b8c1a3",
+      "printedReceiptSha256": "6749c5f1badaa6b14437724a512b121ed0da29af8209e1c63e76b7f728bff9c9",
+      "open": "Signed-in protected hosted and fresh-profile recovery rehearsal for this cohort, independent qualified review, public paper approval."
+    },
+    "dec03OhioRetireeMedicalPaper": {
+      "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
+      "officialSource": "https://dam.assets.ohio.gov/image/upload/v1769706362/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=41",
+      "result": "2025 single retiree with only eligible unreimbursed SSA Medicare premiums: $4,000 premiums, $955 deduction on line 44, $116 principal, $5 interest, $121 due on December 3. Private self-host Chromium prepared and reopened the seven-page packet and byte-identical original pension Copy B. Extra W-2 held the packet after reload. Unreconciled whole-dollar worksheet holds; historical positive confirmations require current facts.",
+      "checks": "111 isolated focused tests, 1,266 Ohio spec references, 28 root focused tests and web typecheck passed. Generated inventory matched the tracked file; unrelated workspace inventory edits were kept.",
+      "receipt": ".local/upgrade-evidence/dec03-oh-senior-medical/confirmed-browser/self-host-receipt.json",
+      "receiptSha256": "714457969a3b50539595319575e3ce793fcd1f75568460f0fb4c278bb7571770",
+      "open": "Signed-in protected hosted rehearsal and independent public qualification."
+    },
+    "dec03StateRetireeStockPreview": {
+      "source": "d2fccb30b3e751d387e15c691395a4c00b59e8a4",
+      "deploymentStatus": "Protected stock Vercel Preview Ready. New tracked-source Preview from the CLI, target null, no production or per-deployment actor binding. Browser health returned ok; anonymous curl redirected to Vercel sign-in. Browser with its existing Vercel session but without an app actor received 404 for both private state blank routes.",
+      "receipt": ".local/upgrade-evidence/dec03-retiree-state-stock-preview/status-only-receipt.json",
+      "receiptSha256": "c2540e0c0b4cec39770bcbddde94d07504a5cbf756c23f1c08927c54be32f8b9",
+      "open": "Signed-in deployment-specific state packet and latest native image evidence. This deployment verifies stock closure and availability."
+    },
+    "dec03ReleaseCoverageOutcome": {
+      "source": "23edb52c2bb34898e7136caec7d6c16917122b3a",
+      "status": "All 34,270 unit coverage tests passed. Global functions coverage 89.96% failed the unchanged 90% threshold, so exact release failed. Browser, audits, build and PostgreSQL checks passed.",
+      "receipt": ".local/upgrade-evidence/dec01-release-verification/23edb52c2bb34898e7136caec7d6c16917122b3a/frozen-app-checks/coverage.log",
+      "schedulers": "bf8b8c3105db8eda0afdff753b3e0c3bc5f32f35 started December 3 at 22:35 UTC. d2fccb30b3e751d387e15c691395a4c00b59e8a4 queued behind it on the unchanged release harness.",
+      "open": "Add behavior-driven coverage and run the same release gates on the integrated revision before qualifying."
+    },
     "dec03OhioRetireePaper": {
       "source": "48c111585496c63d09964f7f46b54b4a38871668",
       "receipt": ".local/upgrade-evidence/dec03-oh-senior-settlement/browser/self-host-receipt.json",
       "receiptSha256": "dbd0d3b312d6851285378483ead32752a2a4a894e39701bee2062f8e47aab347",
       "result": "Private local browser saved and reopened both IT 1040 pages, Schedule of Adjustments, Schedule of Credits and byte-identical original pension Copy B. December 3 test: $142 principal, $6 interest, $148 due; adding another W-2 held the copy immediately and on reload.",
       "checks": "62 isolated focused tests, 20 root integration tests, web typecheck and 1,265 Ohio spec lines. Printed fields checked against final 2025 official widget geometry.",
-      "open": "Unreimbursed medical worksheet attachment, signed-in hosted rehearsal and public qualification."
+      "open": "The medical worksheet is covered by dec03OhioRetireeMedicalPaper. Signed-in hosted rehearsal and public qualification are still required."
     },
     "dec03PaRetireeWithholdingOriginal": {
       "source": "6a328f65002bb3113ba80ba5166eef6650344a23",
