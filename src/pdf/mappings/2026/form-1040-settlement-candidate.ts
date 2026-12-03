@@ -18,7 +18,7 @@ export const FORM_1040_2026_SETTLEMENT_CANDIDATE = Object.freeze({
   sourceUrl: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf",
   sourceRevision: "Created 11/17/26",
   sha256: "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef",
-  taxTableSourceUrl: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf",
+  taxTableSourceUrl: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf",
   reviewStatus: "independent-review-pending",
   filingQualified: false,
   exportsEnabled: false,

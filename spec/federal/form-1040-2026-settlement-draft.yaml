@@ -9,6 +9,7 @@ notes: |
   Private line review on the two-page final 2026 blank published December 1,
   2026. The annual Form 1040 instructions still require final publication.
   Use the final 2026 tax table in IRS Publication 1040, as pinned in tax-table.yaml.
+  The settlement mapping must identify that same year-specific final publication as its tax source.
   Require one original primary W-2 for a
   living, full-calendar-year single filer, the existing standard deduction
   facts, and a reconciled original workpaper for the same source records.

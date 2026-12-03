@@ -66,7 +66,7 @@ describe("Private 2026 Form 1040 settlement review", () => {
     expect(FORM_1040_2026_SETTLEMENT_CANDIDATE).toMatchObject({
       sha256: hash,
       sourceRevision: "Created 11/17/26",
-      taxTableSourceUrl: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf",
+      taxTableSourceUrl: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf",
       reviewStatus: "independent-review-pending",
       exportsEnabled: false,
       filingQualified: false,
