@@ -18,6 +18,8 @@ import {buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from './gu
 import {ohioBusinessActualValues,invalidateOhioBusiness} from './guided-ohio-business-facts';
 import {buildGuidedOhioResidentCreditSources,ohioResidentCreditActualValues,invalidateOhioResidentCredit,type OhioResidentCreditDraft} from './guided-ohio-resident-credit-sources';
 import {buildGuidedOhioSchoolDistrictFacts,guidedOhioSchoolScheduleAPaymentClaim,type OhioSchoolDistrictDraft} from './guided-ohio-school-district-facts';
+import { ohioSeniorRetireeSettlementNavigationErrors } from "./guided-ohio-senior-retiree-settlement";
+import { hasGuidedSingleSeniorRetiree } from "./guided-single-senior-retiree";
 import type { OhioSeniorRetireeDistrictDraft } from "./guided-ohio-senior-retiree-district";
 import {buildGuidedPAMarriedOrdinarySources,assertMarriedPASavedLedger} from './guided-pa-married-ordinary-sources';
 import {PAMarriedPaymentSourcesSchema} from '@/models/pa-married-payment-sources';
@@ -4113,6 +4115,10 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
       return VALID_SECTION; // Review is always valid
     case "state-return": {
       const data = getSectionData(state, "state-return");
+      if (state.segmentation.stateCode === "OH" && hasGuidedSingleSeniorRetiree(state) &&
+        (data?.ohioSeniorRetireeDistrict || state.federalOrdinaryPaperDraft?.seniorRetiree?.confirmation)) {
+        return validateRequiredFacts({ ...zeroIncomeMiscSourceFactErrors(state), ...ohioSeniorRetireeSettlementNavigationErrors(state) });
+      }
       const { errors: paymentErrors, savedEstimatesValid } = validateStatePaymentFacts(
         data, state.taxYear, state.segmentation.stateCode,
       );

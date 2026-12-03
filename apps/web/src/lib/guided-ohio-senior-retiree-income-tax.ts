@@ -4,7 +4,7 @@ import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { calculateOhioOrdinarySeniorRetiree } from "@/engine/state/oh-ordinary-senior-retiree-calculation";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { readOhioSeniorRetireeDistrict } from "./guided-ohio-senior-retiree-district";
-import { readConfirmedSingleSeniorRetireeOriginals } from "./guided-single-senior-retiree";
+import { readConfirmedSingleSeniorRetireeFacts, readConfirmedSingleSeniorRetireeOriginals } from "./guided-single-senior-retiree";
 
 export interface OhioSeniorRetireeIncomeTaxDraft {
   pensionOnAccountOfRetirement: boolean | null;
@@ -16,13 +16,13 @@ export interface OhioSeniorRetireeIncomeTaxDraft {
 }
 
 /** Spec: state/oh-ordinary-senior-retiree-calculation.yaml. */
-async function prepareIncomeTax(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
-  cacheWorkspaceId: string | null, draft: OhioSeniorRetireeIncomeTaxDraft) {
+function prepareIncomeTax(state: GuidedFlowState, draft: OhioSeniorRetireeIncomeTaxDraft,
+  district: ReturnType<typeof readOhioSeniorRetireeDistrict>, federal: ReturnType<typeof readConfirmedSingleSeniorRetireeFacts>) {
   const districtConfirmation = state.sectionData["state-return"]?.ohioSeniorRetireeDistrict?.confirmation;
-  if (!districtConfirmation || !readOhioSeniorRetireeDistrict(state, workspace)) {
+  if (!districtConfirmation || !district) {
     throw new Error("Confirm your 2025 Ohio earned-income school district first.");
   }
-  const federal = await readConfirmedSingleSeniorRetireeOriginals(state, workspace, cacheWorkspaceId);
+  if (!federal) throw new Error("Confirm your current pension and Social Security statements.");
   const federalLines = federal.result.form1040.lines;
   const input = {
     taxYear: state.taxYear,
@@ -41,22 +41,43 @@ async function prepareIncomeTax(state: GuidedFlowState, workspace: ReturnWorkspa
   const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([
     "2025-ohio-senior-retiree-income-tax-v1", districtConfirmation, federal.confirmation, input,
   ]))));
-  return { result, confirmation };
+  return { result, confirmation, district };
 }
 
 export async function confirmOhioSeniorRetireeIncomeTax(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
   cacheWorkspaceId: string | null, draft: OhioSeniorRetireeIncomeTaxDraft): Promise<OhioSeniorRetireeIncomeTaxDraft> {
-  const { confirmation } = await prepareIncomeTax(state, workspace, cacheWorkspaceId, draft);
+  const district = readOhioSeniorRetireeDistrict(state, workspace);
+  if (!district) throw new Error("Confirm your 2025 Ohio earned-income school district first.");
+  const federal = await readConfirmedSingleSeniorRetireeOriginals(state, workspace, cacheWorkspaceId);
+  const { confirmation } = prepareIncomeTax(state, draft, district, federal);
   return { ...draft, confirmation };
+}
+
+function checkedIncomeTax(state: GuidedFlowState, district: ReturnType<typeof readOhioSeniorRetireeDistrict>,
+  federal: ReturnType<typeof readConfirmedSingleSeniorRetireeFacts>) {
+  const draft = state.sectionData["state-return"]?.ohioSeniorRetireeDistrict?.incomeTax;
+  if (!draft?.confirmation) throw new Error("Confirm the current Ohio income tax calculation.");
+  const prepared = prepareIncomeTax(state, draft, district, federal);
+  if (prepared.confirmation !== draft.confirmation) throw new Error("Reconfirm your current Ohio income tax calculation.");
+  return prepared;
+}
+
+export function readSavedOhioSeniorRetireeIncomeTax(state: GuidedFlowState) {
+  const federal = readConfirmedSingleSeniorRetireeFacts(state);
+  if (!federal) throw new Error("Confirm your current pension and Social Security statements.");
+  return { ...checkedIncomeTax(state, readOhioSeniorRetireeDistrict(state), federal), federal };
+}
+
+export async function readOhioSeniorRetireeIncomeTaxDetails(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
+  cacheWorkspaceId: string | null) {
+  const federal = await readConfirmedSingleSeniorRetireeOriginals(state, workspace, cacheWorkspaceId);
+  return { ...checkedIncomeTax(state, readOhioSeniorRetireeDistrict(state, workspace), federal), federal };
 }
 
 export async function readOhioSeniorRetireeIncomeTax(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
   cacheWorkspaceId: string | null) {
-  const draft = state.sectionData["state-return"]?.ohioSeniorRetireeDistrict?.incomeTax;
-  if (!draft?.confirmation) return null;
   try {
-    const { result, confirmation } = await prepareIncomeTax(state, workspace, cacheWorkspaceId, draft);
-    return confirmation === draft.confirmation ? result : null;
+    return (await readOhioSeniorRetireeIncomeTaxDetails(state, workspace, cacheWorkspaceId)).result;
   } catch {
     return null;
   }

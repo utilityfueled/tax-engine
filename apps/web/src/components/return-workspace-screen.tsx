@@ -416,6 +416,7 @@ function resolveDownloadFileName(
   return fileNameMatch?.[1] ?? fallbackFileName;
 }
 
+const PrivateOhioSeniorRetireePaperCopy = dynamic(() => import("./private-ohio-senior-retiree-paper-copy").then(module => module.PrivateOhioSeniorRetireePaperCopy));
 const PrivateSeniorRetireePaperCopy = dynamic(() => import("./private-senior-retiree-paper-copy").then(module => module.PrivateSeniorRetireePaperCopy));
 const PrivateFederalPaperCopy = dynamic(() => import("./private-federal-paper-copy").then(module => module.PrivateFederalPaperCopy));
 const OhioW2PaperCopy = dynamic(() => import("./ohio-w2-paper-copy").then(module => module.OhioW2PaperCopy));
@@ -1398,8 +1399,11 @@ export function ReturnWorkspaceScreen({
           {privatePaperRehearsal && persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear && <>
             <PrivateSeniorRetireePaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
             <PrivateFederalPaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
-            {persistedGuidedFlowState.taxYear === 2025 && persistedGuidedFlowState.segmentation.stateCode === "OH" && <OhioW2PaperCopy
-              state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />}
+            {persistedGuidedFlowState.taxYear === 2025 && persistedGuidedFlowState.segmentation.stateCode === "OH" && <>
+              {persistedGuidedFlowState.sectionData["state-return"]?.ohioSeniorRetireeDistrict?.settlement?.confirmation
+                ? <PrivateOhioSeniorRetireePaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
+                : <OhioW2PaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />}
+            </>}
             {persistedGuidedFlowState.taxYear === 2025 && <PennsylvaniaW2PaperCopy state={persistedGuidedFlowState} workspace={workspace}
               cacheWorkspaceId={documentCacheWorkspaceId} templateURL="/api/workspace/paper-rehearsal-blank?year=2025&form=pa-40" />}
           </>}

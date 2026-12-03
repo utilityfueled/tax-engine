@@ -291,22 +291,22 @@ export function SectionStateReturn({
         <ZeroIncomeMiscDetails data={current.zeroIncomeMiscSources} taxYear={taxYear} filingStatus={filingStatus}
           onChange={zeroIncomeMiscSources=>onDataChange({...current,zeroIncomeMiscSources})}/>
         {stateCode === "OH" && <>
-          <OhioRetirementCreditDetails originalInput={originalInput} taxYear={taxYear} data={current.ohioRetirementCredit}
-            onChange={ohioRetirementCredit => onDataChange({ ...current, ohioRetirementCredit })} />
+          {(!retireeSchoolDistrict || current.ohioRetirementCredit) && <OhioRetirementCreditDetails originalInput={originalInput} taxYear={taxYear} data={current.ohioRetirementCredit}
+            onChange={ohioRetirementCredit => onDataChange({ ...current, ohioRetirementCredit })} />}
           {(originalInput?.scheduleC||current.ohioResidency?.businessSources!==undefined)&&<OhioBusinessDetails originalInput={originalInput??null} data={current.ohioResidency?.businessSources} residency={current.ohioResidency}
             onChange={businessSources=>onDataChange({...current,ohioResidency:{...structuredClone(current.ohioResidency??emptyOhioResidencyDraft),businessSources,sourceFactsConfirmed:null}})}/>}
           <OhioResidencyDetails originalInput={originalInput ?? null} data={current.ohioResidency} taxYear={taxYear} filingStatus={filingStatus}
             reviewOrdinaryAllocations={current.ohio2026OrdinaryEmployment !== undefined}
             onChange={ohioResidency => onDataChange({...current, ohioResidency})} />
           {retireeSchoolDistrict}
-          <OhioPaymentDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.ohioPayments}
-            onChange={ohioPayments => onDataChange({...current, ohioPayments})} />
+          {(!retireeSchoolDistrict || current.ohioPayments) && <OhioPaymentDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.ohioPayments}
+            onChange={ohioPayments => onDataChange({...current, ohioPayments})} />}
           {taxYear === 2026 && (current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency' || current.ohio2026OrdinaryEmployment) &&
             <Ohio2026OrdinaryEmploymentDetails originalInput={originalInput ?? null} data={current}
               onChange={ohio2026OrdinaryEmployment => onDataChange({ ...current, ohio2026OrdinaryEmployment })} />}
           <OhioResidentCreditDetails originalInput={originalInput??null} data={current.ohioResidency?.residentCreditSources} residency={current.ohioResidency} payments={current.ohioPayments}
             onChange={residentCreditSources=>onDataChange({...current,ohioResidency:{...structuredClone(current.ohioResidency??emptyOhioResidencyDraft),residentCreditSources}})}/>
-          <OhioReturnHeaderDetails originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReturnHeaderSources} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} ohioSchoolDistrict={current.ohioSchoolDistrict} onChange={ohioReturnHeaderSources=>onDataChange({...current,ohioReturnHeaderSources})}/>
+          {(!retireeSchoolDistrict || current.ohioReturnHeaderSources) && <OhioReturnHeaderDetails originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReturnHeaderSources} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} ohioSchoolDistrict={current.ohioSchoolDistrict} onChange={ohioReturnHeaderSources=>onDataChange({...current,ohioReturnHeaderSources})}/>}
           <OhioReciprocalWagesDetails reciprocalDisplayObservation={reciprocalDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReciprocalWages} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioReciprocalWages=>onDataChange({...current,ohioReciprocalWages})}/>
           {(taxYear===2026||current.ohio2026SchoolSources!==undefined)&&<Ohio2026SchoolSourceDetails originalInput={originalInput??null}
             data={current.ohio2026SchoolSources} statePayments={current.ohioPayments}

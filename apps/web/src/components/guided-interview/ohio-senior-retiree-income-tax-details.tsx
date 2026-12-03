@@ -9,6 +9,8 @@ import {
   readOhioSeniorRetireeIncomeTax,
   type OhioSeniorRetireeIncomeTaxDraft,
 } from "@/lib/guided-ohio-senior-retiree-income-tax";
+import type { OhioSeniorRetireeSettlementDraft } from "@/lib/guided-ohio-senior-retiree-settlement";
+import { OhioSeniorRetireeSettlementDetails } from "./ohio-senior-retiree-settlement-details";
 import { BooleanFact } from "./fact-fields";
 
 const fields = [
@@ -29,11 +31,12 @@ const emptyDraft: OhioSeniorRetireeIncomeTaxDraft = {
 
 type IncomeTaxReview = Awaited<ReturnType<typeof readOhioSeniorRetireeIncomeTax>>;
 
-export function OhioSeniorRetireeIncomeTaxDetails({ state, workspace, cacheWorkspaceId, onChange }: {
+export function OhioSeniorRetireeIncomeTaxDetails({ state, workspace, cacheWorkspaceId, onChange, onSettlementChange }: {
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
   cacheWorkspaceId: string | null;
   onChange: (draft: OhioSeniorRetireeIncomeTaxDraft) => void;
+  onSettlementChange: (draft: OhioSeniorRetireeSettlementDraft) => void;
 }) {
   const draft = state.sectionData["state-return"]?.ohioSeniorRetireeDistrict?.incomeTax ?? emptyDraft;
   const [error, setError] = useState<string | null>(null);
@@ -90,5 +93,7 @@ export function OhioSeniorRetireeIncomeTaxDetails({ state, workspace, cacheWorks
       <div><dt>Ohio nonrefundable credits (line 9)</dt><dd>{formatGuidedCurrency(lines.nonrefundableCredits)}</dd></div>
       <div><dt>Ohio income tax after credits (IT 1040 line 10)</dt><dd>{formatGuidedCurrency(lines.taxAfterCredits)}</dd></div>
     </dl>}
+    {draft.confirmation && <OhioSeniorRetireeSettlementDetails state={state} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId}
+      onChange={onSettlementChange} />}
   </section>;
 }

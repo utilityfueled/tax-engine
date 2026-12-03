@@ -97,6 +97,24 @@ if "--child" in sys.argv:
         index = statement.index(name)
         assert ein in statement[index + 1] and statement[index + 2] == amount
 
+if "--senior-retiree" in sys.argv:
+    page_indices = [0, 1, 2, 3, 6, 7]
+    expected = [
+        {"TP_FN": "JORDAN", "TP_MI": "A", "TP_LN": "EXAMPLE", "TP_SSN": "111223333",
+         "ADDRESS1": "456 MAIN ST", "CITY": "AMANDA", "STATE": "OH", "ZIP": "43102",
+         "COUNTY": "FAIR", "SD_NUM": "2301", "L1": "40600", "L2A": "", "L2B": "9600",
+         "L3": "31000", "L4_EXEMPT": "1", "L4": "2400", "L5": "28600", "L7": "28600"},
+        {"TP_SSN1": "111223333", "L7a": "28600", "L8A": "412", "L8C": "412", "L9": "270",
+         "L10": "142", "L11": "0", "L14": "0", "L15": "0", "L17": "0", "L18": "", "L19": "0",
+         "L20": "142", "L21": "6", "L22": "148", "L26": "", "PHONE_NUM": "7405550174", "SIGN_DATE": ""},
+        {"TP_SSN1": "111223333", "SchedA_L12": "0", "SchedA_L16": "9600"},
+        {"TP_SSN1": "111223333", "SchedA_L44": "", "SchedA_L47": "9600"},
+        {"TP_SSN1": "111223333", "SchedC_L1": "412", "SchedC_L2": "200", "SchedC_L4": "50",
+         "SchedC_L9": "20", "SchedC_L10": "270", "SchedC_L11": "142"},
+        {"TP_SSN1": "111223333", "SchedC_L36": "0", "SchedC_L37": "142", "SchedC_L40": "270"},
+    ]
+    assert "Primary signature" in filled.pages[1].extract_text()
+
 assert len(filled.pages) == len(page_indices) + int("--working" in sys.argv)
 for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in page_indices], expected):
     assert not page.get("/Annots") and "FOR REVIEW ONLY" not in page.extract_text()

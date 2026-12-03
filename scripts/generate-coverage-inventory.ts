@@ -29,6 +29,10 @@ interface SpecBusinessRuleValidation {
 
 const projectRoot = resolve(import.meta.dirname, "..");
 const packetOverrides: Record<string, { packetPath: string | null; packetGenerationExists: boolean }> = {
+  "state/oh-ordinary-senior-retiree-settlement": {
+    packetPath: "src/pdf/ordinary-senior-retiree-paper-oh1040.ts",
+    packetGenerationExists: true,
+  },
   "state/oh-engine": {
     packetPath: "apps/web/src/lib/workspace-filled-return.ts",
     packetGenerationExists: true,

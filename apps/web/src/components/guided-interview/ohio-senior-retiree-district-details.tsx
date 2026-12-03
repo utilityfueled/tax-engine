@@ -66,7 +66,7 @@ export function OhioSeniorRetireeDistrictDetails({ state, workspace, cacheWorksp
     {error && <p role="alert">{error}</p>}
     {confirmed && <p role="status">{confirmed.districtName} ({confirmed.districtCode}) confirmed. School district earned-income base: ${confirmed.earnedIncomeBase}.</p>}
     {confirmed && <OhioSeniorRetireeIncomeTaxDetails state={state} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId}
-      onChange={incomeTax => onChange({ ...draft, incomeTax })} />}
-    <p>Ohio filing copy and payment totals remain unavailable for this return.</p>
+      onChange={incomeTax => onChange({ ...draft, incomeTax })}
+      onSettlementChange={settlement => onChange({ ...draft, settlement })} />}
   </section>;
 }

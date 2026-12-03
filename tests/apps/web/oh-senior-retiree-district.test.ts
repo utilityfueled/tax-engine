@@ -2,12 +2,13 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { afterEach, expect, it, vi } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
-import { parseGuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
+import { parseGuidedFlowState, updateSectionData, validateSection } from "@/lib/guided-interview-flow";
 import { confirmGuidedOhioResidencyFacts } from "@/lib/guided-ohio-residency-facts";
 import { confirmOhioSeniorRetireeDistrict, readOhioSeniorRetireeDistrict } from "@/lib/guided-ohio-senior-retiree-district";
 import {
   confirmOhioSeniorRetireeIncomeTax, readOhioSeniorRetireeIncomeTax,
 } from "@/lib/guided-ohio-senior-retiree-income-tax";
+import { confirmOhioSeniorRetireeSettlement, readOhioSeniorRetireeSettlement } from "@/lib/guided-ohio-senior-retiree-settlement";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { guidedOhioCohort } from "../../fixtures/guided-oh-sd-100-district-register";
 import { required } from "../../fixtures/guided-oh-school-district-complete";
@@ -17,13 +18,16 @@ import { completeSocialSecuritySource, completeSocialSecurityTreatment } from ".
 const federal = vi.hoisted(() => {
   const proof = {
     confirmation: "fictional-current-federal-proof",
+    paper: { ssn: "111220302" },
     sources: { taxpayer: { primary: { dateOfBirth: "1956-01-15" } }, retirement: { evidence: { medicarePremiums: "2220" } } },
     result: { form1040: { lines: { "5b": "31000", "6b": "9600", "11a": "40600" } } },
   };
   return { read: vi.fn().mockReturnValue(proof), originals: vi.fn().mockResolvedValue(proof) };
 });
-vi.mock("@/lib/guided-single-senior-retiree", () => ({
+vi.mock("@/lib/guided-single-senior-retiree", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/guided-single-senior-retiree")>(),
   readConfirmedSingleSeniorRetiree: federal.read,
+  readConfirmedSingleSeniorRetireeFacts: federal.read,
   readConfirmedSingleSeniorRetireeOriginals: federal.originals,
 }));
 const workspace = {} as ReturnWorkspaceRecord;
@@ -149,4 +153,47 @@ it("requires current annual answers and readable originals for Ohio income tax",
   federal.originals.mockRejectedValueOnce(new Error("Restore both original retirement statements in this browser."));
   await expect(confirmOhioSeniorRetireeIncomeTax(withDistrict, workspace, null, ohioCreditFacts)).rejects.toThrow(/Restore both/);
   await expect(confirmOhioSeniorRetireeIncomeTax(state, workspace, "private-cache", ohioCreditFacts)).rejects.toThrow(/school district/);
+});
+
+
+it("reopens annual account facts and holds original, account and same-day changes", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 3, 12));
+  try {
+    const { state, data } = returnWithDomicile();
+    const confirmed = await confirmOhioSeniorRetireeDistrict(state, workspace, "private-cache", draft);
+    const withDistrict = updateSectionData(state, "state-return", { ...data, ohioSeniorRetireeDistrict: confirmed });
+    const incomeTax = await confirmOhioSeniorRetireeIncomeTax(withDistrict, workspace, "private-cache", ohioCreditFacts);
+    const withTax = updateSectionData(withDistrict, "state-return", { ...data, ohioSeniorRetireeDistrict: { ...confirmed, incomeTax } });
+    const account = {
+      sourceReference: "Fictional account activity and notices", observationDate: "2026-12-03", taxYear: "2025",
+      accountOwnerLast4: "0302", estimatedPayments: "0", extensionPayments: "0", appliedPriorOverpayment: "0",
+      originalReturnAndNoOtherActivityConfirmed: true, payElectronicallyWithReturn: true,
+    };
+    await expect(confirmOhioSeniorRetireeSettlement(withTax, workspace, "private-cache", { ...account, accountOwnerLast4: "9931" }))
+      .rejects.toThrow(/last four/);
+    expect(validateSection(withTax, "state-return").status).toBe("partial");
+    const settlement = await confirmOhioSeniorRetireeSettlement(withTax, workspace, "private-cache", account);
+    const updated = updateSectionData(withTax, "state-return", { ...data, ohioSeniorRetireeDistrict: { ...confirmed, incomeTax, settlement } });
+    const reopened = required(parseGuidedFlowState(JSON.stringify(updated)));
+    const current = await readOhioSeniorRetireeSettlement(reopened, workspace, "private-cache");
+    expect(current.result.line22_totalAmountDue.toFixed()).toBe("148");
+    expect(validateSection(reopened, "state-return").status).toBe("complete");
+    expect(reopened.sectionData["state-return"]?.ohioPayments).toBeUndefined();
+    expect(buildTaxInputFromGuidedData(reopened)).toEqual(buildTaxInputFromGuidedData(state));
+
+    const conflicting = structuredClone(reopened);
+    required(conflicting.sectionData["state-return"]).additionalStateWithholding = "10";
+    await expect(readOhioSeniorRetireeSettlement(conflicting, workspace, "private-cache")).rejects.toThrow(/other Ohio/);
+    federal.originals.mockRejectedValueOnce(new Error("Restore both retirement originals."));
+    await expect(readOhioSeniorRetireeSettlement(reopened, workspace, null)).rejects.toThrow(/Restore both/);
+    const change = required(reopened.sectionData["state-return"]?.ohioSeniorRetireeDistrict?.settlement);
+    change.sourceReference = "Edited account record";
+    await expect(readOhioSeniorRetireeSettlement(reopened, workspace, "private-cache")).rejects.toThrow(/Reconfirm/);
+    change.sourceReference = settlement.sourceReference;
+    vi.setSystemTime(new Date(2026, 11, 4, 12));
+    await expect(readOhioSeniorRetireeSettlement(reopened, workspace, "private-cache")).rejects.toThrow(/filing day/);
+  } finally {
+    vi.useRealTimers();
+  }
 });

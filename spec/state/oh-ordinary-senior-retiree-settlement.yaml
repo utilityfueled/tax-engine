@@ -1,0 +1,37 @@
+form: "OH ordinary senior retiree annual settlement and private paper copy"
+fullName: "2025 Ohio IT 1040 annual settlement after the verified ordinary pension and SSA calculation"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Final 2025 IT 1040/SD 100 booklet, printed pages 16–18 and 56.
+  IT/SD 2210 rev. 11/25 page 2:
+  https://dam.assets.ohio.gov/image/upload/v1762982551/tax.ohio.gov/forms/ohio_individual/individual/2025/itsd2210.pdf#page=2
+  Restrict to the current 2025 Ohio ordinary single senior, one verified no-state/local-withholding
+  Code 7 employer pension, one verified SSA-1099, and an independently confirmed full-year
+  earned-income school district. The IT 1040 is original, calendar year, unfiled, with no filing
+  or payment extension, use tax, assessed amount, refundable credit or other account activity.
+  Ohio Revised Code 5747.15(A)(1)–(2) permits separately assessed late-filing and late-payment
+  penalties. The filing-day amount includes only the self-calculated line 21 interest. A prior
+  or current assessment or posted penalty is outside this original-return route.
+  https://codes.ohio.gov/ohio-revised-code/section-5747.15
+  Annual payment facts bind the account record reference and the exact verified Ohio and
+  federal confirmations. Qualify today's private paper copy only. No filing or payment is sent.
+lines:
+  - line: "11–22"
+    description: "Reconcile no prepayments and compute the filing-day amount"
+    formula: "Verify that the originals list no Ohio state or local withholding. Explicitly enter known-zero 2025 estimated payments, extension payments and applied prior overpayment from the Ohio account current on the planned filing day. No assumed zero for missing or conflicting amounts. Line 11 is zero under IT/SD 2210 Part I line 8 for IT 1040 line 10 less withholding at most $500. Lines 14–17 and 19 are zero. Line 20 is the principal. For same-day electronic payment after 2026-04-15 through 2026-12-31, L21 = round(principal × 7% × elapsed civil days / 365). L22 = L20 + L21. A filed return, other account activity, one-dollar principal, over-$500 principal, a later rate year or an unresolved electronic-payment plan is held."
+    testRef: "tests/engine/state/oh-ordinary-senior-retiree-settlement.test.ts::fills annual IT 1040 lines for a same-day electronic payment"
+    testRefs:
+      - "tests/engine/state/oh-ordinary-senior-retiree-settlement.test.ts::holds missing account records, payments and other penalties or dates"
+      - "tests/engine/state/oh-ordinary-senior-retiree-settlement.test.ts::uses the $500 principal cutoff independently of late interest"
+  - line: "guided-state-review"
+    description: "Advance the supported Ohio retiree through the ordinary guided review"
+    formula: "Validate the saved federal, district, Ohio calculation and annual-account confirmations against current answers and today's filing day before advancing the State Return section. Do not require or fabricate wage-only state withholding or school payment records. Recheck both actual retirement PDFs on each private filing download."
+    testRef: "tests/apps/web/oh-senior-retiree-district.test.ts::reopens annual account facts and holds original, account and same-day changes"
+  - line: "private-paper"
+    description: "Render the actual Ohio return and applicable schedules in the private gate"
+    formula: "Reuse the exact final 2025 official IT 1040 bundle. Copy both IT 1040 pages, both adjustment pages if a deduction is reported, and both credit pages if credits are reported. Print the actual school district and county and taxable SSA on L16 of Schedule of Adjustments. No Schedule of Ohio Withholding when no Ohio tax was withheld. Attach the verified current Form 1099-R when claiming retirement income credit, per printed Schedule of Credits line 2. A positive Schedule of Adjustments L44 medical deduction holds paper until its required worksheet can be attached. No payment coupon when paying electronically. Ohio does not require an SD 100 with this zero earned-income school liability, although the Department recommends a zero return to avoid delinquency notices. Sign and date the return. Verify the live sources and current annual account facts again on download."
+    testRef: "tests/apps/web/saved-ohio-senior-retiree-paper.test.ts::prints both identified Ohio pages and the official adjustment and credit schedules"
+    testRefs:
+      - "tests/apps/web/saved-ohio-senior-retiree-paper.test.ts::holds a required medical worksheet and changed or inapplicable paper details"
+      - "tests/apps/web/oh-senior-retiree-district.test.ts::reopens annual account facts and holds original, account and same-day changes"

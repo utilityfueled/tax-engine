@@ -12,8 +12,9 @@ import { currentLocalCivilDate } from "@/utils/civil-date";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import type { OhioSeniorRetireeIncomeTaxDraft } from "./guided-ohio-senior-retiree-income-tax";
+import type { OhioSeniorRetireeSettlementDraft } from "./guided-ohio-senior-retiree-settlement";
 import { buildGuidedOhioResidencyFacts } from "./guided-ohio-residency-facts";
-import { readConfirmedSingleSeniorRetiree, readConfirmedSingleSeniorRetireeOriginals } from "./guided-single-senior-retiree";
+import { readConfirmedSingleSeniorRetiree, readConfirmedSingleSeniorRetireeFacts, readConfirmedSingleSeniorRetireeOriginals } from "./guided-single-senior-retiree";
 
 export interface OhioSeniorRetireeDistrictDraft {
   districtCode: string;
@@ -24,6 +25,7 @@ export interface OhioSeniorRetireeDistrictDraft {
   domicileAddressConfirmed: boolean | null;
   confirmation?: string;
   incomeTax?: OhioSeniorRetireeIncomeTaxDraft;
+  settlement?: OhioSeniorRetireeSettlementDraft;
 }
 
 const finderEvidence = z.object({
@@ -81,11 +83,12 @@ export async function confirmOhioSeniorRetireeDistrict(state: GuidedFlowState, w
   return { ...draft, confirmation: prepared.confirmation };
 }
 
-export function readOhioSeniorRetireeDistrict(state: GuidedFlowState, workspace: ReturnWorkspaceRecord) {
+export function readOhioSeniorRetireeDistrict(state: GuidedFlowState, workspace?: ReturnWorkspaceRecord) {
   const draft = state.sectionData["state-return"]?.ohioSeniorRetireeDistrict;
   if (!draft?.confirmation) return null;
   try {
-    const prepared = prepareDistrict(state, draft, readConfirmedSingleSeniorRetiree(state, workspace));
+    const federal = workspace ? readConfirmedSingleSeniorRetiree(state, workspace) : readConfirmedSingleSeniorRetireeFacts(state);
+    const prepared = prepareDistrict(state, draft, federal);
     return prepared.confirmation === draft.confirmation ? prepared.district : null;
   } catch {
     return null;

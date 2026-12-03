@@ -125,15 +125,21 @@ export async function confirmSingleSeniorRetiree(state: GuidedFlowState, draft: 
   return { ...next, confirmation: preparation(state, next).confirmation };
 }
 
-export function readConfirmedSingleSeniorRetiree(state: GuidedFlowState, workspace: ReturnWorkspaceRecord) {
+/** Replay saved facts for guided navigation. Paper callers also verify the workspace and original PDFs. */
+export function readConfirmedSingleSeniorRetireeFacts(state: GuidedFlowState) {
   const draft = state.federalOrdinaryPaperDraft?.seniorRetiree;
-  if (!draft?.confirmation || !workspaceMatchesSeniorRetireeOriginal(workspace, draft.ssaDocumentId)) return null;
+  if (!draft?.confirmation) return null;
   try {
     const prepared = preparation(state, draft);
     return prepared.confirmation === draft.confirmation ? { ...prepared, draft } : null;
   } catch {
     return null;
   }
+}
+
+export function readConfirmedSingleSeniorRetiree(state: GuidedFlowState, workspace: ReturnWorkspaceRecord) {
+  if (!workspaceMatchesSeniorRetireeOriginal(workspace, state.federalOrdinaryPaperDraft?.seniorRetiree?.ssaDocumentId)) return null;
+  return readConfirmedSingleSeniorRetireeFacts(state);
 }
 
 export async function readConfirmedSingleSeniorRetireeOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
