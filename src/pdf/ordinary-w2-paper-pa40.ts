@@ -5,7 +5,7 @@ import { PDFButton, PDFCheckBox, PDFDocument, PDFName } from "pdf-lib";
 import { calculatePAOrdinaryReturn } from "@/engine/state/pa-ordinary-return.js";
 import { calculatePAReciprocalCompensation } from "@/engine/state/pa-reciprocity.js";
 import type { TaxYearInput } from "@/models/inputs.js";
-import { BankInterestCopyBSchema, haveDistinctBankPayers, OrdinaryBankInterestSchema } from "@/models/ordinary-bank-interest.js";
+import { BankInterestCopyBSchema, bankStatementPayerCount, OrdinaryBankInterestSchema } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
@@ -310,9 +310,9 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
       Object.fromEntries(Object.entries(bank).filter(([, value]) => value !== undefined)),
     ));
     if (residence.residency.status !== "resident" || input.w2s.length !== 1 || !first.success || !second.success ||
-        !haveDistinctBankPayers(first.data, second.data) || scheduleARequired ||
+        !bankStatementPayerCount(first.data, second.data) || scheduleARequired ||
         !roundDollar(box1Total).eq(pa.interest)) {
-      throw new Error("This two-bank Pennsylvania paper return requires a full-year resident with one W-2 and two ordinary Box 1 statements.");
+      throw new Error("This Pennsylvania paper return requires a full-year resident with one W-2 and two separately identified Box 1 statements.");
     }
   }
   if (banks.length === 0 ? pa.interest.gt(0) : !pa.interest.eq(scheduleA.line16)) {

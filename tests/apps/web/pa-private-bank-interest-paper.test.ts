@@ -38,7 +38,7 @@ const w2s: Record<Shape, FictionalW2> = {
 
 interface Interest { box1: string; credits: Array<{ creditedOn: string; amount: string }> }
 
-async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; box4?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string; bothConfirmed?: boolean }) {
+async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; box4?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string; sameBank?: boolean; bothConfirmed?: boolean }) {
   const year = change.year ?? 2025;
   const state = ordinaryW2Interview(year);
   state.segmentation.stateCode = "PA";
@@ -52,10 +52,12 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
   const home = shape === "resident" ? reading : harrisburg;
   Object.assign(person, { addressLine1: home.street, addressLine2: "", city: home.city, state: home.state, zip: home.zip });
   enterGuidedW2(state, 0, w2s[shape]);
+  const secondPayer = change.sameBank ? "Synthetic Keystone Community Bank" : "Synthetic Lehigh Savings";
+  const secondStatement = secondPayer + " checking 1099-INT";
   state.sectionData["income-investments"] = { brokerageEntries: [], dividendEntries: [], interestEntries: [{ ...completeInterestSource,
-    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", accountReference: "Community savings", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0",
+    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", accountReference: change.sameBank ? "2187" : "Community savings", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0",
     ...(change.box4 === undefined ? {} : { federalWithheld: change.box4 }) },
-    ...(change.secondBank ? [{ ...completeInterestSource, sourceTaxYear: String(year), payer: "Synthetic Lehigh Savings", payerTin: "84-7654321", accountReference: "Lehigh checking", interestIncome: change.secondBank, usSavingsBondInterest: "0" }] : [])] };
+    ...(change.secondBank ? [{ ...completeInterestSource, sourceTaxYear: String(year), payer: secondPayer, payerTin: change.sameBank ? completeInterestSource.payerTin : "84-7654321", accountReference: change.sameBank ? "1234" : "Lehigh checking", interestIncome: change.secondBank, usSavingsBondInterest: "0" }] : [])] };
   if (year === 2025 && !change.federalOnly) {
     const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
     const f = shape === "resident" ? paOrdinaryReturnFixture("resident", 2025) : paMoverNonresidentFixture("inbound");
@@ -69,8 +71,8 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
       ordinaryPersonalBankInterestConfirmed: true, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
       credits: interest.credits.map((credit, index) => ({ ...credit, sourceReference: `Fictional bank statement credit ${index + 1}` })) }];
     if (change.secondBank) residency.interest.push({
-      ...needed(residency.interest[0]), originalIndex: 1, sourceReference: "Fictional Lehigh checking 1099-INT",
-      credits: [{ creditedOn: "2025-12-31", amount: change.secondBank, sourceReference: "Lehigh December posting" }],
+      ...needed(residency.interest[0]), originalIndex: 1, sourceReference: secondStatement,
+      credits: [{ creditedOn: "2025-12-31", amount: change.secondBank, sourceReference: secondPayer + " checking, December posting" }],
     });
     f.facts.timing.asOfDate = "2026-04-10";
     // A zero balance keeps the fixture's confirmed "no remaining tax"; otherwise the balance is paid separately by myPATH.
@@ -96,7 +98,7 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
     ordinaryReturnConfirmed: null, bankInterestReturnConfirmed: true, bankStatementReference: "Fictional Keystone Community Bank 1099-INT",
     noScheduleBTriggersConfirmed: true,
     ...(change.box4 === undefined ? {} : { bankWithholdingRecipientLastFour: needed(person.ssn).slice(-4) }),
-    ...(change.bothConfirmed ? { secondBankStatementReference: "Fictional Lehigh Savings 1099-INT", twoBankStatementsConfirmed: true } : {}),
+    ...(change.bothConfirmed ? { secondBankStatementReference: secondStatement, twoBankStatementsConfirmed: true } : {}),
     // Main's step (a1bd61d8) reports Box 3 once its recipient and reporting history are confirmed.
     ...(new Decimal(change.box3 ?? "0").gt(0) ? { treasuryInterest: { reportingHistoryReference: "Fictional Treasury interest statements and prior return",
       recipientTinLastFour: needed(person.ssn).slice(-4), noPreviouslyReportedInterest: true, entireBox3TaxableThisYear: true } } : {}),
@@ -391,5 +393,26 @@ it("holds federal bank backup withholding for a part-year Pennsylvania return", 
     await expect(prepareSavedPennsylvaniaW2PaperPacket(input)).rejects.toThrow(/box 4|federal (?:tax )?withhold/i);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(input.workspace.id);
+  }
+});
+
+it("prints both identified accounts from the same bank on the resident PA-40", async () => {
+  const prepared = await preparedInterest("resident", {box1: "800.49", credits: [{creditedOn: "2025-11-30", amount: "800.49"}]},
+    {due: "46", secondBank: "700.49", sameBank: true, bothConfirmed: true});
+  const {prepareSavedPennsylvaniaW2PaperPacket} = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.scheduleA).toBeUndefined();
+    expect(packet.payment).toEqual({kind: "mypath", amountDue: "46"});
+    const [front, back] = await printedRows(packet.pa40, [1, 2]);
+    for (const [page, value, bottom] of [
+      [front, "1501", 297], [front, "60437", page1Line["11"]], [back, "1855", page2Line["12"]],
+      [back, "1809", page2Line["13"]], [back, "46", page2Line["26"]],
+    ] as const) expect(printedAt(page, value, 420, 555, bottom, bottom + 20)).toBe(1);
+    const sources = needed(prepared.state.sectionData["state-return"]?.paResidencySources);
+    needed(needed(sources.interest[1]).credits[0]).amount = "700.50";
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/interest|reconcile|original|confirm/i);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });
