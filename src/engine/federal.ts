@@ -3874,8 +3874,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   }
   audit.merge(sched1.lines);
   audit.record("1040", "8", "Additional income", sched1.totalAdditionalIncome, "Final Schedule1line10");
-  audit.record("1040", "9", "Total income", totalIncome, "Sum final Lines1z,2b,3b,4b,5b,6b,7,8",
-    { "Reported line 4b": reportedTaxableIra, "Reported line 5b": reportedTaxablePension });
+  audit.record("1040", "9", "Total income", totalIncome, "Sum final Lines1z,2b,3b,4b,5b,6b,7,8");
   audit.record("1040", "11", "Adjusted gross income", agi, "Line 9 - Line 10");
   audit.record("1040", "15", "Taxable income", taxableIncome,
     nolDeduction.greaterThan(0) && !nol
