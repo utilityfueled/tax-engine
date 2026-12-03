@@ -31,6 +31,14 @@ describe("sample tax document registry", () => {
     expect(fixture?.aliases).not.toContain("p915");
   });
 
+  it("pins the historical government payment form to the March 2024 edition", () => {
+    const id = "irs-1099-g-2025";
+    const sample = registry.find(entry => entry.id === id);
+    expect(sample).toMatchObject({ downloadUrl: "https://www.irs.gov/pub/irs-prior/f1099g--2024.pdf",
+      sha256: "fe46acb40d53442cca67fba55f79aa7683ab8d351e109096c3d6000f60e6226f" });
+    expect(officialSampleDocumentFixtures.find(entry => entry.id === id)?.aliases).toEqual([id, "f1099g--2024"]);
+  });
+
   it("contains unique ids and supported document kinds", () => {
     const ids = new Set<string>();
     const supportedKinds = new Set([

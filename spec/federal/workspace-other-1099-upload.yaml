@@ -5,7 +5,7 @@ irsReference: "https://www.irs.gov/forms-pubs/about-form-1099-div; https://www.i
 lines:
   - line: "manual-sample-review"
     description: "Require original source data for dividends, government payments, original issue discount, and HSA distributions"
-    formula: "The official sample alias identifies the form and queues applicable review prompts. The form or any prose answer supplies zero structured financial values. Reopening a saved workspace recomputes source facts and discards prior sample-derived amounts."
+    formula: "Only the archived March 2024 Form 1099-G filename or registered identifier may supply the 2025 sample hint. A detected personal government recipient copy keeps its original classification even if saved under the sample name. The official sample alias identifies the form and queues applicable review prompts. The form or any prose answer supplies zero structured financial values. Reopening a saved workspace recomputes source facts and discards prior sample-derived amounts."
     testRef: "tests/apps/web/workspace-other-1099-sources.test.ts::keeps all four sample aliases as manual review on upload and reopen"
   - line: "oid-with-interest"
     description: "Keep actual interest separate from an OID sample"

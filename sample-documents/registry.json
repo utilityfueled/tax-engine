@@ -34,8 +34,9 @@
     "title": "Form 1099-G (Rev. March 2024)",
     "taxYearHint": 2025,
     "sourcePage": "https://www.irs.gov/forms-pubs/about-form-1099-g",
-    "downloadUrl": "https://www.irs.gov/pub/irs-pdf/f1099g.pdf",
-    "notes": "Official IRS PDF linked from the About Form 1099-G page."
+    "downloadUrl": "https://www.irs.gov/pub/irs-prior/f1099g--2024.pdf",
+    "sha256": "fe46acb40d53442cca67fba55f79aa7683ab8d351e109096c3d6000f60e6226f",
+    "notes": "March 2024 continuous-use revision applicable to 2025 unemployment payments."
   },
   {
     "id": "irs-1099-oid-2025",

@@ -19,7 +19,7 @@ function createStorage(): Storage {
 
 const aliases = [
   { kind: "1099-div", name: "f1099div.pdf", fixture: "irs-1099-div-2024", prompt: "ordinary-dividends" },
-  { kind: "1099-g", name: "f1099g.pdf", fixture: "irs-1099-g-2025", prompt: "government-payments-review" },
+  { kind: "1099-g", name: "f1099g--2024.pdf", fixture: "irs-1099-g-2025", prompt: "government-payments-review" },
   { kind: "1099-oid", name: "f1099oid.pdf", fixture: "irs-1099-oid-2025", prompt: "taxable-interest" },
   { kind: "1099-sa", name: "f1099sa.pdf", fixture: "irs-1099-sa-2025", prompt: "hsa-distribution-review" }
 ] as const satisfies ReadonlyArray<{ kind: string; name: string; fixture: string; prompt: SeededFactId }>;

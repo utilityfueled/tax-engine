@@ -845,7 +845,7 @@
     "apps/web/tests/workspace-recovery.spec.ts": "05438990927897e30a74a3a00019d30a70ac7db4e272ec3267d31390fe1d6907",
     "apps/web/tests/workspace-upload.spec.ts": "9dafdefc4211b8b5f2c1054aaadeb06ac52176ac134d0ca5058349156e045b41",
     "packages/contracts/package.json": "57053526d9dca0fab4f4d3ceeaf009a15472700a5886b3bed921a4c2c65ad3c7",
-    "packages/contracts/src/index.ts": "ce7fdf492557c046f2abeda3a6ee57da197e8e16ee58a373e1ee10fe8a7fe75b",
+    "packages/contracts/src/index.ts": "44ee0d312c876957f6a8486a67e0d425e4aba0389e6b96f74ad0f46925063161",
     "packages/engine/package.json": "7b7310b15b3aef79dd78c97c5c4152c8eb240f47ba9d6c985e331e912cd4d0c3",
     "packages/engine/src/ai-application-bindings.ts": "d7dc50748292a6e3cce6e52bdd122e41ba7c8b09b53a4393638553a028ca7339",
     "packages/engine/src/ai-application-schemas.ts": "a7f7e85a03e659ef3dce1bd7c21d12198d404603a9d478233bbaf4a18338ddb5",

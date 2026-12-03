@@ -512,7 +512,7 @@ describe("workspace storage", () => {
     const storage = createMemoryStorage();
 
     const workspace = ingestFiles(storage, "government-payments", [
-      { name: "f1099g.pdf", size: 22 }
+      { name: "f1099g--2024.pdf", size: 22 }
     ]);
 
     expect(workspace.summary.totalDocuments).toBe(1);
@@ -526,7 +526,7 @@ describe("workspace storage", () => {
         status: "pending",
         answeredAt: null,
         answerText: null,
-        sourceDocumentIds: ["irs-1099-g-2025:f1099g.pdf:22"]
+        sourceDocumentIds: ["irs-1099-g-2025:f1099g--2024.pdf:22"]
       }
     ]);
     expect(workspace.seededReturn.interviewQuestions).toEqual([
@@ -537,7 +537,7 @@ describe("workspace storage", () => {
         status: "pending",
         answeredAt: null,
         answerText: null,
-        sourceDocumentIds: ["irs-1099-g-2025:f1099g.pdf:22"]
+        sourceDocumentIds: ["irs-1099-g-2025:f1099g--2024.pdf:22"]
       }
     ]);
     expect(workspace.returnSummary.items).toEqual([
@@ -547,11 +547,16 @@ describe("workspace storage", () => {
         status: "needs-answer",
         engineTargets: ["Form 1099-G", "Taxable Refund Worksheet", "Schedule 1 Lines 1 and 7", "Form 1040 Lines 8 and 25d"],
         relatedFactIds: ["government-payments-review"],
-        sourceDocumentIds: ["irs-1099-g-2025:f1099g.pdf:22"],
+        sourceDocumentIds: ["irs-1099-g-2025:f1099g--2024.pdf:22"],
         answeredFactCount: 0,
         factCount: 1
       }
     ]);
+  });
+
+  it("keeps the unversioned government sample filename from supplying a historical tax year", () => {
+    const workspace = ingestFiles(createMemoryStorage(), "ambiguous-government-name", [{ name: "f1099g.pdf", size: 22 }]);
+    expect(workspace.documents[0]).toMatchObject({ kind: "unknown", matchedFixtureId: null, taxYear: null, seededFactIds: [] });
   });
 
   it("classifies official 1099-R uploads for deterministic retirement-distribution follow-up", () => {

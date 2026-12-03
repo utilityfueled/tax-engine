@@ -253,7 +253,7 @@ export const officialSampleDocumentFixtures: OfficialSampleDocumentFixture[] = [
     id: "irs-1099-g-2025",
     kind: "1099-g",
     title: "Form 1099-G (Rev. March 2024)",
-    aliases: ["irs-1099-g-2025", "f1099g"],
+    aliases: ["irs-1099-g-2025", "f1099g--2024"],
     taxYearHint: 2025
   },
   {
