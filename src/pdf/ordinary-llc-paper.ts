@@ -21,7 +21,8 @@ async function open(bytes: Uint8Array, expected: string) {
 export async function renderLlcAttachments(result: ReturnType<typeof calculateOrdinaryEducationReturn>,
   scheduleTemplate: Uint8Array, educationTemplate: Uint8Array) {
   const { tuition, form8863: credit, form1040 } = result;
-  const { name, studentId: ssn, taxYear: year } = tuition;
+  const { name: studentName, studentId, taxYear: year } = tuition;
+  const {returnName:name,returnSsn:ssn}=result;
   const schedule = await open(scheduleTemplate, pins[year].schedule);
   const writeSchedule = await officialPaperTextWriter(schedule);
   writeSchedule(scheduleFields.name, name);
@@ -36,11 +37,11 @@ export async function renderLlcAttachments(result: ReturnType<typeof calculateOr
   const school = page2 + "Line22a[0].";
   write(page1 + "f1_1[0]", name);
   write(page2 + "f2_1[0]", name);
-  write(page2 + (year === 2025 ? "f2-5[0]" : "f2_5[0]"), name);
+  write(page2 + (year === 2025 ? "f2-5[0]" : "f2_5[0]"), studentName);
   for (const [index, part] of [ssn.slice(0,3),ssn.slice(3,5),ssn.slice(5)].entries()) {
     write(page1 + "SocialSecurity[0].f1_" + (2 + index) + "[0]", part);
     write(page2 + "SSN[0].f2_" + (2 + index) + "[0]", part);
-    write(page2 + "StudentSSN[0].f2_" + (6 + index) + "[0]", part);
+    write(page2 + "StudentSSN[0].f2_" + (6 + index) + "[0]", [studentId.slice(0,3),studentId.slice(3,5),studentId.slice(5)][index]);
   }
   write(school + "f2_9[0]", tuition.schoolName);
   write(school + "f2_10[0]", tuition.schoolAddress);

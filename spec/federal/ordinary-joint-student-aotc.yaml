@@ -1,0 +1,25 @@
+form: "Joint Form 1040, Schedule 3, Form 8863 and applicable draft Schedule 3-A"
+taxYear: 2026
+description: "A married couple who both elect a joint return, have one ordinary W-2 between them and claim AOTC for one spouse in a first degree. Confirm wage ownership, the other spouse's lack of income and one current school statement."
+irsReference: "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 1040 and 8863 instructions and Schedule 3-A pending."
+irs_instructions:
+  - https://www.irs.gov/instructions/i8863
+  - https://www.irs.gov/tax-professionals/eitc-central/new-social-security-number-requirements-for-education-tax-credits
+  - https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
+  - https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf
+lines:
+  - line: "Form 8863 parts I through III"
+    formula: "Identify the two filers in the annual header under the primary identifier; use the actual student spouse's name and identifier in Part III. Match the annual school EIN, statement recipient, tuition ledger and credit history. Apply the joint MAGI range of $160,000 through $180,000. A joint filer qualifies for the 40% refundable portion regardless of the student's age or support. For 2025 verify timely claimant and student TINs. For 2026 at least one spouse must have a timely employment-valid SSN. The nondependent spouse attending the school is not subject to the separately claimed dependent student's SSN rule."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::matches the joint filers and the actual student spouse on the filing copies for %i"
+  - line: "Schedule 3 lines 3 and 8, Form 1040 lines 20, 29, 32 and 33"
+    formula: "Apply the single-student credit and actual joint available tax limit, carry the refundable and nonrefundable portions separately, preserve withholding, original W-2, both recorded signatures and occupations. A 2026 refundable AOTC requires draft Schedule 3-A. A positive federal public benefit follows the verified original-return election and either eligible spouse. Both spouses sign and date the paper original."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::matches the joint filers and the actual student spouse on the filing copies for %i"
+  - line: "Joint claimant identification"
+    formula: "For 2026 reconcile both spouses’ actual employment-valid SSN answers. Either spouse qualifies the joint claim, including when the student spouse has a timely TIN and the other spouse has the qualifying SSN."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::uses either spouse's verified 2026 SSN and holds a household with neither"
+  - line: "Draft Schedule 3-A"
+    formula: "When the refundable portion exceeds tax after other credits, confirm an original return, the affirmative election and eligibility of at least one spouse. When no public benefit is present, stop after line 6."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::uses the actual joint benefit election when the refundable amount exceeds tax"
+  - line: "Form 1040 line 1a and Form 8863 line 20"
+    formula: "Use the wage earner named on the sole W-2 and the student named on the single school statement independently. Either spouse may hold either role."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::matches wages paid to the spouse and tuition paid for the primary filer"

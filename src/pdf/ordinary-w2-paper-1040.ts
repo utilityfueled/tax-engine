@@ -307,6 +307,18 @@ export async function prepareTwoOrdinaryW2PaperPacket(input: WagePaperFormInput 
   return { ...await renderPaperForm(checked[0], result, input.refundElection), employeeCopyBs, scheduleB };
 }
 
+export async function prepareJointEducationPaperPacket(input: WagePaperFormInput & {
+  copyBs:readonly (Uint8Array|undefined)[]; schedule3Template:Uint8Array;form8863Template:Uint8Array;schedule3ATemplate?:Uint8Array;
+}) {
+  const result=calculateOrdinaryEducationReturn(input.sources,input.workpaper,input.observedThrough);
+  if (!result.tuition.jointStudent) throw new Error("Match both spouses to the joint school records.");
+  const [packet,attachments,schedule3A]=await Promise.all([
+    renderJointPacket(input,result.form1040),renderLlcAttachments(result,input.schedule3Template,input.form8863Template),
+    result.schedule3A ? renderOrdinaryChildlessEicSchedule3A(input.schedule3ATemplate,result.returnName,result.returnSsn,result.schedule3A):undefined,
+  ]);
+  return {...packet,...attachments,schedule3A};
+}
+
 export async function prepareJointOrdinaryWagePaperPacket(input: WagePaperFormInput & {
   copyBs: readonly (Uint8Array | undefined)[];
 }) {

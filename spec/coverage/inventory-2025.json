@@ -13473,6 +13473,30 @@
       ]
     },
     {
+      "key": "federal/ordinary-joint-student-aotc",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 1040 and 8863 instructions and Schedule 3-A pending.",
+      "specPath": "spec/federal/ordinary-joint-student-aotc.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-llc-paper.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/joint-student-aotc-paper.test.ts::matches the joint filers and the actual student spouse on the filing copies for %i",
+        "tests/apps/web/joint-student-aotc-paper.test.ts::uses either spouse's verified 2026 SSN and holds a household with neither",
+        "tests/apps/web/joint-student-aotc-paper.test.ts::uses the actual joint benefit election when the refundable amount exceeds tax"
+      ],
+      "implementationNote": "One ordinary W-2 between married joint filers, one spouse attending college, identified school and the annual refundable and nonrefundable education credit.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-joint-wages-bank-interest",
       "jurisdiction": "federal",
       "taxYear": 2026,

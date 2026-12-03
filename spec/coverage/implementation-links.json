@@ -217,6 +217,17 @@
       "note": "One or two confirmed domestic interest payers above $1,500 in total with annual Part III answers."
     },
     {
+      "key": "federal/ordinary-joint-student-aotc",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-llc-paper.ts",
+      "testRefs": [
+        "tests/apps/web/joint-student-aotc-paper.test.ts::matches the joint filers and the actual student spouse on the filing copies for %i",
+        "tests/apps/web/joint-student-aotc-paper.test.ts::uses either spouse's verified 2026 SSN and holds a household with neither",
+        "tests/apps/web/joint-student-aotc-paper.test.ts::uses the actual joint benefit election when the refundable amount exceeds tax"
+      ],
+      "note": "One ordinary W-2 between married joint filers, one spouse attending college, identified school and the annual refundable and nonrefundable education credit."
+    },
+    {
       "key": "federal/ordinary-w2-american-opportunity-paper",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-llc-paper.ts",

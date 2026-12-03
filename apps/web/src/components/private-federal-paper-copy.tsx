@@ -199,12 +199,14 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
           ? await loadAnnualBlank(year, "f1040sb") : undefined;
         const schedule8812Template = two && "childRecord" in two.workpaper ? await loadAnnualBlank(year, "f1040s8") : undefined;
         const daycare = two && "dependentCare" in two.sources;
+        const school=two && "tuition" in two.sources && Boolean(two.sources.tuition);
+        const form8863Template=school ? await loadAnnualBlank(year,"f8863"):undefined;
         const form2441Template = daycare ? await loadAnnualBlank(year, year === 2025 ? "f2441" : "f2441-draft") : undefined;
-        const schedule3Template = daycare ? await loadAnnualBlank(year, "f1040s3") : undefined;
+        const schedule3Template = (daycare || school) ? await loadAnnualBlank(year, "f1040s3") : undefined;
         const refundable = two && "refundableChild" in two.sources;
         const scheduleEicTemplate = refundable ? await loadAnnualBlank(year, "f1040sei") : undefined;
-        const schedule3ATemplate = refundable && year === 2026 ? await loadAnnualBlank(year, "f1040s3a-draft") : undefined;
-        const packet = await prepareSavedJointWagePacket({ ...input, scheduleBTemplate, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, form2441Template, schedule3Template, refundElection, cacheWorkspaceId });
+        const schedule3ATemplate = (refundable || school) && year === 2026 ? await loadAnnualBlank(year, "f1040s3a-draft") : undefined;
+        const packet = await prepareSavedJointWagePacket({ ...input, form8863Template, scheduleBTemplate, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, form2441Template, schedule3Template, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, refundElection, ...packet });
       } else if (two) {
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");

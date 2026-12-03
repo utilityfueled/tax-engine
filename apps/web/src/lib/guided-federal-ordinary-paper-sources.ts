@@ -297,8 +297,8 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
   }
   const input = buildTaxInputFromGuidedData(state);
-  const tuition = hasGuidedEducationPaper(state) ? readGuidedEducationPaper(state, draft.tuition) : undefined;
-  if ((draft.tuition && !tuition) || (tuition && (!input?.educationExpenses || joint || headOfHousehold || employerIndex !== undefined ||
+  const tuition = hasGuidedEducationPaper(state) ? readGuidedEducationPaper(state, draft.tuition, draft.jointWages?.spouseMiddleInitial) : undefined;
+  if ((draft.tuition && !tuition) || (tuition && (!input?.educationExpenses || headOfHousehold || (joint ? employerIndex !== 0 || originals.length !== 1 || !tuition.jointStudent : employerIndex !== undefined) ||
       Object.entries(input).some(([key, value]) => key !== "educationExpenses" && !ordinaryInputKeys.has(key) && meaningful(value)) ||
       seniorClaim || studentClaim || draft.traditional401k || draft.minimumTax || draft.childlessEic || draft.saverCredit))) {
     throw new Error("Confirm one W-2 and the education credit as the only additional federal item.");

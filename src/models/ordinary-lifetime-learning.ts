@@ -12,6 +12,7 @@ export const tuitionRecords = z.strictObject({
   paymentDate: date, termStart: date, priorAotcFourYears: z.boolean(), halfTimeCredentialProgram: z.boolean().optional(),
   kind: z.literal("american-opportunity").optional(),
   noEicQualifyingChild: z.boolean().optional(),
+  spouseUsCitizen: z.boolean().optional(),
   originalReturn: z.boolean().optional(), receiveBenefit:z.boolean().optional(), usCitizen:z.boolean().optional(),
   recordsConfirmed: z.literal(true),
 });
@@ -48,5 +49,6 @@ export const ordinaryLlcClaim = z.strictObject({
   form1098TRequirementMet: z.literal(true), current1098T: z.literal(true),
   claimedAsDependent: z.literal(false), nonresidentAlien: z.literal(false),
   timelyStudentTin: z.boolean(), timelyClaimantSsn: z.boolean(),
+  jointStudent: z.strictObject({role:z.enum(["primary","spouse"]),spouseSsnEligible:z.boolean().optional(),studentSsnEligible:z.boolean().optional()}).optional(),
   degree:degreeFacts.optional(), prior1098TBox7: z.boolean(), records: tuitionRecords,
 });

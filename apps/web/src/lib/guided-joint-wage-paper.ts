@@ -1,3 +1,5 @@
+import { hasGuidedAotc } from "./guided-llc-paper";
+import { calculateOrdinaryEducationReturn, digestJointEducationSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { normalizeMiddleInitial } from "./guided-taxpayer-identity";
 import { DaycareReceipt, JointDaycareFacts } from "@/engine/forms/ordinary-daycare";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
@@ -23,6 +25,7 @@ export interface JointChildDraft {
   ordinaryWagesAndChildCreditOnly?: boolean | null;
 }
 export interface JointWageDraft {
+  onlyWagesAndAotcConfirmed?: boolean | null;
   retirementPlans?: Partial<Record<"primary" | "spouse", GuidedTraditional401kDraft>>;
   noIncomeSpouse?: "primary" | "spouse";
   spouseWithoutWages?: "primary" | "spouse";
@@ -47,6 +50,7 @@ export function hasJointWagePaperFacts(state: GuidedFlowState) {
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   const joint = draft.jointWages;
   const bankMode = hasJointBankInterestPaperFacts(state);
+  const education = hasGuidedAotc(state);
   const bankDraftStarted = Boolean(joint?.bankStatementReference || joint?.bankRecipientName || joint?.bankRecipientLastFour ||
     joint?.jointWagesInterestAndChildCreditConfirmed === true || joint?.jointWagesAndInterestOnlyConfirmed != null || joint?.noOtherScheduleBTriggersConfirmed != null ||
     joint?.spouseWithoutWages || joint?.spouseWithoutWagesIncome);
@@ -86,7 +90,10 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
       (!bankFamily && joint?.jointWagesInterestAndChildCreditConfirmed === true)) {
     throw new Error("Confirm both wage statements, one savings statement and the qualifying child together.");
   }
-  const returnScope = refundable ? refundable.onlyWagesAndRefundableFamilyCreditsConfirmed : bankFamily ? joint?.jointWagesInterestAndChildCreditConfirmed : bankMode ? joint?.jointWagesAndInterestOnlyConfirmed : child ? familyScope : joint?.onlyWagesConfirmed;
+  if (education ? bankMode || children.length || wages.length !== 1 || joint?.onlyWagesConfirmed === true || joint?.retirementPlans || receipt || refundable || joint?.child : joint?.onlyWagesAndAotcConfirmed) {
+    throw new Error("Match one wage earner, the spouse with no income and one student on the joint education credit return.");
+  }
+  const returnScope = education ? joint?.onlyWagesAndAotcConfirmed : refundable ? refundable.onlyWagesAndRefundableFamilyCreditsConfirmed : bankFamily ? joint?.jointWagesInterestAndChildCreditConfirmed : bankMode ? joint?.jointWagesAndInterestOnlyConfirmed : child ? familyScope : joint?.onlyWagesConfirmed;
   if (!hasJointWagePaperFacts(state) || !spouse?.firstName.trim() || !spouse.lastName.trim() || !spouse.ssn.trim() ||
     !joint?.spouseOccupation.trim() || !/^(?:\p{L})?$/u.test(middle) || joint.bothAgreeToFile !== true || returnScope !== true ||
     joint.spouseIpPin !== false || joint.spouseDigitalAssets !== false || typeof joint.spouseCampaignFund !== "boolean" ||
@@ -130,7 +137,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const bankInterest = bankMode ? readJointBankInterestPaperSource(state,draft,buildInterestInputs(state.sectionData["income-investments"]?.interestEntries,year),year) : undefined;
   const scheduleBPartThree = bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[year]) : undefined;
-  const sources = { ...base, ...(creditEvidence ? {refundableChild:creditEvidence} : {}), ...(care ? {dependentCare:care} : {}), ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
+  const sources = { ...base, ...(education ? {tuition:first.paper.tuition}:{}), ...(creditEvidence ? {refundableChild:creditEvidence} : {}), ...(care ? {dependentCare:care} : {}), ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
     ...base.standardDeductionFacts, spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeathDate: null,
   } };
   const { originalW2: _single, onlyOrdinaryWagesAndWithholdingConfirmed: _singleAttestation, ...common } = first.workpaper;
@@ -150,7 +157,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
       recipientLastFour: joint.bankRecipientLastFour, record: bankInterest },
   } : undefined;
   const { coveredCredits: _zeroCoveredCredits, ...refundableOriginals } = originals;
-  const workpaper = refundable && child && facts ? { ...refundableOriginals, noIncomeSpouse,
+  const {americanOpportunity:_educationCredit,...otherCredits}=originals.coveredCredits;
+  const workpaper = education ? {...refundableOriginals, noIncomeSpouse, onlyWagesAndAotcConfirmed:true, coveredCredits:otherCredits,
+    noQualifyingEicChildConfirmed,canonicalInputSha256:digestJointEducationSources(sources)} : refundable && child && facts ? { ...refundableOriginals, noIncomeSpouse,
     childRecord: childRecord(child,facts), onlyWagesAndRefundableFamilyCreditsConfirmed:refundable.onlyWagesAndRefundableFamilyCreditsConfirmed,
     canonicalInputSha256:digestRefundableJointFamilySources(sources),
   } : child && facts ? {
@@ -195,6 +204,7 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
 }
 
 export function calculateGuidedJointReturn(sources: unknown, workpaper: unknown, observedThrough: string) {
+  if (workpaper && typeof workpaper === "object" && "onlyWagesAndAotcConfirmed" in workpaper) return calculateOrdinaryEducationReturn(sources,workpaper,observedThrough).form1040;
   if (workpaper && typeof workpaper === "object" && "originalInterest" in workpaper && !("childRecord" in workpaper)) return calculateJointWagesWithBankInterest(sources,workpaper,observedThrough);
   if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough).form1040;
   if (workpaper && typeof workpaper === "object" && "secondChildRecord" in workpaper) return calculateJointTwoChildForm1040(sources, workpaper, observedThrough).form1040;

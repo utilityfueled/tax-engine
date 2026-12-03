@@ -1,5 +1,5 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { prepareHeadOfHouseholdChildPacket, prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket, prepareJointWagesWithInterestPaperPacket } from "@/pdf/ordinary-w2-paper-1040";
+import { prepareJointEducationPaperPacket, prepareHeadOfHouseholdChildPacket, prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket, prepareJointWagesWithInterestPaperPacket } from "@/pdf/ordinary-w2-paper-1040";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { prepareGuidedJointWageReturn } from "./guided-joint-wage-paper";
@@ -7,7 +7,7 @@ import { readSavedHouseholdCopies, workspaceMatchesTwoW2Originals } from "./guid
 
 export async function prepareSavedJointWagePacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; scheduleBTemplate?: Uint8Array; form2441Template?: Uint8Array; schedule3Template?: Uint8Array; schedule8812Template?: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
+  template: Uint8Array; form8863Template?:Uint8Array; scheduleBTemplate?: Uint8Array; form2441Template?: Uint8Array; schedule3Template?: Uint8Array; schedule8812Template?: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
 }) {
   const confirmed = prepareGuidedJointWageReturn(input.state);
   if (!confirmed || !workspaceMatchesTwoW2Originals(input.workspace, confirmed.paper)) {
@@ -18,6 +18,10 @@ export async function prepareSavedJointWagePacket(input: {
     ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     template: input.template, observedThrough: input.observedThrough, copyBs, refundElection: input.refundElection,
   };
+  if (confirmed.sources && "tuition" in confirmed.sources && confirmed.sources.tuition) {
+    if (!input.schedule3Template || !input.form8863Template) throw new Error("Load Schedule 3 and Form 8863 for the education credit.");
+    return prepareJointEducationPaperPacket({...payload,schedule3Template:input.schedule3Template,form8863Template:input.form8863Template,schedule3ATemplate:input.schedule3ATemplate});
+  }
   if ("bankInterest" in confirmed.sources && !("childRecord" in confirmed.workpaper)) {
     return prepareJointWagesWithInterestPaperPacket({ ...payload, scheduleBTemplate: input.scheduleBTemplate });
   }

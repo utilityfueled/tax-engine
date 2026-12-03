@@ -1035,6 +1035,13 @@ const saverWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPayme
 });
 
 const llcSources = sourcesSchema.extend({ tuition: ordinaryLlcClaim });
+const jointEducationSources = jointWageSources.extend({w2s:z.tuple([twoEmployerW2]), tuition:ordinaryLlcClaim});
+const jointEducationOriginals = jointWageWorkpaper.omit({jointWagesOnlyConfirmed:true,noOtherTaxDeductionsCreditsOrPaymentsConfirmed:true,coveredCredits:true}).extend({
+  originalW2s:z.tuple([employerOriginal]), noIncomeSpouse:z.enum(["primary","spouse"]), onlyWagesAndAotcConfirmed:z.literal(true),
+  coveredCredits:workpaperSchema.shape.coveredCredits.omit({americanOpportunity:true}),
+});
+export function digestJointEducationSources(raw:unknown) { return sourceDigest(jointEducationSources.parse(raw)); }
+
 const llcWorkpaper = workpaperSchema.omit({noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true}).extend({
   noOtherItemsExceptLlcConfirmed: z.literal(true),
 });
@@ -1044,42 +1051,55 @@ export function digestOrdinaryLlcSources(raw: unknown) {
 
 /** Specs: federal/ordinary-w2-lifetime-learning-paper.yaml and federal/ordinary-w2-american-opportunity-paper.yaml. */
 export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, observedThrough: string) {
-  const sources = llcSources.parse(raw);
-  const originals = sources.tuition.degree
+  const sources = z.union([llcSources,jointEducationSources]).parse(raw);
+  const joint="w2s" in sources, wages=joint?sources.w2s[0].wages:sources.w2.wages;
+  const originals = joint ? jointEducationOriginals.parse(proof) : sources.tuition.degree
     ? llcWorkpaper.omit({noOtherItemsExceptLlcConfirmed:true,coveredCredits:true}).extend({
       noOtherItemsExceptAotcConfirmed:z.literal(true),coveredCredits:workpaperSchema.shape.coveredCredits.omit({americanOpportunity:true}),
     }).parse(proof) : llcWorkpaper.parse(proof);
   if (Boolean(sources.tuition.degree) !== (sources.tuition.records.kind === "american-opportunity")) {
     throw new Error("Match the education credit election with the student records.");
   }
-  const { tuition, taxpayer: { primary } } = sources;
+  const { tuition, taxpayer: { primary, spouse } } = sources;
+  const filer=tuition.jointStudent?.role==="spouse" ? spouse : primary;
+  if (joint !== Boolean(tuition.jointStudent) || !filer || (!joint && tuition.records.spouseUsCitizen !== undefined)) throw new Error("Match the student and election to this household.");
+  if (joint && "originalW2s" in originals) {
+    checkJointOriginals(sources,originals,observedThrough);
+    if (!tuition.degree || !spouse || originals.noIncomeSpouse === sources.w2s[0].accountHolder || tuition.degree.refundableAocFacts || tuition.records.noEicQualifyingChild !== undefined ||
+        (tuition.taxYear===2026 && (typeof tuition.jointStudent?.spouseSsnEligible !== "boolean" || typeof tuition.jointStudent.studentSsnEligible !== "boolean" || (primary.employmentValidSsnIssuedByDueDate !== undefined && primary.employmentValidSsnIssuedByDueDate !== tuition.timelyClaimantSsn) ||
+        (spouse.employmentValidSsnIssuedByDueDate !== undefined && spouse.employmentValidSsnIssuedByDueDate !== tuition.jointStudent?.spouseSsnEligible) ||
+        tuition.jointStudent?.studentSsnEligible !== (tuition.jointStudent?.role==="spouse"?tuition.jointStudent.spouseSsnEligible:tuition.timelyClaimantSsn)))) {
+      throw new Error("Reconcile both spouses' identification, the wage earner, the student and the spouse without income.");
+    }
+  }
+  const originalW2="originalW2s" in originals ? originals.originalW2s[0] : originals.originalW2;
   const records = reconcileLlcTuition(tuition.records, tuition.taxYear, tuition.qualifiedExpenses);
-  if (tuition.taxYear !== originals.taxYear || tuition.studentId !== primary.ssn.replaceAll("-", "") ||
-      normalizeName(tuition.name) !== normalizeName(primary.firstName + " " + primary.lastName) ||
+  if (tuition.taxYear !== originals.taxYear || tuition.studentId !== filer.ssn.replaceAll("-", "") ||
+      normalizeName(tuition.name) !== normalizeName(filer.firstName + " " + filer.lastName) ||
       records.studentLastFour !== tuition.studentId.slice(-4) ||
       records.statementSchoolEin.replaceAll("-", "") !== tuition.schoolEin.replaceAll("-", "") ||
-      [records.schoolStatementReference, records.paymentLedgerReference].includes(originals.originalW2.sourceReference) ||
-      records.paymentDate > observedThrough || !tuition.timelyStudentTin || (tuition.taxYear === 2026 && !tuition.timelyClaimantSsn)) {
+      [records.schoolStatementReference, records.paymentLedgerReference].includes(originalW2.sourceReference) ||
+      records.paymentDate > observedThrough || !tuition.timelyStudentTin || (tuition.taxYear === 2026 && !tuition.timelyClaimantSsn && !tuition.jointStudent?.spouseSsnEligible)) {
     throw new Error("Match the current school, student, year and dated tuition payment to the original statement and W-2.");
   }
   if (records.noEicQualifyingChild === false) throw new Error("Review the qualifying child before preparing the education credit return.");
   const childlessCutoff = tuition.taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
-  const noChildEicDueToAge = Boolean(tuition.degree && records.noEicQualifyingChild === true &&
-    d(sources.w2.wages).lt(childlessCutoff) && roundDollar(d(sources.w2.wages)).lt(childlessCutoff) &&
+  const noChildEicDueToAge = Boolean(!joint && tuition.degree && records.noEicQualifyingChild === true &&
+    d(wages).lt(childlessCutoff) && roundDollar(d(wages)).lt(childlessCutoff) &&
     !meetsEicChildlessAgeTest(primary.dateOfBirth, sources.standardDeductionFacts.primaryDeathDate, tuition.taxYear, true, "student"));
-  const base = projectOrdinaryW2(sources, originals, observedThrough, { allowEarnedIncomeCredit: noChildEicDueToAge });
+  const base = projectOrdinaryW2(sources, originals, observedThrough, {joint, allowEarnedIncomeCredit: noChildEicDueToAge });
   const regularTax = d(base.lines["18"]!);
   // Form 8863 rounds the reconciled net on the elected credit’s student expense line.
   const qualifiedExpenses = d(tuition.qualifiedExpenses);
-  const student = {name:tuition.name, studentTaxId:tuition.studentId, studentRole:"primary" as const, qualifiedExpenses,
-    studentSsnEligible:tuition.timelyClaimantSsn, studentTinEligible:tuition.timelyStudentTin, expensesEligibilityConfirmed:tuition.expensesEligibilityConfirmed,
+  const student = {name:tuition.name, studentTaxId:tuition.studentId, studentRole:tuition.jointStudent?.role ?? "primary" as const, qualifiedExpenses,
+    studentSsnEligible:tuition.jointStudent?.studentSsnEligible ?? tuition.timelyClaimantSsn, studentTinEligible:tuition.timelyStudentTin, expensesEligibilityConfirmed:tuition.expensesEligibilityConfirmed,
     form1098TRequirementMet:tuition.form1098TRequirementMet, institutionEligible:tuition.institutionEligible};
   const degree=tuition.degree, support=degree?.refundableAocFacts;
   const age = tuition.taxYear - Number(primary.dateOfBirth.slice(0,4)) + (primary.dateOfBirth.endsWith("-01-01") ? 1 : 0);
-  if (degree && ((age < 24 && !support) || (support && (!d(support.earnedIncome).eq(sources.w2.wages) || !d(support.totalSupport).gt(0))))) {
+  if (!joint && degree && ((age < 24 && !support) || (support && (!d(support.earnedIncome).eq(wages) || !d(support.totalSupport).gt(0))))) {
     throw new Error("Reconcile the student's actual W-2 earnings, age, enrollment, parent and total support for the refundable credit.");
   }
-  const form8863 = calculateForm8863({taxYear:tuition.taxYear,filingStatus:"single",magi:d(base.lines["11a"]),taxLiabilityLimit:regularTax,
+  const form8863 = calculateForm8863({taxYear:tuition.taxYear,filingStatus:joint?"married_filing_jointly":"single",spouseSsnEligible:tuition.jointStudent?.spouseSsnEligible,magi:d(base.lines["11a"]),taxLiabilityLimit:regularTax,
     claimedAsDependent:tuition.claimedAsDependent,nonresidentAlien:tuition.nonresidentAlien,primarySsnEligible:tuition.timelyClaimantSsn,
     aocStudents:degree ? [{...student,...degree,institutionEin:tuition.schoolEin,institutions:[{ein:tuition.schoolEin}]}] : [],
     llcStudents:degree ? [] : [{...student,courseEligibilityConfirmed:tuition.courseEligibilityConfirmed}],
@@ -1093,13 +1113,13 @@ export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, o
   const tax = regularTax.minus(credit);
   const benefit = tuition.records;
   const schedule3A = tuition.taxYear === 2026 && refundable.gt(0) ? calculateDraftSchedule3A({
-    taxYear:2026, returnForm:"1040",filingStatus:"single",earnedIncomeCredit:"0",additionalChildTaxCredit:"0",refundableAmericanOpportunityCredit:refundable,
+    taxYear:2026, returnForm:"1040",filingStatus:joint?"married_filing_jointly":"single",earnedIncomeCredit:"0",additionalChildTaxCredit:"0",refundableAmericanOpportunityCredit:refundable,
     refundableAdoptionCredit:"0",schedule3Payments:"0",totalTaxBeforeForm1062:tax,schedule2Line20:"0",
     claimContext:benefit.originalReturn===true?"original":undefined,benefitElection:benefit.receiveBenefit===true?"receive":undefined,
-    taxpayerEligibility:benefit.usCitizen===true?"yes":undefined,
+    taxpayerEligibility:benefit.usCitizen===true?"yes":undefined,spouseEligibility:joint && benefit.spouseUsCitizen===true?"yes":undefined,
   }):undefined;
   if (schedule3A && !["no-benefit","eligible"].includes(schedule3A.status)) throw new Error("Confirm the original 2026 return, election to receive the benefit and U.S. citizenship for draft Schedule 3-A.");
-  if (!schedule3A && [benefit.originalReturn,benefit.receiveBenefit,benefit.usCitizen].some(answer=>answer!==undefined)) {
+  if (!schedule3A && [benefit.originalReturn,benefit.receiveBenefit,benefit.usCitizen,benefit.spouseUsCitizen].some(answer=>answer!==undefined)) {
     throw new Error("Clear the 2026 Schedule 3-A answers for this return without a refundable 2026 education benefit.");
   }
   const paid = d(base.lines["25d"]).plus(schedule3A?.form1040Line32c ?? refundable);
@@ -1110,7 +1130,8 @@ export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, o
       {"32a":refundable.toFixed(),"32b":schedule3A?.form1040Line32b?.toFixed(),"32c":(schedule3A?.form1040Line32c ?? refundable).toFixed()})} : {}),
     "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": tax.gt(paid) ? tax.minus(paid).toFixed() : undefined,
   }};
-  return { form1040, form8863, tuition, schedule3A };
+  const returnName=joint && spouse ? [primary,spouse].map(adult => adult.firstName+" "+adult.lastName).join(" & ") : tuition.name;
+  return { form1040, form8863, tuition, schedule3A, returnName,returnSsn:primary.ssn.replaceAll("-","") };
 }
 
 export function calculateOrdinaryLlcReturn(raw:unknown,proof:unknown,observedThrough:string) {
