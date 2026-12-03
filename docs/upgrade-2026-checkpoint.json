@@ -476,6 +476,23 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "protectedPaCommuterEstimate": {
+        "source": "ec923b9be",
+        "verified": "NY resident, two payroll statements, $27,000 projected PA wages and $25,000 NY wages. $829 Pennsylvania tax, $11 excess revised to $39 short. Explicit signed-in workspace saves produced two PostgreSQL revisions, reopened after each, then signed out.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-pa-oh-estimators/pa-1796319616766.json",
+        "sha256": "619484ce7787198e2e5f92307a3b582084098cd3c5c34f56369b4449a39f55d5"
+      },
+      "paResidentTwoAccountRecovery": {
+        "source": "2053c3830",
+        "verified": "Restored the encrypted self-host backup in a clean browser and reopened it. Printed Form 1040 $77 refund, one Schedule B payer and PA-40 $46 due, with original W-2. Twenty downloads and 108 physical positions across four phases.",
+        "receipt": ".local/upgrade-evidence/dec03-pa-two-accounts-one-bank/recovery-printed-fields.json",
+        "sha256": "538d09b895306e8a0b6503262545ab76b833ee99a4efe800fabcb8c56daf5ae3"
+      },
+      "independentSingleWorkerPacket": {
+        "status": "Unassigned. Annual fictional W-2 originals, final 2026 tax table, self-hosted before/after returns and protected hosted before/after returns and full-check vouchers are prepared for an independent professional.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-final-table-ec923/single-worker-independent-review.zip",
+        "sha256": "cbf55a817d7f00bde4fc3a01097e38ad953adb7f31624b6c2404dc74b2349f4f"
+      },
       "paResidentTwoAccounts": {
         "source": "2053c3830",
         "result": "The reopened private 2025 full-year resident packet showed $1,501 taxable interest from one bank, $1,855 PA tax and $46 PA due. The 1040 showed $5,123 tax and a $77 refund. All 54 printed positions and 10 downloads were checked from the saved timely return.",

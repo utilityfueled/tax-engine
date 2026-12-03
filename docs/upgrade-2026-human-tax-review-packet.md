@@ -15,21 +15,24 @@ PDF cannot substitute for the required human work.
 
 ### Single wage earner with the standard deduction
 
-Start with the two annual synthetic employee Copy Bs in the private packet at
-`.local/upgrade-evidence/dec02-single-w2-independent-review/single-w2-review.zip`.
-The review instructions identify the filer’s confirmed circumstances. Calculate
-each return from the source record and the official annual table before opening
-the application output. Compare the exact Form 1040s saved before and after the
-self-host restart, then check the partial and full paper-payment vouchers.
-Record the findings separately for each year. Final 2026 instructions and tax
-tables were still pending on December 2. [IRS instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf)
-and [IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
+Use the private packet at
+`.local/upgrade-evidence/dec03-protected-final-table-ec923/single-worker-independent-review.zip`.
+Start with each year's original employee Copy B and confirmed interview answers.
+Independently calculate wages, withholding, taxable income, tax and settlement.
+For the 2026 worker paying in full by check, also record the voucher amount,
+signature requirements, attachment order and mailing address. Then open the
+self-hosted returns and the protected hosted 2026 returns and vouchers. Compare
+the first and reopened copies against your calculation and record the tax-table
+row and instruction revision. The packet includes the final 2026 tax table.
+The final 2026 general instructions still need verification before filing sign-off.
+[IRS Form 1040 instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
+[IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
 
 ### December 1 final federal form transfers
 
 Use the newly published blanks for these checks. Record the year and
-revision of any companion instructions you use. The current Form 1040
-annual instructions and tax tables still identify 2025.
+revision of any companion instructions you use. Use the published 2026 tax
+table and flag any line whose final 2026 instructions are still outstanding.
 
 - **Schedule 1-A.** A single taxpayer born January 1, 1962 has a valid
   employment SSN, $85,000 MAGI and no foreign or territory exclusions.
