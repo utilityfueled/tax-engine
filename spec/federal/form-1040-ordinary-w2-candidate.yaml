@@ -60,3 +60,14 @@ lines:
       full refund was confirmed. Line 37 contains a positive balance due.
       No bank instruction, amount applied forward, or penalty is computed.
     testRef: "tests/engine/forms/form-1040-ordinary-w2-candidate.test.ts::calculates exact refund, even and amount owed across IRS cent boundaries"
+  - line: "1a-paper-copy-b"
+    description: "Check statutory employee status on each employer's separate paper Copy B"
+    formula: |
+      For a paper W-2 the employee must read the statutory employee checkbox
+      in Box 13 of each original before treating Box 1 as ordinary line 1a
+      wages. A marked box routes those wages to Schedule C. An unanswered
+      question, including on a saved return, requires checking the original.
+      This question is independent of the retirement plan and third-party
+      sick pay checkboxes in the same box.
+    irsRef: "https://www.irs.gov/instructions/i1040sc; https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::checks the statutory employee box on the separate paper original before confirming or reopening"

@@ -101,7 +101,8 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const first = collectJointWageOriginal(state, draft, 0, middle);
   const packets = [first];
   if (draft.secondW2) packets.push(collectJointWageOriginal(state,
-    { ...draft, ...draft.secondW2, attachment: draft.secondW2.attachment }, 1, middle));
+    { ...draft, ...draft.secondW2, paperStatutoryEmployee: draft.secondW2.paperStatutoryEmployee,
+      attachment: draft.secondW2.attachment }, 1, middle));
   const originalW2s = packets.map(packet => packet.paper.originalW2);
   const uploaded = originalW2s.filter(original => original.copyBDelivery === "uploaded-original");
   if (new Set(uploaded.map(w2 => w2.copyBDocumentId)).size !== uploaded.length ||

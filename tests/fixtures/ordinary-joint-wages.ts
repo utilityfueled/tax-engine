@@ -15,7 +15,7 @@ export function jointWageInterview(year: 2025 | 2026) {
   Object.assign(first, { wages: "35000", federalWithheld: "2000", accountHolder: "primary" });
   wages.entries.push({ ...first, accountHolder: "spouse", employerName: "River Storage", employerEin: "23-4567800" });
   const base = ordinaryW2PaperFacts(year);
-  const draft = { ...base, secondW2: { copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "Casey W2",
+  const draft = { ...base, secondW2: { paperStatutoryEmployee: false, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "Casey W2",
       employeeFirstName: "Casey", employeeMiddleInitial: "J", employeeLastName: "River", employeeSsn: "234-56-7888", copyBConfirmed: true },
     jointWages: { spouseMiddleInitial: "J", spouseOccupation: "Teacher", bothAgreeToFile: true, onlyWagesConfirmed: true,
       spouseCampaignFund: false, spouseMainHome: true, spouseIpPin: false, spouseDigitalAssets: false, spouseWorkAuthorized: year === 2026 ? true : null } };

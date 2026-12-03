@@ -136,7 +136,7 @@ export function ohioPrivateMoverGuided(shape: OhioMoverPaperShape, planned = { a
   const base = ordinaryW2PaperFacts(2025);
   state.federalOrdinaryPaperDraft = statements.length === 1 ? confirmGuidedFederalOrdinaryPaperDraft(state, base)
     : confirmTwoEmployerPaperDraft(state, { ...base, sourceReference: "FICTIONAL MOVER EMPLOYER 1 W-2", twoEmployersConfirmed: true,
-      secondW2: { copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "FICTIONAL MOVER EMPLOYER 2 W-2",
+      secondW2: { paperStatutoryEmployee: false, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "FICTIONAL MOVER EMPLOYER 2 W-2",
         employeeFirstName: base.employeeFirstName, employeeMiddleInitial: base.employeeMiddleInitial, employeeLastName: base.employeeLastName,
         employeeSsn: base.employeeSsn, copyBConfirmed: true } });
   return state;

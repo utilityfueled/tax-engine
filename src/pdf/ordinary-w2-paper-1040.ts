@@ -70,6 +70,7 @@ const uploadedCopyB = paperFacts.extend({
 const separateCopyB = paperFacts.extend({
   originalW2: originalW2Facts.extend({
     copyBDelivery: z.literal("separate-paper"),
+    paperStatutoryEmployee: z.literal(false),
     copyBDocumentId: z.never().optional(), copyBDocumentSha256: z.never().optional(),
   }),
 });

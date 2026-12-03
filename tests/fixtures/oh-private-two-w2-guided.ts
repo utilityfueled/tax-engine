@@ -45,7 +45,7 @@ export function ohioPrivateTwoW2Guided() {
     originalTaxpayer: { firstName, lastName, ssn, dateOfBirth: required(dateOfBirth) } } };
   data.ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(federal, header, data.ohioResidency, data.ohioPayments);
   const base = ordinaryW2PaperFacts(2025);
-  const secondW2 = { copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "FICTIONAL OHIO EMPLOYER 2 W-2",
+  const secondW2 = { paperStatutoryEmployee: false, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "FICTIONAL OHIO EMPLOYER 2 W-2",
     employeeFirstName: base.employeeFirstName, employeeMiddleInitial: base.employeeMiddleInitial, employeeLastName: base.employeeLastName,
     employeeSsn: base.employeeSsn, copyBConfirmed: true };
   state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, { ...base, sourceReference: "FICTIONAL OHIO EMPLOYER 1 W-2", secondW2, twoEmployersConfirmed: true });

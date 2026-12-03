@@ -15,7 +15,7 @@ export const ordinaryW2Interview = (year: 2025 | 2026) => {
 
 export function ordinaryW2PaperFacts(year: 2025 | 2026) {
   return {
-    ...emptyGuidedFederalOrdinaryPaperDraft(), copyBDelivery: "separate-paper" as const,
+    ...emptyGuidedFederalOrdinaryPaperDraft(), paperStatutoryEmployee: false, copyBDelivery: "separate-paper" as const,
     sourceReference: "Private synthetic Copy B", employeeFirstName: "Jordan", employeeMiddleInitial: "A",
     employeeLastName: "Example", employeeSsn: "111-22-3333", copyBConfirmed: true,
     occupation: "Private synthetic job", usMainHomeMoreThanHalfYear: true,

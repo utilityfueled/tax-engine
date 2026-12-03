@@ -172,7 +172,7 @@ describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear 
     ] as const) {
       expect(rows.filter(({ str, transform: [, , , , x, y] }) => str === amount && x >= left && x < left + 72 && y >= bottom && y < bottom + 12)).toHaveLength(1);
     }
-    const physical = { ...originalW2s[1], copyBDelivery: "separate-paper", copyBDocumentId: undefined, copyBDocumentSha256: undefined };
+    const physical = { ...originalW2s[1], paperStatutoryEmployee: false, copyBDelivery: "separate-paper", copyBDocumentId: undefined, copyBDocumentSha256: undefined };
     expect((await prepareTwoOrdinaryW2PaperPacket({ ...args, paper: { ...identity, originalW2s: [originalW2s[0], physical] },
       copyBs: [copyBs[0], undefined] })).employeeCopyBs).toEqual([copyBs[0], undefined]);
     await expect(prepareTwoOrdinaryW2PaperPacket({ ...args, copyBs: [copyBs[1], copyBs[0]] })).rejects.toThrow("changed");
@@ -227,9 +227,12 @@ describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear 
     const combined = await prepareOrdinaryW2PaperPacket(inputs);
     const { copyB: _copyB, paper, ...sourceInputs } = inputs;
     const { copyBDocumentId: _id, copyBDocumentSha256: _digest, ...original } = paper.originalW2;
-    const separate = { ...paper, originalW2: { ...original, copyBDelivery: "separate-paper" } };
+    const separate = { ...paper, originalW2: { ...original, paperStatutoryEmployee: false, copyBDelivery: "separate-paper" } };
     const run = (overrides: Partial<Parameters<typeof prepareOrdinaryW2PaperSpecimen>[0]> = {}) =>
       prepareOrdinaryW2PaperSpecimen({ ...sourceInputs, paper: separate, ...overrides });
+    for (const paperStatutoryEmployee of [true, undefined]) {
+      await expect(run({ paper: { ...separate, originalW2: { ...separate.originalW2, paperStatutoryEmployee } } })).rejects.toThrow();
+    }
     const specimen = await run();
     const pdf = await PDFDocument.load(specimen.form1040);
     expect(pdf.getPageCount()).toBe(2);

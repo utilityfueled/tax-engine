@@ -20,6 +20,10 @@ it("requires separate original W-2 ownership and each spouse’s filing choices"
   state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft);
   expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
   expect(prepareGuidedJointWageReturn(state)).toBeTruthy();
+  const { paperStatutoryEmployee: _priorAnswer, ...legacySpouseOriginal } = draft.secondW2;
+  expect(() => confirmJointWagePaperDraft(state, { ...draft, secondW2: legacySpouseOriginal })).toThrow(/statutory employee/);
+  expect(() => confirmJointWagePaperDraft(state, { ...draft, secondW2: { ...draft.secondW2, paperStatutoryEmployee: true } }))
+    .toThrow(/statutory employee/);
   for (const patch of [{ bothAgreeToFile: false }, { spouseIpPin: true }, { spouseCampaignFund: null },
     { spouseDigitalAssets: true }, { spouseOccupation: "" }, { spouseWorkAuthorized: null }]) {
     expect(() => confirmJointWagePaperDraft(state, { ...draft, jointWages: { ...draft.jointWages, ...patch } })).toThrow();

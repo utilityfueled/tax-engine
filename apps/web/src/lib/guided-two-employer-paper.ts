@@ -21,7 +21,8 @@ export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   if (!hasTwoEmployerPaperFacts(state) || !draft.secondW2) throw new Error("Review both W-2 originals before confirming.");
   const first = collectTwoEmployerOriginal(state, draft, 0);
-  const second = collectTwoEmployerOriginal(state, { ...draft, ...draft.secondW2, attachment: draft.secondW2.attachment }, 1);
+  const second = collectTwoEmployerOriginal(state, { ...draft, ...draft.secondW2,
+    paperStatutoryEmployee: draft.secondW2.paperStatutoryEmployee, attachment: draft.secondW2.attachment }, 1);
   const originalW2s = [first.paper.originalW2, second.paper.originalW2] as const;
   if (originalW2s[0].copyBDelivery === "uploaded-original" && originalW2s[1].copyBDelivery === "uploaded-original"
     && (originalW2s[0].copyBDocumentId === originalW2s[1].copyBDocumentId ||

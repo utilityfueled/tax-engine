@@ -23,7 +23,7 @@ function twoEmployers(year: 2025 | 2026) {
   ];
   const base = ordinaryW2PaperFacts(year);
   const secondW2 = {
-    copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "Oak W-2", employeeFirstName: base.employeeFirstName,
+    paperStatutoryEmployee: false, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "Oak W-2", employeeFirstName: base.employeeFirstName,
     employeeMiddleInitial: base.employeeMiddleInitial, employeeLastName: base.employeeLastName, employeeSsn: base.employeeSsn, copyBConfirmed: true,
   };
   return { state, draft: { ...base, sourceReference: "Cedar W-2", secondW2, twoEmployersConfirmed: true } };
@@ -31,8 +31,10 @@ function twoEmployers(year: 2025 | 2026) {
 
 it("requires two individually identified originals for the single taxpayer", () => {
   const { state, draft } = twoEmployers(2025);
+  const { paperStatutoryEmployee: _priorAnswer, ...legacySecond } = draft.secondW2;
+  expect(() => confirmTwoEmployerPaperDraft(state, { ...draft, secondW2: legacySecond })).toThrow(/statutory employee/);
   for (const patch of [{ employeeSsn: "999000001" }, { employeeFirstName: "Other" }, { sourceReference: "" },
-    { sourceReference: draft.sourceReference }, { copyBConfirmed: null }]) {
+    { sourceReference: draft.sourceReference }, { copyBConfirmed: null }, { paperStatutoryEmployee: true }]) {
     expect(() => confirmTwoEmployerPaperDraft(state, { ...draft, secondW2: { ...draft.secondW2, ...patch } })).toThrow();
   }
   state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, draft);

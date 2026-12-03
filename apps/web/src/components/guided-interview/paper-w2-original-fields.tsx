@@ -27,7 +27,7 @@ export function PaperW2OriginalFields({ draft, edit, documents, entry, number }:
         <span className="guided-field-label">W-2 Copy B delivery</span>
         <select className="guided-input" value={draft.copyBDelivery} onChange={(event) => {
           const value = event.target.value;
-          edit({ copyBDelivery: value === "uploaded-original" || value === "separate-paper" ? value : "", copyBDocumentId: "", sourceReference: "", copyBConfirmed: null });
+          edit({ copyBDelivery: value === "uploaded-original" || value === "separate-paper" ? value : "", copyBDocumentId: "", sourceReference: "", copyBConfirmed: null, paperStatutoryEmployee: null });
         }}>
           <option value="">Choose how you will attach Copy B</option>
           <option value="uploaded-original">Attach the original PDF saved in this browser</option>
@@ -43,7 +43,7 @@ export function PaperW2OriginalFields({ draft, edit, documents, entry, number }:
         {documents.length === 0 && <small>Attach the completed same-year PDF in W-2 Income first, or keep your separate paper copy.</small>}
       </label>}
       {draft.copyBDelivery === "separate-paper" && <TextFact label="Reference for this W-2 original" value={draft.sourceReference}
-        onChange={sourceReference => edit({ sourceReference })} />}
+        onChange={sourceReference => edit({ sourceReference, paperStatutoryEmployee: null, copyBConfirmed: null })} />}
       <TextFact label="Employee first name on W-2 (Box e)" value={draft.employeeFirstName} onChange={employeeFirstName => edit({ employeeFirstName })} />
       <TextFact label="Employee middle initial on W-2 (Box e)" value={draft.employeeMiddleInitial} onChange={employeeMiddleInitial => edit({ employeeMiddleInitial })} />
       <TextFact label="Employee last name on W-2 (Box e)" value={draft.employeeLastName} onChange={employeeLastName => edit({ employeeLastName })} />
@@ -52,7 +52,11 @@ export function PaperW2OriginalFields({ draft, edit, documents, entry, number }:
         <input className="guided-input" autoComplete="off" inputMode="numeric" value={draft.employeeSsn}
           onChange={event => edit({ employeeSsn: event.target.value })} />
       </label>
-      {draft.copyBDelivery === "separate-paper" && <p>Check Box 13 on your paper W-2. A marked statutory employee box requires Schedule C.</p>}
+      {draft.copyBDelivery === "separate-paper" && <>
+        <BooleanFact label="Is the statutory employee box marked in Box 13 of this W-2?"
+          value={draft.paperStatutoryEmployee ?? null} onChange={paperStatutoryEmployee => edit({ paperStatutoryEmployee, copyBConfirmed: null })} />
+        {draft.paperStatutoryEmployee && <p>Report the statutory employee wages on Schedule C.</p>}
+      </>}
       <BooleanFact label="I checked the original Copy B against the W-2 information entered above." value={draft.copyBConfirmed}
         onChange={copyBConfirmed => edit({ copyBConfirmed })} />
     </div>

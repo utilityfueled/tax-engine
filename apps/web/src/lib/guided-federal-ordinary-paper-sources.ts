@@ -56,6 +56,7 @@ export type FederalOrdinaryW2CopyBDelivery = "uploaded-original" | "separate-pap
 
 export interface GuidedFederalOrdinaryPaperDraft {
   copyBDelivery: FederalOrdinaryW2CopyBDelivery | "";
+  paperStatutoryEmployee?: boolean | null;
   copyBDocumentId: string;
   sourceReference: string;
   employeeFirstName: string;
@@ -123,7 +124,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
 
 export type GuidedW2OriginalDraft = Pick<GuidedFederalOrdinaryPaperDraft,
   "copyBDelivery" | "copyBDocumentId" | "sourceReference" | "employeeFirstName" | "employeeMiddleInitial"
-  | "employeeLastName" | "employeeSsn" | "copyBConfirmed" | "attachment">;
+  | "employeeLastName" | "employeeSsn" | "copyBConfirmed" | "paperStatutoryEmployee" | "attachment">;
 
 export interface FederalOrdinaryW2Attachment {
   documentId: string;
@@ -210,7 +211,10 @@ export async function inspectGuidedFederalOrdinaryW2Attachment(
 function documentDelivery(draft: GuidedFederalOrdinaryPaperDraft) {
   if (draft.copyBDelivery === "separate-paper") {
     if (draft.copyBDocumentId || draft.attachment) throw new Error("Clear the selected PDF before choosing a separate paper Copy B.");
-    return { copyBDelivery: "separate-paper" as const };
+    if (draft.paperStatutoryEmployee !== false) {
+      throw new Error("Check the statutory employee box in Box 13 of this W-2. A statutory employee reports these wages on Schedule C.");
+    }
+    return { copyBDelivery: "separate-paper" as const, paperStatutoryEmployee: false as const };
   }
   if (draft.copyBDelivery === "uploaded-original" && draft.copyBDocumentId.trim()
     && draft.attachment?.documentId === draft.copyBDocumentId && /^[a-f0-9]{64}$/.test(draft.attachment.sha256)) {

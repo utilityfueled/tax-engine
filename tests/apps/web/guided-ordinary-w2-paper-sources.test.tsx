@@ -19,6 +19,22 @@ import { ReturnWorkspaceScreen } from "@/components/return-workspace-screen";
 import { ordinaryW2Interview as fixture, ordinaryW2PaperFacts as paperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
+it("checks the statutory employee box on the separate paper original before confirming or reopening", () => {
+  for (const year of [2025, 2026] as const) {
+    const state = fixture(year);
+    const draft = { ...paperFacts(year), paperStatutoryEmployee: false };
+    const confirmed = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+    for (const paperStatutoryEmployee of [true, null, undefined]) {
+      state.federalOrdinaryPaperDraft = { ...confirmed, paperStatutoryEmployee };
+      expect.soft(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+      expect.soft(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, paperStatutoryEmployee }))
+        .toThrow(/statutory employee/i);
+    }
+    state.federalOrdinaryPaperDraft = confirmed;
+    expect(prepareGuidedFederalOrdinaryPaperReturn(state)?.paper.originalW2).toMatchObject({ paperStatutoryEmployee: false });
+  }
+});
+
 vi.mock("next/link", () => ({ default: (props: ComponentProps<"a">) => <a {...props} /> }));
 
 function needed<T>(value: T | null | undefined): T {
@@ -118,6 +134,7 @@ it("collects and restores private paper answers through the ordinary guided cont
       ["Do you want $3 to go to the Presidential Election Campaign Fund?", "true"],
       ["Do you want to name a third-party designee?", "false"], ["Did the IRS assign you an IP PIN to use for this return?", "false"],
       ["Are you preparing this return yourself?", "true"],
+      ["Is the statutory employee box marked in Box 13 of this W-2?", "false"],
       ["I checked the original Copy B against the W-2 information entered above.", "true"],
       ["I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments.", "true"],
     ]) await panel.change(label, value);
@@ -129,6 +146,9 @@ it("collects and restores private paper answers through the ordinary guided cont
     expect(readGuidedFederalOrdinaryPaperSources(current())?.occupation).toBe("Private synthetic job");
     await panel.change("Your occupation", "Updated synthetic job");
     expect(readGuidedFederalOrdinaryPaperSources(current())).toBeNull();
+    await panel.change("Reference for this W-2 original", "Replacement W-2");
+    expect(panel.control("Is the statutory employee box marked in Box 13 of this W-2?").value).toBe("");
+    expect(panel.control("I checked the original Copy B against the W-2 information entered above.").value).toBe("");
   } finally {
     await panel.dispose();
   }
