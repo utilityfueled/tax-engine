@@ -24,6 +24,8 @@
     "ssaAndMedicalHostedEvidence": "activeContinuation.dec03SsaAndMedicalHosted",
     "publicSupportDisclosureEvidence": "activeContinuation.dec03PublicSupportDisclosure",
     "finalSelfEmploymentInstructionsEvidence": "activeContinuation.dec03FinalSelfEmploymentInstructions",
+    "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
+    "currentCombinedCandidate": "activeContinuation.dec03CurrentIntegratedCommuterRelease",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -56,7 +58,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "7c0accdc310839312189ac220fd8cd58eba4eb2d",
+    "applicationCommit": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -633,6 +635,26 @@
       "scope": "Final Schedule C instructions confirm the split mileage rates and the distinct vehicle and other interest lines. Corrected the misleading line 16b audit label. Final Form 7206 instructions confirm the separate business limits, monthly employer coverage exclusion and per-person long-term care caps.",
       "checks": "The Schedule C line-label regression failed first. Separate focused run passed 114 tests. Integrated root ran 68 Schedule C tests and 12 Form 7206 PDF tests. Exact clean spec inventory matched and all 11,461 spec references passed. Filing qualification remains open.",
       "specReceiptSha256": "d7375773561da9151ddfe10906f73160047968b3cc5995e100595b26e9e473ac"
+    },
+    "dec03PaDelawareCommuter": {
+      "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
+      "scope": "2025 private PA-40 for a single full-year PA resident with one Delaware W-2. The taxpayer confirms the filed 2025 Delaware PIT-NON and withholding-only settlement. The synthetic full-year case has $50,000 PA compensation, $1,535 PA tax, a $1,535 credit and $5 late filing amount due. No Delaware preparation or acceptance claim.",
+      "authority": ["https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/pa-40_pa-41g-l.pdf#page=8", "https://revenuefiles.delaware.gov/2025/PITForms_Instructions/Instructions/PIT-NON_Instructions_2025-01.pdf#page=9"],
+      "checks": "118 focused application and recovery tests in the isolated application, plus 7 integrated root tests and web typechecking. Exact regenerated inventory and spec validation passed. Independent Chromium found the latest pending marker wins across tabs and the cropped PIT-NON is held. Physical verification checked 35 positions in each actual copy and exact original attachments.",
+      "selfHostReceipt": ".local/upgrade-evidence/dec03-pa-resident-delaware-credit/browser/receipt.json",
+      "selfHostReceiptSha256": "b9006716f70ec77096a222274731c4fc66866ae5fee9c3d5075b8dd921cd1e15",
+      "physicalReceiptSha256": "040b49bd03ee53c3d4366617407db2185b0f7e82d13f7f42d2fb743a96779d1b",
+      "crossTabReviewSha256": "f4ae9bc76a6be8161ceda6b06402d5e4938de970b71295580a06ec76dd0d10ca",
+      "localHostedReceipt": ".local/upgrade-evidence/dec03-pa-de-local-hosted-6a0a4881b/loopback-preview/outcome.json",
+      "localHostedReceiptSha256": "815a9461ba445010418519f5d0af14b2bce9f7911be0c04ced4d15a79e15bec7",
+      "localHostedPhysicalReceiptSha256": "cab28f028e4a5c82baea48121307219d1ddcadc0a432bc111b3d5bbddce14701",
+      "open": "Protected deployed rehearsal and encrypted recovery of the retained other-state original. Final 2026 annual state forms and launch qualification remain pending."
+    },
+    "dec03CurrentIntegratedCommuterRelease": {
+      "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/30b3ad9c6c4b52aacdfe983c1cd3d95821a536da/schedule.log",
+      "failedFirstAttempt": "The restricted local install could not resolve the public npm registry. Original logs saved in restricted-network-attempt. No release checks completed in that attempt.",
+      "status": "Restarted from the same commit with the pinned 15 sample hashes, 49 PostgreSQL cases for each ledger run and original thresholds. Combined and remote checks pending."
     },
     "dec03RetireeHostedPostgres": {
       "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
