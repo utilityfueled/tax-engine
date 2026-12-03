@@ -11,6 +11,7 @@ export const tuitionRecords = z.strictObject({
   ledgerPayments: amount, annualPayments: amount, scholarships: amount, otherAssistance: amount, refunds: amount, otherBenefitExpenses: amount,
   paymentDate: date, termStart: date, priorAotcFourYears: z.boolean(), halfTimeCredentialProgram: z.boolean().optional(),
   kind: z.literal("american-opportunity").optional(),
+  noEicQualifyingChild: z.boolean().optional(),
   originalReturn: z.boolean().optional(), receiveBenefit:z.boolean().optional(), usCitizen:z.boolean().optional(),
   recordsConfirmed: z.literal(true),
 });

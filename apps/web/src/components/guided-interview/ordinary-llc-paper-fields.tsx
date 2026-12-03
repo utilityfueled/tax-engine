@@ -23,6 +23,8 @@ export function OrdinaryLlcPaperFields({value={},onChange,degree,year}:{degree?:
       onChange={answer=>onChange({...value,priorAotcFourYears:answer ?? undefined,halfTimeCredentialProgram:undefined,recordsConfirmed:undefined})}/>
     {value.priorAotcFourYears === false && <BooleanFact label="Were you enrolled at least half-time in a degree or credential program for an eligible academic period?"
       value={value.halfTimeCredentialProgram} onChange={answer=>onChange({...value,halfTimeCredentialProgram:answer ?? undefined,recordsConfirmed:undefined})}/>}
+    {degree && <BooleanFact label="Have you confirmed you had no qualifying child for the earned income credit this year, including a child you did not claim as a dependent?"
+      value={value.noEicQualifyingChild} onChange={answer=>onChange({...value,noEicQualifyingChild:answer??undefined,recordsConfirmed:undefined})}/>}
     {degree && year === 2026 && <fieldset><legend>Draft Schedule 3-A benefit questions</legend>
       <p>Complete these for an original return if your refundable credit exceeds the tax after other credits and you choose to receive the benefit.</p>
       {([["originalReturn","Are you preparing an original return?"],["receiveBenefit","Do you choose to receive the federal public benefit?"],["usCitizen","Are you a U.S. citizen?"]] as const)

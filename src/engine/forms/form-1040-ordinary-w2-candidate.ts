@@ -1,3 +1,4 @@
+import { meetsEicChildlessAgeTest } from "@/utils/eic-age.js";
 import { calculateDraftSchedule3A } from "../schedules/schedule-3-a-draft.js";
 import { ordinaryLlcClaim, reconcileLlcTuition } from "@/models/ordinary-lifetime-learning.js";
 import { calculateForm8863 } from "./form-8863.js";
@@ -358,6 +359,7 @@ type OrdinaryW2Form1040Line =
   | "32" | "32a" | "32b" | "32c" | "33" | "34" | "35a" | "36" | "37";
 export interface OrdinaryW2Form1040Result {
   primaryClaimedAsDependent?: true;
+  noChildEicDueToAge?: true;
   scheduleDNotRequired?: true;
   taxYear: 2025 | 2026;
   authority: {
@@ -1060,7 +1062,12 @@ export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, o
       records.paymentDate > observedThrough || !tuition.timelyStudentTin || (tuition.taxYear === 2026 && !tuition.timelyClaimantSsn)) {
     throw new Error("Match the current school, student, year and dated tuition payment to the original statement and W-2.");
   }
-  const base = projectOrdinaryW2(sources, originals, observedThrough);
+  if (records.noEicQualifyingChild === false) throw new Error("Review the qualifying child before preparing the education credit return.");
+  const childlessCutoff = tuition.taxYear === 2025 ? d("19104") : FEDERAL_2026_INDEXED.eitc.completedPhaseOutSingleHoH[0];
+  const noChildEicDueToAge = Boolean(tuition.degree && records.noEicQualifyingChild === true &&
+    d(sources.w2.wages).lt(childlessCutoff) && roundDollar(d(sources.w2.wages)).lt(childlessCutoff) &&
+    !meetsEicChildlessAgeTest(primary.dateOfBirth, sources.standardDeductionFacts.primaryDeathDate, tuition.taxYear, true, "student"));
+  const base = projectOrdinaryW2(sources, originals, observedThrough, { allowEarnedIncomeCredit: noChildEicDueToAge });
   const regularTax = d(base.lines["18"]!);
   // Form 8863 rounds the reconciled net on the elected credit’s student expense line.
   const qualifiedExpenses = d(tuition.qualifiedExpenses);
@@ -1097,7 +1104,7 @@ export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, o
   }
   const paid = d(base.lines["25d"]).plus(schedule3A?.form1040Line32c ?? refundable);
   const refund = paid.gt(tax) ? paid.minus(tax).toFixed() : undefined;
-  const form1040 = { ...base, lines: { ...base.lines, "20": credit.toFixed(), "21": credit.toFixed(), "22": tax.toFixed(),
+  const form1040 = { ...base, ...(noChildEicDueToAge ? {noChildEicDueToAge:true as const}:{}), lines: { ...base.lines, "20": credit.toFixed(), "21": credit.toFixed(), "22": tax.toFixed(),
     ...(tuition.taxYear === 2025 ? {"24": tax.toFixed()} : {"24a": tax.toFixed(), "24c": tax.toFixed()}),
     ...(degree ? {"29":refundable.toFixed(), "33":paid.toFixed(), ...(tuition.taxYear===2025 ? {"32":refundable.toFixed()} :
       {"32a":refundable.toFixed(),"32b":schedule3A?.form1040Line32b?.toFixed(),"32c":(schedule3A?.form1040Line32c ?? refundable).toFixed()})} : {}),

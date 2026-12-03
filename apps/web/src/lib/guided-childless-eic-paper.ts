@@ -1,3 +1,5 @@
+import { meetsEicChildlessAgeTest } from "@/utils/eic-age";
+import { hasGuidedAotc } from "./guided-llc-paper";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { hasGuidedDependentStudentFacts } from "./guided-dependent-student";
 import { calculateEicCreditTable } from "@/engine/forms/eic-credit-table";
@@ -26,6 +28,9 @@ export function hasGuidedChildlessEicPaperFacts(state: GuidedFlowState) {
   const year = state.taxYear;
   if (hasGuidedDependentStudentFacts(state) || !isSingleWagePlanReturn(state,wages.length) || (year !== 2025 && year !== 2026)) return false;
   try {
+    const person = state.sectionData["personal-info"];
+    if (hasGuidedAotc(state) && person?.dateOfBirth && person.standardDeductionFacts?.primaryDeceased === false &&
+        !meetsEicChildlessAgeTest(person.dateOfBirth, null, year, true, "student")) return false;
     return ordinaryPlanPayrollFields.every(field => parseGuidedCurrency(wages[0][field]).isZero()) && calculateEicCreditTable({
       income: parseGuidedCurrency(wages[0].wages), filingStatus: "single", qualifyingChildren: 0, lookup: "earned",
     },year === 2025 ? getConstants(year) : FEDERAL_2026_CONSTANTS).credit.gt(0);

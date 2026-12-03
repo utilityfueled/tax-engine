@@ -16,3 +16,7 @@ lines:
     testRef: "tests/apps/web/ordinary-american-opportunity-paper.test.ts::prints the earned refundable and limited nonrefundable AOTC for %i"
     testRefs:
       - "tests/apps/web/ordinary-american-opportunity-paper.test.ts::applies the under-24 support restriction one cent above twice actual earned income in %i"
+  - line: "Form 1040 lines 27a, 27c and 29 for a student with part-time wages"
+    formula: "With a confirmed absence of EIC qualifying children and a verified birth date below age 25 under Publication 596 Rule 11, apply the ordinary AOTC support and tax limits even below the single childless EIC income cutoff. For a taxpayer who meets the EIC age test, require separate EIC review at low earnings. A person reaches 25 the day before their birthday. Final 2025 Form 1040 instructions Step 4 question 2 stops the childless filer on age; Publication 596 Rule 11 explicitly directs this filer to check line 27c. Only mark the age stop when both wages and reported AGI are below the childless cutoff. Higher incomes already stop in Step 1. For 2026 the final checkbox exists; annual instructions remain pending."
+    irsRef: "https://www.irs.gov/publications/p596"
+    testRef: "tests/apps/web/ordinary-american-opportunity-paper.test.ts::prepares the low-wage student's refundable credit with no EIC for %i"
