@@ -76,3 +76,20 @@ lines:
       arithmetic. Round each result to the nearest cent. At $2.50 of covered
       wages the first amount is $0.16. At $30.00 the second amount is $0.44.
     testRef: "tests/pdf/oh-w2-paper-extensions.test.ts::rounds the fictional original payroll at the exact half cent"
+  - line: "resident-two-employers-bank"
+    description: "Full-year Ohio worker in a verified non-taxing school district, two Ohio W-2s and personal domestic interest"
+    formula: |
+      Match federal Form 1040 line 11a to IT 1040 line 1, including both employers'
+      wages and one primary-owned bank Form 1099-INT Box 1. Reconcile each Copy 2
+      in employer order. Add the Ohio taxes withheld to Schedule of Withholding and
+      IT 1040 line 14. For $20,000 plus $15,000 wages, $1,500.01 interest and $600
+      Ohio withholding, income is $36,500, taxable income $34,100, state tax $563
+      and refund $37. Columbus CSD 2503 has no school income tax in 2025. A taxing
+      district requires the separate SD 100 assessment and physical filing copy:
+      traditional district tax includes taxable interest in modified AGI; the
+      earned-income base excludes the bank interest. Verify the original Finder,
+      district register, actual residence, bank and both employers on reopen.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+      - "https://tax.ohio.gov/individual/file-now/school-district-income-tax-page"
+    testRef: "tests/apps/web/saved-ohio-two-w2-paper-packet.test.ts::reconciles both Ohio employers and bank interest to the filed federal AGI"

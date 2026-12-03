@@ -9,6 +9,8 @@ import { required } from "./guided-oh-resident-credit-complete";
 import { enteredOhioHeaderDraft } from "./oh-return-header-sources";
 import { ohioResidentPaperFixture, type OhioPaperW2Shape } from "./oh-w2-paper-extensions";
 import { confirmCurrentOhioWorkspaceOriginals } from "./oh-workspace-actual-originals";
+import { completeInterestSource } from "../guided-interview/complete-facts";
+import { confirmGuidedOhioPaymentFacts } from "@/lib/guided-ohio-payment-facts";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../guided-interview/ordinary-w2-paper";
 
 export const ohioTwoEmployerShapes: [OhioPaperW2Shape, OhioPaperW2Shape] = [
@@ -16,7 +18,7 @@ export const ohioTwoEmployerShapes: [OhioPaperW2Shape, OhioPaperW2Shape] = [
   { wages: "15000", federalWithheld: "800", ohioWithheld: "250", ein: "90-7000622", ohioId: "07100422" },
 ];
 
-export function ohioPrivateTwoW2Guided() {
+export function ohioPrivateTwoW2Guided(bank?: { interest: string; observedThrough?: string }) {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "OH";
   const actual = ohioResidentPaperFixture(ohioTwoEmployerShapes);
@@ -37,9 +39,18 @@ export function ohioPrivateTwoW2Guided() {
     required(wages.entries[index]).stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), index, required(original.stateLocalSources));
   }
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "" };
+  if (bank) {
+    state.segmentation.incomeTypes.push("investments");
+    state.sectionData["income-investments"] = { interestEntries: [{ ...completeInterestSource, interestIncome: bank.interest }], brokerageEntries: [], dividendEntries: [] };
+    state.sectionData.review = { scheduleBPartThreeByYear: { 2025: { hasForeignAccounts: false, hasForeignTrust: false } } };
+  }
   confirmCurrentOhioWorkspaceOriginals(state);
   const data = required(state.sectionData["state-return"]);
   const federal = TaxYearInputSchema.parse(required(buildTaxInputFromGuidedData(state)));
+  if (bank?.observedThrough) {
+    data.ohioPayments = confirmGuidedOhioPaymentFacts(federal, { ...required(data.ohioPayments),
+      currentTiming: { kind: "expected", asOfDate: bank.observedThrough, expectedDate: bank.observedThrough } });
+  }
   const { firstName, lastName, ssn, dateOfBirth } = federal.taxpayer.primary;
   const header = { ...enteredOhioHeaderDraft(), owner: { accountHolder: "primary" as const,
     originalTaxpayer: { firstName, lastName, ssn, dateOfBirth: required(dateOfBirth) } } };
@@ -48,6 +59,7 @@ export function ohioPrivateTwoW2Guided() {
   const secondW2 = { paperStatutoryEmployee: false, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: "FICTIONAL OHIO EMPLOYER 2 W-2",
     employeeFirstName: base.employeeFirstName, employeeMiddleInitial: base.employeeMiddleInitial, employeeLastName: base.employeeLastName,
     employeeSsn: base.employeeSsn, copyBConfirmed: true };
-  state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, { ...base, sourceReference: "FICTIONAL OHIO EMPLOYER 1 W-2", secondW2, twoEmployersConfirmed: true });
+  state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, { ...base, sourceReference: "FICTIONAL OHIO EMPLOYER 1 W-2", secondW2, twoEmployersConfirmed: true,
+    ...(bank ? { bankInterestReturnConfirmed: true, noScheduleBTriggersConfirmed: true, bankStatementReference: "Domestic bank original" } : {}) });
   return state;
 }

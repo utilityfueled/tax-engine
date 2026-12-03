@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { buildOhioResidentReturnInput } from '@/engine/state/oh-input-adapter.js';
 import { calculateOhioResidentReturn } from '@/engine/state/oh-return.js';
-import { bindSchoolDistrictFixture, type SchoolDistrictFixtureInput } from '../../fixtures/oh-school-district-sources.js';
+import { bindSchoolDistrictFixture, schoolW2, type SchoolDistrictFixtureInput } from '../../fixtures/oh-school-district-sources.js';
+import { withW2 } from "../../fixtures/oh-sd-100-reviewer.js";
 import { CryptoIncomeInputSchema, Form1099NecSchema, ScheduleCInputSchema } from '@/models/inputs.js';
 import { crestlineEarned, hillsdaleToWooster, talawandaTraditional } from '../../fixtures/oh-sd-100-district-register.js';
 import { retireeCrestline, retireeTalawanda, reviewerB2, talawandaWithInterest, withInterest } from '../../fixtures/oh-sd-100-non-wage-income.js';
@@ -35,6 +36,35 @@ describe('OH SD non-wage income', () => {
     const input = build(), before = JSON.stringify(input);
     expect(lines(input)).toEqual({ lines: expected, base });
     expect(JSON.stringify(input)).toBe(before);
+  });
+
+  // Spec: state/oh-w2-paper-extensions.yaml#resident-two-employers-bank.
+  it.each([
+    { make: talawandaWithInterest, code: '0909', base: '34100', traditionalTax: '341', earnedTax: '0' },
+    { make: reviewerB2, code: '2301', base: '35000', traditionalTax: '0', earnedTax: '700' },
+  ])('uses both wages and the verified district treatment of bank interest in $code', ({ make, code, base, traditionalTax, earnedTax }) => {
+    const input = withInterest(withW2(make(), {
+      wages: '17500', fitw: '1000', stateWithheld: '300', localWages: '17500', localWithheld: '400',
+    }), '1500.01');
+    const first = schoolW2(input);
+    Object.assign(first, { socialSecurityWithheld: '1085', medicareWithheld: '253.75' });
+    const second = structuredClone(first);
+    second.employer = { ...first.employer, name: 'FICTIONAL SECOND SCHOOL DISTRICT EMPLOYER', ein: '91-0000303' };
+    const secondState = second.stateLocalSources?.stateRows[0];
+    const coverage = input.ohioSchoolDistrict.w2Sources[0];
+    const wages = input.ohioResidency.owners[0]?.amounts?.wages;
+    if (!coverage || !secondState || !wages) throw new Error('The fixture requires an employer, residency wages and school rows');
+    secondState.employerStateID = 'PRIVATE-OH-SECOND-SCHOOL-EMPLOYER';
+    input.w2s.push(second);
+    input.ohioSchoolDistrict.w2Sources.push({ ...structuredClone(coverage), w2Index: 1, sourceReference: 'PRIVATE-SECOND-SCHOOL-W2' });
+    Object.assign(wages, { federalAmount: '35000', residentAmount: '35000' });
+    bindSchoolDistrictFixture(input);
+
+    const result = calculate(input);
+    expect(result.sd100?.districtDetails.map(row => [row.districtNumber, row.taxBase.toFixed(0)])).toEqual([[code, base]]);
+    const s = result.sd100!;
+    expect([s.line1_ohioAgi, s.line6_traditionalTax, s.line7_earnedIncomeTax, s.line11_sdWithholding].map(v => v.toFixed(0)))
+      .toEqual(['36500', traditionalTax, earnedTax, '800']);
   });
 
   const reject = (mutate: (input: SchoolDistrictFixtureInput) => void, build: () => SchoolDistrictFixtureInput = talawandaWithInterest) => {

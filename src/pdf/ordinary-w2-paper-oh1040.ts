@@ -138,9 +138,9 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   let income = totalWages;
   if (input.form1099Int.length || args.bankForm1040Agi !== undefined) {
     const bank = readOhio2025OrdinaryBankStatement(input.form1099Int);
-    if (input.w2s.length !== 1 || !bank
+    if (input.w2s.length > 2 || !bank
       || !args.bankForm1040Agi || !ohio.it1040.line1_federalAgi.eq(args.bankForm1040Agi)) {
-      throw new Error("Match the filed federal AGI to one W-2 and one ordinary Box 1 bank statement for this Ohio return.");
+      throw new Error("Match the filed federal AGI to all Ohio W-2s and the ordinary Box 1 bank statement.");
     }
     income = income.plus(bank.interestIncome);
   }

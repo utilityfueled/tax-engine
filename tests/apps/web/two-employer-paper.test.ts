@@ -210,7 +210,7 @@ it("prints both employers and the confirmed domestic bank interest", async () =>
     if (year === 2025) {
       const stateArgs = { workspace, cacheWorkspaceId: workspace.id, template: new Uint8Array() };
       const ohio = { ...state, segmentation: { ...state.segmentation, stateCode: "OH" as const } };
-      await expect(prepareSavedOhioW2PaperPacket({ ...stateArgs, state: ohio, paper: ohioBankCopy2 })).rejects.toThrow(/one W-2 and one domestic/);
+      await expect(prepareSavedOhioW2PaperPacket({ ...stateArgs, state: ohio, paper: ohioBankCopy2 })).rejects.toThrow(/Actual Ohio residency source facts are required/);
       const pa = { ...state, segmentation: { ...state.segmentation, stateCode: "PA" as const } };
       await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...stateArgs, state: pa,
         paper: { daytimeTelephone: "7175550100", suffix: "", paperIdentityConfirmed: true, payment: "none" } }))

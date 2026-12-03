@@ -51,13 +51,15 @@ function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean): boolean {
       !child.qualifiesForCTC || !child.ctcSsnEligible || child.qualifiesForODC || !child.qualifiesForEIC ||
       child.monthsLivedWithYou <= 6 || sumStrings(...w2s.map(w2 => w2.wages)).lt("57554")) return false;
   }
-  if (!w2s.length || w2s.length > (joint ? 2 : 1) || w2s.some(w2 => w2.taxYear !== 2025)) return false;
+  const twoEmployersAndBank = !joint && w2s.length === 2 && form1099Int.length === 1 &&
+    new Set(w2s.map(w2 => w2.employer.ein.replaceAll("-", ""))).size === 2;
+  if (!w2s.length || w2s.length > (joint || twoEmployersAndBank ? 2 : 1) || w2s.some(w2 => w2.taxYear !== 2025)) return false;
   if (joint) {
     const owners = w2s.map(w2 => w2.accountHolder);
     if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse || form1099Int.length
       || standardDeductionFacts.spouseCanBeClaimedAsDependent !== false || owners.some(owner => owner !== "primary" && owner !== "spouse")
       || new Set(owners).size !== w2s.length) return false;
-  } else if (taxpayer.filingStatus !== "single" || taxpayer.spouse || w2s[0]?.accountHolder !== "primary") return false;
+  } else if (taxpayer.filingStatus !== "single" || taxpayer.spouse || w2s.some(w2 => w2.accountHolder !== "primary")) return false;
   return w2s.every(ordinaryOhioW2);
 }
 
