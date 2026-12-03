@@ -460,6 +460,18 @@ lines:
       - "All income lines above"
     testRef: "tests/engine/federal.test.ts::Form 1040 Line 9 - total income includes all sources"
 
+  - line: "9-retirement-line-rounding"
+    description: "Carry each reported taxable retirement line into total income"
+    formula: |
+      For a whole-dollar return, add taxable IRA distributions with cents on
+      line 4b and taxable pensions and annuities with cents on line 5b. Round
+      each line total once, then include the two reported amounts in line 9
+      and the adjusted gross income computation. For $4,000.40 from an IRA
+      and $4,000.40 from a pension, each line reports $4,000 and line 9 is
+      $8,000. With both payments from pensions, line 5b is $8,001.
+    irsRef: "Form 1040 lines 4b, 5b and 9; general instructions, Rounding Off to Whole Dollars; https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/pdf/form-1040-retirement-line-rounding.test.ts::carries the printed taxable IRA and pension lines into total income and AGI"
+
   # ── Adjustments ──────────────────────────────────────────
   - line: "10"
     description: "Adjustments to income"

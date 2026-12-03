@@ -371,7 +371,7 @@ async function renderOhioOrdinaryOfficialReview(
     return held('the residency owners or periods are outside one full-year or part-year primary period set');
   if(original.ohioSchoolDistrict)return held('the school district packet does not print IT 1040 review pages yet');
   if(!nrc||nrc.fullResidentOnly!==resident)return held('the IT NRC result disagrees with the residency status');
-  if(!federal.agi.eq(w2Wages.plus(interestTotal).plus(pensionTotal).plus(taxableBenefits).plus(businessProfit).minus(halfSelfEmploymentTax)))
+  if(!federal.agi.eq(w2Wages.plus(interestTotal).plus(roundDollar(pensionTotal)).plus(taxableBenefits).plus(businessProfit).minus(halfSelfEmploymentTax)))
     return held('federal AGI includes income other than the W-2, interest, pension, Social Security and Schedule C sources');
   if(!federal.adjustmentsToIncome.eq(halfSelfEmploymentTax))return held('federal adjustments other than the deductible half of self-employment tax are outside the method');
   if(!result.scheduleOfAdjustments.line14_totalAdditions.isZero())return held('Schedule of Adjustments additions are outside the method');

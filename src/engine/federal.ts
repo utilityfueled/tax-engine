@@ -2690,8 +2690,12 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   // Form8582 MAGI excludes taxable benefits and the IRA, student-loan and
   // savings-bond adjustments. Resolve allowed passive income first so those
   // later worksheets never use suspended rental losses as current deductions.
+  // Form 1040 lines 4b and 5b each combine their own taxable payments before whole-dollar reporting.
+  // Keep the exact distribution totals for retirement-specific basis and penalty computations.
+  const reportedTaxableIra = roundDollar(iraTaxable);
+  const reportedTaxablePension = roundDollar(pensionTaxable);
   const passiveSourceAgi = sum(totalWages, totalInterestBeforeSavingsBondExclusion, totalDividends,
-    iraTaxable, pensionTaxable, capitalGainLoss, schedCNetProfit, schedFNetProfit, adjustedScheduleETotal, otherIncome)
+    reportedTaxableIra, reportedTaxablePension, capitalGainLoss, schedCNetProfit, schedFNetProfit, adjustedScheduleETotal, otherIncome)
     .minus(sched1.totalAdjustments).minus(k1Form1041Section67eDeductions);
   // ── Form 8582: Passive Activity Loss Limitations ────────
   // Build passive activities from K-1s marked as passive
@@ -2816,7 +2820,7 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const allowedScheduleETotal = adjustedScheduleETotal.plus(passiveIncomeAdjustment).minus(ptpReleasedTotal);
 
   const incomeBeforeSocialSecurity = sum(totalWages,totalInterestBeforeSavingsBondExclusion,totalDividends,
-    iraTaxable,pensionTaxable,capitalGainLoss,schedCNetProfit,schedFNetProfit,allowedScheduleETotal,otherIncome);
+    reportedTaxableIra,reportedTaxablePension,capitalGainLoss,schedCNetProfit,schedFNetProfit,allowedScheduleETotal,otherIncome);
   if (input.iraDeductionWorksheet && calculateOrdered("ira")) {
     const hasNol = sum(d(input.priorYear?.nolCarryforward),d(input.priorYear?.excessBusinessLossNOL),k1Form1041FinalNOL).gt(0);
     if (hasNol && !nol) throw new Error("IRA and NOL coordination requires a supported completed source worksheet");
@@ -2851,8 +2855,8 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
         totalWages,
         totalInterestBeforeSavingsBondExclusion,
         totalDividends,
-        iraTaxable,
-        pensionTaxable,
+        reportedTaxableIra,
+        reportedTaxablePension,
         capitalGainLoss,
         schedCNetProfit,
         schedFNetProfit,
@@ -2917,8 +2921,8 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     totalWages,
     totalInterestBeforeSavingsBondExclusion,
     totalDividends,
-    iraTaxable,
-    pensionTaxable,
+    reportedTaxableIra,
+    reportedTaxablePension,
     socialSecurityBenefitsTaxable,
     capitalGainLoss,
     schedCNetProfit,
@@ -3023,8 +3027,8 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     totalWages,
     totalTaxableInterest,
     totalDividends,
-    iraTaxable,
-    pensionTaxable,
+    reportedTaxableIra,
+    reportedTaxablePension,
     socialSecurityBenefitsTaxable,
     capitalGainLoss,
     schedCNetProfit,
@@ -3862,15 +3866,16 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
     ],
   });
   if (!nol) totalIncome = totalIncome.minus(nolDeduction);
-  const reconciledTotalIncome = sum(totalWages,totalTaxableInterest,totalDividends,iraTaxable,
-    pensionTaxable,socialSecurityBenefitsTaxable,capitalGainLoss,sched1.totalAdditionalIncome);
+  const reconciledTotalIncome = sum(totalWages,totalTaxableInterest,totalDividends,reportedTaxableIra,
+    reportedTaxablePension,socialSecurityBenefitsTaxable,capitalGainLoss,sched1.totalAdditionalIncome);
   if (!totalIncome.eq(reconciledTotalIncome) || !sched1.totalAdjustments.eq(adjustments)
     || !totalIncome.minus(adjustments).eq(agi)) {
     throw new Error("Final Schedule1 income and adjustments must reconcile with Form1040");
   }
   audit.merge(sched1.lines);
   audit.record("1040", "8", "Additional income", sched1.totalAdditionalIncome, "Final Schedule1line10");
-  audit.record("1040", "9", "Total income", totalIncome, "Sum final Lines1z,2b,3b,4b,5b,6b,7,8");
+  audit.record("1040", "9", "Total income", totalIncome, "Sum final Lines1z,2b,3b,4b,5b,6b,7,8",
+    { "Reported line 4b": reportedTaxableIra, "Reported line 5b": reportedTaxablePension });
   audit.record("1040", "11", "Adjusted gross income", agi, "Line 9 - Line 10");
   audit.record("1040", "15", "Taxable income", taxableIncome,
     nolDeduction.greaterThan(0) && !nol
