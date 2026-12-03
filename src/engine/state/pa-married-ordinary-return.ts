@@ -37,7 +37,7 @@ export interface PAMarriedOrdinaryReturnProjection{
  pa40:PA40Result;scheduleSP:ScheduleSPResult;scheduleDC?:ScheduleDCResult;rev1630:REV1630Result;workingCredit:PAWorkingPennsylvaniansTaxCreditResult;
  refundDisposition:{refund:Decimal;nextYearCredit:Decimal;donations:Array<{code:string;amount:Decimal}>};
  wptcProcessing:{stage:'department-processing-reference';credit:Decimal;creditAppliedToTaxDue:Decimal;additionalOverpaymentBeforePenalties:Decimal;remainingTaxDueBeforePenalties:Decimal};
- penaltyCode:'E'|null;
+ penaltyCode:'E'|'L'|null;
 }
 export interface PAMarriedOrdinaryReturnResult{
  methodVersion:'pa-married-ordinary-return-v1';taxYear:number;filingMode:'J'|'M';sourceCommitment:string;
@@ -145,11 +145,22 @@ function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boole
  if(input.scheduleF!==undefined||input.cryptoIncome!==undefined||input.form4797!==undefined||input.form6781!==undefined||input.dependentCareBenefits!==undefined)return fail('retained business/benefit sources require their actual successor');
  if(input.dependentCare!==undefined&&sources.care?.status!=='actual_expenses')return fail('retained care originals require their complete actual married source packet');
  const permittedBlocks=new Set(['taxpayer','w2s','eic','standardDeductionFacts','deductionElection','paMarriedOrdinarySources','dependentCare','scheduleBPartThree']);
+ const ctc=input.childTaxCredit;
+ if (y===2025 && mode==='J' && dependentCount===1 && ctc?.bonaFidePuertoRicoResident===false
+     && [ctc.puertoRicoExcludedIncome,ctc.form4563ExcludedIncome].every(v=>amount(v).isZero())
+     && (ctc.possessionIncomeExclusion===undefined || amount(ctc.possessionIncomeExclusion).isZero())
+     && Object.keys(ctc).every(key=>['bonaFidePuertoRicoResident','puertoRicoExcludedIncome','form4563ExcludedIncome','possessionIncomeExclusion'].includes(key))) {
+   permittedBlocks.add('childTaxCredit');
+ }
  for(const [key,value] of Object.entries(input))if(value!==undefined&&!permittedBlocks.has(key)&&!(Array.isArray(value)&&value.length===0))return fail('retained '+key+' sources require their actual married-source successor');
  // Legacy scalar state overrides are not actual married return source proof.
  if(input.paResidentReturn!==undefined||input.paNonresidentReturn!==undefined)return fail('retained legacy PA scalar requires its actual married-source reconciliation');
  const timing=sources.timing;ref(timing.sourceReference);const asOf=day(timing.asOfDate),filing=day(timing.filingDate);
- if(asOf<end||filing<`${y+1}-01-01`||filing>`${y+1}-04-15`||timing.returnKind!=='original'||(timing.filingExtension!=='none'&&!(sources.paymentSources!==undefined&&timing.filingExtension==='actual_extension'))||timing.paymentExtension!=='none'||(timing.kind!=='filed'&&timing.kind!=='expected')||(timing.kind==='filed'?filing>asOf:filing<asOf))return fail('actual or expected timely original filing sources are incomplete; other dated method unavailable');
+ const late = filing > `${y+1}-04-15`;
+ const ordinaryLateFamily = y === 2025 && mode === 'J' && !residency && dependentCount === 1
+   && input.w2s.length === 1 && !sources.care && !sources.paymentSources && !priorHistory
+   && timing.kind === 'expected' && timing.filingExtension === 'none';
+ if(asOf<end||filing<`${y+1}-01-01`||(late&&!ordinaryLateFamily)||timing.returnKind!=='original'||(timing.filingExtension!=='none'&&!(sources.paymentSources!==undefined&&timing.filingExtension==='actual_extension'))||timing.paymentExtension!=='none'||(timing.kind!=='filed'&&timing.kind!=='expected')||(timing.kind==='filed'?filing>asOf:filing<asOf))return fail('actual or expected timely original filing sources are incomplete; other dated method unavailable');
  const paymentAccounts=sources.paymentSources===undefined?undefined:calculatePAMarriedPaymentSources(input,sources);
  const aggregates=new Map<Owner,{raw:Decimal;worldwide:Decimal;wh:Decimal;paServices:Decimal;sp:Decimal}>([['primary',{raw:zero(),worldwide:zero(),wh:zero(),paServices:zero(),sp:zero()}],['spouse',{raw:zero(),worldwide:zero(),wh:zero(),paServices:zero(),sp:zero()}]]);
  const aggregate=(tag:Owner)=>{const a=aggregates.get(tag);if(!a)return fail('actual owner aggregate missing');return a;};
@@ -218,14 +229,18 @@ function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boole
   const priorQuarterRelief=priorHistory!==undefined&&rev.priorYearTaxAtCurrentRate!==undefined&&rev.totalInterest.isZero()&&rev.quarters.every(q=>q.underpayment.isZero()||q.exception1Met);
   if(payments?.hasEarlyExtensionPayment&&rev.penaltyRequired&&!priorQuarterRelief)return fail('actual early extension payment with underpayment requires its dated-payment successor method');
   if(rev.penaltyRequired&&!priorQuarterRelief)return fail('actual prior exemption/forgiveness eligibility source history is required before a positive penalty; prior-SP worksheet successor unavailable');
-  const pa40=calculatePA40({...base,taxForgivenessCredit:sp.taxForgivenessCredit,otherCredits:scheduleDC?.credit??zero(),underpaymentPenalty:rev.totalInterest}),d=dispositionMap.get(tag);if(!d)return fail('actual output return source election is missing');
+  if (late && (before.compensation.lte(33) || before.stateWithholding.lt(before.taxLiability) || rev.penaltyRequired)) {
+    return fail('late married return requires all tax to have been paid through wage withholding before the due date');
+  }
+  // PA-40 IN, p. 42. Even with all tax withheld, the late original owes the $5 filing minimum.
+  const pa40=calculatePA40({...base,lateFilingOrPaymentPenalty:late?new Money(5):zero(),taxForgivenessCredit:sp.taxForgivenessCredit,otherCredits:scheduleDC?.credit??zero(),underpaymentPenalty:rev.totalInterest}),d=dispositionMap.get(tag);if(!d)return fail('actual output return source election is missing');
   const refund=whole(d.refundRequested),credit=whole(d.nextYearCreditRequested),codes=new Set<string>();if(d.donations.length>5)return fail('actual donation election exceeds five printed rows');const donations=d.donations.map(row=>{if(!['A','B','C','D','E','F','G','I','J'].includes(row.code)||codes.has(row.code))return fail('unsupported or duplicate actual donation election');codes.add(row.code);const amount=whole(row.amount);if(!amount.gt(0))return fail('actual donation must be positive');return {code:row.code,amount:publicOrdinaryMoney(amount)};});
   if(!refund.plus(credit).plus(sum(donations.map(v=>v.amount))).eq(pa40.netOverpayment))return fail('actual per-return refund/credit/donation election does not reconcile fresh printed overpayment');
   const remaining=d.remainingPayment;ref(remaining.sourceReference);if(pa40.taxDue.isZero()){if(remaining.status!=='no_remaining_tax'||remaining.date!==undefined||remaining.amountAppliedToTax!==undefined||remaining.original!==undefined)return fail('actual zero principal requires explicit no-remaining-tax source');}
   else if(remaining.status!=='expected_payment'||remaining.original!==undefined||day(remaining.date)!==`${y+1}-04-15`||day(remaining.date)<asOf||!amount(remaining.amountAppliedToTax).eq(pa40.taxDue))return fail('actual remaining principal needs explicit source-supported expected April15 amount/date; other payments need actual-account successor');
   const wptc=federal?calculatePAWorkingPennsylvaniansTaxCredit({taxYear:y,paEarnedIncome:own.paServices,federalEarnedIncomeCredit:federal.earnedIncomeCredit,isClaimedAsDependentOnAnotherFederalReturn:false}):undefined,applied=wptc?Decimal.min(wptc.credit,pa40.taxDue):undefined;
   const actualResidency=tag==='joint'?undefined:residency?.get(tag);const school=actualResidency?{dec31SchoolDistrictCode:actualResidency.schoolDistrictCode,dec31SchoolDistrictName:actualResidency.schoolDistrictName}:tag==='spouse'?spouse.residency:primary.residency;
-  returns.push({accountHolder:tag,filingChoice:mode as 'J'|'M',schoolDistrictCode:school.dec31SchoolDistrictCode,schoolDistrictName:school.dec31SchoolDistrictName,...(actualResidency?{residency:{status:actualResidency.status,residentPeriods:actualResidency.residentPeriods.map(p=>({...p}))}}:{}),pa40,scheduleSP:sp,...(scheduleDC?{scheduleDC}:{}),rev1630:rev,...(wptc?{workingCredit:wptc}:{}),refundDisposition:{refund:publicOrdinaryMoney(refund),nextYearCredit:publicOrdinaryMoney(credit),donations},...(wptc&&applied?{wptcProcessing:{stage:'department-processing-reference' as const,credit:publicOrdinaryMoney(wptc.credit),creditAppliedToTaxDue:publicOrdinaryMoney(applied),additionalOverpaymentBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(wptc.credit).minus(pa40.taxDue))),remainingTaxDueBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(pa40.taxDue).minus(wptc.credit)))}}:{}),penaltyCode:rev.totalInterest.gt(0)?'E':null});
+  returns.push({accountHolder:tag,filingChoice:mode as 'J'|'M',schoolDistrictCode:school.dec31SchoolDistrictCode,schoolDistrictName:school.dec31SchoolDistrictName,...(actualResidency?{residency:{status:actualResidency.status,residentPeriods:actualResidency.residentPeriods.map(p=>({...p}))}}:{}),pa40,scheduleSP:sp,...(scheduleDC?{scheduleDC}:{}),rev1630:rev,...(wptc?{workingCredit:wptc}:{}),refundDisposition:{refund:publicOrdinaryMoney(refund),nextYearCredit:publicOrdinaryMoney(credit),donations},...(wptc&&applied?{wptcProcessing:{stage:'department-processing-reference' as const,credit:publicOrdinaryMoney(wptc.credit),creditAppliedToTaxDue:publicOrdinaryMoney(applied),additionalOverpaymentBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(wptc.credit).minus(pa40.taxDue))),remainingTaxDueBeforePenalties:publicOrdinaryMoney(Money.max(0,new Money(pa40.taxDue).minus(wptc.credit)))}}:{}),penaltyCode:late?'L':rev.totalInterest.gt(0)?'E':null});
  }
  if(mode==='M'&&returns.some(r=>r.pa40.netOverpayment.gt(0))&&returns.some(r=>r.pa40.taxDue.gt(0)))return fail('opposing separate-owner excess/deficit requires actual117.2 account/request source successor; no invented settled cross-offset');
  const commitment=bytesToHex(sha256(new TextEncoder().encode(stable({version:'pa-married-ordinary-return-v1',originals:snapshotPAMarriedOrdinaryOriginals(input),sources:raw}))));

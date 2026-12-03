@@ -6,15 +6,8 @@ import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { blankTemplate, paperPrint, saveAndReopen } from "./pa-private-paper-sources";
 
-// Married full-year Pennsylvania residents filing jointly (PA filing status J) with dependent children, where only
-// the taxpayer has a W-2. With two children the 2025 Schedule SP eligibility income limit for 100 percent forgiveness
-// is 13,000 + 2 x 9,500 = 32,000, so a $33,124.60 W-2 falls in the 50 percent band (33,000.01 to 33,250). The same
-// family has a positive federal EIC, so the Working Pennsylvanians Tax Credit applies and the department needs the
-// filed federal Form 1040. The identified federal joint paper step admits at most one child and refuses a child whose
-// EIC is not phased out, so the federal return and with it the private PA-40 J, Schedule SP and 1040 copy are held.
-// Main's joint step (1f23af3d, a4a5174a) now admits one or two qualifying children, but only once wages reach the 2025
-// joint EIC completed phase-out ($57,554 one child, $64,430 two); there is no joint EIC path. These SP families sit far
-// below it, so they stop at "Review the EIC when income falls below the annual filing-status limit."
+// These families have basic child-credit confirmations only. A positive EIC claim also
+// requires the refundable-family eligibility and history records for both spouses.
 const children = [
   { firstName: "Avery", lastName: "River", ssn: "345-67-8910", dateOfBirth: "2017-04-07" },
   { firstName: "Rowan", lastName: "River", ssn: "345-67-8911", dateOfBirth: "2019-09-12" },

@@ -372,15 +372,9 @@ lines:
       Tax Credit apply (spec/state/pa-working-pennsylvanians-tax-credit.yaml:
       DOR FAQ 4256 needs the federal return; FAQ 4255 says DOR adds WPTC during
       processing, not on the 2025 paper PA-40), and the engine raises
-      filed-federal1040-copy-required-for-department-processing. Main's identified
-      federal joint paper step (1f23af3d, a4a5174a) admits one or two qualifying
-      children only when joint wages reach the 2025 EIC completed phase-out (57,554
-      one child, 64,430 two); it has no joint EIC path, so both families stop at
-      "Review the EIC when income falls below the annual filing-status limit.". The saved PA
-      packet then rejects, and the paper PA-40 core prints only filing status 1
-      (single). Dependency: a federal joint EIC path below the phase-out
-      (federal files, outside this lane), then a married PA paper path built
-      on the married engine.
+      filed-federal1040-copy-required-for-department-processing. The two-child refundable EIC return and
+      one-child returns without the required child residence and disallowance records
+      continue to hold at the federal source confirmation.
     testRef: "tests/apps/web/pa-private-married-sp-paper.test.ts::holds the married joint %s return at the identified federal joint paper step"
   - line: "client-bundle-boundary"
     description: The private PA-40 paper builder reachable from the browser panel imports no Node builtin
@@ -444,3 +438,18 @@ lines:
       and there is no balance. The state source, beneficiary and original must
       still match after reopening. Mixed, unknown and railroad benefits stay held.
     testRef: "tests/apps/web/pa-private-retirement-paper.test.ts::prints the reopened resident with one %s"
+  - line: "joint-resident-child-late-minimum"
+    description: "One resident married couple, one PA wage statement and one dependent applying for Tax Forgiveness"
+    formula: |
+      A 2025 original joint return filed after April 15, 2026 with all tax paid through
+      wage withholding incurs the $5 late-filing minimum (PA-40 instructions, pp. 23–24 and 42).
+      When the household requests a refund, deduct the minimum before allocating Line 29.
+      For $23,625 wages and $725 withheld, Schedule SP Column A, Table 2, one dependent,
+      gives 50 percent of $725, or $363. PA-40 Line 24 is $1,088, Line 27 is $5 (code L),
+      and Lines 29 and 30 are $358. The Department computes WPTC using the enclosed
+      federal 1040. Its estimate never increases printed PA payments or refund.
+      Both spouses sign the PA-40. Preserve an actual W-2 copy and the current federal 1040.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40sp.pdf"
+      - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"
+    testRef: "tests/engine/state/pa-married-joint-paper.test.ts::deducts the late filing minimum from the married Schedule SP refund"

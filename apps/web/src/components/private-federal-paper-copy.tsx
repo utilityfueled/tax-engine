@@ -1,5 +1,6 @@
 "use client";
 
+import {PAJointFamilyPaperCopy} from "./pa-joint-family-paper-copy";
 import type { PaperInstrument, WageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -112,7 +113,7 @@ function WagePaymentVoucher({ identity, amountOwed }: { identity: WageVoucherIde
 export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const hsa = hasGuidedEmployerHsa(state);
   const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
@@ -174,7 +175,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         const scheduleEicTemplate = refundable ? await loadAnnualBlank(year, "f1040sei") : undefined;
         const schedule3ATemplate = refundable && year === 2026 ? await loadAnnualBlank(year, "f1040s3a-draft") : undefined;
         const packet = await prepareSavedJointWagePacket({ ...input, scheduleBTemplate, schedule8812Template, scheduleEicTemplate, schedule3ATemplate, form2441Template, schedule3Template, refundElection, cacheWorkspaceId });
-        setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+        setCopy({ state, workspace, cacheWorkspaceId, refundElection, ...packet });
       } else if (two) {
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
         const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, refundElection, cacheWorkspaceId });
@@ -314,6 +315,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
       }) : current.employeeCopyB ? <li><Download bytes={current.employeeCopyB} name={`w2-copy-b-${year}.pdf`} label="Download original W-2 Copy B" /></li>
         : <li>Attach your separately confirmed paper W-2 Copy B.</li>}
     </ul>}
+    {current?.refundElection && year===2025 && state.segmentation.stateCode==="PA" && two && "refundableChild" in two.sources &&
+      <PAJointFamilyPaperCopy state={state} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId} refundElection={current.refundElection} />}
     {current?.lines?.["37"] && (state.segmentation.filingStatus === "single" ||
       (state.segmentation.filingStatus === "mfj" && "spouse" in confirmed.paper && confirmed.paper.spouse)) &&
       <WagePaymentVoucher identity={confirmed.paper} amountOwed={current.lines["37"]} />}
