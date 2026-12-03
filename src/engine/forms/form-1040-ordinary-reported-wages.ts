@@ -1,5 +1,5 @@
 // Spec: spec/federal/form-1040-ordinary-reported-wages.yaml
-import type Decimal from "decimal.js";
+import Decimal from "decimal.js";
 import { getConstants } from "@/models/constants.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import type { TaxReturnResult } from "@/models/outputs.js";
@@ -24,6 +24,22 @@ export function reportedWageAndSavingsLines(wages: Decimal, interest: Decimal, p
   const line25a = roundDollar(payrollWithheld);
   const line25b = roundDollar(statementWithheld);
   return { line1a, line2b, line25a, line25b, withholding: line25a.plus(line25b) };
+}
+
+function ordinaryReturnAmounts(wages: Decimal, interest: Decimal, payroll: Decimal, bankWithheld: Decimal, deduction: Decimal) {
+  const agi = wages.plus(interest);
+  const taxableIncome = zeroFloor(agi.minus(deduction));
+  const tax = calculateRegularIncomeTax(taxableIncome, "single", getConstants(2025));
+  const withholding = payroll.plus(bankWithheld);
+  const refund = zeroFloor(withholding.minus(tax));
+  const amountOwed = zeroFloor(tax.minus(withholding));
+  const lines: Record<string, Decimal> = {
+    "1a": wages, "1": wages, "2b": interest, "9": agi, "11": agi, "15": taxableIncome,
+    "16": tax, "18": tax, "22": tax, "24": tax, "25a": payroll, "25b": bankWithheld,
+    "25d": withholding, "33": withholding, "34": refund, "35a": refund, "37": amountOwed,
+  };
+  return { lines, summary: { totalWages: wages, totalInterest: interest, totalIncome: agi, agi, taxableIncome,
+    ordinaryTax: tax, totalTaxBeforeCredits: tax, totalTax: tax, totalWithholding: withholding, totalPayments: withholding, refund, amountOwed } };
 }
 
 /** Produce a Form 1040 reporting view only for this separately verified family.
@@ -53,39 +69,57 @@ export function reportedOrdinaryWageResult(input: TaxYearInput, result: TaxRetur
   const interest = d(bank?.interestIncome);
   const payroll = sumStrings(...w2s.map(w2 => w2.federalWithheld));
   const bankWithheld = d(bank?.federalWithheld);
-  if ([wages, interest, payroll, bankWithheld].every(value => value.isInteger())) return result;
   // Final 2025 Pub. 596 childless Single limit and the ordinary AMT/Medicare bounds.
   if (wages.lt("19104") || wages.plus(interest).gt(constants.amt.exemption.single) ||
     sumStrings(...w2s.map(w2 => w2.medicareWages)).gt(constants.additionalMedicareTax.threshold.single) ||
-    !result.deductionAmount.eq(constants.standardDeduction.single) || !result.agi.eq(wages.plus(interest)) ||
-    !result.totalWages.eq(wages) || !result.totalInterest.eq(interest) || !result.totalIncome.eq(result.agi) ||
-    !result.totalTax.eq(result.ordinaryTax) || !result.totalPayments.eq(payroll.plus(bankWithheld)) ||
-    !result.estimatedTaxPenalty.isZero() || result.form2210?.requiresForm2210 || result.amountOwed.gte(1000)) return result;
+    !result.deductionAmount.eq(constants.standardDeduction.single) || !result.estimatedTaxPenalty.isZero() || result.form2210?.requiresForm2210 ||
+    !result.totalAdditionalTaxes.isZero() || !result.totalCredits.isZero() || !result.earnedIncomeCredit.isZero() ||
+    result.allLines.some(row => row.form === "1040" && ["25c","26","28","29","30","31"].includes(row.line) && !row.value.isZero())) return result;
 
-  // Keep the source split for 25a/25b auditable, including older results passed
-  // directly to a PDF mapper and views already prepared by the workspace.
-  const exact25a = result.allLines.find(row => row.form === "1040" && row.line === "25a")?.value;
-  const exact25b = result.allLines.find(row => row.form === "1040" && row.line === "25b")?.value;
-  if (!exact25a?.eq(payroll) || !exact25b?.eq(bankWithheld)) return result;
-  const { line1a, line2b, line25a, line25b, withholding } = reportedWageAndSavingsLines(wages, interest, payroll, bankWithheld);
-  const agi = line1a.plus(line2b);
-  const taxable = zeroFloor(agi.minus(result.deductionAmount));
-  const tax = calculateRegularIncomeTax(taxable, "single", constants);
-  const refund = zeroFloor(withholding.minus(tax));
-  const due = zeroFloor(tax.minus(withholding));
-  if (due.gte(1000)) return result;
-  const lines: Record<string, Decimal> = {
-    "1a": line1a, "1": line1a, "1z": line1a, "2b": line2b, "9": agi, "11": agi, "15": taxable,
-    "16": tax, "18": tax, "22": tax, "24": tax, "25a": line25a, "25b": line25b, "25d": withholding,
-    "33": withholding, "34": refund, "35a": refund, "37": due,
-  };
+  const { line1a, line2b, line25a, line25b } = reportedWageAndSavingsLines(wages, interest, payroll, bankWithheld);
+  const exact = ordinaryReturnAmounts(wages, interest, payroll, bankWithheld, result.deductionAmount);
+  const hasCents = ![wages, interest, payroll, bankWithheld].every(value => value.isInteger());
+  const reported = hasCents ? ordinaryReturnAmounts(line1a, line2b, line25a, line25b, result.deductionAmount) : exact;
+  if (exact.summary.amountOwed.gte(1000) || reported.summary.amountOwed.gte(1000)) return result;
+
+  // A nested mapper receives the reported view after the workspace has removed
+  // identifiers. Recheck the exact amounts and the printed amounts using the
+  // current income and withholding; the presence of sourceCentsResult proves neither.
+  const audited = new Map<string, TaxReturnResult["allLines"][number]>();
+  for (const row of result.allLines) {
+    if (row.form !== "1040" || !(Object.hasOwn(exact.lines, row.line) || row.line === "1z")) continue;
+    if (audited.has(row.line)) throw new Error(`Ambiguous audited Form 1040 line ${row.line}.`);
+    audited.set(row.line, row);
+  }
+  const alreadyReported = [...audited.values()].some(row => row.inputs.sourceCentsResult !== undefined);
+  const expected = alreadyReported ? reported : exact;
+  const auditInputs = { line1a, line2b, taxableIncome: reported.summary.taxableIncome, line25a,
+    line25b, tax: reported.summary.totalTax, withholding: reported.summary.totalWithholding };
+  // The engine historically calls line 1z "1". Some results also retain 1z.
+  if (audited.has("1z")) { exact.lines["1z"] = wages; reported.lines["1z"] = line1a; }
+  for (const [line, amount] of Object.entries(expected.lines)) {
+    const row = audited.get(line);
+    if (!row) throw new Error(`Missing audited Form 1040 line ${line}.`);
+    const original = row.inputs.sourceCentsResult;
+    const invalidBasis = alreadyReported && (!Decimal.isDecimal(original) || !original.eq(exact.lines[line]) ||
+      Object.entries(auditInputs).some(([key, expectedInput]) => {
+        const supplied = row.inputs[key];
+        return !Decimal.isDecimal(supplied) || !supplied.eq(expectedInput);
+      }));
+    if (!row.value.eq(amount) || invalidBasis) {
+      throw new Error(`Stale audited Form 1040 line ${line} for the current ordinary wage and bank sources.`);
+    }
+  }
+  for (const key of Object.keys(expected.summary) as Array<keyof typeof expected.summary>) {
+    if (!result[key].eq(expected.summary[key])) throw new Error(`The federal ${key} differs from the current ordinary wage and bank sources.`);
+  }
+  if (alreadyReported || !hasCents) return result;
+
   return {
-    ...result, totalWages: line1a, totalInterest: line2b, totalIncome: agi, agi, taxableIncome: taxable,
-    ordinaryTax: tax, totalTaxBeforeCredits: tax, totalTax: tax, totalWithholding: withholding, totalPayments: withholding,
-    refund, amountOwed: due,
-    allLines: result.allLines.map(row => row.form === "1040" && lines[row.line] !== undefined
-      ? { ...row, value: lines[row.line], formula: row.formula + " (whole-dollar Form 1040 lines)",
-        inputs: { sourceCentsResult: row.value, line1a, line2b, taxableIncome: taxable, line25a, line25b, tax, withholding } }
+    ...result, ...reported.summary,
+    allLines: result.allLines.map(row => audited.get(row.line) === row
+      ? { ...row, value: reported.lines[row.line], formula: row.formula + " (whole-dollar Form 1040 lines)",
+        inputs: { sourceCentsResult: row.value, ...auditInputs } }
       : row),
   };
 }

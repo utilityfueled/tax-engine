@@ -17,3 +17,6 @@ lines:
   - line: "guided estimate"
     description: "The guided federal income, tax and settlement use the same reported values as the downloaded Form 1040 after entry and reopening. Keep the state computation on its own verified original inputs."
     testRef: "tests/apps/web/ordinary-reported-wages-download.test.ts::prints the $phase guided cover and actual 1040 for $wages"
+  - line: "audit custody"
+    description: "Require unique source-calculated 1040 audit amounts for the lines being reported. Check the current source cents and original tax table result before reporting. Verify an already prepared reporting view against both current source cents and recomputed reported amounts before reusing it."
+    testRef: "tests/pdf/ordinary-reported-wages.test.ts::rejects an invalid audited line or source proof before rendering the ordinary 1040"

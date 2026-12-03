@@ -79,3 +79,33 @@ it("changes a source-cent refund to the reported balance when the printed taxabl
   expect(source.refund.toFixed()).toBe("1.98");
   expect([paper.refund.toFixed(), paper.amountOwed.toFixed()]).toEqual(["0", "5"]);
 });
+
+it("rejects an invalid audited line or source proof before rendering the ordinary 1040", async () => {
+  const input = structuredClone(simpleW2Fixture);
+  Object.assign(input.w2s[0], { wages: "35000.49", socialSecurityWages: "35000.49", medicareWages: "35000.49", federalWithheld: "2000.49", socialSecurityWithheld: "2170.03", medicareWithheld: "507.51" });
+  input.form1099Int = [{ payer: "Fictional Bank", interestIncome: "249.49", federalWithheld: "60.49", taxExemptInterest: "0", privateActivityBondInterest: "0" }];
+  const source = calculateFederalTax(input);
+  const reported = reportedOrdinaryWageResult(input, source);
+  const isLine16 = (row: (typeof source.allLines)[number]) => row.form === "1040" && row.line === "16";
+  const cases: Array<[string, typeof input, typeof source, RegExp]> = [];
+  for (const r of [source, reported]) {
+    const tax = r.allLines.find(isLine16)!;
+    cases.push(
+      ["incorrect summary with intact audited lines", input, { ...r, amountOwed: r.amountOwed.plus(1) }, /differs from.*sources/i],
+      ["payroll and bank withholding changed in opposite directions", { ...input,
+        w2s: [{ ...input.w2s[0], federalWithheld: "2000.48" }],
+        form1099Int: [{ ...input.form1099Int[0], federalWithheld: "60.50" }],
+      }, r, /stale audited Form 1040/i],
+      ["removed", input, { ...r, allLines: r.allLines.filter(row => !isLine16(row)) }, /missing audited Form 1040 line 16/i],
+      ["duplicated", input, { ...r, allLines: [...r.allLines, { ...tax }] }, /ambiguous audited Form 1040 line 16/i],
+      ["stale", input, { ...r, allLines: r.allLines.map(row => isLine16(row) ? { ...row, value: row.value.plus(1) } : row) }, /stale audited Form 1040 line 16/i],
+      ["current source changed within the same printed dollar", { ...input, form1099Int: [{ ...input.form1099Int[0], interestIncome: "249.48" }] }, r, /ordinary .*sources|stale audited Form 1040/i],
+    );
+  }
+  cases.push(["wrong original source cents behind the right reported tax", input, { ...reported, allLines: reported.allLines.map(row => isLine16(row) ? { ...row, inputs: { ...row.inputs, sourceCentsResult: row.value.plus("0.01") } } : row) }, /stale audited Form 1040 line 16/i]);
+  cases.push(["wrong reported withholding in the audit proof", input, { ...reported, allLines: reported.allLines.map(row => isLine16(row) ? { ...row, inputs: { ...row.inputs, line25a: row.value } } : row) }, /stale audited Form 1040 line 16/i]);
+  for (const [reason, original, result, message] of cases) {
+    const observed = await fillForm1040(original, result, "forms/blank/2025/f1040.pdf").then(() => "rendered PDF", error => (error as Error).message);
+    expect.soft(observed, reason).toMatch(message);
+  }
+});
