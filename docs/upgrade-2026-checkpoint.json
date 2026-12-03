@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "0ea5afe49",
+    "latestScopedApplicationCommit": "b02ed0ac3",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,30 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "twoJobsAndOnePlan": {
+        "source": "249a9c8ae",
+        "receipt": ".local/upgrade-evidence/dec03-two-jobs-one-plan/summary.json",
+        "result": "Both annual returns reopened with two W-2 originals, Form 1040 and voucher. $55,000 Box 1 wages and $4,400 withheld produced $75 due for 2025 and $23 due for 2026."
+      },
+      "printedW2PayrollTaxes": {
+        "source": "0a7803077",
+        "receipt": ".local/upgrade-evidence/dec03-w2-printed-fica/summary.json",
+        "result": "Confirmed Copy B now reconciles Boxes 3–6. A printed $205,000 Medicare wage amount with $35,000 entered stops the saved return for correction."
+      },
+      "paCommuterEstimate": {
+        "source": "b02ed0ac3",
+        "receipt": ".local/upgrade-evidence/dec03-pa-2026-commuter-estimate/browser-receipt.json",
+        "result": "Single NY resident with separate PA working days and NY employer. The reopened guided estimate showed $829 PA tax on $27,000. $840 withholding yielded $11 excess and $790 yielded $39 shortfall. Final PA filing copy outstanding."
+      },
+      "currentAnnualInstructionEditions": {
+        "receipt": ".local/upgrade-evidence/dec03-federal-publications/current-irs-editions.json",
+        "result": "Year-specific 2026 IRS tax table and Form 1040 verified. Current general Form 1040 instructions still cover 2025."
+      },
+      "nativeLinuxArchitectureRuns": {
+        "source": "8f5cb4997",
+        "url": "https://github.com/utilityfueled/tax-engine/actions/runs/47095198814",
+        "result": "ARM64 and x86-64 runs requested for balance, refund and exact withholding. Evidence pending."
+      },
       "paperOriginalBox13": {
         "source": "0888aa0ab",
         "result": "Paper-only W-2 filings require an explicit statutory employee checkbox answer for each employer or spouse. Changing the paper original clears its answer. An unconfirmed original cannot generate an ordinary wage filing copy. 135 focused checks passed.",

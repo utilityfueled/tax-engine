@@ -7,8 +7,8 @@ sourceRevision: "Created 11/17/26"
 sourceSha256: "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef"
 notes: |
   Private line review on the two-page final 2026 blank published December 1,
-  2026. The 2026 annual instructions and tax tables still require final
-  publication. The tax computation uses the pinned draft 2026 Tax Table.
+  2026. The annual Form 1040 instructions still require final publication.
+  Use the final 2026 tax table in IRS Publication 1040, as pinned in tax-table.yaml.
   Require one original primary W-2 for a
   living, full-calendar-year single filer, the existing standard deduction
   facts, and a reconciled original workpaper for the same source records.
@@ -34,7 +34,7 @@ lines:
     description: "Project regular tax, additional taxes, and settlement tax"
     formula: |
       Use W-2 Box 1, the existing standard deduction worksheet, and the 2026
-      draft ordinary tax table. Line 22 equals that tax in this cohort. Line
+      final ordinary tax table. Line 22 equals that tax in this cohort. Line
       23 is zero after source reconciliation. Line 24a equals lines 22 + 23.
       Require explicit absence of a section 1062 election and any Form 1062
       line 15 amount for the current year for line 24b. Line 24c equals lines
