@@ -129,6 +129,10 @@ lines:
       may retain an unanswered Box 11 without converting it to an actual blank.
       A new guided statement needs an actual Box 11 answer once its other
       source facts are entered, including when it is the only statement.
+      A saved placeholder with no statement facts and an omitted or unanswered
+      Box 11 remains empty after reopening and does not hold a standard-deduction
+      return for an interest-recovery review. An explicitly confirmed blank Box 11
+      or a supplied amount of zero still counts as an entered source fact.
     sources:
       - "https://www.irs.gov/instructions/i1098"
       - "https://www.irs.gov/pub/irs-prior/i1098--2025.pdf"
@@ -139,6 +143,7 @@ lines:
       - "tests/guided-interview/guided-mortgage-worksheet.test.ts::holds a supplied Box 11 at the canonical worksheet boundary"
       - "tests/apps/web/mortgage-source-interactions.test.tsx::keeps Box 11 unknown until answered and preserves a transfer date through reopen"
       - "tests/apps/web/mortgage-source-interactions.test.tsx::requires Box 11 on a single newly added mortgage statement"
+      - "tests/guided-interview/guided-mortgage-worksheet.test.ts::ignores reopened blank legacy mortgage rows on standard-deduction returns"
   - line: "points-and-cutoff"
     description: "Collect actual payment date, use and transition facts"
     formula: "Qualifying current-year purchase/build points require actual payment date and all conditions; origination date does not stand in for payment date. A potentially eligible 2017-2018 binding contract requires its actual status and, when applicable, dates before classification."

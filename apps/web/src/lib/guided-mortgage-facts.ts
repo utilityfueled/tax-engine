@@ -82,8 +82,8 @@ export type MortgageSourceData = {
 } & Partial<Record<keyof typeof mortgagePointFacts, boolean | null>>;
 
 export function isEnteredMortgageStatement(entry: MortgageEntryData): boolean {
-  // A new row's unanswered Box 11 marker alone supplies no source fact.
-  return entry.mortgageAcquisitionDate !== "" || Object.values(entry).some(value => value != null && value !== "");
+  // A confirmed blank Box 11 is a source fact. An omitted or unanswered Box 11 is not.
+  return entry.mortgageAcquisitionDate === null || Object.values(entry).some(value => value != null && value !== "");
 }
 
 export function normalizeMortgageReference(value: string | undefined): string | undefined {

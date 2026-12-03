@@ -191,6 +191,31 @@ describe("actual guided mortgage interest without Form 1098", () => {
 });
 
 describe("actual guided mortgage worksheet", () => {
+  it("ignores reopened blank legacy mortgage rows on standard-deduction returns", () => {
+    for (const year of [2025, 2026] as const) {
+      const state = startCompleteInterview({ filingStatus: "single", incomeTypes: ["w2-wages"], lifeEvents: [], stateCode: null }, year);
+      state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, sourceTaxYear: String(year), wages: "35000.13" }] };
+
+      for (const row of [emptyMortgageEntry, { ...emptyMortgageEntry, mortgageAcquisitionDate: "" }]) {
+        state.sectionData.deductions = { ...emptyDeductionData, method: "standard", mortgageEntries: [row] };
+        const reopened = reopen(state);
+        expect(reopened.sectionData.deductions?.mortgageEntries).toEqual([row]);
+        expect(validateSection(reopened, "deductions").status).toBe("complete");
+        expect(buildTaxInputFromGuidedData(reopened)).toMatchObject({
+          deductionElection: "standard", w2s: [{ wages: "35000.13" }], form1098: [],
+        });
+      }
+
+      for (const row of [{ ...emptyMortgageEntry, mortgageAcquisitionDate: null }, { ...emptyMortgageEntry, outstandingPrincipal: "0" }]) {
+        state.sectionData.deductions = { ...emptyDeductionData, method: "standard", mortgageEntries: [row] };
+        const reopened = reopen(state);
+        expect(reopened.sectionData.deductions?.mortgageEntries).toEqual([row]);
+        expect(validateSection(reopened, "deductions").fieldErrors?.mortgageWorksheet).toMatch(/earlier-year interest refund/);
+        expect(buildTaxInputFromGuidedData(reopened)).toBeNull();
+      }
+    }
+  });
+
   it("holds a 2026 same-account copy when only lender spacing differs", () => {
     const first = { ...completeMortgageSource, lender: "Synthetic First Bank", accountReference: "loan 123", mortgageAcquisitionDate: null,
       mortgageInterest: "100.10", interestPaidByReturnAmount: "100.10" };
