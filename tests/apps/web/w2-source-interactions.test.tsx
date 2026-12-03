@@ -31,6 +31,21 @@ beforeEach(() => { vi.clearAllMocks(); vi.mocked(hasCachedWorkspaceDocumentFile)
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
 
 describe("W-2 source entry interactions", () => {
+  it("enters a municipal worker's Box 12 EE without a state wage worksheet", async () => {
+    let latest = [{ ...emptyW2Entry }];
+    function Harness() {
+      const [entries, setEntries] = useState(latest);
+      return <SectionW2Income taxYear={2026} entries={entries} workspace={createWorkspaceRecord("municipal-wages")}
+        onEntriesChange={next => { latest = next; setEntries(next); }} />;
+    }
+    await act(async () => root.render(<Harness />));
+    const name = "Actual Box 12 code EE";
+    expect(control(name).value).toBe("");
+    await change(name, "1000.01");
+    expect(latest[0].box12CodeEE).toBe("1000.01");
+    expect(latest[0].stateLocalSources).toBeUndefined();
+  });
+
   it("asks what the original shows and preserves empty, zero and nonzero entries", async () => {
     let latest: (typeof emptyW2Entry)[] = [{ ...emptyW2Entry, federalWithheld: "", box10DependentCareBenefits: "" }];
     const workspace = createWorkspaceRecord("uncertain-payroll");

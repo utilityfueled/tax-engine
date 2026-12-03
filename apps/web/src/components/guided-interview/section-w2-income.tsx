@@ -664,6 +664,9 @@ function W2Card({
             value={entry.box12CodeE ?? ""} onChange={value => onUpdate("box12CodeE", value)} />}
           {entry.stateLocalSources === undefined && <CurrencyField label="Actual Box 12 code BB" hint="Enter the designated Roth 403(b) contributions printed next to code BB."
             value={entry.box12CodeBB ?? ""} onChange={value => onUpdate("box12CodeBB", value)} />}
+          {entry.stateLocalSources === undefined && <CurrencyField label="Actual Box 12 code EE"
+            hint="Enter the designated Roth governmental 457(b) contributions printed next to code EE."
+            value={entry.box12CodeEE ?? ""} onChange={value => onUpdate("box12CodeEE", value)} />}
           {(taxYear === 2026 || entry.box12CodeP) && (
             <CurrencyField label="Box 12 Code P — Qualified moving expense reimbursements"
               hint="Use the original 2026 W-2 and confirm its recipient and year. Leave unknown amounts blank."
