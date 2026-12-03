@@ -115,7 +115,43 @@ if "--senior-retiree" in sys.argv:
     ]
     assert "Primary signature" in filled.pages[1].extract_text()
 
-assert len(filled.pages) == len(page_indices) + int("--working" in sys.argv)
+medicare_worksheet = "--medicare-worksheet" in sys.argv
+if medicare_worksheet:
+    expected[0].update({"L2B": "10555", "L3": "30045", "L5": "27645", "L7": "27645"})
+    expected[1].update({"L7a": "27645", "L8A": "386", "L8C": "386", "L10": "116",
+                        "L20": "116", "L21": "5", "L22": "121"})
+    expected[3].update({"SchedA_L44": "955", "SchedA_L47": "10555"})
+    expected[4].update({"SchedC_L1": "386", "SchedC_L11": "116"})
+    expected[5].update({"SchedC_L37": "116"})
+    worksheet = filled.pages[-1]
+    original = PdfReader(sys.argv[sys.argv.index("--medicare-worksheet") + 1], strict=True).pages[0]
+    assert worksheet.mediabox == original.mediabox
+    assert not worksheet.get("/Annots") and original.extract_text().strip().endswith("2025 Ohio Schedule of Adjustments Worksheets 41")
+    assert "Unreimbursed Medical Care Expenses Worksheet" in worksheet.extract_text()
+    # Read the answer rules from strokes in the exact official original. Read
+    # each added value from the matching physical row of the printed page.
+    rules = []
+    operations = original.get_contents().operations
+    for offset, (args, operator) in enumerate(operations):
+        if operator != b"cm" or abs(float(args[4]) - 474.4512) >= 0.01:
+            continue
+        following = operations[offset + 1:offset + 4]
+        if [item[1] for item in following] == [b"m", b"l", b"S"] and abs(float(following[1][0][0]) - 97.2) < 0.01:
+            rules.append(float(args[5]))
+    assert len(rules) == 9
+    values = {}
+    def record_value(text, cm, tm, *_):
+        if 474.45 < cm[4] + tm[4] < 571.66 and text.strip().isdigit():
+            for rule in rules:
+                if 0 < cm[5] + tm[5] - rule < 8:
+                    assert rule not in values
+                    values[rule] = text.strip()
+    worksheet.extract_text(visitor_text=record_value)
+    assert [values[rule] for rule in sorted(rules, reverse=True)] == [
+        "0", "0", "4000", "0", "4000", "40600", "3045", "955", "955",
+    ]
+
+assert len(filled.pages) == len(page_indices) + int("--working" in sys.argv) + int(medicare_worksheet)
 for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in page_indices], expected):
     assert not page.get("/Annots") and "FOR REVIEW ONLY" not in page.extract_text()
     fields = {}

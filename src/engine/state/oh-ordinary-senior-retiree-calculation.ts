@@ -55,6 +55,7 @@ export function calculateOhioOrdinarySeniorRetiree(input: unknown) {
       nonrefundableCredits: it1040.line9_nonrefundableCredits,
       taxAfterCredits: it1040.line10_taxAfterCredits,
     },
+    medicalWorksheet: scheduleOfAdjustments.medicalHealthCareWorksheet,
     audit: [
       ...scheduleOfAdjustments.lines
         .filter(({ line }) => line === "27" || line === "44" || line === "47")

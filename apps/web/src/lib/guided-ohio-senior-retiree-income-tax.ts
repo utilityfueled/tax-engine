@@ -38,8 +38,12 @@ function prepareIncomeTax(state: GuidedFlowState, draft: OhioSeniorRetireeIncome
     onlyUnreimbursedSsaMedicare: draft.onlyUnreimbursedSsaMedicare,
   };
   const result = calculateOhioOrdinarySeniorRetiree(input);
+  // Existing zero-deduction returns keep their saved Ohio confirmation.
+  // A positive deduction requires reconfirming the full premium payment facts.
+  const version = result.lines.medicalDeduction.gt(0) ?
+    "2025-ohio-senior-retiree-income-tax-v2" : "2025-ohio-senior-retiree-income-tax-v1";
   const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([
-    "2025-ohio-senior-retiree-income-tax-v1", districtConfirmation, federal.confirmation, input,
+    version, districtConfirmation, federal.confirmation, input,
   ]))));
   return { result, confirmation, district };
 }

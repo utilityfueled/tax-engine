@@ -18,7 +18,7 @@ export function PrivateOhioSeniorRetireePaperCopy({ state, workspace, cacheWorks
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState<{
-    request: Sources; date: string; amountDue: string; packet: Uint8Array; pensionAttachment?: Uint8Array;
+    request: Sources; date: string; amountDue: string; packet: Uint8Array; pensionAttachment?: Uint8Array; includesMedicalWorksheet: boolean;
   }>();
   const current = useRef<Sources | null>(null);
   const currentFederal = useMemo(() => readConfirmedSingleSeniorRetiree(state, workspace), [state, workspace]);
@@ -41,8 +41,17 @@ export function PrivateOhioSeniorRetireePaperCopy({ state, workspace, cacheWorks
       if (!request) return;
       const saved = await readOhioSeniorRetireeSettlement(request.state, request.workspace, request.cacheWorkspaceId);
       const { income, result, filingDate, county } = saved;
+      const includesMedicalWorksheet = !income.result.lines.medicalDeduction.isZero();
+      let medicalWorksheet;
+      if (includesMedicalWorksheet) {
+        const worksheetResponse = await fetch(
+          "/api/workspace/paper-rehearsal-blank?year=2025&form=oh-unreimbursed-medical-worksheet", { cache: "no-store" },
+        );
+        if (!worksheetResponse.ok) throw new Error("The final 2025 Ohio medical worksheet is unavailable.");
+        medicalWorksheet = { template: new Uint8Array(await worksheetResponse.arrayBuffer()), amounts: income.result.medicalWorksheet };
+      }
       const packet = await renderOhioOrdinarySeniorRetireePaper({
-        template, income: income.result.lines, it1040: result,
+        template, income: income.result.lines, it1040: result, medicalWorksheet,
         identity: { ...income.federal.paper, telephone: telephone.trim().replace(/[ ()-]/gu, ""), county, districtCode: income.district.districtCode },
       });
       const latest = current.current;
@@ -59,7 +68,7 @@ export function PrivateOhioSeniorRetireePaperCopy({ state, workspace, cacheWorks
       }
       if (current.current !== latest || filingDate !== currentLocalCivilDate()) throw new Error(changed);
       const pensionAttachment = income.result.lines.retirementCredit.isZero() ? undefined : income.federal.pensionCopyB;
-      setReview({ request: latest, date: filingDate, amountDue: result.line22_totalAmountDue.toFixed(0), packet, pensionAttachment });
+      setReview({ request: latest, date: filingDate, amountDue: result.line22_totalAmountDue.toFixed(0), packet, pensionAttachment, includesMedicalWorksheet });
     } catch (failure) {
       if (!request || current.current === request) {
         setError(failure instanceof Error ? failure.message : "Recheck the private Ohio forms and the current source records.");
@@ -87,6 +96,7 @@ export function PrivateOhioSeniorRetireePaperCopy({ state, workspace, cacheWorks
       }
     }}>
       <p>Sign and date the Ohio IT 1040. Include the adjustment and credit schedules in the download when applicable.</p>
+      {prepared.includesMedicalWorksheet && <p>Include the medical worksheet printed after the credit schedules to support your line 44 deduction.</p>}
       <p>Ohio amount due on {prepared.date} is {formatGuidedCurrency(prepared.amountDue)}. {prepared.amountDue !== "0" &&
         "Pay electronically on that date. Ohio may separately assess a late-filing or late-payment penalty."}</p>
       <p>Your earned-income school district has zero tax. Ohio recommends submitting a zero SD 100 to avoid a delinquency notice.</p>

@@ -49,6 +49,19 @@ describe("private paper blank delivery", () => {
       .toBe("4e6432e23df3bf181a8e9d7ee5d5bb7e2e96a6a21dd65fa39c625fb8a7e2f57c");
   });
 
+  it("delivers the final Ohio medical worksheet only in the private 2025 rehearsal", async () => {
+    const query = "year=2025&form=oh-unreimbursed-medical-worksheet";
+    vi.mocked(privatePaperRehearsalEnabled).mockResolvedValue(false);
+    expect((await GET(request(query))).status).toBe(404);
+    vi.mocked(privatePaperRehearsalEnabled).mockResolvedValue(true);
+    expect((await GET(request(query.replace("2025", "2026")))).status).toBe(404);
+    const response = await GET(request(query));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(createHash("sha256").update(new Uint8Array(await response.arrayBuffer())).digest("hex"))
+      .toBe("f4eae063eb7bee6ce3d6d145d03570f96a14da939c83cb1f7bbe38844a1e5095");
+  });
+
   it("holds the route outside the private rehearsal and rejects unavailable forms", async () => {
     vi.mocked(privatePaperRehearsalEnabled).mockResolvedValue(false);
     expect((await GET(request("year=2026&form=f1040"))).status).toBe(404);

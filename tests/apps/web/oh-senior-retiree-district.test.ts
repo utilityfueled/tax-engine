@@ -1,4 +1,5 @@
 /** Spec: state/oh-sd-100-district-register.yaml#senior-retiree-district-confirmation. */
+import { createHash } from "node:crypto";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { afterEach, expect, it, vi } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
@@ -22,7 +23,7 @@ const federal = vi.hoisted(() => {
     sources: { taxpayer: { primary: { dateOfBirth: "1956-01-15" } }, retirement: { evidence: { medicarePremiums: "2220" } } },
     result: { form1040: { lines: { "5b": "31000", "6b": "9600", "11a": "40600" } } },
   };
-  return { read: vi.fn().mockReturnValue(proof), originals: vi.fn().mockResolvedValue(proof) };
+  return { proof, read: vi.fn().mockReturnValue(proof), originals: vi.fn().mockResolvedValue(proof) };
 });
 vi.mock("@/lib/guided-single-senior-retiree", async importOriginal => ({
   ...await importOriginal<typeof import("@/lib/guided-single-senior-retiree")>(),
@@ -195,5 +196,35 @@ it("reopens annual account facts and holds original, account and same-day change
     await expect(readOhioSeniorRetireeSettlement(reopened, workspace, "private-cache")).rejects.toThrow(/filing day/);
   } finally {
     vi.useRealTimers();
+  }
+});
+
+/** Spec: state/oh-ordinary-senior-retiree-settlement.yaml#medical-worksheet-L44. */
+it("requires the current premium confirmation for a positive line 44 after reopening", async () => {
+  const proof = structuredClone(federal.proof);
+  proof.sources.retirement.evidence.medicarePremiums = "4000";
+  federal.read.mockReturnValue(proof);
+  federal.originals.mockResolvedValue(proof);
+  try {
+    const { state, data } = returnWithDomicile();
+    const confirmed = await confirmOhioSeniorRetireeDistrict(state, workspace, "private-cache", draft);
+    const withDistrict = updateSectionData(state, "state-return", { ...data, ohioSeniorRetireeDistrict: confirmed });
+    const incomeTax = await confirmOhioSeniorRetireeIncomeTax(withDistrict, workspace, "private-cache", ohioCreditFacts);
+    const legacyConfirmation = createHash("sha256").update(JSON.stringify([
+      "2025-ohio-senior-retiree-income-tax-v1", confirmed.confirmation, proof.confirmation,
+      { taxYear: 2025, dateOfBirth: "1956-01-15", federalPension: "31000", federalTaxableSocialSecurity: "9600",
+        federalAgi: "40600", medicarePremiums: "4000", ...ohioCreditFacts },
+    ])).digest("hex");
+    const reopen = (confirmation: string | undefined) => required(parseGuidedFlowState(JSON.stringify(
+      updateSectionData(withDistrict, "state-return", { ...data,
+        ohioSeniorRetireeDistrict: { ...confirmed, incomeTax: { ...incomeTax, confirmation } },
+      }),
+    )));
+    expect(await readOhioSeniorRetireeIncomeTax(reopen(legacyConfirmation), workspace, "private-cache")).toBeNull();
+    const updated = await readOhioSeniorRetireeIncomeTax(reopen(incomeTax.confirmation), workspace, "private-cache");
+    expect(updated?.lines.medicalDeduction.toFixed()).toBe("955");
+  } finally {
+    federal.read.mockReturnValue(federal.proof);
+    federal.originals.mockResolvedValue(federal.proof);
   }
 });

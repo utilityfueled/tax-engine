@@ -18,7 +18,7 @@ const fields = [
   ["priorLumpSumRetirementCredit", "Have you ever claimed the Ohio lump-sum retirement credit?"],
   ["priorLumpSumDistributionCredit", "Have you ever claimed the Ohio lump-sum distribution credit?"],
   ["otherOhioAdjustmentsOrCredits", "Do you have Ohio income adjustments beyond Social Security and the Medicare premiums below, or credits beyond retirement, senior citizen, and exemption credits?"],
-  ["onlyUnreimbursedSsaMedicare", "Are the Medicare premiums shown on your SSA-1099 your only eligible Ohio medical expenses? Answer Yes only if none were reimbursed, deducted, or excluded from federal income. If your statement shows zero and you had no eligible expenses, answer Yes."],
+  ["onlyUnreimbursedSsaMedicare", "Are the Medicare premiums shown on your SSA-1099 your only eligible Ohio medical expenses? Answer Yes only if you paid all of those premiums, received no premium refunds, reimbursements, or dividends, and did not deduct or exclude the premiums from federal income. If your statement shows zero and you had no eligible expenses, answer Yes."],
 ] as const;
 
 const emptyDraft: OhioSeniorRetireeIncomeTaxDraft = {
