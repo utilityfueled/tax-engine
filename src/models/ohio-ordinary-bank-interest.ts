@@ -42,12 +42,17 @@ function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean): boolean {
     || !standardDeductionFacts || standardDeductionFacts.primaryCanBeClaimedAsDependent !== false
     || !Object.values(standardDeductionFacts).every(value => value === false || value == null)) return false;
 
-  const w2 = w2s[0];
-  if (!w2 || w2s.length !== 1 || w2.taxYear !== 2025 || taxpayer.dependents.length) return false;
+  if (taxpayer.dependents.length || !w2s.length || w2s.length > (joint ? 2 : 1) || w2s.some(w2 => w2.taxYear !== 2025)) return false;
   if (joint) {
-    if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse || form1099Int.length ||
-        standardDeductionFacts.spouseCanBeClaimedAsDependent !== false || (w2.accountHolder !== "primary" && w2.accountHolder !== "spouse")) return false;
-  } else if (taxpayer.filingStatus !== "single" || taxpayer.spouse || w2.accountHolder !== "primary") return false;
+    const owners = w2s.map(w2 => w2.accountHolder);
+    if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse || form1099Int.length
+      || standardDeductionFacts.spouseCanBeClaimedAsDependent !== false || owners.some(owner => owner !== "primary" && owner !== "spouse")
+      || new Set(owners).size !== w2s.length) return false;
+  } else if (taxpayer.filingStatus !== "single" || taxpayer.spouse || w2s[0]?.accountHolder !== "primary") return false;
+  return w2s.every(ordinaryOhioW2);
+}
+
+function ordinaryOhioW2(w2: TaxYearInput["w2s"][number]): boolean {
   const { wages, stateLocalSources, taxYear: _year, accountHolder: _owner, employer: _employer,
     federalWithheld: _withholding, socialSecurityWages: _ssWages, socialSecurityWithheld: _ssTax,
     medicareWages: _medicareWages, medicareWithheld: _medicareTax, state: _state,

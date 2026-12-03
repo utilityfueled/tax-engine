@@ -1,4 +1,7 @@
 /** Exact-template controls shared by the identified paper and redacted Ohio reviews. */
+import { min, roundDollar } from "@/utils/decimal.js";
+import { OH_SCHEDULE_OF_CREDITS_CONSTANTS } from "@/engine/state/oh-schedule-credits.js";
+import type { OhioResidentReturnResult } from "@/engine/state/oh-return.js";
 import type { OhioIT1040Result } from "@/engine/state/oh-it-1040.js";
 import { PDFButton, PDFCheckBox, PDFDict, PDFDocument, PDFDropdown, PDFName, PDFTextField } from "pdf-lib";
 
@@ -26,6 +29,18 @@ export function ohioIdentified1040Amounts(it: OhioIT1040Result): Record<string, 
     values.L22 = it.line20_taxDue.plus(it.line21_latePaymentInterest).toFixed(0);
   }
   return values;
+}
+
+/** The admitted source families have no additions to MAGI beyond the income on IT 1040 line 5 after exemptions. */
+export function ohio2025PrintedJointCreditPercent(result: OhioResidentReturnResult): string {
+  const constants = OH_SCHEDULE_OF_CREDITS_CONSTANTS[2025];
+  const rate = constants?.jointFilingCreditTiers.find(tier => tier.maxMagiLessExemptions === null
+    || result.it1040.line5_ohioTaxableIncome.lte(tier.maxMagiLessExemptions))?.rate;
+  const credit = result.scheduleOfCredits;
+  if (!rate || !constants || !credit.line12_jointFilingCredit.eq(min(roundDollar(credit.line11_taxLessFirstBatch.times(rate)), constants.jointFilingCreditMax))) {
+    throw new Error("The joint filing credit rate must reproduce Ohio Schedule of Credits line 12.");
+  }
+  return rate.times(100).toFixed(0);
 }
 
 export async function openOhioPaperTemplate(bytes: Uint8Array, expectedPages: number) {

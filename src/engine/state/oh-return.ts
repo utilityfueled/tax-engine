@@ -594,7 +594,7 @@ export function calculateOhioResidentReturn(
     const owner = residence?.owners[0];
     const joint = input.filingStatus === 'married_filing_jointly';
     const spouse = residence?.owners[1];
-    const admittedCredit = joint ? credits.line9_exemptionCredit : d(0);
+    const admittedCredit = joint ? credits.line9_exemptionCredit.plus(credits.line12_jointFilingCredit) : d(0);
     if (owner?.status !== 'full_year_resident' || owner.accountHolder !== 'primary' || residence?.owners.length !== (joint ? 2 : 1)
       || (joint && (spouse?.accountHolder !== 'spouse' || spouse.status !== 'full_year_resident'))
       || !credits.line40_totalNonrefundableCredits.eq(admittedCredit)

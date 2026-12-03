@@ -13,10 +13,10 @@ export async function prepareSavedOhioJointW2Paper(args: Parameters<typeof prepa
   const { state, workspace } = args;
   const family = prepareGuidedJointWageReturn(state);
   if (state.taxYear !== 2025 || state.segmentation.stateCode !== "OH" || !family
-    || !("jointWagesOnlyConfirmed" in family.workpaper) || !family.workpaper.jointWagesOnlyConfirmed || !family.workpaper.noIncomeSpouse
-    || !("spouse" in family.paper) || !family.paper.spouse || family.paper.originalW2s.length !== 1
+    || !("jointWagesOnlyConfirmed" in family.workpaper) || !family.workpaper.jointWagesOnlyConfirmed
+    || !("spouse" in family.paper) || !family.paper.spouse || family.paper.originalW2s.length < 1 || family.paper.originalW2s.length > 2
     || !workspaceMatchesTwoW2Originals(workspace, family.paper)) {
-    throw new Error("Confirm both spouses, their one original W-2, and which spouse had no income.");
+    throw new Error("Confirm each original W-2 and the spouse who earned it. If only one spouse earned wages, confirm who had no income.");
   }
   const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state)), state);
   const day = args.observedThrough ?? currentLocalCivilDate();

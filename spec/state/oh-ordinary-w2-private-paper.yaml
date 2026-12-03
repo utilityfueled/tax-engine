@@ -74,3 +74,21 @@ lines:
     sources:
       - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
     testRef: "tests/apps/web/saved-ohio-joint-w2-paper.test.ts::reopens the 2025 Ohio joint one-earner return"
+  - line: "joint-two-earners"
+    description: "A full-year resident married couple with one ordinary Ohio W-2 each"
+    formula: |
+      Use each spouse's actual qualifying wages to test the $500 individual minimum.
+      For 2025 MAGI below $750,000, apply the statutory tier for MAGI less exemptions
+      to Schedule of Credits line 11 and limit the rounded credit to $650. Print the
+      percentage and the amount on line 12. For $20,000 and $15,000 Ohio wages and
+      $600 Ohio withholding, line 11 is $456; 15% gives $68, so tax is $388 and
+      refund $212. At $14,250 for the second earner, the $40 exemption credit comes
+      first; line 11 is $396, 15% is $59, tax is $337 and refund is $263.
+      If claiming the joint credit, include a separate statement identifying both
+      spouses, each source and its qualifying income. List P/S on Schedule of
+      Withholding as shown by each original W-2; require both actual Copy 2s and both
+      signatures. The supported overdue original must have a refund. A timely
+      balance through $500 requires its confirmed payment with the return.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+    testRef: "tests/apps/web/saved-ohio-two-earner-joint-paper.test.ts::prints the two spouses qualifying wages and settles the joint return"

@@ -31,8 +31,10 @@ type Props = { state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWo
 
 export function OhioW2PaperCopy(props: Props) {
   const { state, workspace } = props;
-  const joint = state.segmentation.filingStatus === "mfj" && Boolean(state.federalOrdinaryPaperDraft?.confirmation
-    && state.federalOrdinaryPaperDraft.jointWages?.noIncomeSpouse) && state.sectionData["income-w2"]?.entries.length === 1;
+  const draft = state.federalOrdinaryPaperDraft;
+  const entries = state.sectionData["income-w2"]?.entries ?? [];
+  const joint = state.segmentation.filingStatus === "mfj" && draft?.confirmation && draft.jointWages?.onlyWagesConfirmed === true
+    && (entries.length === 1 ? Boolean(draft.jointWages.noIncomeSpouse) : entries.length === 2 && Boolean(draft.secondW2));
   if (state.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025 || state.segmentation.stateCode !== "OH"
     || (state.segmentation.filingStatus !== "single" && !joint)) return null;
   return <OhioPrivatePaperForm {...props} />;
@@ -101,14 +103,16 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
-    {state.segmentation.filingStatus === "mfj" ? <p>For a married couple claiming a refund who lived together in Ohio all year, with one W-2 and no income for the other spouse. Enter the employee’s Ohio Copy 2. Both spouses must sign and date page two.</p> : <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. With one W-2, you can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>}
+    {state.segmentation.filingStatus === "mfj" ? <p>{twoEmployers ? "Enter each employee’s original Ohio Copy 2 in the same order as on the federal return. If you qualify for the joint filing credit, the packet includes a statement of each spouse’s wages." : "For a married couple claiming a refund who lived together in Ohio all year, with one W-2 and no income for the other spouse. Enter the employee’s Ohio Copy 2."} Both spouses must sign and date page two.</p> : <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. With one W-2, you can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>}
     {mover && <p>Part-year resident or nonresident: the return adds the IT NRC (nonresident credit) page with your Ohio residence dates. Enter Box 16 and Box 17 from the Ohio row of your W-2 only.</p>}
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>
       {fields.map(input)}
     </fieldset>
     {twoEmployers && <fieldset disabled={pending}>
-      <legend>Your second employer&apos;s 2025 W-2 Copy 2 for Ohio</legend>
+      <legend>{state.segmentation.filingStatus === "mfj" ? "Second employee’s 2025 W-2 Copy 2 for Ohio" : "Your second employer’s 2025 W-2 Copy 2 for Ohio"}</legend>
+      {state.segmentation.filingStatus === "mfj" && fields.slice(0, 4).map(([key, label]) => <label key={key}>{label}
+        <input autoComplete="off" value={second[key] ?? ""} onChange={event => editSecond(key, event.target.value)} /></label>)}
       {secondFields.map(([key, label]) => <label key={key}>{label} <input autoComplete="off" value={second[key]} onChange={event => editSecond(key, event.target.value)} /></label>)}
     </fieldset>}
     <fieldset disabled={pending}>

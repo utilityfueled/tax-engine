@@ -41,12 +41,37 @@ if "--joint" in sys.argv:
     expected[2].update({"SchedW_B_L1_PS": "P" if owner == "primary" else "S", "SchedW_B_L1_WAGE": wages, "SchedW_B_L1_OHWAGE": wages})
     text = filled.pages[1].extract_text()
     assert "Primary signature" in text and "Spouse’s signature" in text
-    if credit:
+    if "--working" in sys.argv:
+        pay = "--balance" in sys.argv
+        withholding = "288" if pay else "600"
+        total, first_batch, remaining, joint_credit, net, refund = (
+            ("99", "40", "396", "59", "337", "263") if credit else ("68", "0", "456", "68", "388", "212")
+        )
+        expected[1].update({"L9": total, "L10": net, "L13": net, "L14": withholding, "L17": withholding,
+                            "L19": withholding, "L23": refund, "L26": refund})
+        if pay:
+            expected[1].update({"L20": "100", "L21": "0", "L22": "100", "L23": "", "L24": "", "L26": ""})
+        second_wages = "14250" if credit else "15000"
+        expected[2].update({"SchedW_A": withholding, "SchedW_B_L1_PS": "P", "SchedW_B_L1_EIN": "907000621",
+                            "SchedW_B_L1_OHID": "07100421", "SchedW_B_L1_WAGE": "20000", "SchedW_B_L1_FITW": "1200",
+                            "SchedW_B_L1_OHWAGE": "20000", "SchedW_B_L1_OHIT": "188" if pay else "350",
+                            "SchedW_B_L2_PS": "S", "SchedW_B_L2_EIN": "907000622", "SchedW_B_L2_OHID": "07100422",
+                            "SchedW_B_L2_WAGE": second_wages, "SchedW_B_L2_FITW": "800",
+                            "SchedW_B_L2_OHWAGE": second_wages, "SchedW_B_L2_OHIT": "100" if pay else "250"})
+        page_indices[2:2] = [6, 7]
+        expected[2:2] = [{"TP_SSN1": "111223333", "SchedC_L1": gross, "SchedC_L9": first_batch, "SchedC_L10": first_batch,
+                          "SchedC_L11": remaining, "SchedC_L12_JFC": "15", "SchedC_L12": joint_credit},
+                         {"TP_SSN1": "111223333", "SchedC_L36": joint_credit, "SchedC_L37": net, "SchedC_L40": total}]
+        statement = filled.pages[-1].extract_text().splitlines()
+        for name, ein, amount in [("JORDAN A EXAMPLE", "90-7000621", "20000.00"), ("CASEY J RIVER", "90-7000622", second_wages + ".00")]:
+            pos = statement.index(name)
+            assert ein in statement[pos + 1] and statement[pos + 2] == amount, (name, statement[pos:pos+3])
+    elif credit:
         page_indices[2:2] = [6, 7]
         expected[2:2] = [{"TP_SSN1": "111223333", "SchedC_L9": "40", "SchedC_L10": "40", "SchedC_L12": "0"},
                          {"TP_SSN1": "111223333", "SchedC_L40": "40"}]
 
-assert len(filled.pages) == len(page_indices)
+assert len(filled.pages) == len(page_indices) + int("--working" in sys.argv)
 for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in page_indices], expected):
     assert not page.get("/Annots") and "FOR REVIEW ONLY" not in page.extract_text()
     fields = {}

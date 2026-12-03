@@ -1,4 +1,4 @@
-import { ohio2025BundleHash as bundleHash, ohio1040Fields as itFields, openOhioPaperTemplate, selectOhioStatus as group, flattenOhioTemplate as flattenSource } from "./oh-ordinary-paper-template.js";
+import { ohio2025PrintedJointCreditPercent, ohio2025BundleHash as bundleHash, ohio1040Fields as itFields, openOhioPaperTemplate, selectOhioStatus as group, flattenOhioTemplate as flattenSource } from "./oh-ordinary-paper-template.js";
 import {prepareOhioBusinessOfficialReview,stageOhioBusinessOfficialReview,writeOhioBusinessOfficialReview} from './fill-oh-business-official-review.js';
 import { prepareOhioResidentCreditOfficialReview, fillOhioResidentCreditOfficialReview } from './fill-oh-resident-credit-official-review.js';
 import { fillOhioSchoolDistrictOfficialReview } from './fill-oh-school-district-official-review.js';
@@ -20,7 +20,6 @@ import {
 import type { TaxYearInput } from "@/models/inputs.js";
 import type { CalculatedLine, TaxReturnResult } from "@/models/outputs.js";
 import { d, min, roundDollar, zeroFloor } from "@/utils/decimal.js";
-import { OH_SCHEDULE_OF_CREDITS_CONSTANTS } from "@/engine/state/oh-schedule-credits.js";
 import { calculateW2StateLocalSources } from "@/engine/forms/w2-state-local.js";
 import { redactReviewIdentifiers } from "@/pdf/redact-review-identifiers.js";
 import { resolveReviewTemplateDirectory } from "@/pdf/template-registry.js";
@@ -456,11 +455,7 @@ async function renderOhioOrdinaryOfficialReview(
   // Booklet printed page 29: the joint filing credit percentage follows MAGI less exemptions (line 5 here: no Sch. Adj. line 13 amount).
   const jointCredit=result.scheduleOfCredits.line12_jointFilingCredit;
   if(joint&&!jointCredit.isZero()){
-    const constants=OH_SCHEDULE_OF_CREDITS_CONSTANTS[2025];
-    const rate=constants?.jointFilingCreditTiers.find(tier=>tier.maxMagiLessExemptions===null||result.it1040.line5_ohioTaxableIncome.lte(tier.maxMagiLessExemptions))?.rate;
-    if(!constants||!rate||!jointCredit.eq(min(roundDollar(result.scheduleOfCredits.line11_taxLessFirstBatch.times(rate)),constants.jointFilingCreditMax)))
-      throw new Error('Ohio official review: the joint filing credit percentage does not reproduce Schedule of Credits line 12');
-    text(bundle,'SchedC_L12_JFC',rate.times(100).toFixed(0));
+    text(bundle,'SchedC_L12_JFC',ohio2025PrintedJointCreditPercent(result));
   }
   if(residentHeader&&address.apt?.trim())text(bundle,'ADDRESS2',address.apt.trim().toUpperCase());
   const skipsAmountDue=result.it1040.line19_netPayments.gt(result.it1040.line13_totalLiability);
