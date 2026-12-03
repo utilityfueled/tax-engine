@@ -348,9 +348,10 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const dividend = hasGuidedQualifiedDividendPaperFacts(state)
     ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear, combinedInvestments) : undefined;
   const hasFundGain = dividend && new Decimal(dividend.totalCapitalGainDistributions).gt(0);
+  const combinedBankRecipientRequired = combinedInvestments && (hasFundGain || new Decimal(input?.form1099Int?.[0]?.federalWithheld ?? 0).gt(0));
   if (Boolean(draft.capitalDistributionException) !== Boolean(hasFundGain)
       || (hasFundGain && taxYear === 2026 && state.sectionData.review?.qof2026Disclosure !== false)
-      || (!(hasFundGain && combinedInvestments) && draft.combinedFundBankRecipientLastFour?.trim())) {
+      || (!combinedBankRecipientRequired && draft.combinedFundBankRecipientLastFour?.trim())) {
     throw new Error("Reconcile the capital gain distribution and your capital records with the annual return.");
   }
   const capitalDistributionException = hasFundGain ? CapitalDistributionExceptionSchema.parse(draft.capitalDistributionException) : undefined;
@@ -461,7 +462,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(dividend ? { dividend } : {}),
     ...(dividend && new Decimal(dividend.federalWithheld).gt(0) ? { dividendWithholdingRecipientLastFour: draft.dividendWithholdingRecipientLastFour } : {}),
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
-    ...(capitalDistributionException && combinedInvestments ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
+    ...(combinedBankRecipientRequired ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
     ...(singleBankSelected && draft.bankAttachment ? { originalBank: draft.bankAttachment } : {}),
     ...(secondBankInterest ? { secondBankInterest } : {}),

@@ -1,4 +1,5 @@
 import {readFile} from "node:fs/promises";
+import {printed1040Amount, printedRows} from "../../pdf/printed-page-text";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
 import {prepareSavedQualifiedDividendPaperPacket} from "@/lib/saved-qualified-dividend-paper-packet";
 import {expect, it} from "vitest";
@@ -82,4 +83,49 @@ it("holds the saved paper return when underpayment remains unresolved", async ()
     state, workspace, cacheWorkspaceId:null, observedThrough:"2026-12-02",
     template:await readFile("forms/blank/2025/f1040.pdf"), scheduleBTemplate:await readFile("forms/blank/2025/f1040sb.pdf"),
   })).rejects.toThrow(/estimated-payment/);
+});
+
+it("combines both matched 1099 withholding amounts before reporting line 25b", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = bankAndFund(year);
+    const investments = state.sectionData["income-investments"]!;
+    investments.interestEntries[0].federalWithheld = "60.49";
+    investments.dividendEntries[0].federalWithheld = "120.49";
+    const confirmed = { ...draft, combinedFundBankRecipientLastFour: "3333", dividendWithholdingRecipientLastFour: "3333" };
+    for (const change of [{combinedFundBankRecipientLastFour: undefined}, {dividendWithholdingRecipientLastFour: "9999"}]) {
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, {...confirmed, ...change})).toThrow();
+    }
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, confirmed);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    if (!reopened) throw new Error("Missing saved fund and bank records");
+    const inputs = prepareGuidedFederalQualifiedDividendReturn(reopened);
+    if (!inputs) throw new Error("Missing confirmed withholding");
+    const result = calculateOrdinaryW2WithQualifiedDividends(inputs.sources,inputs.workpaper,"2026-12-03");
+    expect(result.lines).toMatchObject({"25a":"3250", "25b":"181", "25d":"3431", "33":"3431", "37":year === 2025 ? "420" : "151"});
+    const workspace = createWorkspaceRecord("both-statements-withholding");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedQualifiedDividendPaperPacket({workspace, state:reopened, cacheWorkspaceId:null,
+      template:await readFile(`forms/blank/${year}/f1040.pdf`), scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`),observedThrough:"2026-12-03"});
+    const [back] = await printedRows(packet.form1040,[2]);
+    expect(printed1040Amount(back,"25d")).toBe("3431");
+    expect(printed1040Amount(back,"37")).toBe(year === 2025 ? "420" : "151");
+  }
+});
+
+it("matches both payers when regular dividends and bank interest are the only investment income", () => {
+  const { state, draft } = bankAndFund(2026);
+  const {capitalDistributionException: _fundException, ...incomeOnly} = draft;
+  const investments = state.sectionData["income-investments"]!;
+  investments.dividendEntries[0].capitalGainDistributions = "0";
+  investments.dividendEntries[0].federalWithheld = "0.49";
+  investments.interestEntries[0].federalWithheld = "0.49";
+  const sources = {...incomeOnly, dividendWithholdingRecipientLastFour: "3333"};
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, sources);
+  const prepared = prepareGuidedFederalQualifiedDividendReturn(state);
+  if (!prepared) throw new Error("Missing confirmed bank and dividend records");
+  expect(calculateOrdinaryW2WithQualifiedDividends(prepared.sources,prepared.workpaper,"2026-12-03").lines["25b"]).toBe("1");
+  expect(() => calculateOrdinaryW2WithQualifiedDividends(prepared.sources,
+    {...prepared.workpaper,combinedFundBankRecipientLastFour:"9999"},"2026-12-03")).toThrow(/recipient/);
+  investments.dividendEntries[0].federalWithheld = "0.01";
+  expect(prepareGuidedFederalQualifiedDividendReturn(state)).toBeNull();
 });

@@ -114,7 +114,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
   const refundableFamily = Boolean((summary.headHousehold || summary.jointChild) && lines?.["28"] && lines["28"] !== "0");
   const ira = summary.pension && state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;
   const statementWithholding = ira ? "IRA withholding" : summary.pension ? "Pension withholding" : summary.government ? "Form 1099-G withholding"
-    : lines?.["6a"] !== undefined ? "Benefit withholding" : lines?.["3b"] !== undefined && lines["25b"] !== "0" ? "Form 1099-DIV withholding"
+    : lines?.["6a"] !== undefined ? "Benefit withholding" : lines?.["3b"] !== undefined && lines["25b"] !== "0" ? (lines["2b"] !== undefined ? "Forms 1099 withholding" : "Form 1099-DIV withholding")
     : summary.bank && lines?.["25b"] && lines["25b"] !== "0" ? "Form 1099-INT withholding" : undefined;
   const stockLoss = summary.stockSale && lines?.["7a"]?.startsWith("-");
   const deductionLabel = summary.homeowner ? "Itemized deductions"

@@ -33,3 +33,14 @@ lines:
       An unresolved balance of at least $1,000 still needs the existing
       estimated-payment review before this combined filing copy can be printed.
     testRef: "tests/apps/web/ordinary-bank-fund-distribution.test.ts::holds the saved paper return when underpayment remains unresolved"
+  - line: "Form 1040 lines 25a, 25b, 25d and 33"
+    description: "Combine independent 1099 withholding amounts on their shared line."
+    formula: |
+      Match each 1099 recipient showing withholding to the taxpayer and its own
+      original statement. Add both Box 4 amounts in cents before rounding for
+      line 25b. For $60.49 of interest withholding and $120.49 of dividend
+      withholding, line 25b is $181. Add the $3,250 separately reported W-2
+      withholding for $3,431 in payments. With $3,851 of tax in 2025 or
+      $3,582 in 2026, the balance is $420 or $151 respectively.
+    irsRef: "Form 1040 instructions, Rounding Off to Whole Dollars and line 25b, https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/ordinary-bank-fund-distribution.test.ts::combines both matched 1099 withholding amounts before reporting line 25b"

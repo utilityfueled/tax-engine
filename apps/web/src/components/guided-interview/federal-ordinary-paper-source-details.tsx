@@ -194,7 +194,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
 
   return (
     <section className="guided-form-section" aria-label="Federal paper return details">
-      {hasFundGain && !combinedInvestments && draft.combinedFundBankRecipientLastFour && <button className="utility-button" type="button"
+      {!(combinedInvestments && (hasFundGain || bankWithholding)) && draft.combinedFundBankRecipientLastFour && <button className="utility-button" type="button"
         onClick={() => edit({combinedFundBankRecipientLastFour:undefined,combinedInvestmentReturnConfirmed:null})}>Clear prior bank statement confirmation</button>}
       {draft.coveredStockSale && !hasGuidedCoveredStockSale(state) && <button type="button" className="utility-button" onClick={() => edit({ coveredStockSale: undefined })}>Clear prior stock sale answers</button>}
       {exception && !hasFundGain && <button className="utility-button" type="button"
@@ -275,11 +275,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               {combinedInvestments ? <>
                 <TextFact label={twoBanks ? statementLabel(0) : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
                   onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null, combinedFundBankRecipientLastFour:undefined})} />
-                {hasFundGain && <TextFact label="Last four digits of the recipient TIN on the bank statement" value={draft.combinedFundBankRecipientLastFour ?? ""}
+                {(hasFundGain || bankWithholding) && <TextFact label="Last four digits of the recipient TIN on the bank statement" value={draft.combinedFundBankRecipientLastFour ?? ""}
                   onChange={combinedFundBankRecipientLastFour => edit({combinedFundBankRecipientLastFour,combinedInvestmentReturnConfirmed:null})}/>}
                 <BooleanFact label={hasFundGain
                   ? "I matched my name, account, payer and amounts on both original statements. My only income is this W-2, domestic savings interest in Box 1, and domestic fund income in Boxes 1a, 1b or 2a. I have no other statement income, sales, dependents, adjustments, credits, additional taxes or other payments."
-                  : "I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. I checked any federal withholding in Form 1099-DIV box 4. All other statement amounts are zero or blank. I had no sales, dependents, adjustments, credits, additional taxes or other payments."}
+                  : "I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. I checked Box 4 withholding on each statement. All other statement amounts are zero or blank. I had no sales, dependents, adjustments, credits, additional taxes or other payments."}
                   value={draft.combinedInvestmentReturnConfirmed ?? null} onChange={combinedInvestmentReturnConfirmed => edit({
                     combinedInvestmentReturnConfirmed,
                     ...(bankEntries.length === 1 ? { secondBankStatementReference: undefined, twoBankStatementsConfirmed: undefined } : {}),

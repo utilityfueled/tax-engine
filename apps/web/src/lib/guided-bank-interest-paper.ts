@@ -1,6 +1,6 @@
 import { hasGuidedCoveredStockSale } from "./guided-covered-stock-sale";
 import { hasGuidedQualifiedDividendPaperFacts } from "./guided-qualified-dividend-paper";
-import { BankCdPenaltyReportingSchema, JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
+import { BankInterestCopyBSchema, BankCdPenaltyReportingSchema, JointOrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, requiresOrdinaryBankScheduleB } from "@/models/ordinary-bank-interest";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { enteredInterestSources, type buildInterestInputs } from "./guided-interest-originals";
@@ -32,6 +32,7 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
   const joint = hasJointBankInterestPaperFacts(state);
   const singleWorker = hasGuidedBankInterestPaperFacts(state);
+  const combined = hasGuidedCombinedInvestmentPaperFacts(state);
   const twoBanks = singleWorker && entries.length === 2;
   if (twoBanks && (draft.twoBankStatementsConfirmed !== true || !draft.secondBankStatementReference?.trim() ||
       draft.secondBankStatementReference.trim() === draft.bankStatementReference?.trim())) {
@@ -50,12 +51,13 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
       !entry.federalWithheld?.trim() ||
-      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && !twoBanks && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty" || key === "federalWithheld"))
+      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(combined && key === "federalWithheld") && !(singleWorker && !twoBanks && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty" || key === "federalWithheld"))
         && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
     throw new Error("Confirm the taxable interest and other boxes on each current domestic statement and review the Schedule B questions.");
   }
-  if (parseGuidedCurrency(entry.federalWithheld).gt(0) && (!/^\d{4}$/u.test(draft.bankWithholdingRecipientLastFour ?? "") ||
-      draft.bankWithholdingRecipientLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4))) {
+  const recipientEnding = combined ? draft.combinedFundBankRecipientLastFour : draft.bankWithholdingRecipientLastFour;
+  if (parseGuidedCurrency(entry.federalWithheld).gt(0) && (!/^\d{4}$/u.test(recipientEnding ?? "") ||
+      recipientEnding !== state.sectionData["personal-info"]?.ssn?.slice(-4))) {
     throw new Error("Match the recipient on the Form 1099-INT showing Box 4 withholding.");
   }
   if (parseGuidedCurrency(entry.earlyWithdrawalPenalty).gt(0)) {
@@ -88,7 +90,8 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
 }
 
 export function readBankInterestPaperSource(...args: Parameters<typeof checkedBankFields>) {
-  const schema = hasGuidedBankInterestPaperFacts(args[0]) ? SingleFilerBankInterestSchema : OrdinaryBankInterestSchema;
+  const schema = hasGuidedBankInterestPaperFacts(args[0]) ? SingleFilerBankInterestSchema
+    : hasGuidedCombinedInvestmentPaperFacts(args[0]) ? BankInterestCopyBSchema : OrdinaryBankInterestSchema;
   return schema.parse(checkedBankFields(...args));
 }
 

@@ -15,7 +15,7 @@ import { getConstants } from "@/models/constants.js";
 import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2026-indexed.js";
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import {
-  BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
+  BankInterestCopyBSchema, BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
   SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
 } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
@@ -292,7 +292,7 @@ const coveredStockWorkpaper = workpaperSchema.omit({ onlyOrdinaryWagesAndWithhol
   deductibleLossConfirmed: z.boolean().optional(),
 });
 
-const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, bankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
+const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDividendSchema, bankInterest: BankInterestCopyBSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional() });
 const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
   holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
   capitalDistributionException:CapitalDistributionExceptionSchema.optional(),
@@ -302,7 +302,7 @@ const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingCo
 const dividendOriginals = z.union([
   dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true)}),
   dividendEvidence.extend({onlyDomesticInterestDividendsAndWagesConfirmed:z.literal(true),
-    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence,
+    noOtherScheduleBTriggersConfirmed:z.literal(true), originalInterest:interestEvidence.extend({record:BankInterestCopyBSchema}),
     combinedFundBankRecipientLastFour:z.string().regex(/^\d{4}$/u).optional()}),
 ]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
   "Confirm the holding period and related-payment facts for the reported qualified dividends.");
@@ -475,7 +475,8 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
   const gain = d(row.totalCapitalGainDistributions);
   const exception = workpaper.capitalDistributionException;
   const bankRecipient = "combinedFundBankRecipientLastFour" in workpaper ? workpaper.combinedFundBankRecipientLastFour : undefined;
-  if (exception && bank) {
+  const bankWithholding = d(bank?.federalWithheld);
+  if (bank && (exception || bankWithholding.gt(0))) {
     if (!bank.payerTin || !bank.accountReference || !interestProof || bankRecipient !== interestProof.taxpayerSsn.slice(-4)) {
       throw new Error("Match the original bank statement payer, account, and recipient to the combined bank and fund return.");
     }
@@ -488,7 +489,7 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
   if (!qualified.eq(row.qualifiedDividends)) throw new Error("Check the original qualified dividend and lot records.");
   const result = projectOrdinaryW2(sources, workpaper, observedThrough, {
-    dividend: {ordinary: d(row.ordinaryDividends), qualified, withheld: dividendWithheld}, longTermCapitalGain: gain, bankInterest: bank && d(bank.interestIncome),
+    dividend: {ordinary: d(row.ordinaryDividends), qualified, withheld: dividendWithheld}, bankWithheld: bankWithholding, longTermCapitalGain: gain, bankInterest: bank && d(bank.interestIncome),
   });
   return {...result, ...(exception ? {scheduleDNotRequired: true as const} : {})};
 }
@@ -1192,7 +1193,7 @@ function projectOrdinaryW2(
     }
   }
   const { line1a: reportedWages, line2b: reportedInterest, line25a: payrollPaid, line25b: statementWithholding, withholding: payments } = reportedWageAndSavingsLines(
-    wages, bankInterest ?? d(0), withholding, government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? dividend?.withheld ?? bankWithheld ?? d(0),
+    wages, bankInterest ?? d(0), withholding, government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? (bankWithheld ?? d(0)).plus(dividend?.withheld ?? 0),
   );
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
   const reportedGain = roundDollar(d(longTermCapitalGain));
