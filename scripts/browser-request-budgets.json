@@ -2263,7 +2263,7 @@
     "tests/fixtures/oh-payments.ts": "a4efcef09076329ea3fab150ea957e7d9a8647844b257961d6f7ff0547b9ed04",
     "tests/fixtures/oh-private-bank-interest-guided.ts": "7b8f31b087ebeef63ec6b57adf46d5aa31d061fd6c191740fe889986b9a59ff3",
     "tests/fixtures/oh-private-mover-guided.ts": "c8bad795f48d92973d7a1c7ae171e4a1e5d3f002d17d78fcdca4d3248c5d7696",
-    "tests/fixtures/oh-private-two-w2-guided.ts": "82117490d6af545bf95e8f2ff68aee389f0858f781cabb598159d752411fc14d",
+    "tests/fixtures/oh-private-two-w2-guided.ts": "df5236b6032307889d6692ec8d3c7c77a70e20980c02b0f36efac0b76c2006a9",
     "tests/fixtures/oh-private-w2-guided.ts": "3ba4e0e633d0702bc09510dffa8803270bbbed2051c8d1b1eea7317e0f6b326e",
     "tests/fixtures/oh-reciprocal-native-browser.ts": "16888a23aaf94bf2eed39eab6bf73b9a3ea87843fb6a2ab0ee2b851d57ac02b2",
     "tests/fixtures/oh-reciprocal-official-review.ts": "5ea5e3de61b379544399edb1b9d08332ddb08a0b893047569c46f2492a17c382",
