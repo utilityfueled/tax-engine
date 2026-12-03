@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "c08bf040a",
+    "latestScopedApplicationCommit": "9137d2f1d",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,22 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "protectedOhioMoverEstimate": {
+        "source": "ec923b9be",
+        "verified": "Entered a VA-to-OH move from blank, two final W-2s and payroll records, both domicile periods and no more expected income. Two explicit PostgreSQL saves and reopens preserved $61,000 wages, $1,234 Ohio tax before credits, $494 nonresident credit, $740 tax, $800 withheld and $60 excess. UIs on protected hosting and local hosting agreed. No municipal estimate. The same Preview still requires a final W-2 on its separate year-to-date savings path.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-oh-mover-from-blank/summary.json"
+      },
+      "wageSavingsAndRetirementReporting": {
+        "sources": [
+          "634895534",
+          "00868bf04",
+          "ed372a6da",
+          "9137d2f1d"
+        ],
+        "verified": "Four guided local downloads before/after reopening: when cents pushed 2025 single wages and bank interest across the tax-table row, reported tax was $2,099/$2,105 and withholding $2,060/$2,167. Ticker, physical Form 1040 and cover agreed on $39 due/$62 refund. Source-cent APIs preserved. Paper retirement worksheets reuse only the original taxpayer, amounts and calculation date.",
+        "wageReceipt": ".local/upgrade-evidence/dec03-federal-wages-savings-line-carry/audit-browser-outcome.json",
+        "open": "Integrated full release checks running at 9137d2f1d. GitHub CI 47166330693 queued at first observation."
+      },
       "protectedPaCommuterEstimate": {
         "source": "ec923b9be",
         "verified": "NY resident, two payroll statements, $27,000 projected PA wages and $25,000 NY wages. $829 Pennsylvania tax, $11 excess revised to $39 short. Explicit signed-in workspace saves produced two PostgreSQL revisions, reopened after each, then signed out.",
