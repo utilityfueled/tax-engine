@@ -119,14 +119,18 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
   const deductionLabel = summary.homeowner ? "Itemized deductions"
     : summary.result?.primaryClaimedAsDependent ? "Dependent standard deduction" : "Standard deduction";
   const annualHold = state.taxYear === 2026;
-  const method = summary.result?.authority.regularTaxMethod === "computation-worksheet" ? "tax computation worksheet" : "tax table";
+  const method = summary.result?.authority.regularTaxMethod;
+  const gainsWorksheet = method === "qualified-dividends" ? "Qualified Dividends and Capital Gain Tax Worksheet"
+    : method === "schedule-d" ? "Schedule D Tax Worksheet" : undefined;
+  const ordinaryMethod = method === "computation-worksheet" ? "tax computation worksheet" : "tax table";
   return (
     <section aria-label="Federal paper filing copy">
       <h3>Federal Form 1040</h3>
       {lines ? (
         <>
-          <p>{annualHold ? `Estimated amounts using the final 2026 IRS ${method}.` : `Amounts using the final 2025 IRS ${method}.`}</p>
-          {summary.stockSale && !stockLoss && lines["7a"] !== "0" && <p>Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.</p>}
+          <p>{gainsWorksheet
+            ? `${annualHold ? "Estimated 2026 amounts. " : ""}Line 16 uses the ${gainsWorksheet}.`
+            : `${annualHold ? "Estimated amounts" : "Amounts"} using the final ${state.taxYear} IRS ${ordinaryMethod}.`}</p>
           <dl className="fact-list">
             <div><dt>Wages · line 1a</dt><dd>${lines["1a"]}</dd></div>
             {ira && <div><dt>Taxable IRA distribution · line 4b</dt><dd>${lines["4b"]}</dd></div>}

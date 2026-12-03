@@ -36,6 +36,9 @@ it("prints the source-confirmed ordinary and qualified portions and worksheet ta
     state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
     const restored=parseGuidedFlowState(JSON.stringify(state));assert.ok(restored);
     const workspace=createWorkspaceRecord("domestic-dividends");workspace.returnSummary.targetTaxYear=year;
+    const summary = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: restored, workspace}));
+    expect(summary).toContain("Line 16 uses the Qualified Dividends and Capital Gain Tax Worksheet.");
+    expect(summary).not.toContain(`using the final ${year} IRS tax table`);
     const packet=await prepareSavedQualifiedDividendPaperPacket({state:restored,workspace,cacheWorkspaceId:null,
       template:await readFile(`forms/blank/${year}/f1040.pdf`),observedThrough:"2026-12-02"});
     const [front,back]=await printedRows(packet.form1040,[1,2]);
@@ -109,6 +112,9 @@ it("uses ordinary tax when source-confirmed qualified dividends round to zero", 
     assert.ok(reopened);
     const workspace = createWorkspaceRecord("small-qualified-dividend");
     workspace.returnSummary.targetTaxYear=year;
+    const summary = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: reopened, workspace}));
+    expect(summary).toContain(`using the final ${year} IRS tax table`);
+    expect(summary).not.toContain("Qualified Dividends and Capital Gain Tax Worksheet");
     const packet = await prepareSavedQualifiedDividendPaperPacket({state:reopened, workspace, cacheWorkspaceId:null,
       template:await readFile(`forms/blank/${year}/f1040.pdf`), scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`),
       observedThrough:"2026-12-02"});

@@ -4,7 +4,8 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i1040gi"
 reviewStatus: "independent-review-pending"
 notes: |
-  Use the final 2025 tax table and the provisional 2026 regular tax source.
+  Use the final Publication 1040 tax table for the applicable year. Final
+  2026 general Form 1040 instructions and independent filing review remain pending.
   This packet covers one domestic ordinary-dividend statement. A positive
   qualified portion requires the common-stock holding evidence. Require no sale, capital gain or other distributions,
   no foreign account or trust and no Schedule B trigger other than the ordinary dividend amount.
@@ -26,9 +27,12 @@ lines:
       Final 2025 taxable income is $20,250; the zero-rate $600 leaves $19,650
       subject to the ordinary tax table. The $19,650 to under $19,700 single
       row is $2,123. Compare with regular tax on all $20,250 and carry the
-      lesser to line 16. Provisional 2026 taxable income is $19,900; ordinary
+      lesser to line 16. For 2026 taxable income is $19,900; ordinary
       taxable income $19,300, tax $2,071. With $2,000 withheld the balance
       due is $123 or $71. Retain the worksheet with the taxpayer's records.
+      After reopening, identify the worksheet used for line 16 in the return
+      summary. When rounded Box 1b is zero and there are no other gains,
+      identify the ordinary tax table.
     irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints the source-confirmed ordinary and qualified portions and worksheet tax"
   - line: "Schedule B Part II lines 5 and 6, Part III lines 7a and 8"
@@ -59,6 +63,6 @@ lines:
       stock acquisition or holding dates. A missing answer is still incomplete.
       For $35,000 wages, $2,000 wage withholding and $1,500.01 ordinary dividends,
       print Schedule B, $36,500 AGI, and regular tax. The 2025 tax is $2,255
-      and balance due is $255. The provisional 2026 figures are $2,203 and $203.
+      and balance due is $255. The 2026 figures are $2,203 and $203.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i1040sb; https://www.irs.gov/instructions/i1099div"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints ordinary-only dividends without requiring a stock holding period"

@@ -357,7 +357,7 @@ export interface OrdinaryW2Form1040Result {
   authority: {
     annualInstructions: "final" | "awaiting-final";
     taxTable: RegularIncomeTaxSource;
-    regularTaxMethod?: "computation-worksheet";
+    regularTaxMethod?: "computation-worksheet" | "qualified-dividends" | "schedule-d";
   };
   lines: Readonly<Partial<Record<OrdinaryW2Form1040Line, string | undefined>>>;
 }
@@ -1213,7 +1213,8 @@ function projectOrdinaryW2(
   return {
     taxYear, ...(claimedStudent ? { primaryClaimedAsDependent: true as const } : {}),
     authority: { annualInstructions: taxYear === 2025 ? "final" : "awaiting-final", taxTable: regularIncomeTaxSource(constants),
-      ...(minimumTax && taxable.gte("100000") ? { regularTaxMethod: "computation-worksheet" as const } : {}),
+      ...(capital && capital.method !== "ordinary" ? { regularTaxMethod: capital.method }
+        : taxable.gte("100000") ? { regularTaxMethod: "computation-worksheet" as const } : {}),
     },
     ...(capital ? {dividendWorksheet:capital.lines} : {}),
     lines: {
