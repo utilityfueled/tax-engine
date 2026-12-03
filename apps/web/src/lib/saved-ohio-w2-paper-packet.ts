@@ -21,6 +21,10 @@ export async function prepareSavedOhioW2PaperPacket(args: {
   /** The exact 2025 IT NRC, needed only for a part-year or nonresident return (spec state/oh-mover-paper.yaml). */
   nrcTemplate?: Uint8Array;
 }) {
+  if (args.state.segmentation.filingStatus === "mfj") {
+    const { prepareSavedOhioJointW2Paper } = await import("./saved-ohio-joint-w2-paper");
+    return prepareSavedOhioJointW2Paper(args);
+  }
   const { state, workspace } = args;
   const bankMode = hasGuidedBankInterestPaperFacts(state);
   const bank = bankMode ? prepareGuidedFederalBankInterestReturn(state) : null;

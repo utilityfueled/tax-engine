@@ -25,7 +25,14 @@ function inactiveCredit(credit: TaxYearInput["childTaxCredit"]): boolean {
       .every(amount => amount === undefined || new Decimal(amount).isZero());
 }
 
-export function hasOrdinaryOhioW2Sources(input: TaxYearInput): boolean {
+export function hasOrdinaryOhioW2Sources(input: TaxYearInput) {
+  return ordinaryOhioWageSources(input, false);
+}
+export function hasOrdinaryOhioJointW2Sources(input: TaxYearInput) {
+  return ordinaryOhioWageSources(input, true);
+}
+
+function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean): boolean {
   const { taxpayer, w2s, standardDeductionFacts, deductionElection, childTaxCredit, scheduleBPartThree, form1099Int,
     ohioPayments: _payments, ohioResidency: _residence, ohioReturnHeaderSources: _header, ...otherSources } = input;
   if ((form1099Int.length > 0 && !readOhio2025OrdinaryBankStatement(form1099Int))
@@ -36,8 +43,11 @@ export function hasOrdinaryOhioW2Sources(input: TaxYearInput): boolean {
     || !Object.values(standardDeductionFacts).every(value => value === false || value == null)) return false;
 
   const w2 = w2s[0];
-  if (taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length || w2s.length !== 1
-    || !w2 || w2.accountHolder !== "primary" || w2.taxYear !== 2025) return false;
+  if (!w2 || w2s.length !== 1 || w2.taxYear !== 2025 || taxpayer.dependents.length) return false;
+  if (joint) {
+    if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse || form1099Int.length ||
+        standardDeductionFacts.spouseCanBeClaimedAsDependent !== false || (w2.accountHolder !== "primary" && w2.accountHolder !== "spouse")) return false;
+  } else if (taxpayer.filingStatus !== "single" || taxpayer.spouse || w2.accountHolder !== "primary") return false;
   const { wages, stateLocalSources, taxYear: _year, accountHolder: _owner, employer: _employer,
     federalWithheld: _withholding, socialSecurityWages: _ssWages, socialSecurityWithheld: _ssTax,
     medicareWages: _medicareWages, medicareWithheld: _medicareTax, state: _state,

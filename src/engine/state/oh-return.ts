@@ -592,12 +592,17 @@ export function calculateOhioResidentReturn(
   if (input.paymentMethodVersion === OHIO_LATE_W2_REFUND) {
     const residence = input.residency;
     const owner = residence?.owners[0];
-    if (owner?.status !== 'full_year_resident' || owner.accountHolder !== 'primary' || residence?.owners.length !== 1
+    const joint = input.filingStatus === 'married_filing_jointly';
+    const spouse = residence?.owners[1];
+    const admittedCredit = joint ? credits.line9_exemptionCredit : d(0);
+    if (owner?.status !== 'full_year_resident' || owner.accountHolder !== 'primary' || residence?.owners.length !== (joint ? 2 : 1)
+      || (joint && (spouse?.accountHolder !== 'spouse' || spouse.status !== 'full_year_resident'))
+      || !credits.line40_totalNonrefundableCredits.eq(admittedCredit)
       || residence.schoolDistrictStatus !== 'no_ohio_taxing_district_residency' || residence.businessSources || residence.residentCreditSources
       || residence.reciprocalWageSources || input.schoolDistricts?.length || it1040.line26_refund.lte(1)
       || !it1040.line26_refund.eq(it1040.line14_ohioWithholding.minus(it1040.line13_totalLiability))
       || [adjustments.line14_totalAdditions, adjustments.line47_totalDeductions, it1040.line6_taxableBusinessIncome,
-        it1040.line9_nonrefundableCredits, it1040.line11_underpaymentPenalty, it1040.line12_useTax,
+        it1040.line9_nonrefundableCredits.minus(admittedCredit), it1040.line11_underpaymentPenalty, it1040.line12_useTax,
         it1040.line15_estimatedPayments, it1040.line16_refundableCredits, it1040.line18_amendedPriorOverpayment,
         it1040.line21_latePaymentInterest, it1040.line24_creditCarryforward, it1040.line25_donations].some(amount => !amount.isZero())) {
       throw new Error('Ohio late refund requires a full-year resident with one W-2 whose withholding exceeds all tax.');

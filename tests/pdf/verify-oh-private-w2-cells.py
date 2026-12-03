@@ -6,7 +6,9 @@ from pypdf import PdfReader
 
 blank = PdfReader(sys.argv[1], strict=True)
 filled = PdfReader(io.BytesIO(sys.stdin.buffer.read()), strict=True)
-assert len(filled.pages) == 4 and not filled.get_fields()
+assert not filled.get_fields()
+page_indices = [0, 1, 10, 11]
+statuses = {"CHK_FILING_STATUS": "/1", "CHK_PRIM_RES": "/1"}
 expected = [
     {"TP_FN": "AVERY", "TP_LN": "PAYMENT", "TP_SSN": "900700311",
      "ADDRESS1": "PO BOX 761", "CITY": "COLUMBUS", "STATE": "OH", "ZIP": "43216",
@@ -20,21 +22,42 @@ expected = [
      "SchedW_B_L1_OHWAGE": "35000", "SchedW_B_L1_OHIT": "600"},
     {"TP_SSN1": "900700311"},
 ]
-if "--saved-interview" in sys.argv:
+if "--saved-interview" in sys.argv or "--joint" in sys.argv:
     expected[0].update({"TP_FN": "JORDAN", "TP_MI": "A", "TP_LN": "EXAMPLE", "TP_SSN": "111223333"})
     for remaining in expected[1:]:
         remaining["TP_SSN1"] = "111223333"
 
-for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in [0, 1, 10, 11]], expected):
+if "--joint" in sys.argv:
+    wages, owner = sys.argv[-2:]
+    assert owner in ("primary", "spouse")
+    assert wages in ("34250", "35000")
+    credit = wages == "34250"
+    taxable, gross, liability, refund = ("29450", "436", "396", "204") if credit else ("30200", "456", "456", "144")
+    statuses.update({"CHK_FILING_STATUS": "/2", "CHK_SP_RES": "/1"})
+    expected[0].update({"SP_FN": "CASEY", "SP_MI": "J", "SP_LN": "RIVER", "SP_SSN": "234567888", "SP_SSN_SEP": "",
+                        "L1": wages, "L3": wages, "L4_EXEMPT": "2", "L4": "4800", "L5": taxable, "L7": taxable})
+    expected[1].update({"L7a": taxable, "L8A": gross, "L8C": gross, "L9": "40" if credit else "0",
+                        "L10": liability, "L13": liability, "L23": refund, "L26": refund})
+    expected[2].update({"SchedW_B_L1_PS": "P" if owner == "primary" else "S", "SchedW_B_L1_WAGE": wages, "SchedW_B_L1_OHWAGE": wages})
+    text = filled.pages[1].extract_text()
+    assert "Primary signature" in text and "Spouse’s signature" in text
+    if credit:
+        page_indices[2:2] = [6, 7]
+        expected[2:2] = [{"TP_SSN1": "111223333", "SchedC_L9": "40", "SchedC_L10": "40", "SchedC_L12": "0"},
+                         {"TP_SSN1": "111223333", "SchedC_L40": "40"}]
+
+assert len(filled.pages) == len(page_indices)
+for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in page_indices], expected):
     assert not page.get("/Annots") and "FOR REVIEW ONLY" not in page.extract_text()
     fields = {}
     selected_statuses = {}
     for annotation in original["/Annots"]:
         widget = annotation.get_object()
         field = widget["/Parent"] if "/Parent" in widget else widget
-        if field.get("/T") in {"CHK_FILING_STATUS", "CHK_PRIM_RES"} and "/1" in widget["/AP"]["/N"]:
+        state = statuses.get(field.get("/T"))
+        if state and state in widget["/AP"]["/N"]:
             x1, y1, x2, y2 = widget["/Rect"]
-            selected_statuses[(min(x1, x2), min(y1, y2))] = widget["/AP"]["/N"]["/1"].get_data()
+            selected_statuses[(min(x1, x2), min(y1, y2))] = widget["/AP"]["/N"][state].get_data()
         if field.get("/T") in wanted:
             x1, y1, x2, y2 = widget["/Rect"]
             fields[field["/T"]] = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
@@ -53,13 +76,13 @@ for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in [0, 1, 
             form = page["/Resources"]["/XObject"][operands[0]]
             for corner, appearance in list(selected_statuses.items()):
                 if abs(location[0] - corner[0]) < 0.02 and abs(location[1] - corner[1]) < 0.02:
-                    assert form.get_data() == appearance, "Expected original Resident/Single selected mark"
+                    assert form.get_data() == appearance, "Expected original residency or filing selected mark"
                     del selected_statuses[corner]
             for name, (left, bottom, right, top) in fields.items():
                 if abs(location[0] - left) < 0.2 and abs(location[1] - bottom) < 0.2:
                     assert name not in printed, name
                     # Only the new field appearance contributes text to this cell.
                     printed[name] = "".join(page.extract_xform_text(form).split())
-    assert not selected_statuses, "Missing original Resident/Single status widget"
+    assert not selected_statuses, "Missing original residency or filing status widget"
     for key, value in wanted.items():
         assert printed.get(key, "") == value.replace(" ", ""), (key, printed.get(key, "missing"), value)

@@ -10,7 +10,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateW2StateLocalSources } from "@/engine/forms/w2-state-local.js";
 import { calculateOhioResidentReturnFromFederal } from "@/engine/state/oh-engine.js";
-import { readOhio2025OrdinaryBankStatement } from "@/models/ohio-ordinary-bank-interest.js";
+import { hasOrdinaryOhioJointW2Sources, readOhio2025OrdinaryBankStatement } from "@/models/ohio-ordinary-bank-interest.js";
 import { calculateOhioReturnHeaderSource } from "@/engine/state/oh-return-header-source.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
@@ -32,17 +32,33 @@ export interface OhioW2PaperCopy {
 const upper = (text: string) => text.trim().replace(/\s+/gu, " ").toUpperCase();
 const domesticStates = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
 
-export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; bankForm1040Agi?: string; overtimeForm1040Agi?: string }) {
+type OhioPaperPerson = { firstName: string; middleInitial?: string; lastName: string; ssn: string };
+type JointOhioPaper = { primary: OhioPaperPerson; spouse: OhioPaperPerson; form1040Agi: string };
+
+function matchesOhioPaperPerson(printed: OhioPaperPerson, person: TaxYearInput["taxpayer"]["primary"]) {
+  const given = upper([printed.firstName, printed.middleInitial].filter(Boolean).join(" "));
+  return printed.ssn.replaceAll("-", "") === person.ssn.replaceAll("-", "") && upper(printed.lastName) === upper(person.lastName)
+    && (upper(printed.firstName) === upper(person.firstName) || given === upper(person.firstName));
+}
+
+export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; bankForm1040Agi?: string; overtimeForm1040Agi?: string; joint?: JointOhioPaper }) {
   const { input, paper } = args;
   const { taxpayer, ohioPayments: payments, ohioResidency: residence } = input;
   const { primary } = taxpayer;
+  const joint = args.joint;
+  if (joint && (!hasOrdinaryOhioJointW2Sources(input) || residence?.owners.length !== 2
+    || residence.owners.some(owner => owner.status !== "full_year_resident") || !taxpayer.spouse || paper.additionalCopies?.length
+    || payments?.remainingTaxPayment.status !== "no_remaining_tax" || !matchesOhioPaperPerson(joint.primary, primary)
+    || !matchesOhioPaperPerson(joint.spouse, taxpayer.spouse))) {
+    throw new Error("Confirm both spouses' federal identities, one wage earner and both full-year Ohio residence records.");
+  }
   const [w2] = input.w2s;
   const original = w2?.stateLocalSources;
   const copies = [paper, ...(paper.additionalCopies ?? [])];
   const balance = payments?.remainingTaxPayment.status === "expected_payment";
-  if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length
-    || !w2 || input.w2s.length !== copies.length || copies.length > 7 || input.w2s.some(item => item.accountHolder !== "primary" || item.taxYear !== 2025 || !item.stateLocalSources)
-    || w2.accountHolder !== "primary" || w2.taxYear !== 2025 || !original
+  if (taxpayer.taxYear !== 2025 || (!joint && (taxpayer.filingStatus !== "single" || taxpayer.spouse)) || taxpayer.dependents.length
+    || !w2 || input.w2s.length !== copies.length || copies.length > 7 || input.w2s.some(item => (!joint && item.accountHolder !== "primary") || item.taxYear !== 2025 || !item.stateLocalSources)
+    || (!joint && w2.accountHolder !== "primary") || w2.taxYear !== 2025 || !original
     || input.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== false || input.standardDeductionFacts.primaryDeathDate
     || !input.ohioReturnHeaderSources || residence?.owners[0]?.status !== "full_year_resident" || residence.residentCreditSources
     || input.ohioSchoolDistrict || residence.businessSources || !payments || payments.returnKind !== "original"
@@ -54,10 +70,13 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   const amounts = [paper.wages, paper.federalWithheld, paper.stateWages, paper.stateWithheld];
   const ssn = paper.ssn.trim().replaceAll("-", ""), ein = paper.employerEin.trim().replaceAll("-", "");
   const phone = paper.telephone.trim().replace(/[ ()-]/gu, "");
+  const employee = joint && (w2.accountHolder === "spouse" ? joint.spouse : joint.primary);
+  const canonicalEmployee = w2.accountHolder === "spouse" ? taxpayer.spouse : primary;
+  const printedGiven = employee ? [employee.firstName, employee.middleInitial].filter(Boolean).join(" ") : primary.firstName;
   const name = [paper.firstName, paper.middleInitial].map(upper).filter(Boolean).join(" ");
   if (!paper.confirmed || !upper(paper.firstName) || !upper(paper.lastName) || !/^[A-Z]?$/u.test(upper(paper.middleInitial))
-    || name !== upper(primary.firstName) || upper(paper.lastName) !== upper(primary.lastName)
-    || !/^\d{9}$/u.test(ssn) || ssn !== primary.ssn.replaceAll("-", "") || !/^\d{9}$/u.test(ein) || ein !== w2.employer.ein.replaceAll("-", "")
+    || !canonicalEmployee || name !== upper(printedGiven) || upper(paper.lastName) !== upper(canonicalEmployee.lastName)
+    || !/^\d{9}$/u.test(ssn) || ssn !== canonicalEmployee.ssn.replaceAll("-", "") || !/^\d{9}$/u.test(ein) || ein !== w2.employer.ein.replaceAll("-", "")
     || original.stateRows.length !== 1 || original.localRows.length || row?.state !== "OH" || row.employerStateIDStatus !== "reported"
     || !/^\d{8,9}$/u.test(paper.ohioEmployerID) || row.employerStateID !== paper.ohioEmployerID
     || !amounts.every(value => /^\d+(?:\.\d{1,2})?$/u.test(value))
@@ -127,16 +146,21 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     if (balance && due.gt(500)) throw new Error("An Ohio balance above $500 needs the IT/SD 2210 interest penalty worksheet, which this paper return does not include.");
     throw new Error("This Ohio return needs another schedule, payment or refund choice before it can be printed.");
   }
+  if (joint && (!it.line1_federalAgi.eq(joint.form1040Agi) || !credits.line12_jointFilingCredit.isZero() || !refundOk))
+    throw new Error("The Ohio joint refund needs the same AGI as the current federal Form 1040 and one spouse with no qualifying income.");
   const includeCredits = !credits.line40_totalNonrefundableCredits.isZero();
   const template = Uint8Array.from(args.template);
   if (bytesToHex(sha256(template)) !== ohio2025BundleHash) throw new Error("Unexpected final 2025 Ohio IT 1040 template revision.");
   const bundle = await openOhioPaperTemplate(template, 13);
   const write = await officialPaperTextWriter(bundle);
   const values: Record<string, string> = {
-    TP_FN: upper(paper.firstName), TP_MI: upper(paper.middleInitial), TP_LN: upper(paper.lastName), TP_SSN: ssn, TP_SSN1: ssn,
+    TP_FN: upper(joint?.primary.firstName ?? paper.firstName), TP_MI: upper(joint ? joint.primary.middleInitial ?? "" : paper.middleInitial),
+    TP_LN: upper(joint?.primary.lastName ?? paper.lastName), TP_SSN: primary.ssn.replaceAll("-", ""), TP_SSN1: primary.ssn.replaceAll("-", ""),
+    ...(joint ? { SP_FN: upper(joint.spouse.firstName), SP_MI: upper(joint.spouse.middleInitial ?? ""),
+      SP_LN: upper(joint.spouse.lastName), SP_SSN: joint.spouse.ssn.replaceAll("-", "") } : {}),
     ADDRESS1: upper(paper.street), ADDRESS2: upper(paper.apartment), CITY: upper(paper.city), STATE: upper(paper.state),
-    ZIP: paper.zip, PHONE_NUM: phone, SD_NUM: header.schoolDistrictNumber, COUNTY: header.ohioCounty, L4_EXEMPT: "1",
-    L7a: it.line7_taxableNonbusinessIncome.toFixed(0), SchedW_A: it.line14_ohioWithholding.toFixed(0), SchedW_B_L1_PS: "P",
+    ZIP: paper.zip, PHONE_NUM: phone, SD_NUM: header.schoolDistrictNumber, COUNTY: header.ohioCounty, L4_EXEMPT: joint ? "2" : "1",
+    L7a: it.line7_taxableNonbusinessIncome.toFixed(0), SchedW_A: it.line14_ohioWithholding.toFixed(0), SchedW_B_L1_PS: w2.accountHolder === "spouse" ? "S" : "P",
     SchedW_B_L1_EIN: ein, SchedW_B_L1_OHID: paper.ohioEmployerID.slice(0, 8), SchedW_B_L1_WAGE: roundDollar(d(w2.wages)).toFixed(0),
     SchedW_B_L1_FITW: roundDollar(d(w2.federalWithheld)).toFixed(0), SchedW_B_L1_OHWAGE: roundDollar(d(row.wages)).toFixed(0),
     SchedW_B_L1_OHIT: roundDollar(d(row.withheld)).toFixed(0),
@@ -165,8 +189,9 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     }
     write(name, value);
   }
+  if (joint) selectOhioStatus(bundle, "CHK_SP_RES", "1");
   bundle.getForm().updateFieldAppearances(await bundle.embedFont(StandardFonts.Helvetica));
-  selectOhioStatus(bundle, "CHK_FILING_STATUS", "1");
+  selectOhioStatus(bundle, "CHK_FILING_STATUS", joint ? "2" : "1");
   selectOhioStatus(bundle, "CHK_PRIM_RES", "1");
   await flattenOhioTemplate(bundle, true);
   const packet = await PDFDocument.create();

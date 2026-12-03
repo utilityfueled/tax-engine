@@ -61,6 +61,14 @@ export function selectOhioStatus(doc: PDFDocument, name: string, value: string) 
   for (const widget of field.acroField.getWidgets()) {
     const normal = widget.getAppearances()?.normal;
     if (!(normal instanceof PDFDict)) throw new Error('Ohio grouped status appearance missing.');
+    // The official spouse residency group supplies the mark for each option but omits its empty appearance.
+    // Reuse the matching primary group's blank so flattening preserves the printed Ohio mark.
+    if (name === 'CHK_SP_RES' && !normal.has(PDFName.of('Off'))) {
+      const primary = doc.getForm().getField('CHK_PRIM_RES').acroField.getWidgets()[0]?.getAppearances()?.normal;
+      const off = primary instanceof PDFDict && primary.get(PDFName.of('Off'));
+      if (!off) throw new Error('Ohio residency blank appearance missing.');
+      normal.set(PDFName.of('Off'), off);
+    }
     const on = normal.has(PDFName.of(value));
     if(on){
       // pdf-lib flattens from the raw rectangle origin; the exact Single widget

@@ -57,3 +57,20 @@ lines:
       For two employers, check each original against its own confirmed payroll record.
       The Ohio Copy 2 transcription and separately held physical copies retain their own checks.
     testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::rechecks the employee and benefit boxes of the saved original before printing Ohio"
+  - line: "joint-one-earner"
+    description: "Two full-year Ohio residents with one confirmed wage earner and no dependents"
+    formula: |
+      The 2025 Ohio booklet pp. 4–5 and 15–19 requires joint federal filers to report
+      both identities and residency statuses, sign the IT 1040, and include Copy 2
+      for the earner. The withholding schedule uses P for primary or S for spouse.
+      At $35,000 AGI the two $2,400 exemptions leave $30,200 taxable. Tax is $342
+      plus 2.75% of $4,150, rounded to $456. With $600 Ohio withholding the refund
+      is $144. The spouse with no income cannot meet the $500 minimum for the joint
+      filing credit (p. 29). At $34,250 wages the $29,450 remaining after exemptions
+      qualifies for the $40 exemption credit. Tax of $436 less $40 leaves $396 and
+      a $204 refund. Enclose both Schedule of Credits pages only when applicable.
+      A late original with no unpaid tax on April 15 may use the existing timely
+      refund-claim window and preserves the department's separate penalty notice.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+    testRef: "tests/apps/web/saved-ohio-joint-w2-paper.test.ts::reopens the 2025 Ohio joint one-earner return"
