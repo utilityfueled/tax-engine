@@ -2,7 +2,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
-import { DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest.js";
+import { DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest.js";
 import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { flattenForm } from "./flatten-form.js";
@@ -17,8 +17,13 @@ const blanks = { 2025: "dd1ec3719954532bd219343d81385a2ada3c8e9573fc755a3893f1fb
 /** Spec: federal/ordinary-bank-interest-schedule-b-paper.yaml. Native fields match for these two pinned annual blanks. */
 export async function renderOrdinaryBankInterestScheduleB(raw: unknown, name: string, ssn: string, line2b: string, template?: Uint8Array) {
   const { bankInterest: bank, secondBankInterest, scheduleBPartThree } = sources.parse(raw);
-  return renderDomesticScheduleB({year:bank.taxYear, interest:{payer:bank.payer, reported:taxableStatementInterest(bank).toFixed(), transfer:line2b},
-    secondInterest: secondBankInterest && {payer: secondBankInterest.payer, reported: secondBankInterest.interestIncome},
+  const payerCount = secondBankInterest && bankStatementPayerCount(bank, secondBankInterest);
+  if (secondBankInterest && (!payerCount || secondBankInterest.taxYear !== bank.taxYear || !OrdinaryBankInterestSchema.safeParse(bank).success)) {
+    throw new Error("Use two identified, primary-owned ordinary bank statements from the same tax year for Schedule B.");
+  }
+  const firstPayerInterest = taxableStatementInterest(bank).plus(secondBankInterest && payerCount === 1 ? secondBankInterest.interestIncome : "0");
+  return renderDomesticScheduleB({year:bank.taxYear, interest:{payer:bank.payer, reported:firstPayerInterest.toFixed(), transfer:line2b},
+    secondInterest: secondBankInterest && payerCount === 2 ? {payer: secondBankInterest.payer, reported: secondBankInterest.interestIncome} : undefined,
     name, ssn, answers:scheduleBPartThree, template});
 }
 

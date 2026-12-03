@@ -160,6 +160,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     </label>}
   </>;
   const twoBanks = bankEntries.length === 2;
+  const sameBank = twoBanks && bankEntries[0].payer.trim().toLowerCase() === bankEntries[1].payer.trim().toLowerCase();
+  const statementLabel = (index: number) => {
+    const base = `Original Form 1099-INT reference for ${bankEntries[index].payer}`;
+    return sameBank ? `${base} (${index === 0 ? "first" : "second"} account)` : base;
+  };
   const bankWithholding = bankEntries.length === 1 && parseGuidedDisplayAmount(bankEntries[0].federalWithheld).gt(0);
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
@@ -263,7 +268,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={exception?.noQofDeferralConfirmed} onChange={noQofDeferralConfirmed => edit({capitalDistributionException:{...exception,noQofDeferralConfirmed}})} />
               </>}
               {combinedInvestments ? <>
-                <TextFact label={twoBanks ? `Original Form 1099-INT reference for ${bankEntries[0].payer}` : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
+                <TextFact label={twoBanks ? statementLabel(0) : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
                   onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null, combinedFundBankRecipientLastFour:undefined})} />
                 {hasFundGain && <TextFact label="Last four digits of the recipient TIN on the bank statement" value={draft.combinedFundBankRecipientLastFour ?? ""}
                   onChange={combinedFundBankRecipientLastFour => edit({combinedFundBankRecipientLastFour,combinedInvestmentReturnConfirmed:null})}/>}
@@ -283,10 +288,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />}
             </> : hasGuidedBankInterestPaperFacts(state) ? <>
               {!hasTreasuryInterest && !hasCdPenalty && !twoBanks && bankSelection}
+              {sameBank && <p className="guided-hint">In Interest income, enter the last four account digits from each statement in its account reference. Confirm that the statements cover different accounts.</p>}
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
-              <TextFact label={twoBanks ? `Original Form 1099-INT reference for ${bankEntries[0].payer}` : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
+              <TextFact label={twoBanks ? statementLabel(0) : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null, twoBankStatementsConfirmed: null })} />
-              {twoBanks && <TextFact label={`Original Form 1099-INT reference for ${bankEntries[1].payer}`}
+              {twoBanks && <TextFact label={statementLabel(1)}
                 value={draft.secondBankStatementReference ?? ""} onChange={secondBankStatementReference =>
                   edit({secondBankStatementReference, twoBankStatementsConfirmed: null})} />}
               {hasTreasuryInterest && <>

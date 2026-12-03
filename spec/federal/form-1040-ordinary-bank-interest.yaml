@@ -112,3 +112,19 @@ lines:
       confirmation of the remaining bank and the dividend statement.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens both domestic bank statements and prints their combined interest (%s + %s)"
+  - line: "Two separately issued Forms 1099-INT from one payer"
+    description: "Report ordinary interest from two identified accounts at the same domestic bank"
+    formula: |
+      For one employee with two separate Box 1-only statements from the same
+      payer, confirm the same legal payer name and EIN, the same recipient and
+      year, separate source references and different account-number endings.
+      Retain both source amounts with cents. Add them before rounding the one
+      payer's Schedule B line 1 entry and before testing the $1,500 threshold.
+      At $800.49 plus $700.49, Schedule B shows the bank once for $1,501.
+      Lines 2 and 4 and Form 1040 line 2b carry that same amount.
+      The direct Schedule B renderer must also verify the tax year, primary
+      ownership and Box 1-only limits on both statements before grouping.
+      A duplicated or indistinguishable account cannot establish a second
+      statement. A changed original requires confirmation again.
+    irsRef: "Instructions for Schedule B, Part I, line 1, https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf; Instructions for Forms 1099-INT and 1099-OID, Account Number, https://www.irs.gov/instructions/i1099int"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reports two separately identified accounts under one Schedule B payer"

@@ -15,7 +15,7 @@ import { FEDERAL_2026_CONSTANTS, FEDERAL_2026_INDEXED } from "@/models/federal-2
 import { DependentSchema, EducatorExpenseSourceSchema, StandardDeductionFactsSchema, TaxpayerSchema, TaxYearInputSchema, W2Schema } from "@/models/inputs.js";
 import {
   BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema,
-  SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, haveDistinctBankPayers, taxableStatementInterest,
+  SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
 } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
 import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
@@ -509,7 +509,7 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
     const first = OrdinaryBankInterestSchema.parse(sources.bankInterest);
     const references = [originals.originalW2.sourceReference, record.sourceReference, secondProof.sourceReference];
     if (originals.traditional401k) references.push(originals.traditional401k.planSourceReference);
-    if (!haveDistinctBankPayers(first, second) ||
+    if (!bankStatementPayerCount(first, second) ||
         new Set(references.map(ref => ref.toLowerCase())).size !== references.length ||
         second.taxYear !== originals.taxYear || secondProof.taxpayerSsn !== record.taxpayerSsn ||
         JSON.stringify(secondProof.record) !== JSON.stringify(second)) {

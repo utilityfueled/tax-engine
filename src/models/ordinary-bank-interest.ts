@@ -19,12 +19,24 @@ type OrdinaryBankStatement = z.infer<typeof OrdinaryBankInterestSchema>;
 const bankEmployerId = z.string().trim().regex(/^\d{2}-?\d{7}$/u)
   .refine(value => value.replace("-", "") !== "000000000");
 
-export function haveDistinctBankPayers(first: OrdinaryBankStatement, second: OrdinaryBankStatement): boolean {
+type BankIdentification = Pick<OrdinaryBankStatement, "payer" | "payerTin" | "accountReference">;
+
+/** Identify the payers on two separate statements, holding ambiguous or repeated accounts. */
+export function bankStatementPayerCount(first: BankIdentification, second: BankIdentification): 1 | 2 | undefined {
   const firstTin = bankEmployerId.safeParse(first.payerTin);
   const secondTin = bankEmployerId.safeParse(second.payerTin);
-  return Boolean(first.accountReference && second.accountReference) &&
-    firstTin.success && secondTin.success && firstTin.data.replace("-", "") !== secondTin.data.replace("-", "") &&
-    first.payer.toLowerCase() !== second.payer.toLowerCase();
+  if (!first.accountReference || !second.accountReference || !firstTin.success || !secondTin.success) return undefined;
+  const sameTin = firstTin.data.replace("-", "") === secondTin.data.replace("-", "");
+  const sameName = first.payer.toLowerCase() === second.payer.toLowerCase();
+  if (sameTin !== sameName) return undefined;
+  if (!sameTin) return 2;
+  const firstEnding = first.accountReference.match(/\d{4}$/u)?.[0];
+  const secondEnding = second.accountReference.match(/\d{4}$/u)?.[0];
+  return firstEnding && secondEnding && firstEnding !== secondEnding ? 1 : undefined;
+}
+
+export function haveDistinctBankPayers(first: OrdinaryBankStatement, second: OrdinaryBankStatement): boolean {
+  return bankStatementPayerCount(first, second) === 2;
 }
 
 export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend({

@@ -456,3 +456,58 @@ describe.each([2025, 2026] as const)("Two domestic banks in %i", year => {
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, secondBankStatementReference: draft.bankStatementReference })).toThrow();
   });
 });
+
+describe.each([2025, 2026] as const)("Two accounts at one bank in %i", year => {
+  it("reports two separately identified accounts under one Schedule B payer", async () => {
+    const {state, record, draft} = interestCase(year, "800.49");
+    const investments = state.sectionData["income-investments"];
+    assert.ok(investments);
+    record.accountReference = "Savings ending 2187";
+    const checking = {...record, payerTin: record.payerTin.replace("-", ""),
+      accountReference: "Checking ending 1234", interestIncome: "700.49"};
+    investments.interestEntries.push(checking);
+    state.sectionData.review = {...state.sectionData.review, scheduleBPartThreeByYear: {
+      [year]: {hasForeignAccounts: false, hasForeignTrust: false},
+    }};
+    const checked = {...draft, secondBankStatementReference: "Bank checking year-end 1099-INT", twoBankStatementsConfirmed: true};
+    for (const ambiguous of ["Checking ending 2187", "Checking"]) {
+      checking.accountReference = ambiguous;
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, checked)).toThrow();
+    }
+    checking.accountReference = "Checking ending 1234";
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, checked);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const confirmed = prepareGuidedFederalBankInterestReturn(reopened);
+    assert.ok(confirmed?.sources.secondBankInterest);
+    const {renderOrdinaryBankInterestScheduleB} = await import("@/pdf/ordinary-bank-interest-schedule-b");
+    const blank = await readFile(`forms/blank/${year}/f1040sb.pdf`);
+    const raw = confirmed.sources;
+    for (const override of [
+      {secondBankInterest: {...raw.secondBankInterest, taxYear: year === 2025 ? 2026 : 2025}},
+      {bankInterest: {...raw.bankInterest, accountHolder: "spouse"}},
+      {bankInterest: {...raw.bankInterest, interestIncome: "799.49", usSavingsBondInterest: "1"}},
+    ]) {
+      await expect(renderOrdinaryBankInterestScheduleB({...raw, ...override}, "Example Employee", "111223333", "1501", blank))
+        .rejects.toThrow();
+    }
+    const workspace = createWorkspaceRecord("one-bank-two-accounts");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedBankInterestPaperPacket({state: reopened, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), scheduleBTemplate: await readFile(`forms/blank/${year}/f1040sb.pdf`),
+      observedThrough: "2026-12-03"});
+    assert.ok(packet.scheduleB);
+    const [schedule] = await printedRows(packet.scheduleB, [1]);
+    const [income] = await printedRows(packet.form1040, [1]);
+    expect(schedule.filter(item => item.str === record.payer)).toHaveLength(1);
+    for (const baseline of [636, 468, 432]) {
+      expect(schedule.filter(({str,transform}) => str === "1501" && transform[4] >= 489 &&
+        transform[5] >= baseline && transform[5] < baseline + 12)).toHaveLength(1);
+    }
+    expect(cell(income, 504, 210)).toBe("1501");
+    const saved = reopened.sectionData["income-investments"];
+    assert.ok(saved);
+    saved.interestEntries[1].accountReference = "Checking ending 4567";
+    expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
+  });
+});
