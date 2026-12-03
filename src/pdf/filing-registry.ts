@@ -20,6 +20,12 @@ export interface QualifiedFilingForm {
   readonly render: (input: TaxYearInput, result: TaxReturnResult, template: Uint8Array) => Promise<PDFDocument>;
 }
 
+export interface QualifiedFilingOriginalDocument {
+  readonly id: string;
+  /** Verify the actual source document and its facts against the current return, or throw. */
+  readonly verify: (contents: Uint8Array, input: TaxYearInput, result: TaxReturnResult) => Promise<void>;
+}
+
 export interface QualifiedFilingScenario {
   readonly id: string;
   readonly taxYear: number;
@@ -31,8 +37,10 @@ export interface QualifiedFilingScenario {
   readonly forms: Readonly<Record<string, QualifiedFilingForm>>;
   /** Check original fact presence and parsed values within the reviewed scope. */
   readonly validateCompleteInput: (source: Readonly<{ original: unknown; parsed: TaxYearInput }>) => void;
-  /** Complete attachment list, derived from the independently checked result. */
+  /** Publisher-generated forms in filing order, derived from the independently checked result. */
   readonly selectForms: (input: TaxYearInput, result: TaxReturnResult) => readonly string[];
+  /** Required taxpayer originals in filing order. Return an empty list explicitly when none apply. */
+  readonly selectOriginalDocuments: (input: TaxYearInput, result: TaxReturnResult) => readonly QualifiedFilingOriginalDocument[];
 }
 
 /** Compiled, reviewed allowlist. No environment, request, AI or runtime override.

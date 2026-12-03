@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PDFDocument, PDFString } from "pdf-lib";
-import type { QualifiedFilingForm, QualifiedFilingScenario } from "@/pdf/filing-registry.js";
+import type { QualifiedFilingForm, QualifiedFilingOriginalDocument, QualifiedFilingScenario } from "@/pdf/filing-registry.js";
 import { buildFilingReturn } from "@/pdf/filing-return.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { execFileSync } from "../helpers/file-stdin-exec.js";
@@ -73,7 +73,7 @@ beforeEach(() => {
   mocks.calculate.mockReturnValue({ taxYear: 2025, scheduleB: { partThreeComplete: true } });
   complete = vi.fn();
   render = vi.fn(async () => { const doc = await PDFDocument.create(); doc.addPage(); return doc; });
-  mocks.registry.synthetic = { id: "synthetic", taxYear: 2025, publisher: { sourceCode: "TsT", assignmentReference: "synthetic fixture only" }, ruleVersion: "synthetic-test", independentTaxReview: "synthetic test only", independentSecurityReview: "synthetic test only", releaseApproval: "synthetic test only", validateCompleteInput: complete, selectForms: () => ["1040"], forms: { "1040": { id: "1040", taxYear: 2025, filename: "synthetic.pdf", sha256, finalRevision: "synthetic test only", officialSource: "https://example.invalid/synthetic", paperAcceptanceBasis: "synthetic fixture only", sourceCodePosition: { x: 48, y: 44, footerRight: 140, footerTop: 64 }, independentMappingReview: "synthetic test only", render } } };
+  mocks.registry.synthetic = { id: "synthetic", taxYear: 2025, publisher: { sourceCode: "TsT", assignmentReference: "synthetic fixture only" }, ruleVersion: "synthetic-test", independentTaxReview: "synthetic test only", independentSecurityReview: "synthetic test only", releaseApproval: "synthetic test only", validateCompleteInput: complete, selectForms: () => ["1040"], selectOriginalDocuments: () => [], forms: { "1040": { id: "1040", taxYear: 2025, filename: "synthetic.pdf", sha256, finalRevision: "synthetic test only", officialSource: "https://example.invalid/synthetic", paperAcceptanceBasis: "synthetic fixture only", sourceCodePosition: { x: 48, y: 44, footerRight: 140, footerTop: 64 }, independentMappingReview: "synthetic test only", render } } };
 });
 
 describe("complete-data filing pipeline remains distinct from review export", () => {
@@ -203,6 +203,57 @@ print(json.dumps({
     mocks.calculate.mockReturnValue({ taxYear: 2025, scheduleB: { isRequired: false, partThreeComplete: false } });
     await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/Schedule B Part III/);
     expect(selectForms).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
+  });
+  it("returns verified originals unchanged beside the publisher-generated packet", async () => {
+    const copyB = (await syntheticAcroForm("copy-b", "Synthetic W-2 Copy B", "EMPLOYEE-COPY-B")).bytes;
+    const original = copyB.slice();
+    const digest = createHash("sha256").update(original).digest("hex");
+    const verify = vi.fn<QualifiedFilingOriginalDocument["verify"]>(async (bytes, input, result) => {
+      expect(bytes).toEqual(original);
+      expect(input.taxpayer.taxYear).toBe(2025);
+      expect(result.taxYear).toBe(2025);
+      bytes.fill(0);
+    });
+    mocks.registry.synthetic = {
+      ...scenario(),
+      selectOriginalDocuments: () => [{ id: "w2-copy-b", verify }],
+    };
+    const packet = await buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic", { "w2-copy-b": copyB });
+    expect(verify).toHaveBeenCalledOnce();
+    expect(verify.mock.invocationCallOrder[0]).toBeLessThan(mocks.read.mock.invocationCallOrder[0]);
+    expect(packet.originalDocuments).toEqual([{ id: "w2-copy-b", sha256: digest, contents: original }]);
+    expect((await PDFDocument.load(packet.contents)).getPageCount()).toBe(1);
+    expect(copyB).toEqual(original);
+    copyB.fill(0);
+    expect(packet.originalDocuments[0].contents).toEqual(original);
+  });
+  it("holds the paper packet for missing, extra or mismatched originals before reading templates", async () => {
+    const copyB = Uint8Array.of(42);
+    const verify = vi.fn(async () => { throw new Error("Employee copy does not match reported wages."); });
+    mocks.registry.synthetic = {
+      ...scenario(),
+      selectOriginalDocuments: () => [{ id: "w2-copy-b", verify }],
+    };
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/required original/i);
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic", {
+      "w2-copy-b": copyB, "different-copy": copyB,
+    })).rejects.toThrow(/required original/i);
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic", {
+      "different-copy": copyB,
+    })).rejects.toThrow(/required original/i);
+    expect(verify).not.toHaveBeenCalled();
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic", {
+      "w2-copy-b": copyB,
+    })).rejects.toThrow(/does not match reported wages/);
+    expect(verify).toHaveBeenCalledOnce();
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(render).not.toHaveBeenCalled();
+  });
+  it("requires an explicit original list from the qualified scenario", async () => {
+    const { selectOriginalDocuments: _missing, ...withoutOriginalList } = scenario();
+    mocks.registry.synthetic = withoutOriginalList as QualifiedFilingScenario;
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/explicit original/i);
     expect(mocks.read).not.toHaveBeenCalled();
   });
   it.each([{ ids: [] }, { ids: ["1040", "1040"] }, { ids: ["missing"] }])("rejects incomplete or duplicate attachment lists $ids", async ({ ids }) => {

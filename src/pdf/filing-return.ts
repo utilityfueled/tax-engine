@@ -16,6 +16,7 @@ export interface FilingReturnDownload {
   readonly ruleVersion: string;
   readonly formRevisions: readonly { id: string; revision: string; sha256: string }[];
   readonly contents: Uint8Array;
+  readonly originalDocuments: readonly { id: string; sha256: string; contents: Uint8Array }[];
 }
 
 /** Complete-data filing lane, separate from redacted review PDFs and backups.
@@ -27,6 +28,7 @@ export async function buildFilingReturn(
   rawInput: unknown,
   scenarioId: string,
   templatesRoot: string,
+  suppliedOriginals: Readonly<Record<string, Uint8Array>> = {},
 ): Promise<FilingReturnDownload> {
   if (!Object.hasOwn(QUALIFIED_FILING_SCENARIOS, scenarioId)) {
     throw new Error("Filing exports are unavailable for this scenario until independent qualification and release approval are complete.");
@@ -51,6 +53,23 @@ export async function buildFilingReturn(
   if (result.taxYear !== year) throw new Error("Filing calculation and input years must match.");
   if (!result.scheduleB?.partThreeComplete) {
     throw new Error("Filing exports require the applicable Schedule B Part III answers.");
+  }
+  const requiredOriginals = scenario.selectOriginalDocuments?.(input, result);
+  if (!Array.isArray(requiredOriginals)) throw new Error("Filing qualification requires an explicit original document list.");
+  const originalIds = new Set(requiredOriginals.map(({ id }) => id));
+  if (originalIds.size !== requiredOriginals.length || Object.keys(suppliedOriginals).length !== originalIds.size) {
+    throw new Error("Provide exactly the required original documents for this return.");
+  }
+  const originals = requiredOriginals.map(({ id, verify }) => {
+    const supplied = Object.hasOwn(suppliedOriginals, id) ? suppliedOriginals[id] : undefined;
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !(supplied instanceof Uint8Array) || supplied.length === 0) {
+      throw new Error("A required original document is missing or invalid.");
+    }
+    const contents = Uint8Array.from(supplied);
+    return { id, contents, sha256: createHash("sha256").update(contents).digest("hex"), verify };
+  });
+  for (const original of originals) {
+    await original.verify(original.contents.slice(), input, result);
   }
   const ids = scenario.selectForms(input, result);
   if (ids.length === 0 || new Set(ids).size !== ids.length) {
@@ -107,5 +126,6 @@ export async function buildFilingReturn(
     purpose: "filing", taxYear: year, scenarioId, ruleVersion: rule.ruleVersion,
     formRevisions: selected.map(form => ({ id: form.id, revision: form.finalRevision, sha256: form.sha256 })),
     contents: await packet.save(),
+    originalDocuments: originals.map(({ id, sha256, contents }) => ({ id, sha256, contents })),
   };
 }
