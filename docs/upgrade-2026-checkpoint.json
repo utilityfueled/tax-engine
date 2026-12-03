@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "f63fde162",
+    "latestScopedApplicationCommit": "c08bf040a",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,27 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "paResidentTwoAccounts": {
+        "source": "2053c3830",
+        "result": "The reopened private 2025 full-year resident packet showed $1,501 taxable interest from one bank, $1,855 PA tax and $46 PA due. The 1040 showed $5,123 tax and a $77 refund. All 54 printed positions and 10 downloads were checked from the saved timely return.",
+        "receipt": ".local/upgrade-evidence/dec03-pa-two-accounts-one-bank/printed-fields.json"
+      },
+      "ohioExactAndReportedThresholds": {
+        "source": "c08bf040a",
+        "result": "At $749,999.99 of exact MAGI an independent numeric caller retains the $1,900 exemption. The 2025 whole-dollar form uses $750,000 and zero exemption. The original exact tests and paper cases passed, including the separately reported retirement credit thresholds.",
+        "tests": "303 isolated, 41 integrated."
+      },
+      "nativeSchoolEntry": {
+        "source": "f63fde162",
+        "result": "Measured 7.6% less browser script time entering a school reference. Complete local school and resident-credit journey duration was effectively unchanged. No native qualification yet.",
+        "sourcePinCorrection": "9cb1c4b2e",
+        "queuedProfile": "https://github.com/utilityfueled/tax-engine/actions/runs/47162004763"
+      },
+      "f63CombinedRun": {
+        "source": "f63fde162",
+        "status": "The immutable full unit run had 34,113 passes, 44 failures and 96 skips. Failures cover exact AGI, Ohio source fingerprints and Ohio exact eligibility thresholds. Recheck on the integrated corrections.",
+        "receipt": ".local/upgrade-evidence/dec01-release-verification/f63fde1621803b0413b45e5804a760dc8a0ec3df/frozen-app-checks/unit.log"
+      },
       "protectedWageAndJointSavings": {
         "source": "ec923b9be3e5507452272527256ac41458a7eb22",
         "release": ".local/upgrade-evidence/dec01-release-verification/ec923b9be3e5507452272527256ac41458a7eb22/release-outcome.json",
@@ -489,7 +510,7 @@
       },
       "twoAccountsOneBank": {
         "source": "aa85fa11a",
-        "result": "One W-2, separate $800.49 and $700.49 bank statements with distinct printed account endings. Private optimized self-host printed the same payer once at $1,501 on Schedule B, $2,203 tax and a $203 balance and voucher before and after reopening. Authenticated stock local PostgreSQL reopened both account sources and kept private downloads closed. Further validation of ambiguous free-text account references is in progress.",
+        "result": "One W-2, separate $800.49 and $700.49 bank statements with distinct printed account endings. Private optimized self-host printed the same payer once at $1,501 on Schedule B, $2,203 tax and a $203 balance and voucher before and after reopening. Authenticated stock local PostgreSQL reopened both account sources and kept private downloads closed. Follow-up dc580bee0 requires verifiable printed account endings and holds ambiguous historical references for user review.",
         "selfHost": ".local/upgrade-evidence/dec03-single-w2-same-bank-accounts/summary.json",
         "stockHosted": ".local/upgrade-evidence/dec03-single-w2-same-bank-accounts/hosted/hosted-2026-loopback-receipt.json"
       },
