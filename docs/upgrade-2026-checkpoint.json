@@ -7,6 +7,8 @@
     "singleSeniorRetireeEvidence": "activeContinuation.dec03SingleSeniorRetireePaper",
     "wageSocialSecurityRoundingEvidence": "activeContinuation.dec03WageSocialSecurityRounding",
     "aiReceiptReconciliationEvidence": "activeContinuation.dec03AiReceiptReconciliation",
+    "queuedIntegratedReleaseEvidence": "activeContinuation.dec03QueuedIntegratedRelease",
+    "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
@@ -517,6 +519,21 @@
       "receipt": ".local/upgrade-evidence/dec03-wage-ssa-whole-dollar/main-focused.log",
       "status": "Wages and benefits on the retained worksheet now agree with the whole-dollar values printed on the return. Exact source verification is retained. The 2026 authority gate was exercised.",
       "tests": "42 integrated targeted tests and three governing spec lines passed. Both year-specific rounding regressions failed before correction."
+    },
+    "dec03PaFullYearRetiree": {
+      "source": "c8a40c4145ccc32996abbf706946161945dd48db",
+      "stateSources": ["https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=4", "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=13"],
+      "receipt": ".local/upgrade-evidence/dec03-pa-full-year-retiree/main-focused.log",
+      "status": "A single full-year Pennsylvania resident with only a verified qualifying employer pension and Social Security can confirm both state income sources. The conditional no-return guidance requires no additional taxable income, loss or payment to recover. A positive PA Box 14 requires actual withholding reconciliation and a PA-40 to claim a refund. An unqualified plan needs a separate taxable-income method.",
+      "tests": "42 integrated tests, all 25 governing spec references and web types passed. Isolated candidate passed 45 tests. Saved state guidance is checked against a cents-level source change.",
+      "open": "Separate actual refund-packet qualification for positive PA withholding, final 2026 annual state instructions and qualified independent review."
+    },
+    "dec03QueuedIntegratedRelease": {
+      "source": "bf8b8c3105db8eda0afdff753b3e0c3bc5f32f35",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/bf8b8c3105db8eda0afdff753b3e0c3bc5f32f35/schedule.log",
+      "harness": ".local/upgrade-evidence/dec01-release-verification/bf8b8c3105db8eda0afdff753b3e0c3bc5f32f35/harness-provenance.json",
+      "status": "Queued behind the older Marketplace release run to limit contention during fixed-time PDF tests. Fifteen current sample documents and the unchanged gate sequence are pinned. The PostgreSQL lanes now require exactly 49 cases, independently verified on the ledger source with Node 26.13.1 and PostgreSQL 16.16.",
+      "priorFailure": "The older 672d77484d85b7e625af0005319ac18f17523f85 run recorded 13 unit failures and a nonzero coverage exit. Its browser outcome is separate. The last fully green release check still points to a9ee813a3."
     },
     "dec03AiReceiptReconciliation": {
       "source": "91df2dc812eb77a66510df255b4f8a7b6a1c6c49",
