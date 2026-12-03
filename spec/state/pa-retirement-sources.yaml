@@ -163,6 +163,16 @@ lines:
     description: "Match the payer's actual Box 14, state and payer identifier in Box 15, and Box 16 on the admitted two-source Pennsylvania retiree original."
     formula: "2025 PA-40 IN p.13 requires the real PA withholding on line 13 and a copy of that 1099-R. The same state row may appear on the pension Copy B that accompanies the 2025 federal return. Compare dollars and cents and the actual payer identifier; never infer a second jurisdiction or alter either original. A confirmed state box is evidence only and does not supply any refund disposition."
     testRef: "tests/apps/web/pension-copy-b-physical.test.ts::matches the one Pennsylvania withholding row on a 2025 retiree pension original"
+  - line: "retiree-refund-only-composition"
+    description: "A 2025 full-year resident with only an eligible employer pension and own current-year Social Security can reclaim actual Pennsylvania withholding."
+    formula: "PA-40 IN pp.13,24: qualified pension and retirement Social Security leave lines 9, 11 and 12 zero. A genuine $100.23 Pennsylvania Box 14 amount yields $100 on lines 13 and 24. With confirmed zero additional payments, adjustments and late charges, line 29 is $100, and an explicit full refund election places $100 on line 30. Evidence of an already refunded or transferred amount blocks the claim."
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::composes a refund from just the excluded retiree pension and Social Security"
+  - line: "late-voluntary-retiree-claim"
+    description: "Confirm that a refund-only 2025 retiree claim comes from a taxpayer without a PA-40 filing requirement."
+    formula: "PA-40 IN pp.4,13,24 and Tax Reform Code §352(a): the minimum penalty is for a required return. Use the voluntary route only when the full-year single resident confirms no other filing obligation, no prior return or claim, and uncorrected withholding in actual records through the current observation date. Require the entire timely claimed overpayment to come from the one excluded pension and a full refund election, without loss, use tax, credits, other payments or an uncovered source. On or after 2028-01-01, the annual statement alone cannot establish the actual refund claim period."
+    testRef: "tests/engine/state/pa-retirement-methods.test.ts::admits a late voluntary pension refund only with current proof and no filing requirement"
+    testRefs:
+      - "tests/apps/web/guided-pa-retiree-full-year.test.tsx::retains the late retiree refund evidence as unconfirmed after editing"
   - line: "nonresident-excluded"
     description: "Nonresident 1099-R distribution excluded as non-PA-source income"
     formula: >-

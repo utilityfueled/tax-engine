@@ -28,8 +28,9 @@ import type {CalculatedLine} from '@/models/outputs.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {AuditTrail} from '@/utils/audit.js';
 import {currentLocalCivilDate} from '@/utils/civil-date.js';
+import {roundDollar} from '@/utils/decimal.js';
 import {ordinarySourcePrecision,publicOrdinaryMoney} from './pa-ordinary-source-precision.js';
-import {calculatePAOrdinaryReturnFacts,reconcilePAOrdinaryReturnDisposition,snapshotPAOrdinaryReturnOriginals} from './pa-ordinary-return-facts.js';
+import {calculatePAOrdinaryReturnFacts,reconcilePAOrdinaryReturnDisposition,snapshotPAOrdinaryReturnOriginals,type PAOrdinaryReturnProjection} from './pa-ordinary-return-facts.js';
 import {calculatePAResidencySources,validatePAOutboundNonresidentJurisdictions,type PAResidencySourcesResult} from './pa-residency-sources.js';
 import type {PAScheduleAResult} from './pa-schedule-a.js';
 import type {PAScheduleBResult} from './pa-schedule-b.js';
@@ -227,6 +228,29 @@ function composePA2026Draft(input:TaxYearInput,ordinaryRaw:unknown,completionRaw
   ...(composed.actualBalancePayment ? {actualBalancePayment:composed.actualBalancePayment} : {}),
   readiness:{filingEligible:false,fullFederalCalculated:false,blockers:['state-only-source-draft','full-federal-calculation-unavailable','final-2026-forms-unqualified','review-only-not-qualified-for-filing']}};
 }
+/** Spec: state/pa-retirement-sources.yaml#late-voluntary-retiree-claim. */
+function isPAVoluntaryRetireeRefund(input: TaxYearInput, income: PAResidencySourcesResult, facts: PAOrdinaryReturnProjection) {
+ const claim = facts.facts.voluntaryRetireeRefund;
+ const retirement = income.retirementSources;
+ const pension = input.form1099R?.[0];
+ if (!claim || facts.taxYear !== 2025 || income.residencyStatus !== 'resident' ||
+     input.taxpayer.filingStatus !== 'single' || facts.paFilingChoice !== 'S' || input.w2s.length ||
+     input.form1099R?.length !== 1 || !pension || !retirement || input.formSSA1099?.length !== 1 ||
+     input.paResidencySources?.socialSecurityRetirement?.ownCurrentYearRetirementBenefitConfirmed !== true ||
+     !retirement.excludedEligibleRetirement.gt(0) || !retirement.excludedEligibleRetirement.eq(pension.grossDistribution) ||
+     !income.totalOrdinaryPATaxableIncome.isZero() || !income.reportedCapitalGainOrLoss.isZero() ||
+     !retirement.paWithholding.gt(0) || !facts.paWithholding.eq(retirement.paWithholding) ||
+     facts.facts.payments.rows.length || !facts.priorCreditCarryforward.isZero() || !facts.useTax.isZero() ||
+     facts.donations.length || !facts.nextYearCreditRequested.isZero() ||
+     !facts.refundRequested.gt(1) || !facts.refundRequested.eq(roundDollar(retirement.paWithholding))) return false;
+ if (!claim.recordsReference.trim() || claim.reviewedThrough !== facts.timing.asOfDate ||
+     claim.noOtherFilingRequirement !== true || claim.noPriorClaimOrReturn !== true || claim.noWithholdingCorrection !== true) {
+  return fail('confirm current withholding, prior claim history and that the Pennsylvania retiree return is voluntary');
+ }
+ if (facts.timing.date >= '2028-01-01') return fail('check actual Pennsylvania withholding payment dates and the refund claim period');
+ return true;
+}
+
 function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completionRaw:unknown,stateOnly:boolean,unemployment?:PA2026GovernmentUnemploymentContext):{
  result:PAOrdinaryReturnResult;dependencyProof?:PA2026OrdinaryDependencyProof;
  actualBalancePayment?:PA2026OrdinaryDraftResult['actualBalancePayment'];
@@ -282,10 +306,12 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  // Section352(a)'s $5 late-filing minimum survives timely payment of all tax.
  const pastDeadline = p.timing.date > `${year + 1}-04-15`;
  const voluntaryReciprocalRefund = pastDeadline && isPAVoluntaryReciprocalRefund(input, income, p);
- if (pastDeadline && !voluntaryReciprocalRefund && localMoney(income.compensation).plus(income.interest).lte('33')) {
+ const voluntaryRetireeRefund = pastDeadline && isPAVoluntaryRetireeRefund(input, income, p);
+ const requiresLatePenalty = pastDeadline && !voluntaryReciprocalRefund && !voluntaryRetireeRefund;
+ if (requiresLatePenalty && localMoney(income.compensation).plus(income.interest).lte('33')) {
   return fail('late voluntary or low-income return requires its actual filing-requirement records. For an Ohio resident claiming only reciprocal wage withholding, add and confirm the original PA refund facts in the reciprocal employee sources.');
  }
- const latePenalty = pastDeadline && !voluntaryReciprocalRefund ? new Decimal(5) : zero;
+ const latePenalty = requiresLatePenalty ? new Decimal(5) : zero;
  const pa40=calculatePA40({...base,taxForgivenessEligibilityIncome:scheduleSP.eligibilityIncome,taxForgivenessCredit:scheduleSP.taxForgivenessCredit,underpaymentPenalty:rev1630.totalInterest,lateFilingOrPaymentPenalty:latePenalty});
  reconcilePAOrdinaryReturnDisposition(p,pa40.netOverpayment);
  const workingCredit=calculatePAWorkingPennsylvaniansTaxCredit({taxYear:year,paEarnedIncome:publicOrdinaryMoney(localMoney(p.actualPAServiceCompensation).plus(income.actualPABusinessEarnedIncome)),federalEarnedIncomeCredit,isClaimedAsDependentOnAnotherFederalReturn:p.claimedAsDependent});
@@ -306,6 +332,8 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  const exclusion=unemployment && readPA2026GovernmentUnemployment(input,unemployment);
  const commitment=bytesToHex(sha256(new TextEncoder().encode(stable({version:'pa-ordinary-return-v1',ordinarySourceCommitment:p.sourceCommitment,completion:sources,governmentUnemploymentOriginal:exclusion?.proof}))));
  const audit=new AuditTrail();audit.record('PA-Ordinary-Return','source','Complete ordinary source commitment',zero,'SHA256 binds unchanged canonical/PA originals and actual complete eligibility sources',{sourceCommitment:commitment});
+ if(voluntaryRetireeRefund) audit.record('PA-Ordinary-Return','voluntary-retiree-refund','Voluntary retiree refund without late-filing penalty',zero,
+  'Tax Reform Code §352(a) applies to a required return. Current sources show no taxable income, loss or other filing obligation.');
  if(exclusion) audit.record('PA-Ordinary-Return','government-unemployment-exclusion','Actual government unemployment excluded from PA income and Schedule SP',new Decimal(exclusion.box1),'Gross Form 1099-G Box 1 excluded under 61 Pa. Code §101.6(c)(4) and PA DOR Tax Forgiveness guidance');
  if(actualBalancePayment){
   audit.record('PA-Ordinary-Return','actual-balance-payment','Actual timely PA-40 balance payment applied',actualBalancePayment.actualBalancePaymentApplied,'Matching original 2026 PA-40 balance receipt reconciles the fresh return tax');

@@ -4,10 +4,12 @@ import assert from "node:assert/strict";
 import { useState } from "react";
 import { expect, it } from "vitest";
 import { PAResidencyDetails } from "@/components/guided-interview/pa-residency-details";
+import { PAOrdinaryReturnDetails } from "@/components/guided-interview/pa-ordinary-return-details";
 import { calculatePAResidencySources } from "@/engine/state/pa-residency-sources";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { parseGuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
 import { buildGuidedPAResidencySources, confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
+import { emptyGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
 import { confirmPAResidentPension, paPensionQuestions, startPAResidentPension } from "@/lib/guided-pa-resident-pension";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
@@ -46,6 +48,38 @@ function retiree() {
 
 const ssaConfirmation = "This is my only SSA-1099. It reports my own U.S. Social Security retirement benefits for 2025 only, with no earlier-year payment or other benefit.";
 const noReturn = /no 2025 Pennsylvania income tax return is required/i;
+
+it("retains the late retiree refund evidence as unconfirmed after editing", async () => {
+  const { state, input, residency } = retiree();
+  const pension = input.form1099R?.[0], socialSecurity = input.formSSA1099?.[0];
+  assert.ok(pension && socialSecurity);
+  Object.assign(pension, { state: "PA", stateWithheld: "100.23" });
+  residency.socialSecurityRetirement = { ownCurrentYearRetirementBenefitConfirmed: true, original: socialSecurity };
+  const originalInput = { ...input, paResidencySources: residency };
+  const initial = emptyGuidedPAOrdinaryReturnFacts();
+  initial.timing.date = "2026-12-03";
+  initial.sourceFactsConfirmed = true;
+  let saved = state;
+  function Interview() {
+    const [data, setData] = useState<typeof initial | undefined>(initial);
+    return <PAOrdinaryReturnDetails originalInput={originalInput} data={data} onChange={next => {
+      saved = updateSectionData(saved, "state-return", { additionalStateWithholding: "", stateEstimatedPayments: [], paOrdinaryReturnFacts: next });
+      setData(next);
+    }} />;
+  }
+  const panel = await mountGuidedPanel(<Interview />);
+  try {
+    await panel.change("Payer and Pennsylvania account records reference", "Fictional PA account and payer history");
+    await panel.change("Date I checked both refund records", "2026-12-03");
+    await panel.change("I have not filed a Pennsylvania return or submitted another claim for this 2025 refund.", "true");
+    const facts = parseGuidedFlowState(JSON.stringify(saved))?.sectionData["state-return"]?.paOrdinaryReturnFacts;
+    expect(facts?.voluntaryRetireeRefund).toMatchObject({ reviewedThrough: "2026-12-03", noPriorClaimOrReturn: true,
+      noOtherFilingRequirement: null, noWithholdingCorrection: null });
+    expect(facts?.sourceFactsConfirmed).not.toBe(true);
+  } finally {
+    await panel.dispose();
+  }
+});
 
 it("confirms and reopens a full-year Pennsylvania retiree with zero taxable income", async () => {
   const { state, input, residency } = retiree();

@@ -11,6 +11,7 @@ import {guidedPARetirementSourceFixture} from '../../fixtures/guided-pa-bridge-c
 import {paOrdinaryEmployeeReturnFixture} from '../../fixtures/pa-ordinary-employee-sources.js';
 import {paMoverNonresidentFixture, paResidentBaseFixture} from '../../fixtures/pa-ordinary-movers-nonresidents.js';
 import {paOrdinaryReturnFixture} from '../../fixtures/pa-ordinary-return.js';
+import {rebindPAMover} from '../../fixtures/pa-ordinary-movers-nonresidents.js';
 import {dayNumber, earlyRow, retirementPacket, withRefund, withRetirementRows, type PARetirementRowSpec} from '../../fixtures/pa-retirement-methods.js';
 
 type Fixture = ReturnType<typeof paOrdinaryReturnFixture>;
@@ -123,6 +124,52 @@ it('eligible defined benefit pension after retiring past plan age 62 is excluded
 it('PA ordinary return composes a defined benefit retiree with the pension excluded', () => {
   // Line 1a 60000 (W-2 only; the eligible pension is not SP eligibility income, PA-40 SP 2025 p.5); 60000 x 0.0307 = 1842; withholding 2000 + 500 = 2500; overpayment 658.
   expect(lines(definedBenefit())).toEqual({'1a': '60000', '2': '0', '9': '60000', '11': '60000', '12': '1842', '13': '2500', '24': '2500', '26': '0', '29': '658', 'SP eligibility': '60000'});
+});
+
+function retireeRefundFixture() {
+  const f = resident([earlyRow({ code: '7', gross: '31000.00', paWithheld: '100.23', planType: 'employer_401a_defined_benefit',
+    separationDate: '2024-06-30', distributionDate: '2025-12-31', conditionsMet: true, contributions: '0' })], '1960-02-15');
+  const {input} = f;
+  input.w2s = [];
+  input.paResidencySources.wages = [];
+  input.form1099Int = [];
+  input.paResidencySources.interest = [];
+  const {firstName, lastName} = input.taxpayer.primary;
+  const ss = { sourceTaxYear: 2025, accountHolder: 'primary' as const, recipient: `${firstName} ${lastName}`, netBenefits: '18000', federalWithheld: '0' };
+  input.formSSA1099 = [ss];
+  input.socialSecurityFacts = { sourceFactsConfirmed: true, puertoRicoIncomeExclusion: '0', americanSamoaIncomeExclusion: '0' };
+  input.paResidencySources.socialSecurityRetirement = { ownCurrentYearRetirementBenefitConfirmed: true, original: structuredClone(ss) };
+  rebindPAMover(f);
+  withRefund(f, '100');
+  return f;
+}
+
+it('composes a refund from just the excluded retiree pension and Social Security', () => {
+  const f = retireeRefundFixture();
+  const {input} = f;
+  expect(lines(f)).toMatchObject({'1a': '0', '9': '0', '11': '0', '12': '0', '13': '100', '24': '100', '26': '0', '29': '100'});
+  expect(calculatePAOrdinaryReturn(input, f.facts, f.sources).refundDisposition.refund.toFixed()).toBe('100');
+  retirementPacket(f).statements[0].withholding!.notRefundedTransferredOrCreditedElsewhereConfirmed = false;
+  expect(() => calculatePAOrdinaryReturn(input, f.facts, f.sources)).toThrow(/withholding|source/i);
+});
+
+it('admits a late voluntary pension refund only with current proof and no filing requirement', () => {
+  const f = retireeRefundFixture();
+  f.facts.timing.date = '2026-12-03';
+  f.facts.timing.asOfDate = f.facts.timing.date;
+  f.sources.otherStateTaxes.jurisdictions[0].completeThroughDate = f.facts.timing.asOfDate;
+  const voluntaryRetireeRefund = {
+    recordsReference: 'Fictional corrected-document and refund account history', reviewedThrough: f.facts.timing.asOfDate,
+    noOtherFilingRequirement: true, noPriorClaimOrReturn: true, noWithholdingCorrection: true,
+  };
+  expect(() => calculatePAOrdinaryReturn(f.input, f.facts, f.sources)).toThrow(/voluntary or low-income/);
+  const result = calculatePAOrdinaryReturn(f.input, {...f.facts, voluntaryRetireeRefund}, f.sources);
+  expect(result.pa40.penaltiesAndInterest.toFixed()).toBe('0');
+  expect(result.refundDisposition.refund.toFixed()).toBe('100');
+  for (const incomplete of [{noPriorClaimOrReturn: false}, {reviewedThrough: '2026-12-02'}, {noWithholdingCorrection: false}]) {
+    expect(() => calculatePAOrdinaryReturn(f.input, {...f.facts, voluntaryRetireeRefund: {...voluntaryRetireeRefund, ...incomplete}}, f.sources))
+      .toThrow(/voluntary|return|withholding/i);
+  }
 });
 
 // Item 1: nonresidents (PA-40 IN 2025 p.42; TRC 301(k); PA PIT Guide "Retirement Income").

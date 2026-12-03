@@ -30,6 +30,10 @@ export const PAOrdinaryReturnFactsSchema=z.object({
  owner:z.object({accountHolder:z.enum(['','primary','spouse']),originalTaxpayer:z.object({firstName:z.string(),lastName:z.string(),ssn:z.string()}).strict().optional()}).strict(),
  paperName:z.strictObject({sourceTaxYear:year,sourceReference:z.string(),sourceFactsConfirmed:answer,
   firstName:z.string(),middleInitial:z.string(),lastName:z.string(),ssn:z.string()}).optional(),
+ voluntaryRetireeRefund:z.strictObject({
+  recordsReference:z.string(),reviewedThrough:z.string(),noOtherFilingRequirement:answer,
+  noPriorClaimOrReturn:answer,noWithholdingCorrection:answer,
+ }).optional(),
  filing:z.object({choice:z.enum(['','S','J','M','F']),maritalStatus:z.enum(['','unmarried','married','separated']),aliveEntireYear:answer,finalReturnReason:z.string(),noPATaxableIncomeNextYearConfirmed:answer,claimedAsDependentOnAnotherReturn:answer,
   dependentChildren:z.array(z.object({sourceReference:z.string(),factsConfirmed:answer,originalIndex:z.number().int().nullable(),originalFederalDependent:z.record(z.string(),z.unknown()).optional(),relationship:z.enum(['','natural_child','adopted_child','stepchild','grandchild','foster_child']),federalReturnClaimConfirmed:answer,noOtherClaimByAgreementOrDecreeConfirmed:answer}).strict()),
   otherFederalDependents:z.array(z.object({sourceReference:z.string(),factsConfirmed:answer,originalIndex:z.number().int().nullable(),originalFederalDependent:z.record(z.string(),z.unknown()).optional(),relationship:z.enum(['','parent','grandparent','sibling','aunt_uncle','niece_nephew','cousin','unrelated','other_nonchild_relative']),actualRelationshipDescription:z.string(),federalReturnClaimConfirmed:answer,notAChildOfClaimantConfirmed:answer}).strict()).optional(),
