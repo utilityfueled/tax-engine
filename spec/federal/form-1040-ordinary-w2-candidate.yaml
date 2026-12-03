@@ -5,9 +5,9 @@ irsReference: "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf"
 reviewStatus: "independent-review-pending"
 notes: |
   Support 2025 as a final-instructions and final-table control. The 2026 blank
-  is final (Created 11/17/26), while the annual instructions and year-specific
-  tax table still lack final publication. A 2026 result explicitly carries
-  provisional authority. This finite calculation supplies line amounts only
+  is final (created November 17). Use the final 2026 Publication 1040 table
+  below $100,000 and its Tax Computation Worksheet at or above $100,000.
+  The 2026 general Form 1040 instructions remain pending. This finite calculation supplies line amounts only
   and does not authorize filing, paper generation, or a federal rule pack.
 lines:
   - line: "originals"

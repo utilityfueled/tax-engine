@@ -4,7 +4,7 @@ reviewStatus: "private-acceptance-only"
 irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=62"
 notes: >-
   Use final 2025 instructions and the final printed yearly blanks. The
-  2026 control remains provisional pending final annual instructions and table.
+  2026 control uses the final tax table and awaits final annual instructions.
 lines:
   - line: "34, 35a and 36"
     description: "Refund the entire confirmed wage overpayment"
@@ -58,7 +58,7 @@ lines:
       Keep line 34, print the same whole-dollar amount on line 36, and leave lines 35a through 35d empty.
       Refuse conflicting deposit details, a stale amount or year, an unconfirmed election, or a return without an overpayment.
       Explain that filing makes the election irrevocable. Preparing paper alone creates no subsequent-year payment record.
-      The 2026 result remains provisional pending final annual Form 1040 instructions and tax table.
+      Use the final 2026 tax table. Final general Form 1040 instructions remain pending.
     irsRef: "https://www.irs.gov/instructions/i1040gi"
     testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields"
   - line: "partial-estimated-tax-credit"

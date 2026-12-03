@@ -1,7 +1,7 @@
 form: Form 1040 and Schedule 1 with government unemployment
 taxYear: 2026
 irsReference: https://www.irs.gov/taxtopics/tc418
-notes: Use final 2025 instructions for the historical control. The 2026 annual instructions and tax table are pending.
+notes: Use final 2025 instructions for the historical control. The final 2026 tax table is available. The general Form 1040 instructions remain pending.
 lines:
   - line: "Schedule 1 lines 7 and 10; Form 1040 lines 8 and 25b"
     description: Recheck the one original government Form 1099-G after reopening the local return.
@@ -9,5 +9,5 @@ lines:
     testRef: "tests/apps/web/ordinary-unemployment-paper.test.ts::reconciles the current unemployment original before preparing either form"
   - line: "Form 1040 lines 1a, 8, 16, 25a, 25b, 25d, 33 and 37"
     description: Render both identified tax forms and preserve employee Copy B.
-    formula: Whole-dollar wages of 35000 plus 2500.49 of government benefits and 2000 plus 249.50 of withholding produce 2250 in payments. The 2025 tax and balance are 2375 and 125. The provisional 2026 amounts are 2323 and 73. Keep the paper sources local to this browser.
+    formula: Whole-dollar wages of 35000 plus 2500.49 of government benefits and 2000 plus 249.50 of withholding produce 2250 in payments. The 2025 tax and balance are 2375 and 125. The final 2026 table gives 2323 in tax and a 73 balance for this case. Keep the paper sources local to this browser.
     testRef: "tests/apps/web/ordinary-unemployment-paper.test.ts::prepares the identified 1040 and Schedule 1 from a reopened unemployment interview"
