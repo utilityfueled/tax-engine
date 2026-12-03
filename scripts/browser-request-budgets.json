@@ -2016,7 +2016,7 @@
     "tests/fixtures/eic-disallowance.ts": "e4b74ccd76a9483ac4b8d4248c37e1587d0ed9bf96df15798dfa807ec84d8271",
     "tests/fixtures/eic-separated-review.ts": "b1c7121fff1f023204dc2f7e9c9f41d4e0dfc9f5624c558e392ba1ec3f895b44",
     "tests/fixtures/eic-table-2025.json": "0d95dc3af3953844e0368d9b73a6f466c0f61e72378e392cc09ff19cb1a3385d",
-    "tests/fixtures/eic-table-2026.json": "a722b72681071376e88e14df3499208ceef7bedf28f5ce2dacd8912f11828434",
+    "tests/fixtures/eic-table-2026.json": "b45f472610fdbe36f18ad36c86f8a180e11a27ca6d31c064aed7a66e1e519d7e",
     "tests/fixtures/energy-source.ts": "b5d1b7ae5fbc8fea3efb17ead36e01924fb137697dbe6cad43323f8c9fe4a71b",
     "tests/fixtures/foreign-tax-carryover.ts": "669e98680864de35fde929c3fafdfc4384bf7b6379f6ff17011d00044517c73f",
     "tests/fixtures/foreign-tax-direct-credit.ts": "0f54a663903d1044a5b80dbd0b5b5c1bc50c63689c0e3e8e5d1c673de261fe4b",

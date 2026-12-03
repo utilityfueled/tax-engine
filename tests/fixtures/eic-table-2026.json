@@ -3,6 +3,12 @@
   "sourceSha256": "c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9",
   "revision": "Final 2026 Publication 1040, retrieved December 2, 2026",
   "printedPages": [16, 27],
+  "independentSource": {
+    "url": "https://www.irs.gov/pub/irs-pdf/p596.pdf#page=28",
+    "sha256": "e3834ba44254b49098e7d42a21b4df464aa4091e077274e0c03b35bff1cdb262",
+    "revision": "Final 2026 Publication 596, retrieved December 3, 2026",
+    "printedPages": [28, 39]
+  },
   "columns": ["lowerInclusive", "upperExclusive", "nonjoint0", "nonjoint1", "nonjoint2", "nonjoint3", "joint0", "joint1", "joint2", "joint3"],
   "partialIntervals": [
     {"lower":"19500","cutoff":"19540","column":0,"credit":"2"},

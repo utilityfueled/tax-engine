@@ -19,12 +19,13 @@ notes: |
   published cells must match, not only selected examples. This reproduces the
   final 2025 table. Saved 2025 state returns commit to the complete federal audit,
   including the published interval, credit and line 27a wording.
-  Final 2026 Publication 1040, printed pages 16–27, gives 1,405
-  income intervals and eight credit columns, including eight partial intervals.
-  Its star footnote assigns eligible separately filing spouses to the nonjoint
-  columns alongside single filers, heads of household and qualifying surviving
-  spouses. Final annual Form 1040 instructions and independent qualification
-  remain separate filing dependencies.
+  Final 2026 Publication 596, printed pages 28–39, and final 2026 Publication
+  1040, printed pages 16–27, agree on all 1,405 income intervals, 11,240
+  credit amounts and eight partial-interval footnotes. The star footnote
+  assigns eligible separately filing spouses to the nonjoint columns.
+  Publication 596 page 3 requires Schedule 3-A for an EIC claim and refers to
+  the Form 1040 instructions for that schedule. Final Form 1040 instructions
+  and independent qualification remain separate filing dependencies.
 lines:
   - line: "publishedTable"
     description: "Final 2025 table amount for the applicable filing-status and child column"
@@ -56,7 +57,7 @@ lines:
   - line: "final2026Table"
     description: "Use the final 2026 table for independent earned and applicable AGI lookups"
     formula: "Use 2026 indexed parameters and the printed $50 income intervals and partial interval cutoffs. Take min(table(earned income), table(max(earned income, AGI))). Retain exact inputs and identify the published table in the audit."
-    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=16, final EIC table pp. 16–27; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=51, Worksheet A/B; IRS Rev. Proc. 2025-32 section 3.06; IRC § 32(a)"
+    irsRef: "https://www.irs.gov/pub/irs-pdf/p596.pdf#page=28, final 2026 EIC table pp. 28–39; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=16, final EIC table pp. 16–27; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=51, Worksheet A/B; IRS Rev. Proc. 2025-32 section 4.06; IRC § 32(a)"
     edgeCases:
       - "Every printed interval and column agrees at the first and last eligible dollar, including eight partial intervals"
       - "Single with one child credits $43 for $100 of earned income and AGI"
@@ -65,6 +66,11 @@ lines:
     testRef: "tests/engine/forms/eic-credit-table.test.ts::uses the final 2026 table for separate earned and AGI lookups"
     testRefs:
       - "tests/engine/forms/eic-credit-table.test.ts::matches every published 2026 EIC table cell and partial interval"
+  - line: "final2026WorkedExamples"
+    description: "Check the final 2026 Publication 596 ordinary earned-income and AGI examples"
+    formula: "For Jamie Smith, $17,000 of wages and $24,400 of AGI give zero EIC as a single filer without qualifying children. For the Greys, two valid-SSN children and joint wages of $33,030 give a table credit of $6,923. Joint AGI of $33,555 gives the lower $6,807 credit."
+    irsRef: "https://www.irs.gov/pub/irs-pdf/p596.pdf#page=22, final 2026 Publication 596 Chapter 6, pp. 22–23"
+    testRef: "tests/engine/forms/eic-credit-table.test.ts::matches the final 2026 Publication 596 Smith and Grey worked examples"
   - line: "tableSourceBounds"
     description: "Keep each EIC table year-specific and preserve source cents"
     formula: "Reject an unavailable table year or invalid finite income or child count. Retain the exact original income in the audit."

@@ -92,6 +92,36 @@ it("uses the final 2026 table for separate earned and AGI lookups", () => {
   expect(maximum.maxCredit.toFixed()).toBe("8231");
 });
 
+it("matches the final 2026 Publication 596 Smith and Grey worked examples", () => {
+  const smith = calculateEic({ filingStatus: "single", qualifyingChildren: 0, earnedIncome: d("17000"),
+    agi: d("24400"), investmentIncome: d(0), mfsEicEligible: false }, FEDERAL_2026_CONSTANTS);
+  expect(smith.credit.toFixed()).toBe("0");
+
+  const taxpayer = {
+    taxYear: 2026,
+    filingStatus: "married_filing_jointly" as const,
+    primary: { firstName: "Cameron", lastName: "Grey", ssn: "111-22-3333", employmentValidSsnIssuedByDueDate: true },
+    spouse: { firstName: "Jordan", lastName: "Grey", ssn: "222-33-4444", employmentValidSsnIssuedByDueDate: true },
+  };
+  const grey = calculateEic({
+    filingStatus: taxpayer.filingStatus,
+    qualifyingChildren: 2,
+    earnedIncome: d("33030"),
+    agi: d("33555"),
+    investmentIncome: d("525"),
+    mfsEicEligible: false,
+    claimantInput: { taxpayer, eic: { claimantEligibility: {
+      sourceTaxYear: 2026, sourceReference: "Fictional household for the IRS example", sourceFactsConfirmed: true,
+      primaryNonresidentAlienDuringYear: false, spouseNonresidentAlienDuringYear: false,
+      primaryQualifyingChildOfAnotherTaxpayer: false, spouseQualifyingChildOfAnotherTaxpayer: false,
+    } } },
+    disallowanceInput: { taxpayer, sources: fictionalEmptyEicHistory(taxpayer) },
+  }, FEDERAL_2026_CONSTANTS);
+  expect(grey.lines.filter(row => row.form === "EIC Table" && row.line.endsWith(":credit")).map(row => row.value.toFixed()))
+    .toEqual(["6923", "6807"]);
+  expect(grey.credit.toFixed()).toBe("6807");
+});
+
 it("matches every published 2026 EIC table cell and partial interval", () => {
   expect(published2026.rows).toHaveLength(1405);
   expect(published2026.partialIntervals).toHaveLength(8);
