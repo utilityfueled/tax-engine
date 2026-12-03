@@ -26,24 +26,32 @@ export function hasGuidedCombinedInvestmentPaperFacts(state: GuidedFlowState) {
 }
 
 function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
-  canonical: ReturnType<typeof buildInterestInputs> | undefined, year: 2025 | 2026) {
+  canonical: ReturnType<typeof buildInterestInputs> | undefined, year: 2025 | 2026, index: 0 | 1 = 0) {
   const entries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
-  const [entry] = entries;
+  const entry = entries[index];
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
   const joint = hasJointBankInterestPaperFacts(state);
   const singleWorker = hasGuidedBankInterestPaperFacts(state);
-  const sourceReference = joint ? draft.jointWages?.bankStatementReference : draft.bankStatementReference;
+  const twoBanks = singleWorker && entries.length === 2;
+  if (twoBanks && (draft.twoBankStatementsConfirmed !== true || !draft.secondBankStatementReference?.trim() ||
+      draft.secondBankStatementReference.trim() === draft.bankStatementReference?.trim())) {
+    throw new Error("Confirm the two different original Forms 1099-INT and identify each bank statement.");
+  }
+  if (!twoBanks && (draft.twoBankStatementsConfirmed || draft.secondBankStatementReference?.trim())) {
+    throw new Error("Reconcile the two bank statements against the current interest entries.");
+  }
+  const sourceReference = index === 1 ? draft.secondBankStatementReference : joint ? draft.jointWages?.bankStatementReference : draft.bankStatementReference;
   const confirmed = joint ? (state.sectionData["personal-info"]?.dependents?.length ? draft.jointWages?.jointWagesInterestAndChildCreditConfirmed : draft.jointWages?.jointWagesAndInterestOnlyConfirmed) :
     hasGuidedCombinedInvestmentPaperFacts(state) ? draft.combinedInvestmentReturnConfirmed : draft.bankInterestReturnConfirmed;
   const noOtherTriggers = joint ? draft.jointWages?.noOtherScheduleBTriggersConfirmed : draft.noScheduleBTriggersConfirmed;
-  if (!entry || entries.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||
+  if (!entry || (!twoBanks && entries.length !== 1) || !canonical || canonical.length !== entries.length || state.segmentation.lifeEvents.length ||
       !sourceReference?.trim() || sourceReference.trim() === draft.sourceReference.trim() ||
-      confirmed !== true || noOtherTriggers !== true ||
+      (!twoBanks && confirmed !== true) || noOtherTriggers !== true ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
-      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty"))
+      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && !twoBanks && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty"))
         && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
-    throw new Error("Confirm the taxable interest and other boxes on one current domestic statement and review the Schedule B questions.");
+    throw new Error("Confirm the taxable interest and other boxes on each current domestic statement and review the Schedule B questions.");
   }
   if (parseGuidedCurrency(entry.earlyWithdrawalPenalty).gt(0)) {
     const reporting = BankCdPenaltyReportingSchema.safeParse(draft.cdPenalty);
@@ -65,11 +73,13 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
       throw new Error("Match the recipient on the original Box 3 statement.");
     }
   }
-  const taxable = parseGuidedCurrency(entry.interestIncome).plus(box3);
+  const taxable = twoBanks
+    ? parseGuidedCurrency(entries[0].interestIncome).plus(parseGuidedCurrency(entries[1].interestIncome))
+    : parseGuidedCurrency(entry.interestIncome).plus(box3);
   if (requiresOrdinaryBankScheduleB(taxable.toFixed()) && !DomesticScheduleBAnswersSchema.safeParse(foreign).success) {
     throw new Error("Answer both annual foreign account and foreign trust questions under Foreign accounts and trusts (Schedule B).");
   }
-  return Object.fromEntries(Object.entries(canonical[0]).filter(([, value]) => value !== undefined));
+  return Object.fromEntries(Object.entries(canonical[index]).filter(([, value]) => value !== undefined));
 }
 
 export function readBankInterestPaperSource(...args: Parameters<typeof checkedBankFields>) {

@@ -10,14 +10,15 @@ import { officialPaperTextWriter } from "./official-paper-text.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
 
 const sources = z.object({bankInterest: z.union([SingleFilerBankInterestSchema, JointOrdinaryBankInterestSchema]),
-  scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
+  secondBankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const blanks = { 2025: "dd1ec3719954532bd219343d81385a2ada3c8e9573fc755a3893f1fbbecc63e2",
   2026: "f4b1827b12113dcdc2b5e14181b3c658fa5553a277dea02e5106000b592815af" };
 
 /** Spec: federal/ordinary-bank-interest-schedule-b-paper.yaml. Native fields match for these two pinned annual blanks. */
 export async function renderOrdinaryBankInterestScheduleB(raw: unknown, name: string, ssn: string, line2b: string, template?: Uint8Array) {
-  const { bankInterest: bank, scheduleBPartThree } = sources.parse(raw);
+  const { bankInterest: bank, secondBankInterest, scheduleBPartThree } = sources.parse(raw);
   return renderDomesticScheduleB({year:bank.taxYear, interest:{payer:bank.payer, reported:taxableStatementInterest(bank).toFixed(), transfer:line2b},
+    secondInterest: secondBankInterest && {payer: secondBankInterest.payer, reported: secondBankInterest.interestIncome},
     name, ssn, answers:scheduleBPartThree, template});
 }
 
@@ -31,11 +32,12 @@ export function renderOrdinaryDividendScheduleB(raw: unknown, name: string, ssn:
 
 interface ScheduleBPayer {payer:string; reported:string; transfer?:string}
 
-async function renderDomesticScheduleB({year, interest, dividends, name, ssn, answers, template}: {
-  year: 2025 | 2026; interest?:ScheduleBPayer; dividends?:ScheduleBPayer; name: string; ssn: string;
+async function renderDomesticScheduleB({year, interest, secondInterest, dividends, name, ssn, answers, template}: {
+  year: 2025 | 2026; interest?:ScheduleBPayer; secondInterest?:ScheduleBPayer; dividends?:ScheduleBPayer; name: string; ssn: string;
   answers?: z.infer<typeof DomesticScheduleBAnswersSchema>; template?: Uint8Array;
 }) {
-  const payers = [interest,dividends].filter((payer):payer is ScheduleBPayer => Boolean(payer));
+  const interestTotal = d(interest?.reported ?? "0").plus(secondInterest?.reported ?? "0");
+  const payers = [interest && {...interest, reported:interestTotal.toFixed()},dividends].filter((payer):payer is ScheduleBPayer => Boolean(payer));
   if (!payers.some(payer => exceedsScheduleBIncomeThreshold(payer.reported))) return undefined;
   const bytes = template && Uint8Array.from(template);
   if (!bytes || bytesToHex(sha256(bytes)) !== blanks[year] || !answers ||
@@ -53,8 +55,13 @@ async function renderDomesticScheduleB({year, interest, dividends, name, ssn, an
     const amount = roundDollar(d(reported)).toFixed();
     write(page + "Line1_ReadOrder[0].f1_03[0]", payer);
     write(page + "f1_04[0]", amount);
-    write(page + "f1_31[0]", amount);
-    write(page + "f1_33[0]", amount);
+    if (secondInterest) {
+      write(page + "f1_05[0]", secondInterest.payer);
+      write(page + "f1_06[0]", roundDollar(d(secondInterest.reported)).toFixed());
+    }
+    const total = roundDollar(interestTotal).toFixed();
+    write(page + "f1_31[0]", total);
+    write(page + "f1_33[0]", total);
   }
   if (dividends) {
     const {payer, reported} = dividends;

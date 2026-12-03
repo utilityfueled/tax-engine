@@ -33,6 +33,7 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
   }
   // Wages and one bank statement confirmed through the identified federal bank-interest step.
   const interest = prepareGuidedFederalBankInterestReturn(state);
+  if (interest?.sources.secondBankInterest) throw new Error("This Pennsylvania paper path requires one original bank statement.");
   if (interest) {
     return { taxYear: interest.paper.taxYear, occupation: interest.paper.occupation, originals: [interest.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, interest.paper) };

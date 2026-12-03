@@ -22,6 +22,7 @@ import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmploye
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
+import { enteredInterestSources } from "@/lib/guided-interest-originals";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
@@ -136,6 +137,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
+  const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
+  const twoBanks = bankEntries.length === 2;
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
     entry => parseGuidedDisplayAmount(entry.usSavingsBondInterest).gt(0));
@@ -222,7 +225,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={exception?.noQofDeferralConfirmed} onChange={noQofDeferralConfirmed => edit({capitalDistributionException:{...exception,noQofDeferralConfirmed}})} />
               </>}
               {combinedInvestments ? <>
-                <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
+                <TextFact label={twoBanks ? `Original Form 1099-INT reference for ${bankEntries[0].payer}` : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
                   onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null, combinedFundBankRecipientLastFour:undefined})} />
                 {hasFundGain && <TextFact label="Last four digits of the recipient TIN on the bank statement" value={draft.combinedFundBankRecipientLastFour ?? ""}
                   onChange={combinedFundBankRecipientLastFour => edit({combinedFundBankRecipientLastFour,combinedInvestmentReturnConfirmed:null})}/>}
@@ -239,8 +242,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />}
             </> : hasGuidedBankInterestPaperFacts(state) ? <>
               <p className="guided-hint">For more than $1,500 of taxable interest, answer both annual questions under Foreign accounts and trusts (Schedule B) on this review screen.</p>
-              <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
-                onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
+              <TextFact label={twoBanks ? `Original Form 1099-INT reference for ${bankEntries[0].payer}` : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
+                onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null, twoBankStatementsConfirmed: null })} />
+              {twoBanks && <TextFact label={`Original Form 1099-INT reference for ${bankEntries[1].payer}`}
+                value={draft.secondBankStatementReference ?? ""} onChange={secondBankStatementReference =>
+                  edit({secondBankStatementReference, twoBankStatementsConfirmed: null})} />}
               {hasTreasuryInterest && <>
                 <TextFact label="Last four digits of the recipient TIN on the Form 1099-INT with Box 3 interest"
                   value={treasury?.recipientTinLastFour ?? ""} onChange={recipientTinLastFour =>
@@ -263,12 +269,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={cd?.bankTimeDepositConfirmed} onChange={bankTimeDepositConfirmed =>
                     edit({cdPenalty:{...cd, bankTimeDepositConfirmed}, bankInterestReturnConfirmed:null})} />
               </>}
-              <BooleanFact label={hasCdPenalty
+              <BooleanFact label={twoBanks
+                ? "I matched both domestic Forms 1099-INT to my name, taxpayer ID and accounts. Only Box 1 has income. These statements and my W-2 are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+                : hasCdPenalty
                 ? "I checked my Form 1099-INT. Box 1 shows the gross interest and Box 2 shows my only adjustment. All other boxes are empty or zero. This interest and my W-2 are my only income. I have no dependents, credits, additional taxes or other federal payments."
                 : hasTreasuryInterest
                 ? "I checked Boxes 1 and 3 on my Form 1099-INT. All other boxes are empty or zero. My only income is these amounts and my W-2 wages. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 : "I checked my domestic bank statement. Box 1 is my only interest, all other boxes are empty or zero, and this W-2 and bank interest are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."}
-                value={draft.bankInterestReturnConfirmed ?? null} onChange={bankInterestReturnConfirmed => edit({ bankInterestReturnConfirmed })} />
+                value={twoBanks ? draft.twoBankStatementsConfirmed : draft.bankInterestReturnConfirmed} onChange={answer => edit(twoBanks ? {twoBankStatementsConfirmed: answer} : {bankInterestReturnConfirmed: answer, twoBankStatementsConfirmed: null, secondBankStatementReference: ""})} />
               <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                 value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />
             </> : hasGuidedSideBusinessPaperFacts(state) ? <OrdinarySideBusinessFields value={draft.sideBusiness ?? {}} onChange={sideBusiness=>edit({sideBusiness})}/> : hasGuidedEmployerHsa(state) ? <OrdinaryHsaDepositFields contributionsMade={state.sectionData.adjustments?.hsaAccounts?.[0]?.contributionsMade} draft={draft} edit={edit} /> : hasGuidedStudentLoanPaperFacts(state) ? <BooleanFact label="I checked that my name and taxpayer ID match my borrower Form 1098-E and that the loan worksheet matches my records. This W-2 is my only income and withholding. Student loan interest is my only adjustment. I have no dependents, credits, additional taxes or other payments."

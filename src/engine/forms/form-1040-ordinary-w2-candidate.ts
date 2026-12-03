@@ -293,13 +293,15 @@ const dividendOriginals = z.union([
 ]).refine(proof => d(proof.originalDividend.record.qualifiedDividends).isZero() || proof.holdingPeriodAndNoRelatedPaymentsConfirmed === true,
   "Confirm the holding period and related-payment facts for the reported qualified dividends.");
 
-const bankSourcesSchema = sourcesSchema.extend({bankInterest: SingleFilerBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
+const bankSourcesSchema = sourcesSchema.extend({bankInterest: SingleFilerBankInterestSchema, secondBankInterest: OrdinaryBankInterestSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
   traditional401k: Traditional401kWorkpaperSchema.optional(),
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
   noScheduleBTriggersConfirmed: z.literal(true).optional(),
   noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
   originalInterest: interestEvidence.extend({record: SingleFilerBankInterestSchema}),
+  secondOriginalInterest: interestEvidence.optional(),
+  twoBankStatementsConfirmed: z.literal(true).optional(),
   treasuryInterest: TreasuryInterestReportingSchema.optional(),
   cdPenalty: BankCdPenaltyReportingSchema.optional(),
 });
@@ -485,7 +487,26 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
   const sources = bankSourcesSchema.parse(rawSources);
   const originals = bankWorkpaperSchema.parse(rawWorkpaper);
   const record = originals.originalInterest;
-  const taxableInterest = taxableStatementInterest(sources.bankInterest);
+  const second = sources.secondBankInterest;
+  const secondProof = originals.secondOriginalInterest;
+  if (Boolean(second) !== Boolean(secondProof) || Boolean(second) !== Boolean(originals.twoBankStatementsConfirmed)) {
+    throw new Error("Reconcile both original bank statements.");
+  }
+  if (second && secondProof) {
+    const first = OrdinaryBankInterestSchema.parse(sources.bankInterest);
+    const banks = [first, second];
+    const tins = banks.map(bank => bank.payerTin?.replace("-", ""));
+    const references = [originals.originalW2.sourceReference, record.sourceReference, secondProof.sourceReference];
+    if (originals.traditional401k) references.push(originals.traditional401k.planSourceReference);
+    if (banks.some((bank, i) => !bank.accountReference || !/^(?!0{9}$)\d{9}$/u.test(tins[i] ?? "")) ||
+        tins[0] === tins[1] || first.payer.toLowerCase() === second.payer.toLowerCase() ||
+        new Set(references.map(ref => ref.toLowerCase())).size !== references.length ||
+        second.taxYear !== originals.taxYear || secondProof.taxpayerSsn !== record.taxpayerSsn ||
+        JSON.stringify(secondProof.record) !== JSON.stringify(second)) {
+      throw new Error("Match each original to its own bank, account, tax year and recipient.");
+    }
+  }
+  const taxableInterest = taxableStatementInterest(sources.bankInterest).plus(second?.interestIncome ?? "0");
   const penalty = d(sources.bankInterest.earlyWithdrawalPenalty);
   if (penalty.gt(0) !== Boolean(originals.cdPenalty) || (originals.cdPenalty &&
       originals.cdPenalty.recipientTinLastFour !== sources.taxpayer.primary.ssn.slice(-4))) {

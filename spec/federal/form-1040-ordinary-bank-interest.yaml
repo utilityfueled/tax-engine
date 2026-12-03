@@ -1,5 +1,5 @@
 form: "Form 1040"
-fullName: "Single wage earner with one domestic bank Form 1099-INT"
+fullName: "Single wage earner with domestic bank interest"
 taxYear: 2026
 irsReference: "https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
 reviewStatus: "independent-review-pending"
@@ -79,3 +79,16 @@ lines:
       8880 check. One dollar above that limit, the credit rate is zero.
     irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/instructions/i1040sb; https://www.irs.gov/forms-pubs/about-form-8880; https://www.irs.gov/publications/p505"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens the employee's plan statement and savings interest as one return"
+  - line: "2b, Schedule B Part I"
+    description: "Reconcile Box 1 interest paid by two domestic banks"
+    formula: |
+      Confirm both personally owned, same-year Forms 1099-INT, including distinct
+      payer names, taxpayer identification numbers and original references.
+      Each must identify its account and have only positive Box 1 interest.
+      Add both Box 1 amounts with cents. Use the unrounded total for the
+      greater-than-$1,500 Schedule B test and round the sum once on Form 1040.
+      When Schedule B is required, list each payer and its own reported interest
+      and carry total taxable interest to lines 2 and 4. Recheck both original
+      references, payer records and Part III answers when reopening the return.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens both domestic bank statements and prints their combined interest (%s + %s)"

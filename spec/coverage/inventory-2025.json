@@ -3060,7 +3060,8 @@
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "implementationTestRefs": [
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source",
-        "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens both domestic bank statements and prints their combined interest (%s + %s)"
       ],
       "implementationNote": "Private single W-2 and domestic bank interest return with no Schedule B trigger.",
       "specExists": true,

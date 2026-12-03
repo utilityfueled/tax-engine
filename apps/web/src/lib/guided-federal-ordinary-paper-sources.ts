@@ -105,6 +105,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
+  secondBankStatementReference?: string;
+  twoBankStatementsConfirmed?: boolean | null;
   cdPenalty?: { recipientTinLastFour?: string; bankTimeDepositConfirmed?: boolean | null };
   treasuryInterest?: {
     reportingHistoryReference?: string; recipientTinLastFour?: string;
@@ -346,6 +348,8 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const capitalDistributionException = hasFundGain ? CapitalDistributionExceptionSchema.parse(draft.capitalDistributionException) : undefined;
   const bankInterest = combinedInvestments || hasGuidedBankInterestPaperFacts(state)
     ? readBankInterestPaperSource(state, draft, input?.form1099Int, taxYear) : undefined;
+  const secondBankInterest = bankInterest && input?.form1099Int?.length === 2
+    ? readBankInterestPaperSource(state, draft, input.form1099Int, taxYear, 1) : undefined;
   const adjustment = input?.adjustments;
   const government = hasGuidedUnemploymentPaperFacts(state)
     ? readUnemploymentPaperSource(state, draft, input?.form1099G) : undefined;
@@ -436,6 +440,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(capitalDistributionException && combinedInvestments ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
+    ...(secondBankInterest ? { secondBankInterest } : {}),
     ...(business && businessProof ? {sideBusiness:{records:business,proof:businessProof}} : {}),
     ...(employerHsa ? {employerHsa} : {}),
     ...(studentLoan && loan ? { studentLoan: loan } : {}),
@@ -787,9 +792,11 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
   const reference = draft?.bankStatementReference;
   if (!paper.bankInterest || !reference?.trim()) throw new Error("Review the original bank statement.");
   const payroll = payrollInputs(state, paper);
-  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(taxableStatementInterest(paper.bankInterest).toFixed())
+  const totalInterest = taxableStatementInterest(paper.bankInterest).plus(paper.secondBankInterest?.interestIncome ?? "0");
+  const scheduleBPartThree = exceedsScheduleBIncomeThreshold(totalInterest.toFixed())
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[paper.taxYear]) : undefined;
-  const sources = { ...payroll.sources, bankInterest: paper.bankInterest, ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
+  const sources = { ...payroll.sources, bankInterest: paper.bankInterest,
+    ...(paper.secondBankInterest ? {secondBankInterest: paper.secondBankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}) };
   const { onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly, ...originals } = payroll.workpaper;
   const workpaper = {
     ...originals, canonicalInputSha256: digestBankInterestForm1040Sources(sources),
@@ -800,6 +807,8 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
       ? { treasuryInterest: TreasuryInterestReportingSchema.parse(draft?.treasuryInterest) } : {}),
     ...(scheduleBPartThree ? {noOtherScheduleBTriggersConfirmed: true as const} : {noScheduleBTriggersConfirmed: true as const}),
     originalInterest: { sourceReference: reference.trim(), taxpayerSsn: paper.ssn, record: paper.bankInterest },
+    ...(paper.secondBankInterest ? { secondOriginalInterest: { sourceReference: draft?.secondBankStatementReference?.trim(),
+      taxpayerSsn: paper.ssn, record: paper.secondBankInterest }, twoBankStatementsConfirmed: draft?.twoBankStatementsConfirmed } : {}),
   };
   return { sources, workpaper, paper };
 }

@@ -365,3 +365,52 @@ it("reopens the employee's plan statement and savings interest as one return", a
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, scheduled)).not.toThrow();
   }
 });
+
+describe.each([2025, 2026] as const)("Two domestic banks in %i", year => {
+  it.each([
+    ["800.49", "699.49", "1500", false],
+    ["800.49", "699.52", "1500", true],
+    ["800.49", "700.49", "1501", true],
+  ] as const)("reopens both domestic bank statements and prints their combined interest (%s + %s)", async (first, second, total, scheduleRequired) => {
+    const { state, record, draft } = interestCase(year, first);
+    record.accountReference = "Savings 2187";
+    const investments = state.sectionData["income-investments"];
+    assert.ok(investments);
+    investments.interestEntries.push({ ...record, payer: "Second Bank",
+      payerTin: "98-7654321", accountReference: "Checking 1234", interestIncome: second });
+    state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
+      [year]: { hasForeignAccounts: false, hasForeignTrust: false },
+    } };
+    const checked = { ...draft, secondBankStatementReference: "Annual Second Bank interest", twoBankStatementsConfirmed: true };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, checked);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("two-banks");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedBankInterestPaperPacket({ state: reopened, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`),
+      scheduleBTemplate: await readFile(`forms/blank/${year}/f1040sb.pdf`), observedThrough: "2026-12-03" });
+    const [form] = await printedRows(packet.form1040, [1]);
+    expect(cell(form, 504, 210)).toBe(total);
+    expect(Boolean(packet.scheduleB)).toBe(scheduleRequired);
+    if (packet.scheduleB) {
+      const [rows] = await printedRows(packet.scheduleB,[1]);
+      const printed = (left: number, right: number, bottom: number) => rows.filter(({transform: [,,,, x, y]}) =>
+        x >= left && x < right && y >= bottom && y < bottom + 12).map(row => row.str).join("").trim();
+      expect(printed(129, 461, 636)).toBe(record.payer);
+      expect(printed(489, 576, 636)).toBe("800");
+      expect(printed(129, 461, 624)).toBe("Second Bank");
+      expect(printed(489, 576, 624)).toBe("700");
+      expect(printed(489, 576, 468)).toBe(total);
+      expect(printed(489, 576, 432)).toBe(total);
+    }
+    const saved = reopened.sectionData["income-investments"];
+    assert.ok(saved);
+    const entries = saved.interestEntries;
+    entries[1].interestIncome = "999";
+    expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
+    entries[1].payerTin = record.payerTin;
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(reopened, checked)).toThrow();
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, secondBankStatementReference: draft.bankStatementReference })).toThrow();
+  });
+});

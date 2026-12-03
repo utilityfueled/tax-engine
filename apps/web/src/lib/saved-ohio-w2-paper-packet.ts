@@ -28,7 +28,7 @@ export async function prepareSavedOhioW2PaperPacket(args: {
   const { state, workspace } = args;
   const bankMode = hasGuidedBankInterestPaperFacts(state);
   const bank = bankMode ? prepareGuidedFederalBankInterestReturn(state) : null;
-  if (bankMode && (!bank || !OrdinaryBankInterestSchema.safeParse(bank.sources.bankInterest).success)) {
+  if (bankMode && (!bank || bank.sources.secondBankInterest || !OrdinaryBankInterestSchema.safeParse(bank.sources.bankInterest).success)) {
     throw new Error("Confirm one W-2 and one domestic Form 1099-INT with interest in Box 1 only for this Ohio return.");
   }
   const overtime = state.sectionData["additional-deductions"]?.schedule1A?.overtime?.length ? prepareGuidedFederalOvertimeReturn(state) : null;
