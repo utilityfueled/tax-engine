@@ -183,3 +183,29 @@ it("prints a partial estimated tax credit and deposits the exact remainder", asy
     await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection })).rejects.toThrow();
   }
 });
+
+it("prints the confirmed full refund with all bank fields blank", async () => {
+  for (const taxYear of [2025, 2026] as const) {
+    const input = await refundCase(taxYear);
+    const refundAmount = election(taxYear).refundAmount;
+    const refundWithoutBank = { taxYear, refundAmount, confirmed: true as const };
+    const packet = await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundWithoutBank });
+    expect(packet.lines).toMatchObject({ "34": refundAmount, "35a": refundAmount });
+    const [rows] = await printedRows(packet.form1040, [2]);
+    const prior = taxYear === 2025;
+    expect(cell(rows, 504, prior ? 300 : 258, 72)).toBe(refundAmount);
+    expect(cell(rows, 504, prior ? 288 : 246, 72)).toBe(refundAmount);
+    expect(cell(rows, 180, prior ? 276 : 234, 130)).toBe("");
+    expect(cell(rows, 180, prior ? 265 : 223, 245)).toBe("");
+    expect(cell(rows, 411, prior ? 252 : 210, 70)).toBe("");
+    expect(cell(rows, 466, prior ? 289 : 247, 10)).toBe("");
+    expect(await printedBankAccountMarks(packet.form1040, prior ? "278.001" : "236")).toEqual([]);
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundWithoutBank, refundElection: election(taxYear) })).rejects.toThrow(/refund/i);
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundWithoutBank, creditElection: {
+      taxYear, estimatedTaxYear: taxYear + 1, amount: refundAmount, confirmed: true,
+    } })).rejects.toThrow(/refund/i);
+    for (const stale of [{ refundAmount: "1" }, { taxYear: taxYear === 2025 ? 2026 as const : 2025 as const }]) {
+      await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundWithoutBank: { ...refundWithoutBank, ...stale } })).rejects.toThrow(/refund/i);
+    }
+  }
+});

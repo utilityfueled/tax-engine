@@ -116,3 +116,24 @@ it("requires reconfirmation after changing how much of a refund goes to estimate
     expect(panel.control("Account number").value).toBe("");
   } finally { await panel.dispose(); }
 });
+
+it("lets a worker omit bank details after starting a deposit", async () => {
+  const onWithoutBank = vi.fn(), onPrepare = vi.fn(), onEdit = vi.fn();
+  const panel = await mountGuidedPanel(<PrivateW2RefundElection year={2026} refundAmount="477"
+    pending={false} onPrepare={onPrepare} onWithoutBank={onWithoutBank} onEdit={onEdit} />);
+  try {
+    await panel.change("Account number", "0000123");
+    const choice = Array.from(panel.container.querySelectorAll("label")).find(label =>
+      label.textContent?.includes("Request my full refund without providing bank details"))?.querySelector("input");
+    if (!choice) throw new Error("Missing refund choice");
+    await act(async () => choice.click());
+    expect(panel.container.textContent).toContain("CP53E");
+    expect(panel.container.textContent).not.toContain("Routing number");
+    await panel.click("Prepare Form 1040 without bank details");
+    expect(onWithoutBank).toHaveBeenCalledWith({ taxYear: 2026, refundAmount: "477", confirmed: true });
+    expect(onPrepare).not.toHaveBeenCalled();
+    await act(async () => choice.click());
+    expect(panel.control("Account number").value).toBe("");
+    expect(onEdit).toHaveBeenCalled();
+  } finally { await panel.dispose(); }
+});

@@ -24,6 +24,16 @@ export function readOrdinaryW2RefundElection(raw: unknown, year: number, fullRef
   return election.data;
 }
 
+const refundWithoutBankSchema = electionSchema.pick({ taxYear: true, refundAmount: true, confirmed: true });
+export type RefundWithoutBank = z.infer<typeof refundWithoutBankSchema>;
+
+export function confirmRefundWithoutBank(raw: unknown, taxYear: number, refundAmount: string | undefined) {
+  const result = refundWithoutBankSchema.safeParse(raw);
+  if (!result.success || result.data.taxYear !== taxYear || result.data.refundAmount !== refundAmount) {
+    throw new Error("Confirm the full refund and tax year for this return without bank information.");
+  }
+}
+
 const estimatedTaxCreditSchema = z.strictObject({
   taxYear: z.union([z.literal(2025), z.literal(2026)]),
   estimatedTaxYear: z.number().int(),

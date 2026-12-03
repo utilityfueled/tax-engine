@@ -378,9 +378,11 @@
         "tests/apps/web/ordinary-w2-paper-refund.test.ts::holds unconfirmed stale and invalid deposit elections before emitting private papers",
         "tests/apps/web/private-w2-refund-election.test.tsx::clears bank entries on preparation and requires reconfirmation after editing",
         "tests/apps/web/private-w2-refund-election.test.tsx::shows the transient deposit election for a confirmed wage overpayment in the private download panel",
-        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields"
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields",
+        "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the confirmed full refund with all bank fields blank",
+        "tests/apps/web/private-w2-refund-election.test.tsx::lets a worker omit bank details after starting a deposit"
       ],
-      "note": "Single wage return with a freshly confirmed direct deposit election. The wage-only path also accepts an explicit full credit to next year on line 36."
+      "note": "Single worker with a confirmed full refund, with or without bank information, or an election to apply some or all of the overpayment to next year’s estimated tax."
     },
     {
       "key": "federal/schedule-2-2026-audit",

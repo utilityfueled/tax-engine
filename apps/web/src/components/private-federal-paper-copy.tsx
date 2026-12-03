@@ -37,7 +37,7 @@ import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, hasGuidedStudentLoanPaperFacts, prepareGuidedFederalStudentLoanReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn, prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2Form1040WithEducatorExpense, calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
-import type { OrdinaryW2CreditElection, OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import type { OrdinaryW2CreditElection, OrdinaryW2RefundElection, RefundWithoutBank } from "@/pdf/ordinary-w2-refund-election.js";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
@@ -174,7 +174,8 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   }
 
   const needsIpPin = one?.paper.ipPinAssigned === true;
-  async function prepare(refundElection?: OrdinaryW2RefundElection, creditElection?: OrdinaryW2CreditElection) {
+  const singleWageSettlement = !!refundAmount && !two && state.segmentation.filingStatus === "single" && !!prepareGuidedFederalOrdinaryPaperReturn(state);
+  async function prepare(refundElection?: OrdinaryW2RefundElection, creditElection?: OrdinaryW2CreditElection, refundWithoutBank?: RefundWithoutBank) {
     const revision = ++pinRevision.current;
     const privateIpPin = needsIpPin ? { digits: pinInput.current?.value ?? "", filingCalendarYearConfirmed: filingYearConfirmation.current?.checked === true } : undefined;
     if (privateIpPin && (!/^[0-9]{6}$/u.test(privateIpPin.digits) || !privateIpPin.filingCalendarYearConfirmed)) {
@@ -286,8 +287,8 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else {
         const { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } = await import("@/lib/saved-ordinary-w2-paper-packet");
-        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection, creditElection, privateIpPin })
-          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, privateIpPin, cacheWorkspaceId: cacheWorkspaceId ?? "" });
+        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection, creditElection, refundWithoutBank, privateIpPin })
+          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, refundWithoutBank, privateIpPin, cacheWorkspaceId: cacheWorkspaceId ?? "" });
         if (revision !== pinRevision.current) return;
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
         if (pinInput.current) pinInput.current.value = "";
@@ -325,9 +326,10 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
     {refundAmount
       ? <PrivateW2RefundElection key={JSON.stringify([workspace.id, state.federalOrdinaryPaperDraft?.confirmation, refundAmount])}
           year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare}
-          onCredit={!two && state.segmentation.filingStatus === "single" && prepareGuidedFederalOrdinaryPaperReturn(state)
+          onWithoutBank={singleWageSettlement ? election => { void prepare(undefined, undefined, election); } : undefined}
+          onCredit={singleWageSettlement
             ? election => { void prepare(undefined, election); } : undefined}
-          onEdit={() => { setCopy(null); setError(""); }} />
+          onEdit={invalidatePinCopy} />
       : <button type="button" disabled={pending} onClick={() => void prepare()}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>}
     {error && <p role="alert">{error}</p>}
     {current && <ul>

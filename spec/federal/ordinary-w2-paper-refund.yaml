@@ -74,3 +74,15 @@ lines:
       reconfirmed after reopening. The 2026 general instructions remain pending.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-pdf/f1040.pdf"
     testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints a partial estimated tax credit and deposits the exact remainder"
+  - line: "Full refund without bank information"
+    description: "A single worker can request the full overpayment without supplying a deposit account."
+    formula: |
+      Require a fresh choice for the current return year and exact positive refund. Print the whole
+      overpayment on lines 34 and 35a. Leave the Form 8888 checkbox, routing and account numbers,
+      both account-type boxes and line 36 blank. Reject concurrent bank instructions or an estimated
+      tax election. Explain that the IRS may hold the refund and send notice CP53E with response
+      instructions. Omitting banking information does not establish a paper-check exception.
+    irsRef: "IRS Executive Order 14247 questions and answers, individual taxpayers Q5; https://www.irs.gov/individuals/understanding-your-cp53e-notice"
+    testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the confirmed full refund with all bank fields blank"
+    testRefs:
+      - "tests/apps/web/private-w2-refund-election.test.tsx::lets a worker omit bank details after starting a deposit"

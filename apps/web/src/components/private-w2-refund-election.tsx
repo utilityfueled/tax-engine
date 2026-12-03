@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { readOrdinaryW2RefundElection, remainingRefundAfterCredit, type OrdinaryW2CreditElection, type OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import { readOrdinaryW2RefundElection, remainingRefundAfterCredit, type OrdinaryW2CreditElection, type OrdinaryW2RefundElection, type RefundWithoutBank } from "@/pdf/ordinary-w2-refund-election.js";
 
 interface Props {
   year: 2025 | 2026;
@@ -9,14 +9,16 @@ interface Props {
   pending: boolean;
   onPrepare: (election: OrdinaryW2RefundElection, credit?: OrdinaryW2CreditElection) => void;
   onCredit?: (election: OrdinaryW2CreditElection) => void;
+  onWithoutBank?: (election: RefundWithoutBank) => void;
   onEdit: () => void;
 }
 
 const empty = { routingNumber: "", accountNumber: "", accountType: "", confirmed: false };
 
-export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare, onCredit, onEdit }: Props) {
+export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare, onCredit, onWithoutBank, onEdit }: Props) {
   const [draft, setDraft] = useState(empty);
   const [applyToEstimatedTax, setApplyToEstimatedTax] = useState(false);
+  const [omitBank, setOmitBank] = useState(false);
   const [creditAmount, setCreditAmount] = useState("");
   const partial = Boolean(onCredit && creditAmount && !applyToEstimatedTax);
   const deposit = partial ? remainingRefundAfterCredit(refundAmount, creditAmount) : refundAmount;
@@ -48,7 +50,20 @@ export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare
   }
 
   return <fieldset disabled={pending}>
-    <legend>{onCredit && applyToEstimatedTax ? `Apply your $${refundAmount} overpayment to estimated tax` : partial ? `Allocate your $${refundAmount} overpayment` : `Direct deposit of your full $${refundAmount} refund`}</legend>
+    <legend>{omitBank ? `Refund of $${refundAmount} without bank details` : onCredit && applyToEstimatedTax ? `Apply your $${refundAmount} overpayment to estimated tax` : partial ? `Allocate your $${refundAmount} overpayment` : `Direct deposit of your full $${refundAmount} refund`}</legend>
+    {onWithoutBank && <label>
+      <input type="checkbox" checked={omitBank} onChange={event => {
+        setOmitBank(event.target.checked);
+        setApplyToEstimatedTax(false);
+        setCreditAmount("");
+        edit(empty);
+      }} />
+      Request my full refund without providing bank details on this return
+    </label>}
+    {omitBank && onWithoutBank ? <>
+      <p>The IRS may hold your refund and mail you notice CP53E. Follow the notice to provide bank information or request an exception. <a href="https://www.irs.gov/individuals/understanding-your-cp53e-notice">IRS notice instructions</a></p>
+      <button type="button" onClick={() => onWithoutBank({ taxYear: year, refundAmount, confirmed: true })}>Prepare Form 1040 without bank details</button>
+    </> : <>
     {onCredit && <label>
       <input type="checkbox" checked={applyToEstimatedTax} onChange={event => {
         setApplyToEstimatedTax(event.target.checked);
@@ -101,6 +116,7 @@ export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare
       </label>
       {error && <p role="alert">{error}</p>}
       <button type="button" disabled={!draft.confirmed || !deposit || pending} onClick={prepare}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>
+    </>}
     </>}
   </fieldset>;
 }
