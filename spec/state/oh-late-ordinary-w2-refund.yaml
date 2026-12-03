@@ -25,3 +25,11 @@ lines:
     description: Qualify the taxpayer's original sources independently of their effect on adjusted gross income.
     formula: Accept one ordinary W-2, identity, standard deduction, neutral guided eligibility answers and Ohio account originals. Empty default source lists are allowed. Any additional income, election, contribution or foreign reporting obligation requires a different method even if it leaves AGI unchanged.
     testRef: "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds additional original sources even when federal AGI equals wages"
+  - line: "resident-box-one-interest"
+    description: Current full-year resident with withholding exceeding tax and a single domestic Box 1 bank statement.
+    formula: |
+      Also admit one verified 2025 primary-owner 1099-INT with only Box 1 taxable
+      bank interest. Keep every existing timing, account, full refund, source and
+      residence check. On December 3, 2026, $35,000 wages and $5,001 bank interest
+      give $667 liability. With $1,000 withheld, line 26 requests $333.
+    testRef: "tests/apps/web/saved-ohio-bank-interest-paper.test.ts::prints a late full-year resident refund with the current bank and tax account originals"

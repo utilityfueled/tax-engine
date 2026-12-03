@@ -80,3 +80,22 @@ lines:
     description: "The saved interview carries the bank interest and pension originals into the review packet"
     formula: "Enter the interest mover (1099-INT $400) and the retiree (1099-R $12,000 with $300 Ohio withholding; non-W-2 withholding deducted elsewhere entered as 0, which leaves an all-zero Schedule A) through the guided sections; the merged packet lists the official IT 1040, Schedule of Credits and Schedule of Withholding (plus IT NRC for the mover) with the hand-derived amounts, and saving and reloading the interview gives the same forms and amounts. Any nonzero Schedule A value still keeps only the reference summaries."
     testRef: "tests/apps/web/oh-mover-nonresident-packet.test.ts::exports the guided %s review packet after save and reopen"
+  - line: "identified-resident-bank-interest"
+    description: "Print the single full-year resident's identified IT 1040 and Schedule of Withholding from one W-2 and one ordinary bank statement"
+    formula: |
+      The saved federal interview must still match the W-2 and the domestic primary
+      owner's single 2025 Box 1-only 1099-INT. Use the actual Form 1040 line 11a
+      (whole-dollar wages plus whole-dollar interest) for Ohio line 1. For $35,000
+      wages and $600 Ohio withholding, $5,000 interest gives $60 due and $5,001
+      gives $67 due as shown above. With $35,000.49 wages and $5,000.49 interest,
+      federal lines 1a and 2b print $35,000 and $5,000, so Ohio line 1 is $40,000.
+      Admit only a full-year resident with one W-2 on this bank path. Keep the
+      existing Ohio payment and schedule restrictions. Schedule W reports only
+      the employer's Copy 2. Stale confirmations, additional statements, Box 2
+      penalties, and Box 3 Treasury interest require a separate Ohio paper path.
+    reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=16"
+    testRef: "tests/apps/web/saved-ohio-bank-interest-paper.test.ts::prints the identified Ohio bank return before and after reopening"
+  - line: "identified-bank-federal-agi"
+    description: "The Ohio calculation and identified IT 1040 agree on the reported federal AGI for this full-year bank return."
+    formula: "Two $0.49 fractions on different reported federal lines both round down. Use $40,000 from federal line 11a on Ohio line 1 and $60 due in both calculation and print."
+    testRef: "tests/apps/web/saved-ohio-bank-interest-paper.test.ts::the Ohio calculation uses the same two reported federal amounts as the filing copies"

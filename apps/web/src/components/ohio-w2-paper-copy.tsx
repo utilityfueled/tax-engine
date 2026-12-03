@@ -99,7 +99,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
-    <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. Ohio mails paper-return refunds to the address on the return.</p>
+    <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. With one W-2, you can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>
     {mover && <p>Part-year resident or nonresident: the return adds the IT NRC (nonresident credit) page with your Ohio residence dates. Enter Box 16 and Box 17 from the Ohio row of your W-2 only.</p>}
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>

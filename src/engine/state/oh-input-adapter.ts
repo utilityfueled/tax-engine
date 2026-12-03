@@ -1,3 +1,4 @@
+import { hasOrdinaryOhioW2Sources } from "@/models/ohio-ordinary-bank-interest.js";
 import { readOhioResidentCreditSource } from './oh-resident-credit-source.js';
 import type { OhioSchoolDistrictSourceProjection, OhioSchoolSourceHandoff } from './oh-sd-100-sources.js';
 import { readOhioReciprocalWageSource } from './oh-reciprocal-wage-source.js';
@@ -1170,9 +1171,13 @@ export function buildOhioResidentReturnInput(
   let currentReciprocalPayment: ReturnType<typeof buildOhioResidencySource>['reciprocalPaymentSource'];
   if(residency){
     if(overlay.schoolDistricts===undefined)adapted.schoolDistricts=[];
-    // Spec: state/oh-cents-source-rounding.yaml. IT 1040 line 1 is federal 1040 line 11a: the
-    // AGI computed from the cents originals, rounded once (never per W-2).
-    if(federalResult.taxYear===2025)adapted.federalAgi=roundDollar(federalResult.agi);
+    // The identified bank return rounds federal lines 1a and 2b separately.
+    // Transfer their sum (federal line 11a) to Ohio line 1.
+    if (taxInput.form1099Int.length === 1 && residency.owners.length === 1 && residency.owners[0]?.status === "full_year_resident"
+      && !residency.businessSources && !residency.residentCreditSources && !residency.reciprocalWageSources
+      && hasOrdinaryOhioW2Sources(taxInput) && federalResult.agi.eq(federalResult.totalWages.plus(federalResult.totalInterest))) {
+      adapted.federalAgi = roundDollar(federalResult.totalWages).plus(roundDollar(federalResult.totalInterest));
+    }
     const verified=buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal,schoolSourceHandoff);
     currentSchoolProjection=verified.schoolDistrictSource;
     currentReciprocalPayment=verified.reciprocalPaymentSource;

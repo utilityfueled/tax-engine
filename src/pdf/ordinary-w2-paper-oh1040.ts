@@ -10,6 +10,7 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import { calculateFederalTax } from "@/engine/federal.js";
 import { calculateW2StateLocalSources } from "@/engine/forms/w2-state-local.js";
 import { calculateOhioResidentReturnFromFederal } from "@/engine/state/oh-engine.js";
+import { readOhio2025OrdinaryBankStatement } from "@/models/ohio-ordinary-bank-interest.js";
 import { calculateOhioReturnHeaderSource } from "@/engine/state/oh-return-header-source.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
@@ -31,7 +32,7 @@ export interface OhioW2PaperCopy {
 const upper = (text: string) => text.trim().replace(/\s+/gu, " ").toUpperCase();
 const domesticStates = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
 
-export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails }) {
+export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; bankForm1040Agi?: string }) {
   const { input, paper } = args;
   const { taxpayer, ohioPayments: payments, ohioResidency: residence } = input;
   const { primary } = taxpayer;
@@ -88,8 +89,17 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   const header = calculateOhioReturnHeaderSource(input, input.ohioReturnHeaderSources).header;
   const federal = calculateFederalTax(input);
   const ohio = calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: federal });
-  const it = ohio.it1040, credits = ohio.scheduleOfCredits;
   const totalWages = input.w2s.reduce((sum, item) => sum.plus(item.wages), d(0));
+  let income = totalWages;
+  if (input.form1099Int.length || args.bankForm1040Agi !== undefined) {
+    const bank = readOhio2025OrdinaryBankStatement(input.form1099Int);
+    if (input.w2s.length !== 1 || !bank
+      || !args.bankForm1040Agi || !ohio.it1040.line1_federalAgi.eq(args.bankForm1040Agi)) {
+      throw new Error("Match the filed federal AGI to one W-2 and one ordinary Box 1 bank statement for this Ohio return.");
+    }
+    income = income.plus(bank.interestIncome);
+  }
+  const it = ohio.it1040, credits = ohio.scheduleOfCredits;
   const totalWithheld = rows.reduce((sum, item) => sum.plus(roundDollar(d(item?.withheld ?? "0"))), d(0));
   // Spec #exemption-credit: the only admitted credit is Schedule of Credits line 9 (line 10 = line 9; lines 36, 38, 39 zero).
   const exemptionCreditOnly = credits.line10_totalFirstBatch.eq(credits.line9_exemptionCredit) && credits.line36_totalSecondBatch.isZero()
@@ -102,7 +112,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due);
   const noExchange = !balance && due.abs().lte(1) && it.line22_totalAmountDue.isZero() && it.line26_refund.isZero();
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
-  if (!federal.agi.eq(totalWages) || !federal.adjustmentsToIncome.isZero() || !ohio.nonresidentCreditResult?.fullResidentOnly
+  if (!federal.agi.eq(income) || !federal.adjustmentsToIncome.isZero() || !ohio.nonresidentCreditResult?.fullResidentOnly
     || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld)
     || !(refundOk || balanceOk || noExchange) || !exemptionCreditOnly
     || [ohio.scheduleOfAdjustments.line14_totalAdditions, ohio.scheduleOfAdjustments.line47_totalDeductions,
