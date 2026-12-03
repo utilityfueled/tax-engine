@@ -9,7 +9,7 @@ import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
-import { printedRows } from "./printed-page-text";
+import { readPrintedPages } from "./printed-page-text";
 import { describe, it, expect } from "vitest";
 import { fillOhioSchoolPaymentCoupon } from "@/pdf/mappings/2025/oh-school-payment-coupon";
 import { openOhioSchoolPaperTemplate } from "@/pdf/mappings/2025/oh-school-paper-template";
@@ -41,7 +41,7 @@ it.each([["0909","341","459"],["2301","700","100"]] as const)("prints the identi
     const result = await prepareSavedOhioW2PaperPacket(args);
     if (!("schoolReturn" in result) || !result.schoolReturn) throw new Error("Both state and district copies are required");
     expect([result.refund,result.schoolReturn.refund]).toEqual(["37",refund]);
-    const [first, second, base, schedule] = await printedRows(result.schoolReturn.packet,[1,2,3,4]);
+    const { rows: [first, second, base, schedule] } = await readPrintedPages(result.schoolReturn.packet, [1, 2, 3, 4]);
     const text = (page: typeof first) => page.map(row=>row.str.trim()).filter(Boolean);
     expect(text(first)).toEqual(expect.arrayContaining(["JORDAN","EXAMPLE",code,"365"]));
     expect(text(second)).toEqual(expect.arrayContaining(["36500",tax,"800",refund]));
@@ -130,11 +130,10 @@ async function verifyTimelySchoolPayment(method: "paper-check" | "electronic") {
     const packet = await prepareSavedOhioW2PaperPacket(chosen);
     if (!("schoolReturn" in packet) || !packet.schoolReturn) throw new Error("School return required");
     expect([packet.refund, packet.schoolReturn.refund, packet.schoolReturn.amountDue]).toEqual(["37", "0", "100"]);
-    expect((await PDFDocument.load(packet.schoolReturn.packet)).getPageCount()).toBe(method === "paper-check" ? 5 : 4);
-    const [second] = await printedRows(packet.schoolReturn.packet, [2]);
+    const { pageCount, rows: [second, coupon] } = await readPrintedPages(packet.schoolReturn.packet, method === "paper-check" ? [2, 5] : [2]);
+    expect(pageCount).toBe(method === "paper-check" ? 5 : 4);
     expect(second.filter(x => x.str.trim() === "100")).toHaveLength(2);
     if (method === "paper-check") {
-      const [coupon] = await printedRows(packet.schoolReturn.packet, [5]);
       expect(coupon.some(x => x.str.includes("Return Payment"))).toBe(true);
       // Spec: state/oh-w2-paper-extensions.yaml#identified-school-payment-coupon.
       for (const value of ["2025", "JORDAN", "A", "EXAMPLE", "EXA", "PO BOX 761", "COLUMBUS, OH 43216",
@@ -179,8 +178,8 @@ it.each(["0909", "2301"] as const)("prints exact school withholding on the balan
     if (!("schoolReturn" in result) || !result.schoolReturn) throw new Error("School return required");
     expect([result.refund, result.schoolReturn.refund, result.schoolReturn.amountDue, result.schoolReturn.paymentMethod])
       .toEqual(["37", "0", "0", undefined]);
-    expect((await PDFDocument.load(result.schoolReturn.packet)).getPageCount()).toBe(4);
-    const [second] = await printedRows(result.schoolReturn.packet, [2]);
+    const { pageCount, rows: [second] } = await readPrintedPages(result.schoolReturn.packet, [2]);
+    expect(pageCount).toBe(4);
     const amounts = second.filter(x => x.transform[4] > 455 && /^\d+$/u.test(x.str.trim())).map(x => x.str.trim());
     expect(amounts.filter(x => x === "0")).toHaveLength(2);
     expect(amounts).toContain(code === "0909" ? "341" : "700");

@@ -530,6 +530,7 @@ it('independent Ohio paper reopens seven privacy-preserving official pages', asy
       const checked = execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? 'python3', ['-c', String.raw`
 from pypdf import PdfReader
 from pypdf.generic import IndirectObject, ContentStream
+from functools import lru_cache
 import sys,json,re
 r=PdfReader(sys.argv[1],strict=True)
 assert len(r.pages)==int(sys.argv[2])
@@ -563,7 +564,9 @@ for amount in json.loads(sys.argv[4]): assert amount in compact,(amount,compact)
 def mult(m,n):
  a,b,c,d,e,f=m; g,h,i,j,k,l=n
  return [a*g+c*h,b*g+d*h,a*i+c*j,b*i+d*j,a*k+c*l+e,b*k+d*l+f]
-def painted_cells(page):
+@lru_cache(maxsize=None)
+def painted_cells(page_number):
+ page=r.pages[page_number-1]
  matrix=[1,0,0,1,0,0]; stack=[]; found=[]
  for args,op in ContentStream(page['/Contents'],r).operations:
   if op==b'q': stack.append(matrix[:])
@@ -579,20 +582,21 @@ def painted_cells(page):
    points=[(a*x+c*y+e,b*x+d*y+f) for x,y in [(l,bt),(l,t),(rt,bt),(rt,t)]]
    rect=[min(x for x,y in points),min(y for x,y in points),max(x for x,y in points),max(y for x,y in points)]
    strings=[]
-   for vals,operator in ContentStream(xo,r).operations:
+   operations=ContentStream(xo,r).operations
+   for vals,operator in operations:
     if operator==b'Tj':strings.append(str(vals[0]))
     elif operator==b'TJ':strings.extend(str(v) for v in vals[0] if isinstance(v,str))
-   found.append((rect,''.join(strings),any(operator in [b'f',b'f*'] for vals,operator in ContentStream(xo,r).operations)))
+   found.append((rect,''.join(strings),any(operator in [b'f',b'f*'] for vals,operator in operations)))
  return found
 for cell in json.loads(sys.argv[5]):
- matches=[text for rect,text,ink in painted_cells(r.pages[cell['page']-1]) if all(abs(a-b)<.02 for a,b in zip(rect,cell['rect']))]
+ matches=[text for rect,text,ink in painted_cells(cell['page']) if all(abs(a-b)<.02 for a,b in zip(rect,cell['rect']))]
  assert len(matches)==1,(cell,'appearance count',len(matches))
  assert matches[0].replace(',','').strip()==cell['value'],(cell,'saved physical appearance',matches[0])
 # Source /Rect for Single has reversed Y ordering. Physical placement must use
 # normalized printed bounds, not paint a true logical value over the heading.
 if sys.argv[1].endswith('oh-it-1040-review.pdf'):
  for label,expected_rect in [('single',[330.723,406.407,338.898,419.275]),('primary nonresident',[179.555,407.416,187.73,420.284])]:
-  status=[ink for rect,text,ink in painted_cells(r.pages[0]) if all(abs(a-b)<.02 for a,b in zip(rect,expected_rect))]
+  status=[ink for rect,text,ink in painted_cells(1) if all(abs(a-b)<.02 for a,b in zip(rect,expected_rect))]
   assert status==[True],(label,'selected check at printed bounds',expected_rect,status)
 print(json.dumps({'pages':len(r.pages),'fields':len(r.get_fields() or {}),'text':text}))
 `, file, String(pages), JSON.stringify([input.taxpayer.primary.ssn, '90-7000612', '907000612', 'PRIVATE-FICTIONAL-', 'PRIVATE-OH-ORIGINAL-ID', 'PRIVATE-VA-ORIGINAL-ID']), JSON.stringify(literals), JSON.stringify(physicalExpected[name])], { encoding: 'utf8' });
