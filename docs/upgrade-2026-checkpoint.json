@@ -18,6 +18,9 @@
     "ohioRetireeMedicalPaperEvidence": "activeContinuation.dec03OhioRetireeMedicalPaper",
     "stateRetireeStockPreviewEvidence": "activeContinuation.dec03StateRetireeStockPreview",
     "exactReleaseCoverageEvidence": "activeContinuation.dec03ReleaseCoverageOutcome",
+    "filingOriginalDocumentsEvidence": "activeContinuation.dec03FilingOriginalDocuments",
+    "retireeHostedPostgresEvidence": "activeContinuation.dec03RetireeHostedPostgres",
+    "currentReleaseAfterCoverageDeltaEvidence": "activeContinuation.dec03CurrentReleaseAfterCoverageDelta",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -590,6 +593,29 @@
       "receipt": ".local/upgrade-evidence/dec03-retiree-state-stock-preview/status-only-receipt.json",
       "receiptSha256": "c2540e0c0b4cec39770bcbddde94d07504a5cbf756c23f1c08927c54be32f8b9",
       "open": "Signed-in deployment-specific state packet and latest native image evidence. This deployment verifies stock closure and availability."
+    },
+    "dec03FilingOriginalDocuments": {
+      "source": "5ed96e85fe46a891c9c18e9c23f778b500ac9bae",
+      "officialSource": "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf#page=1",
+      "result": "The compiled filing path requires the scenario to select and verify all required originals before template reads. Separate original bytes and digests preserve payer copies unchanged. Ordinary private browser copies already preserve originals. The public scenario registry contains no enabled entries.",
+      "checks": "58 focused export and ordinary W-2 PDF tests, nine spec references, root typecheck, scoped lint and exact inventory passed.",
+      "open": "Publisher’s IRS software source code and acceptance evidence, final supplemental federal instructions and independent review before public activation."
+    },
+    "dec03RetireeHostedPostgres": {
+      "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
+      "result": "Isolated optimized local hosted preview with verified TLS and disposable PostgreSQL. Synthetic signed-in Pennsylvania retiree reopened two paper copies and $100 refund; Ohio base case reopened both copies and $148 due. Downloaded pension Copy B exact both times. One-cent PA mismatch and Ohio extra W-2 held.",
+      "checks": "Checked actual printed PA and Ohio form fields, same-device original SHA-256, signed-in ownership scope and anonymous and signed-out 404s.",
+      "receipt": ".local/upgrade-evidence/dec03-retiree-state-local-hosted/loopback-preview/outcome.json",
+      "receiptSha256": "b39ccc5be83602ebba73885ec0b26e361a541083c2c7bf516f05fd6231ef3bc8",
+      "open": "Protected deployed Preview with bound actor and positive Medicare worksheet. The isolated local hosted test does not qualify remote hosting or a new tax-law scenario."
+    },
+    "dec03CurrentReleaseAfterCoverageDelta": {
+      "source": "fbd61211648113faaea3305d61b81cfce4192594",
+      "result": "Three W-2 voucher, Ohio retiree and SSA first-original UI regressions passed at current main. Matched targeted coverage over 71 cases at the source-equivalent application reached 67 more functions and the eight previously uncovered voucher functions.",
+      "coverageReceipt": ".local/upgrade-evidence/dec03-release-coverage-delta/coverage-delta.json",
+      "coverageReceiptSha256": "1485b8d891900181adbe6f211e4857b29c0c48c2472d544d290134c02ca13ca5",
+      "combined": "Unchanged local full suite queued behind d2fccb30b. GitHub CI, Web and Docker queued for the prior release revisions. No current full-coverage pass yet.",
+      "native": "Exact fbd612116 Linux ARM64 isolated guest booted and staged tracked application source and fixtures. No signed release is implied. Native work directory: .local/upgrade-evidence/dec03-current-native-check/native-fbd612116-9g1UfpF1."
     },
     "dec03ReleaseCoverageOutcome": {
       "source": "23edb52c2bb34898e7136caec7d6c16917122b3a",

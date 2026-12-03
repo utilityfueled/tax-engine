@@ -18,6 +18,8 @@ the latest application revision, exact-source runs and open dependencies. The
 - A single 2025 Social Security recipient entered and confirmed the original SSA-1099, then reopened the private self-host return. The actual Form 1040 showed $18,000 gross benefits, zero tax, and a $300 withholding refund. The packet included Schedule 1-A and the unchanged SSA-1099. Each preparation requires a fresh first-original confirmation. Source `56fae4539`.
 - An Ohio retiree with $4,000 of eligible Medicare premiums reopened a seven-page private 2025 packet with the required medical worksheet, a $955 line 44 deduction and $121 due including interest. Source `ecffb3ebf`. The protected stock state Preview also returned healthy and both private blank routes returned 404 without an app actor. It had no actor binding.
 - On `23edb52c2`, 34,270 coverage tests and Chromium passed. Function coverage was 89.96%, below the unchanged 90% threshold. An unchanged full run started on `bf8b8c310` with `d2fccb30b` queued behind it.
+- The isolated hosted PostgreSQL browser reopened the two 2025 state retiree packets with a $100 Pennsylvania refund and $148 Ohio balance. Both preserved the exact pension Copy B. Source `ecffb3ebf`.
+- The federal filing pipeline now requires scenario-verified original attachments before rendering and returns their untouched bytes. Source `5ed96e85f`. New voucher, Ohio interview and Social Security preparation tests passed while the full unchanged release checks and ARM64 native rehearsal proceed on `fbd612116`.
 
 The federal publisher inquiry is prepared and unsent. There is no known
 three-letter software source code. The inquiry asks the IRS to check for an
