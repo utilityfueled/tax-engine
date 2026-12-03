@@ -1394,7 +1394,7 @@
     "src/engine/state/pa-ordinary-local-w2-boundary.ts": "61965f29be9991893344ba34f5f0a97ee7b62b811d5b38cb322c6f1cd698a126",
     "src/engine/state/pa-ordinary-oid-sources.ts": "9c556768e43f1a5fd855b280c6ea35131da5fe0353795d8c38b819da1a7abf5f",
     "src/engine/state/pa-ordinary-return-facts.ts": "d32c58f63466520c4565830676fa17de74b696d72b56956229df62945597c452",
-    "src/engine/state/pa-ordinary-return.ts": "b65f7754f179bd51b27b5c48ea76701dee9c40638f4b97604a688f7940f45456",
+    "src/engine/state/pa-ordinary-return.ts": "fd043eace525f069580224a97e37c8801e4ae251a4752b9efe8adcf0202466c6",
     "src/engine/state/pa-ordinary-royalty-sources.ts": "9d87ad8dec49c483b121df1f9f87baff73d0f1036128097cf58cfa3956919311",
     "src/engine/state/pa-ordinary-source-precision.ts": "327389ed7781753e787e4f28ede1c5e7ef8365abc6f777fc0af90bc353aa6283",
     "src/engine/state/pa-outside-residency-accounts.ts": "600d2269155af14418c470f5adf1c3282f00119d1d745232a0a7e6a77ec4081e",
