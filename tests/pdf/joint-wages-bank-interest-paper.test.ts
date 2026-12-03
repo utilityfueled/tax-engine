@@ -48,3 +48,42 @@ it("reopens the primary filer's $1,500 savings return with both separate W-2s", 
   const [front] = await printedRows(packet.form1040, [1]);
   expect(printed1040Amount(front, "2b")).toBe("1500");
 });
+
+it("reopens one wage earner and either spouse's domestic savings interest", async () => {
+  for (const year of [2025, 2026] as const) for (const earner of ["primary", "spouse"] as const) {
+    for (const owner of ["primary", "spouse"] as const) {
+      const { state, draft } = jointBankInterestInterview(year, { owner });
+      const other = earner === "primary" ? "spouse" : "primary";
+      state.sectionData["income-w2"]!.entries.splice(earner === "primary" ? 1 : 0, 1);
+      const first = earner === "primary" ? draft : { ...draft, ...draft.secondW2 };
+      const bank = { ...draft.jointWages, spouseWithoutWages: other,
+        spouseWithoutWagesIncome: owner === other ? "savings-interest" : "none" } as const;
+      const one = { ...first, secondW2: undefined, jointWages: bank };
+      for (const change of [{ spouseWithoutWages: undefined }, { spouseWithoutWages: earner },
+        { spouseWithoutWagesIncome: undefined }, { spouseWithoutWagesIncome: owner === other ? "none" as const : "savings-interest" as const },
+        { noIncomeSpouse: other }]) {
+        expect(() => confirmJointWagePaperDraft(state, { ...one, jointWages: { ...bank, ...change } })).toThrow();
+      }
+      state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, one);
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      if (!reopened) throw new Error("Missing saved joint return");
+      const workspace = createWorkspaceRecord("joint-one-w2-savings");
+      workspace.returnSummary.targetTaxYear = year;
+      const refund = year === 2026 ? "1547" : "1477";
+      const packet = await prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null,
+        observedThrough: "2026-12-03", template: await readFile(`forms/blank/${year}/f1040.pdf`),
+        scheduleBTemplate: await readFile(`forms/blank/${year}/f1040sb.pdf`),
+        refundElection: { taxYear: year, refundAmount: refund, routingNumber: "021000021", accountNumber: "01344987", accountType: "checking", confirmed: true } });
+      expect(packet.employeeCopyBs).toEqual([undefined]);
+      const [front, back] = await printedRows(packet.form1040, [1, 2]);
+      for (const [line, value] of [["1a","35000"],["2b","1701"],["11a","36701"]]) expect(printed1040Amount(front,line)).toBe(value);
+      for (const [line, value] of [["15",year===2025?"5201":"4501"],["16",year===2025?"523":"453"],["25d","2000"],["35a",refund]]) expect(printed1040Amount(back,line)).toBe(value);
+      if (!("scheduleB" in packet) || !packet.scheduleB) throw new Error("Missing Schedule B");
+      const [schedule] = await printedRows(packet.scheduleB, [1]);
+      expect(schedule.filter(cell => cell.str==="1701")).toHaveLength(3);
+      reopened.sectionData["income-investments"]!.interestEntries![0].accountHolder = owner === "primary" ? "spouse" : "primary";
+      await expect(prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null,
+        template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03" })).rejects.toThrow();
+    }
+  }
+}, 30000);

@@ -74,3 +74,22 @@ it("rechecks the selected bank owner and each original wage statement on the cal
     expect(()=>calculateJointWagesWithBankInterest(current.sources,{...current.workpaper,originalW2s},"2026-12-02")).toThrow();
   }
 });
+
+it("uses unrounded savings interest for the one-earner joint Schedule B threshold", () => {
+  for (const [interest, required] of [["1500.00", false], ["1500.01", true]] as const) {
+    const { state, draft } = jointBankInterestInterview(2026, { interest, owner: "primary" });
+    state.sectionData["income-w2"]!.entries.pop();
+    const one = { ...draft, secondW2: undefined, jointWages: { ...draft.jointWages,
+      spouseWithoutWages: "spouse" as const, spouseWithoutWagesIncome: "none" as const } };
+    state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, one);
+    const current = prepareGuidedJointWageReturn(state);
+    if (!current) throw new Error("Missing confirmed savings statement");
+    expect(Boolean("scheduleBPartThree" in current.sources && current.sources.scheduleBPartThree)).toBe(required);
+    expect(calculateJointWagesWithBankInterest(current.sources,current.workpaper,"2026-12-03").lines["2b"]).toBe("1500");
+    expect(() => calculateJointWagesWithBankInterest(current.sources,
+      { ...current.workpaper, spouseWithoutWagesIncome: "savings-interest" },"2026-12-03")).toThrow(/no wages/);
+  }
+  const two = ordinaryJointBankInterest(2026);
+  expect(() => calculateJointWagesWithBankInterest(two.sources,
+    { ...two.workpaper, spouseWithoutWages: "primary", spouseWithoutWagesIncome: "none" },"2026-12-03")).toThrow(/no wages/);
+});

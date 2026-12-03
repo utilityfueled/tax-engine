@@ -110,6 +110,8 @@ const jointBankSources = jointWageSources.extend({
   scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
 });
 const jointBankOriginals = jointWageWorkpaper.omit({jointWagesOnlyConfirmed:true}).extend({
+  spouseWithoutWages: z.enum(["primary", "spouse"]).optional(),
+  spouseWithoutWagesIncome: z.enum(["none", "savings-interest"]).optional(),
   jointWagesAndInterestOnlyConfirmed: z.literal(true),
   noOtherScheduleBTriggersConfirmed: z.literal(true),
   originalInterest: z.strictObject({
@@ -569,12 +571,18 @@ export function calculateJointWagesWithBankInterest(raw: unknown, original: unkn
     const printedName = normalizeName(proof.recipientName).replace(/\b(\p{L})\.(?=\s|$)/gu, "$1");
     return [given, given.replace(/\s+\p{L}\.?$/u,"")].some(name => name + " " + surname === printedName);
   });
-  if (sources.w2s.length !== 2 || bank.taxYear !== workpaper.taxYear || !recipient ||
+  const spouseWithoutWages = sources.w2s.length === 1
+    ? (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
+  const otherIncome = spouseWithoutWages && (bank.accountHolder === spouseWithoutWages ? "savings-interest" : "none");
+  if (workpaper.spouseWithoutWages !== spouseWithoutWages || workpaper.spouseWithoutWagesIncome !== otherIncome) {
+    throw new Error("Confirm who had no wages and whether that spouse received the savings interest.");
+  }
+  if (bank.taxYear !== workpaper.taxYear || !recipient ||
       namedSpouses.length !== 1 || namedSpouses[0] !== recipient ||
       JSON.stringify(proof.record) !== JSON.stringify(bank) ||
-      new Set([proof.sourceReference, ...workpaper.originalW2s.map(row => row.sourceReference)]).size !== 3 ||
+      new Set([proof.sourceReference, ...workpaper.originalW2s.map(row => row.sourceReference)]).size !== sources.w2s.length + 1 ||
       exceedsScheduleBIncomeThreshold(bank.interestIncome) !== Boolean(sources.scheduleBPartThree)) {
-    throw new Error("Reconcile both W-2s, the bank statement recipient and the annual Schedule B answers.");
+    throw new Error("Reconcile each W-2, the bank statement recipient and the annual Schedule B answers.");
   }
   return projectOrdinaryW2(sources, workpaper, observedThrough, {joint:true, bankInterest:d(bank.interestIncome)});
 }

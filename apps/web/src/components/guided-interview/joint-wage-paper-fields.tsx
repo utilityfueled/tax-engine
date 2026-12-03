@@ -27,9 +27,9 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
     <BooleanFact label="We were married at year-end, both agree to file jointly and neither spouse needs a nonresident or dual-status election."
       value={facts.bothAgreeToFile} onChange={bothAgreeToFile => edit({ bothAgreeToFile })} />
     {!bankInterest && (facts.bankStatementReference || facts.bankRecipientName || facts.bankRecipientLastFour ||
-      facts.jointWagesAndInterestOnlyConfirmed != null || facts.noOtherScheduleBTriggersConfirmed != null) &&
+      facts.jointWagesAndInterestOnlyConfirmed != null || facts.noOtherScheduleBTriggersConfirmed != null || facts.spouseWithoutWages || facts.spouseWithoutWagesIncome) &&
       <button type="button" className="utility-button" onClick={()=>edit({bankStatementReference:undefined,bankRecipientName:undefined,
-        bankRecipientLastFour:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
+        bankRecipientLastFour:undefined,spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
     {facts.daycare && (bankInterest || childrenNames.length !== 1) &&
       <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>}
     {oneW2 && childrenNames.length === 0 && !bankInterest
@@ -44,6 +44,30 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
           </select>
         </label>
       : facts.noIncomeSpouse && <button type="button" className="utility-button" onClick={() => edit({ noIncomeSpouse: undefined })}>Clear prior spouse income confirmation</button>}
+    {bankInterest && oneW2 && <>
+      <label className="guided-field"><span className="guided-field-label">Which spouse had no wages in {year}?</span>
+        <select className="guided-input" value={facts.spouseWithoutWages ?? ""} onChange={event => {
+          const role = event.target.value;
+          edit({ spouseWithoutWages: role === "primary" || role === "spouse" ? role : undefined, spouseWithoutWagesIncome: undefined });
+        }}>
+          <option value="">Choose the spouse without wages</option>
+          <option value="primary">{primaryName || "Taxpayer"} (first on return)</option>
+          <option value="spouse">{spouseName || "Spouse"} (second on return)</option>
+        </select>
+      </label>
+      <label className="guided-field"><span className="guided-field-label">What income did the spouse without wages receive?</span>
+        <select className="guided-input" value={facts.spouseWithoutWagesIncome ?? ""} onChange={event => {
+          const income = event.target.value;
+          edit({ spouseWithoutWagesIncome: income === "none" || income === "savings-interest" ? income : undefined });
+        }}>
+          <option value="">Choose after checking the bank statement</option>
+          <option value="none">No income</option>
+          <option value="savings-interest">Only the interest on this savings statement</option>
+        </select>
+      </label>
+    </>}
+    {bankInterest && !oneW2 && (facts.spouseWithoutWages || facts.spouseWithoutWagesIncome) &&
+      <button type="button" className="utility-button" onClick={() => edit({spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined})}>Clear prior single-earner savings answers</button>}
     {bankInterest ? <>
       <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
         onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
@@ -51,7 +75,7 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
         onChange={bankRecipientName => edit({bankRecipientName,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
       <TextFact label="Last four digits of the recipient TIN on the household bank statement" value={facts.bankRecipientLastFour ?? ""}
         onChange={bankRecipientLastFour => edit({bankRecipientLastFour,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
-      <BooleanFact label="We matched the bank payer, account, named recipient and Box 1 interest to our original Form 1099-INT. Our two W-2s and this domestic savings interest are our only income. We have no dependents, adjustments, credits, other taxes or other payments."
+      <BooleanFact label={`We matched the bank payer, account, named recipient and Box 1 interest to our original Form 1099-INT. ${oneW2 ? "The wages on our one W-2" : "The wages on our two W-2s"} and this domestic savings interest are our only income. We have no dependents, adjustments, credits, other taxes or other payments.`}
         value={facts.jointWagesAndInterestOnlyConfirmed} onChange={jointWagesAndInterestOnlyConfirmed => edit({jointWagesAndInterestOnlyConfirmed,onlyWagesConfirmed:null})}/>
       <BooleanFact label="Neither of us has nominee or seller-financed interest, a bond adjustment or savings bond exclusion, a foreign account or signature authority, or foreign trust activity."
         value={facts.noOtherScheduleBTriggersConfirmed} onChange={noOtherScheduleBTriggersConfirmed => edit({noOtherScheduleBTriggersConfirmed})}/>

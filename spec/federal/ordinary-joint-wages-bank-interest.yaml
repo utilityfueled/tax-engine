@@ -1,20 +1,20 @@
-form: "Married filing jointly with two W-2s and one savings 1099-INT"
+form: "Married filing jointly with one or two W-2s and one savings 1099-INT"
 taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i1040gi"
 notes: |
   Refer to Form 1040 lines 1a, 2b and 25a, the annual married filing jointly tax
   table, and Schedule B instructions for Parts I and III. The taxpayer and spouse
-  each have one original W-2. Either can be the sole reported recipient of the
+  have one W-2 between them or one each. Either can be the sole reported recipient of the
   domestic savings interest. The final 2025 table in
   https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf gives $4,350 of joint tax
-  for taxable income of $40,201. The 2026 draft table in
-  https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf gives $4,247 for $39,501.
-  Keep 2026 provisional pending the final annual instructions and table.
+  for taxable income of $40,201. The final 2026 table in
+  https://www.irs.gov/pub/irs-pdf/p1040.pdf gives $4,247 for $39,501.
+  Keep 2026 provisional pending the final annual instructions.
   Schedule B authority: https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf
 lines:
   - line: "1a, 2b, 9, 11b, 15, 16, 25a, 37"
     formula: |
-      Sum the wages and withholding of the two verified spouses' originals before
+      Sum the wages and withholding of the verified W-2 originals before
       rounding each total. Include rounded bank Box 1 interest once. Subtract the
       joint standard deduction and apply the annual joint tax table. $70,000
       wages, $4,000 withheld and $1,700.50 interest gives $71,701 income and
@@ -23,14 +23,32 @@ lines:
   - line: "Schedule B sections I and III"
     formula: |
       Require source tax year, the named recipient with matching TIN ending, payer
-      and account (including a nonzero bank EIN), actual interest, two distinct W-2 originals and a third distinct
+      and account (including a nonzero bank EIN), actual interest, one or two distinct W-2 originals and a separate
       bank reference. Under the supported domestic answers, require Schedule B if
       actual Box 1 exceeds $1,500 before rounding. Require checked foreign account
       and trust answers and hold unknown, foreign, nominee or other source boxes.
     testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::requires the actual bank recipient, separate originals and annual Schedule B answers"
   - line: "Originals at calculation"
     formula: |
-      Compare both independently retained W-2 records and the domestic bank original
+      Compare each independently retained W-2 record and the domestic bank original
       with the current canonical source digest and each named owner. Changes in owner,
       year, payer, statement reference or amounts require reconciliation before export.
     testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::rechecks the selected bank owner and each original wage statement on the calculation boundary"
+  - line: "One wage earner and one savings statement"
+    formula: |
+      For one W-2, identify the spouse without wages and confirm whether that
+      spouse had no income or received only the interest on the bank statement.
+      Match both answers to the original W-2 and bank recipient. Count each
+      original once. $35,000 wages, $2,000 withheld and $1,700.50 interest
+      give $36,701 AGI, $4,501 taxable income, $453 tax and $1,547 refund in
+      2026. At exactly $1,500 of unrounded interest no Schedule B is required
+      for this domestic-only case. Above that boundary both spouses sign the
+      joint 1040 and attach Schedule B and the employee's single original Copy B.
+    testRef: "tests/pdf/joint-wages-bank-interest-paper.test.ts::reopens one wage earner and either spouse's domestic savings interest"
+  - line: "Unrounded interest and wage ownership"
+    formula: |
+      A single wage earner reporting $1,500.01 of domestic interest needs
+      Schedule B even when Form 1040 line 2b rounds to $1,500. The non-wage
+      spouse's income answer must match the named bank recipient. A two-W-2
+      household cannot carry forward an answer claiming a spouse had no wages.
+    testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::uses unrounded savings interest for the one-earner joint Schedule B threshold"

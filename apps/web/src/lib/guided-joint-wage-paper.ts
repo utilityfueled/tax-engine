@@ -21,6 +21,8 @@ export interface JointChildDraft {
 }
 export interface JointWageDraft {
   noIncomeSpouse?: "primary" | "spouse";
+  spouseWithoutWages?: "primary" | "spouse";
+  spouseWithoutWagesIncome?: "none" | "savings-interest";
   daycare?: HeadHouseholdDraft["daycare"];
   child?: JointChildDraft;
   secondChild?: JointChildDraft;
@@ -40,7 +42,8 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const joint = draft.jointWages;
   const bankMode = hasJointBankInterestPaperFacts(state);
   const bankDraftStarted = Boolean(joint?.bankStatementReference || joint?.bankRecipientName || joint?.bankRecipientLastFour ||
-    joint?.jointWagesAndInterestOnlyConfirmed != null || joint?.noOtherScheduleBTriggersConfirmed != null);
+    joint?.jointWagesAndInterestOnlyConfirmed != null || joint?.noOtherScheduleBTriggersConfirmed != null ||
+    joint?.spouseWithoutWages || joint?.spouseWithoutWagesIncome);
   if (!bankMode && bankDraftStarted) throw new Error("Review the saved bank evidence against the selected income sources.");
   const personal = state.sectionData["personal-info"];
   const children = personal?.dependents ?? [];
@@ -72,7 +75,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     joint.spouseIpPin !== false || joint.spouseDigitalAssets !== false || typeof joint.spouseCampaignFund !== "boolean" ||
     typeof joint.spouseMainHome !== "boolean" || (typeof spouseHome === "boolean" && spouseHome !== joint.spouseMainHome) || (state.taxYear === 2026 && joint.spouseWorkAuthorized !== true) ||
     standard?.spouseBlind !== false || standard.spouseCanBeClaimedAsDependent !== false || standard.spouseDeceased !== false ||
-    (bankMode && (wages.length !== 2 || children.length || joint.child || joint.onlyWagesConfirmed === true)) ||
+    (bankMode && (children.length || joint.child || joint.onlyWagesConfirmed === true)) ||
     standard.spouseDeathDate?.trim() || standard.residentJointElection || wages.length < 1 || wages.length > 2 ||
     Boolean(draft.secondW2) !== (wages.length === 2) || wages.some(w => !["primary","spouse"].includes(w.accountHolder ?? ""))) {
     throw new Error("Complete both spouses’ identities, standard deduction facts, filing choices and original W-2 statements.");
@@ -114,7 +117,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     childRecord: childRecord(child, facts),
     ...(secondChild && joint.secondChild ? { secondChildRecord: childRecord(secondChild, joint.secondChild) } : {}),
   } : bankInterest ? {
-    ...originals, jointWagesAndInterestOnlyConfirmed:true, noOtherScheduleBTriggersConfirmed:joint.noOtherScheduleBTriggersConfirmed,
+    ...originals, ...(joint.spouseWithoutWages ? {spouseWithoutWages: joint.spouseWithoutWages} : {}),
+    ...(joint.spouseWithoutWagesIncome ? {spouseWithoutWagesIncome: joint.spouseWithoutWagesIncome} : {}),
+    jointWagesAndInterestOnlyConfirmed:true, noOtherScheduleBTriggersConfirmed:joint.noOtherScheduleBTriggersConfirmed,
     originalInterest:{sourceReference:joint.bankStatementReference, recipientName:joint.bankRecipientName,
       recipientLastFour:joint.bankRecipientLastFour, record:bankInterest},
     noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),

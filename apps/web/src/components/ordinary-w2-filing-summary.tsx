@@ -47,7 +47,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     if (joint || hasTwoEmployerPaperFacts(state)) {
       const inputs = joint ? prepareGuidedJointWageReturn(state) : prepareGuidedTwoEmployerPaperReturn(state);
       if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper)) {
-        return { message: hasJointBankInterestPaperFacts(state) ? "Confirm both spouses’ W-2s, the original bank statement, and the joint filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : "Confirm both employers’ W-2 originals and the federal paper return details in the guided interview." };
+        return { message: hasJointBankInterestPaperFacts(state) ? "Confirm each employee W-2, the named savings interest recipient, and both spouses’ filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : "Confirm both employers’ W-2 originals and the federal paper return details in the guided interview." };
       }
       try {
         const result = (joint ? calculateGuidedJointReturn : calculateTwoOrdinaryW2Form1040)(inputs.sources, inputs.workpaper, currentLocalCivilDate());
