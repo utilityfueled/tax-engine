@@ -19,7 +19,8 @@ type ConfirmedOriginal = { copyBDelivery: "uploaded-original"; copyBDocumentId: 
 
 /** The confirmed federal Copy B originals: one W-2, or two employers through the two-employer confirmation. */
 function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRecord) {
-  const isResident = state.sectionData["state-return"]?.paResidencySources?.residency.status === "resident";
+  const residency = state.sectionData["state-return"]?.paResidencySources?.residency.status;
+  const isResident = residency === "resident";
   const single = readGuidedFederalOrdinaryPaperSources(state) ?? (isResident ? prepareGuidedFederalOvertimeReturn(state)?.paper : null);
   if (single) {
     return { taxYear: single.taxYear, occupation: single.occupation, originals: [single.originalW2] as ConfirmedOriginal[],
@@ -54,7 +55,7 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, retirement.paper), pensionEvidence: pension?.workpaper.pensionEvidence };
   }
   const two = prepareGuidedTwoEmployerPaperReturn(state);
-  if (!two || (two.sources.bankInterest && !isResident)) return null;
+  if (!two || (two.sources.bankInterest && !isResident && residency !== "part_year")) return null;
   return { taxYear: two.paper.taxYear, occupation: two.paper.occupation, originals: [...two.paper.originalW2s] as ConfirmedOriginal[],
     inWorkspace: workspaceMatchesTwoW2Originals(workspace, two.paper) };
 }

@@ -470,8 +470,25 @@ lines:
       compensation, $1,500 interest, $1,809 tax, $1,762 withholding and $47 due.
       If the second employer withheld $305.60 instead of $258.40, the two
       employers fully covered this tax. When filing on December 3, 2026, the $5
-      late-filing minimum is the only amount due. A mover, an unverified bank
-      credit or a statement requiring other schedules needs separate review.
+      late-filing minimum is the only amount due. An unverified bank credit or a
+      statement requiring adjustments outside the supported schedules holds the packet.
     sources:
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::prints both employers and the dated bank interest on the resident PA-40"
+  - line: "PA-40 lines 1a, 2, 12, 13 and 28; Schedule A lines 1, 8 and 16"
+    description: "Two employers and one savings account in the year the employee moves"
+    formula: |
+      Use confirmed domicile dates, each employer's payroll and each bank posting.
+      A personal bank credit received before moving into Pennsylvania remains part of
+      federal Box 1 interest. Deduct that nonresident amount on PA Schedule A line 8.
+      Credits received as a resident remain on Schedule A line 16 and PA-40 line 2.
+      With $15,000 from a New York job before the move, $24,000 from a Pennsylvania
+      job after the move, and $1,500.01 in interest ($1,000 before and $500.01 after),
+      report $24,000 wages and $500 interest to Pennsylvania. Tax is $752, withholding
+      of $736.80 reports as $737, and $15 is due for an on-time payment. Include both
+      original W-2s, the compensation statement, and the required PA Schedule A.
+      Federal Schedule B uses the entire $1,500.01 to test its filing threshold.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40a.pdf"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::reports the two employers and both sides of the move on the saved PA return"
