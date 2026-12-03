@@ -2,7 +2,8 @@
 import { useState } from "react";
 import type { TaxYearInput } from "@/models/inputs";
 import type { PAResidencySources } from "@/models/pa-residency";
-import { confirmPAResidentPension, paPensionQuestions, startPAResidentPension } from "@/lib/guided-pa-resident-pension";
+import { confirmPAResidentPension, paPensionQuestions, readBoundPAPensionWithholding, readPAResidentPensionWithholding,
+  startPAResidentPension } from "@/lib/guided-pa-resident-pension";
 import { calculatePAResidencySources } from "@/engine/state/pa-residency-sources";
 import { calculatePARetirementSources } from "@/engine/state/pa-retirement-sources";
 import { d } from "@/utils/decimal";
@@ -37,9 +38,8 @@ export function PAResidentRetirementDetails({ input, data, update }: {
         onChange={answer => update({ socialSecurityRetirement: { ownCurrentYearRetirementBenefitConfirmed: answer } })} />
     </fieldset>;
   if (!onePension || (input.formSSA1099?.length && !pensionAndSocialSecurity)) return socialSecurity || null;
-  const hasStateOrLocalBoxes = original.state || original.locality ||
-    [original.stateWithheld, original.stateTaxWithheld, original.stateDistribution, original.localTaxWithheld].some(value => d(value).gt(0));
-  if (hasStateOrLocalBoxes) return pensionAndSocialSecurity ? <>{socialSecurity}
+  const paWithholding = readPAResidentPensionWithholding(input);
+  if (paWithholding === undefined) return pensionAndSocialSecurity ? <>{socialSecurity}
     {original.state === "PA" && [original.stateWithheld, original.stateTaxWithheld].some(value => d(value).gt(0))
       ? <p>Confirm with the payer that the Pennsylvania withholding shown in Form 1099-R Box 14 was actually paid and has not been returned to you.
           Claim that amount on PA-40 line 13 when filing for a refund. Attach a copy of Form 1099-R to a paper return.
@@ -49,11 +49,15 @@ export function PAResidentRetirementDetails({ input, data, update }: {
   const source = data.retirementSources ?? startPAResidentPension(input);
   if (source.statements.length !== 1) return null;
   const [row] = source.statements, q = row.qualification;
+  const withholding = paWithholding ? readBoundPAPensionWithholding(input, row, paWithholding) : null;
   function change(patch: Partial<typeof row>) {
     setMessage("");
     update({ retirementSources: { ...source, sourceFactsConfirmed: null, statements: [{ ...row, ...patch, sourceFactsConfirmed: null }] } });
   }
   function qualification(patch: Partial<typeof q>) { change({ qualification: { ...q, ...patch } }); }
+  function confirmWithholding(patch: Partial<typeof row.withholding>) {
+    if (withholding) change({ original: structuredClone(original), withholding: { ...withholding, ...patch } });
+  }
   return <>{socialSecurity}<fieldset><legend>Former employer pension qualification</legend>
     <p>{original.payer} · Account {original.accountReference} · 1099-R gross distribution ${original.grossDistribution}</p>
     {pensionAndSocialSecurity && <p>Pennsylvania excludes your employer pension if you retired after meeting the eligible plan’s requirements.
@@ -73,8 +77,20 @@ export function PAResidentRetirementDetails({ input, data, update }: {
     <TextFact label="Date of your first pension payment in 2025" type="date" value={q.distributionDate} onChange={distributionDate => qualification({ distributionDate })} />
     <TextFact label="Total Pennsylvania employee contributions" value={q.paEmployeeContributions} onChange={paEmployeeContributions => qualification({ paEmployeeContributions })} />
     <TextFact label="Previously recovered contributions" value={q.priorRecoveredContributions} onChange={priorRecoveredContributions => qualification({ priorRecoveredContributions })} />
-    {paPensionQuestions.map(({ label, keys }) => <BooleanFact key={keys[0]} label={label} value={keys.every(k => q[k] === q[keys[0]]) ? q[keys[0]] : null}
+    {paPensionQuestions.map(({ label, keys }) => <BooleanFact key={keys[0]}
+      label={withholding && keys[0] === "allOriginalBoxesKnownConfirmed" ? "I checked every box against my current, uncorrected 1099-R. It shows only the Pennsylvania state entry and no local entry." : label}
+      value={keys.every(k => q[k] === q[keys[0]]) ? q[keys[0]] : null}
       onChange={answer => qualification(Object.fromEntries(keys.map(key => [key, answer])))} />)}
+    {withholding && <>
+      <p>1099-R Box 14 shows ${paWithholding} for Pennsylvania. PA-40 line 13 uses the actual withholding. Attach a copy of the 1099-R to a paper return.</p>
+      <TextFact label="Payer record showing Pennsylvania withholding was paid" value={withholding.sourceReference}
+        onChange={sourceReference => confirmWithholding({ sourceReference })} />
+      <BooleanFact label="The payer confirmed the full Box 14 amount was actually withheld for Pennsylvania."
+        value={withholding.actuallyWithheldConfirmed} onChange={actuallyWithheldConfirmed => confirmWithholding({ actuallyWithheldConfirmed })} />
+      <BooleanFact label="None of this withholding was refunded, transferred or credited elsewhere."
+        value={withholding.notRefundedTransferredOrCreditedElsewhereConfirmed}
+        onChange={notRefundedTransferredOrCreditedElsewhereConfirmed => confirmWithholding({ notRefundedTransferredOrCreditedElsewhereConfirmed })} />
+    </>}
     <button type="button" onClick={() => {
       try {
         const retirementSources = confirmPAResidentPension(input, source);

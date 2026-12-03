@@ -1,9 +1,33 @@
 import { d } from "@/utils/decimal";
-import type { TaxYearInput } from "@/models/inputs";
+import { Form1099RSchema, type TaxYearInput } from "@/models/inputs";
 import type { PARetirementSources } from "@/models/pa-retirement-sources";
 
 type Row = PARetirementSources["statements"][number];
 type Qualification = Row["qualification"];
+
+/** An empty amount is the supported no-boxes case. Undefined requires a different method. */
+export function readPAResidentPensionWithholding(input: TaxYearInput) {
+  const [original] = input.form1099R ?? [];
+  if (input.taxpayer.taxYear !== 2025 || input.form1099R?.length !== 1 || !original ||
+      original.distributionCode !== "7" || original.iraSepSimple !== false || original.locality ||
+      !d(original.localTaxWithheld).isZero()) return undefined;
+  const primary = d(original.stateWithheld), alias = d(original.stateTaxWithheld);
+  if (primary.isNegative() || alias.isNegative() || (primary.gt(0) && alias.gt(0) && !primary.eq(alias))) return undefined;
+  const withheld = primary.gt(0) ? primary : alias;
+  if (!original.state && withheld.isZero() && d(original.stateDistribution).isZero()) return "";
+  if (input.taxpayer.filingStatus !== "single" || input.w2s.length || input.formSSA1099?.length !== 1 ||
+      original.state !== "PA" || !withheld.gt(0) || withheld.decimalPlaces() > 2 ||
+      !d(original.stateDistribution).eq(original.grossDistribution)) return undefined;
+  return withheld.toFixed(2);
+}
+
+export function readBoundPAPensionWithholding(input: TaxYearInput, row: Row, amount: string): Row["withholding"] {
+  const current = Form1099RSchema.safeParse(input.form1099R?.[0]);
+  const retained = Form1099RSchema.safeParse(row.original);
+  if (current.success && retained.success && JSON.stringify(current.data) === JSON.stringify(retained.data) &&
+      row.withholding?.state === "PA" && d(row.withholding.amount).eq(amount)) return row.withholding;
+  return { state: "PA", amount, sourceReference: "", actuallyWithheldConfirmed: null, notRefundedTransferredOrCreditedElsewhereConfirmed: null };
+}
 
 export const paPensionQuestions = [
   { label: "My former employer’s written, eligible retirement plan provides separation benefits for old age or long service, offers recurring lifetime payments, and restricts early distributions to permitted contributions or disability.",
@@ -35,18 +59,21 @@ export function startPAResidentPension(input: TaxYearInput): PARetirementSources
       withholding: { state: "", amount: "", actuallyWithheldConfirmed: null, notRefundedTransferredOrCreditedElsewhereConfirmed: null, sourceReference: "" } }] };
 }
 
-/** Explicitly bind the plan and the taxpayer's no-state-box confirmation to the displayed statement. */
+/** Bind the plan and the taxpayer's withholding confirmation to the displayed statement. */
 export function confirmPAResidentPension(input: TaxYearInput, source: PARetirementSources): PARetirementSources {
   const [original] = input.form1099R ?? [], [row] = source.statements;
-  if (input.taxpayer.taxYear !== 2025 || input.form1099R?.length !== 1 || !row || original.distributionCode !== "7" ||
-      original.iraSepSimple !== false || original.state || original.locality ||
-      [original.stateWithheld, original.stateTaxWithheld, original.stateDistribution, original.localTaxWithheld].some(value => value !== undefined && !d(value).isZero()) ||
+  const amount = readPAResidentPensionWithholding(input);
+  if (amount === undefined || !row ||
       !paPensionQuestions.every(question => question.keys.every(key => row.qualification[key] === true))) {
     throw new Error("Check the qualifying plan records and the state boxes on your current Code 7 Form 1099-R.");
   }
+  const withholding = amount ? readBoundPAPensionWithholding(input, row, amount) :
+    { state: "", amount: "0", actuallyWithheldConfirmed: true, notRefundedTransferredOrCreditedElsewhereConfirmed: true, sourceReference: row.sourceReference };
+  if (amount && (!withholding.sourceReference.trim() || withholding.actuallyWithheldConfirmed !== true ||
+      withholding.notRefundedTransferredOrCreditedElsewhereConfirmed !== true)) {
+    throw new Error("Confirm the actual Pennsylvania withholding and that none was refunded, transferred or credited elsewhere.");
+  }
   const owner = startPAResidentPension(input).statements[0].owner;
   return { ...source, sourceReference: row.sourceReference, sourceFactsConfirmed: true, allOriginalRetirementStatementsIncludedConfirmed: true,
-    owner: { accountHolder: "primary", originalTaxpayer: owner }, statements: [{ ...row, original: structuredClone(original), owner,
-      withholding: { state: "", amount: "0", actuallyWithheldConfirmed: true, notRefundedTransferredOrCreditedElsewhereConfirmed: true, sourceReference: row.sourceReference },
-      sourceFactsConfirmed: true }] };
+    owner: { accountHolder: "primary", originalTaxpayer: owner }, statements: [{ ...row, original: structuredClone(original), owner, withholding, sourceFactsConfirmed: true }] };
 }

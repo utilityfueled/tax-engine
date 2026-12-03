@@ -167,6 +167,8 @@ lines:
     description: "A 2025 full-year resident with only an eligible employer pension and own current-year Social Security can reclaim actual Pennsylvania withholding."
     formula: "PA-40 IN pp.13,24: qualified pension and retirement Social Security leave lines 9, 11 and 12 zero. A genuine $100.23 Pennsylvania Box 14 amount yields $100 on lines 13 and 24. With confirmed zero additional payments, adjustments and late charges, line 29 is $100, and an explicit full refund election places $100 on line 30. Evidence of an already refunded or transferred amount blocks the claim."
     testRef: "tests/engine/state/pa-retirement-methods.test.ts::composes a refund from just the excluded retiree pension and Social Security"
+    testRefs:
+      - "tests/apps/web/guided-pa-retiree-full-year.test.tsx::binds actual Pennsylvania pension withholding to the current original after reopening"
   - line: "late-voluntary-retiree-claim"
     description: "Confirm that a refund-only 2025 retiree claim comes from a taxpayer without a PA-40 filing requirement."
     formula: "PA-40 IN pp.4,13,24 and Tax Reform Code §352(a): the minimum penalty is for a required return. The voluntary route is an expected first filing. The full-year single resident confirms no other filing obligation, no prior return or claim, and uncorrected withholding in actual records through the observation date. Require the entire timely claimed overpayment to come from the one excluded pension and a full refund election, without loss, credits, other payments or an uncovered source. Require explicit zero use tax, including below a whole-dollar filing amount. On or after 2028-01-01, the annual statement alone cannot establish the actual refund claim period."

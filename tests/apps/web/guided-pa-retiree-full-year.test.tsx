@@ -122,6 +122,47 @@ it("confirms and reopens a full-year Pennsylvania retiree with zero taxable inco
   }
 });
 
+it("binds actual Pennsylvania pension withholding to the current original after reopening", async () => {
+  const { state, input, residency } = retiree();
+  const [statement] = input.form1099R ?? [];
+  assert.ok(statement);
+  Object.assign(statement, { state: "PA", stateWithheld: "100.23", stateDistribution: "31000" });
+  let saved = state;
+  function Interview() {
+    const [draft, setDraft] = useState(residency);
+    return <PAResidencyDetails originalInput={input} data={draft} onChange={next => {
+      assert.ok(next);
+      saved = updateSectionData(saved, "state-return", {
+        additionalStateWithholding: "", stateEstimatedPayments: [], paResidencySources: next,
+      });
+      setDraft(next);
+    }} />;
+  }
+  const panel = await mountGuidedPanel(<Interview />);
+  try {
+    await panel.change(ssaConfirmation, "true");
+    await panel.click("Confirm my Pennsylvania pension records");
+    expect(panel.container.textContent).toMatch(/confirm.*actual Pennsylvania withholding/i);
+    await panel.change("Payer record showing Pennsylvania withholding was paid", "Fictional annual remittance confirmation");
+    await panel.change("The payer confirmed the full Box 14 amount was actually withheld for Pennsylvania.", "true");
+    await panel.change("None of this withholding was refunded, transferred or credited elsewhere.", "true");
+    await panel.click("Confirm my Pennsylvania pension records");
+    await panel.click("Confirm all actual PA source records after the last edit");
+    expect(panel.container.textContent).not.toMatch(noReturn);
+    const savedSource = parseGuidedFlowState(JSON.stringify(saved))?.sectionData["state-return"]?.paResidencySources;
+    assert.ok(savedSource?.retirementSources);
+    const confirmed = buildGuidedPAResidencySources(input, savedSource);
+    expect(calculatePAResidencySources(input, confirmed).retirementSources?.paWithholding.toFixed()).toBe("100.23");
+
+    const changed = structuredClone(input);
+    changed.form1099R![0].stateWithheld = "100.24";
+    expect(() => confirmPAResidentPension(changed, savedSource.retirementSources!)).toThrow(/actual Pennsylvania withholding/i);
+    expect(() => buildGuidedPAResidencySources(changed, savedSource)).toThrow(/pension|original/i);
+  } finally {
+    await panel.dispose();
+  }
+});
+
 it("holds stale and unqualified retiree records and gives separate withholding guidance", async () => {
   const { input, residency } = retiree();
   const [statement] = input.form1099R ?? [];
