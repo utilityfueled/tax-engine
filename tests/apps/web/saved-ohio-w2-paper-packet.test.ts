@@ -58,3 +58,15 @@ it("uses the full federal AGI for an Ohio worker with qualified overtime", async
   state.federalOrdinaryPaperDraft!.overtimePayroll!.qualifiedPremium = "1200";
   await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/confirm/i);
 });
+
+it("checks the preceding payroll records when an overtime worker claims a late Ohio refund", async () => {
+  const day = "2026-12-03";
+  const state = ohioPrivateW2Guided({ asOfDate: day, expectedDate: day }, "600", "1000");
+  const workspace = createWorkspaceRecord("oh-late-overtime");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const args = { state, workspace, observedThrough: day, cacheWorkspaceId: null,
+    template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), paper: copy2 };
+  expect((await prepareSavedOhioW2PaperPacket(args)).refund).toBe("78");
+  state.sectionData["additional-deductions"]!.schedule1A!.overtime![0]!.qualifiedPremium = "1000.01";
+  await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/confirm/iu);
+});

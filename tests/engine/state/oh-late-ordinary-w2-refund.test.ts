@@ -5,6 +5,7 @@ import { calculateOhioResidentReturnFromFederal } from "@/engine/state/oh-engine
 import { buildOhioResidentReturnInput } from "@/engine/state/oh-input-adapter.js";
 import { calculateOhioResidentReturn } from "@/engine/state/oh-return.js";
 import { buildOhioPaymentSource } from "@/engine/state/oh-payment-source.js";
+import { lateW2RefundAccount } from "@/engine/state/oh-late-ordinary-w2-refund.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { ohioOrdinaryResidentOneW2Fixture } from "../../fixtures/oh-ordinary-official-review.js";
 import { actualOhioPayment } from "../../fixtures/oh-payments.js";
@@ -64,4 +65,20 @@ it("holds late dates and settlements outside the wage refund case", () => {
   expect(() => calculateOhioResidentReturn({ ...ledger, residency: undefined })).toThrow(/resident|payment|refund|source/i);
   Object.assign(input.ohioPayments, { paymentRows: [actualOhioPayment(input)] });
   expect(() => buildOhioPaymentSource(input, input.ohioPayments)).toThrow(/payment|refund/i);
+});
+
+it("keeps unsupported schedules and unreconciled overtime out of the late wage refund", () => {
+  const input = late();
+  const wages = input.w2s[0].wages;
+  const overtime = { owner: "primary" as const, compensationSourceId: "formW2:0", qualifiedPremium: "1000", reportedCompensation: wages,
+    compensationExcludedFromWages: "0", requiredByFlsa: true, reportingSourceReference: "2025 employer overtime statement" };
+  const worksheet = { sourceTaxYear: 2025, allSourcesIncluded: true, sourceFactsConfirmed: true, sourceReference: "2025 payroll records",
+    primarySsnEligible: true, excludedPuertoRicoIncome: "0", form4563Exclusion: "0",
+    overtime: [overtime], employeeTips: [], businessTips: [], vehicleLoans: [], seniorOwners: [] };
+  expect(lateW2RefundAccount({ ...input, schedule1A: worksheet }, input.ohioPayments)).toBe(true);
+  for (const change of [{ sourceTaxYear: 2026 }, { overtime: [overtime, overtime] }, { overtime: [{ ...overtime, reportedCompensation: "34999.99" }] },
+    { overtime: [{ ...overtime, compensationExcludedFromWages: "1" }] }, { overtime: [{ ...overtime, compensationSourceId: "formW2:1" }] },
+    { overtime: [{ ...overtime, requiredByFlsa: false }] }]) {
+    expect(lateW2RefundAccount({ ...input, schedule1A: { ...worksheet, ...change } }, input.ohioPayments)).toBe(false);
+  }
 });

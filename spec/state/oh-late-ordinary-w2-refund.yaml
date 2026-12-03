@@ -9,6 +9,17 @@ notes: |
   Do not subtract an assumed penalty from the overpayment requested on line 26.
   https://codes.ohio.gov/ohio-revised-code/section-5747.15
 lines:
+  - line: "resident-overtime-refund"
+    description: "Late original with wage withholding exceeding the Ohio tax, including a federal FLSA deduction"
+    formula: |
+      One single full-year Ohio resident may have a single confirmed 2025
+      Schedule 1-A overtime row tied to the primary taxpayer's W-2. Its
+      separately stated positive premium is included in gross wages. No
+      other Schedule 1-A items, bank statement, or payment sources qualify
+      with this method. Current-filing-date and refund-window checks apply.
+      With $35,000 wages and $600 withholding, all $78 of overpayment remains
+      refundable on a December 3, 2026 return. Verify federal and Ohio AGI.
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::checks the preceding payroll records when an overtime worker claims a late Ohio refund"
   - line: "21-26"
     description: One actual Ohio W-2, full-year single taxpayer, no taxing school district, and withholding exceeding all tax.
     formula: The only payment is withholding and no tax remains to accrue interest. Skip lines 20–22. Request the full line 23 overpayment on line 26, with zero donations or carryforward. On December 2, 2026, 600 dollars of withholding against 522 dollars of liability requests 78 dollars.
