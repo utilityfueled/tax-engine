@@ -17,8 +17,8 @@ SOURCE_ENTRY_HELPER = "apps/web/tests/helpers/oh-school-source-entry.diagnostic.
 STAGE_IMPORT = "import { measureOhioSchoolStage } from './oh-school-stage-profile.diagnostic';\n"
 ORIGINAL_SHA256 = {
     f"{ENGINE}/oh-source-adapter-invocation.ts": "1af31eb16f3ce72b9d2d788b4c17a66a0c55e664b384a8c93afda96dc19b3426",
-    f"{ENGINE}/oh-input-adapter.ts": "39abbcd8893292141f922d28de658c8bc9ed86ac8d554a066b9ca68defabb9ab",
-    f"{ENGINE}/oh-residency-source.ts": "1b05e74dd22463e449d26b58a7aca31540bc3631b4f9cc2e4a4aa195d7d1cf79",
+    f"{ENGINE}/oh-input-adapter.ts": "74ff33b0ccd4efef8bdd66bbe34e7672eeb4715431d822539367f12ed47e33bc",
+    f"{ENGINE}/oh-residency-source.ts": "7587d2c96bfe9caf37a238524c90e7da9288040408264821d5362a00bb046a22",
     TEST: "f4c4cd74b6572208f3f36b1125f35274179cc25c6135d93a3d3dab8ec05145eb",
 }
 
