@@ -289,6 +289,13 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const scheduleARequired = shouldIncludePAScheduleAReferenceSummary(scheduleA, residence.residency.status);
   const banks = input.form1099Int;
   if (banks.length > 2) throw new Error("This Pennsylvania paper return supports at most two original bank statements.");
+  if (banks.length === 1 && statements.length === 2) {
+    const bank = OrdinaryBankInterestSchema.safeParse(Object.fromEntries(Object.entries(banks[0]).filter(([, value]) => value !== undefined)));
+    if (!bank.success || residence.residency.status !== "resident" || scheduleARequired ||
+        !roundDollar(d(bank.data.interestIncome)).eq(pa.interest)) {
+      throw new Error("Match both W-2s and the dated Box 1 interest from one domestic bank to this full-year Pennsylvania resident.");
+    }
+  }
   if (banks.length === 2) {
     const box1Total = banks.reduce((sum, bank) => sum.plus(bank.interestIncome), d(0));
     const [first, second] = banks.map(bank => OrdinaryBankInterestSchema.safeParse(

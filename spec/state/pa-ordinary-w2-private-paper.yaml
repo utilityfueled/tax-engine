@@ -457,3 +457,21 @@ lines:
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40sp.pdf"
       - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"
     testRef: "tests/engine/state/pa-married-joint-paper.test.ts::deducts the late filing minimum from the married Schedule SP refund"
+  - line: "1a, 1c, 2, 9, 11, 12, 13, 26, 28 — resident with two W-2s and one bank statement"
+    description: "Reconcile both original employer wage and withholding rows and one dated resident bank ledger"
+    formula: |
+      A full-year Pennsylvania resident with two ordinary PA W-2s and one domestic
+      Box 1-only Form 1099-INT reports both employers' PA compensation and withholding.
+      Sum the cents separately before rounding each line. Carry the verified dated
+      bank interest to line 2. With no PA Schedule A adjustments, that schedule is
+      unnecessary even when federal Schedule B is required. Include the compensation
+      statement page and both original W-2s. Wages $48,988.50 and $8,431.70,
+      withholding $1,503.40 and $258.40, and interest $1,500.01 result in $57,420
+      compensation, $1,500 interest, $1,809 tax, $1,762 withholding and $47 due.
+      If the second employer withheld $305.60 instead of $258.40, the two
+      employers fully covered this tax. When filing on December 3, 2026, the $5
+      late-filing minimum is the only amount due. A mover, an unverified bank
+      credit or a statement requiring other schedules needs separate review.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::prints both employers and the dated bank interest on the resident PA-40"

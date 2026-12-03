@@ -17,7 +17,8 @@ import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { paMoverNonresidentFixture } from "../../fixtures/pa-ordinary-movers-nonresidents";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
-import { printedRows } from "../../pdf/printed-page-text";
+import { completeInterestSource } from "../../guided-interview/complete-facts";
+import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, type FictionalW2 } from "./pa-private-paper-sources";
 
 type Shape = "resident" | "mover" | "commuter";
@@ -83,17 +84,21 @@ function paFacts(shape: Shape, year: 2025) {
 }
 
 function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: FictionalW2, second: FictionalW2, remaining?: string, rows = payroll[shape],
-  account?: { taxPaid: string; withheld: string }) {
+  account?: { taxPaid: string; withheld: string }, interest?: string, asOfDate?: string) {
   const person = needed(state.sectionData["personal-info"]);
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixture, facts, sources } = paFacts(shape, 2025);
   facts.timing.asOfDate = "2026-04-10";
+  if (asOfDate) Object.assign(facts.timing, { date: asOfDate, asOfDate });
   if (remaining) facts.timing.remainingTaxPayment = { status: "expected_payment", date: "2026-04-15", amountAppliedToTax: remaining, sourceReference: "Fictional planned payment" };
   const [row] = fixture.paResidencySources.wages;
   fixture.paResidencySources.wages = rows.map((p, originalIndex) => ({ ...needed(row), originalIndex,
     sourceReference: `Fictional W-2 ${originalIndex + 1} original`, payroll: [{ sourceReference: `Fictional payroll register ${originalIndex + 1}`,
       paidOn: p.paidOn, serviceFrom: p.serviceFrom, serviceThrough: p.serviceThrough, grossCompensation: originalIndex ? second.box1 : first.box1,
       paServicesCompensation: p.pa, outsidePAServicesCompensation: p.outside }] }));
+  if (interest) fixture.paResidencySources.interest = [{ originalIndex: 0, sourceTaxYear: 2025, sourceReference: "Savings statement", sourceFactsConfirmed: true,
+    ordinaryPersonalBankInterestConfirmed: true, currentUncorrectedNonvoidOriginalConfirmed: true, allOriginalBoxesKnownConfirmed: true,
+    credits: [{ creditedOn: "2025-12-31", amount: interest, sourceReference: "December savings credit" }] }];
   const paResidencySources = confirmGuidedPAResidencySources(base, fixture.paResidencySources);
   const current = { ...base, paResidencySources };
   const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
@@ -109,7 +114,7 @@ function confirmPennsylvania(state: GuidedFlowState, shape: Shape, first: Fictio
 }
 
 async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<FictionalW2>; year?: 2025 | 2026; remaining?: string; reversed?: boolean;
-  account?: { taxPaid: string; withheld: string }; secondPayroll?: Payroll } = {}) {
+  account?: { taxPaid: string; withheld: string }; secondPayroll?: Payroll; interest?: string; asOfDate?: string } = {}) {
   const year = change.year ?? 2025;
   // `reversed` enters the second employer's original and payroll first; nothing else changes.
   const [pairFirst, pairSecond] = w2s[shape];
@@ -123,8 +128,14 @@ async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<Fictiona
   Object.assign(person, { addressLine1: home[shape].street, addressLine2: "", city: home[shape].city, state: home[shape].state, zip: home[shape].zip });
   enterGuidedW2(state, 0, first);
   enterGuidedW2(state, 1, second);
+  if (change.interest) {
+    state.segmentation.incomeTypes.push("investments");
+    state.sectionData["income-investments"] = { brokerageEntries: [], dividendEntries: [],
+      interestEntries: [{ ...completeInterestSource, sourceTaxYear: String(year), interestIncome: change.interest }] };
+    state.sectionData.review = { scheduleBPartThreeByYear: { [year]: { hasForeignAccounts: false, hasForeignTrust: false } } };
+  }
   // The 2026 PA-40 is unpublished; the 2026 case keeps only the confirmed federal two-employer interview.
-  if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining, rows, change.account);
+  if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining, rows, change.account, change.interest, change.asOfDate);
   // Both original Copy Bs go through the federal two-employer Copy B confirmation.
   const originals = await Promise.all([first, second].map((w, i) => drawOriginalW2(w, `Fictional-${shape}-${i + 1}-2025-W-2.pdf`)));
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-two-${shape}`), await prepareUploadableFiles(originals.map(o => o.file)));
@@ -137,8 +148,9 @@ async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<Fictiona
     employeeSsn: facts1040.employeeSsn, copyBConfirmed: true });
   const firstCopy = year === 2025 ? await inspectTwoEmployerOriginal(state, workspace, workspace.id, pick(0), 0) : { ...pick(0), attachment: { documentId: needed(ids[0]), sha256: bytesToHex(sha256(originals[0].contents)) } };
   const secondCopy = year === 2025 ? await inspectTwoEmployerOriginal(state, workspace, workspace.id, pick(1), 1) : { ...pick(1), attachment: { documentId: needed(ids[1]), sha256: bytesToHex(sha256(originals[1].contents)) } };
-  state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, { ...facts1040, ...firstCopy, occupation: "Office clerk", secondW2: secondCopy, twoEmployersConfirmed: true });
-  return { workspace, state: saveAndReopen(workspace.id, state), originals: originals.map(o => o.contents), cacheWorkspaceId: workspace.id,
+  state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, { ...facts1040, ...firstCopy, occupation: "Office clerk", secondW2: secondCopy, twoEmployersConfirmed: true,
+    ...(change.interest ? { bankInterestReturnConfirmed: true, noScheduleBTriggersConfirmed: true, bankStatementReference: "Savings statement" } : {}) });
+  return { workspace, firstState: state, state: saveAndReopen(workspace.id, state), originals: originals.map(o => o.contents), cacheWorkspaceId: workspace.id,
     template: await blankTemplate("pa-40"), observedThrough: "2026-04-10", paper: { ...paperPrint, payment: "none" as const } };
 }
 
@@ -323,4 +335,61 @@ it("gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message wh
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
+});
+
+
+it("prints both employers and the dated bank interest on the resident PA-40", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
+  const { readFile } = await import("node:fs/promises");
+  const prepared = await preparedTwoW2("resident", { interest: "1500.01", remaining: "47" });
+  try {
+    for (const state of [prepared.firstState, prepared.state]) {
+      const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, state, paper: { ...prepared.paper, payment: "mypath" } });
+      const [front, back, compensation] = await printedRows(packet.pa40, [1, 2, 3]);
+      for (const [baseline, amount] of [[360,"57420"],[318,"57420"],[296,"1500"],[144,"58920"],[101,"58920"]] as const)
+        expect(printedAt(front, amount, 420, 555, baseline, baseline+20)).toBe(1);
+      for (const [line, amount] of [["12","1809"],["13","1762"],["26","47"],["28","47"]] as const)
+        expect(printedAt(back, amount, 420, 557, page2Line[line], page2Line[line]+20)).toBe(1);
+      const statement = compensation.map(row => row.str).join(" ");
+      for (const entry of expected.resident.statement) expect(statement).toContain(entry);
+      expect(packet.scheduleA).toBeUndefined();
+      expect(packet.wageStatements).toEqual(prepared.originals);
+      const federal = await prepareSavedTwoEmployerPaperPacket({ ...prepared, state, template: await readFile("forms/blank/2025/f1040.pdf"),
+        scheduleBTemplate: await readFile("forms/blank/2025/f1040sb.pdf") });
+      const [first, second] = await printedRows(federal.form1040, [1,2]);
+      expect(printed1040Amount(first, "1a")).toBe("57420");
+      expect(printed1040Amount(first, "2b")).toBe("1500");
+      expect(printed1040Amount(second, "16")).toBe("4943");
+      expect(printed1040Amount(second, "37")).toBe("543");
+      expect(federal.employeeCopyBs).toEqual(prepared.originals);
+      const [schedule] = await printedRows(needed(federal.scheduleB),[1]);
+      expect(schedule.some(row => row.str === completeInterestSource.payer)).toBe(true);
+    }
+  } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
+});
+
+
+it("preserves the late filing minimum for the resident whose employers covered the PA tax", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedTwoW2("resident", { interest: "1500.01", asOfDate: "2026-12-03", secondW2: { box17: "305.60" } });
+  try {
+    const args = { ...prepared, observedThrough: "2026-12-03", paper: { ...prepared.paper, payment: "mypath" as const } };
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(args);
+    expect(packet.lines).toMatchObject({ "12": "1809", "13": "1809", "27": "5", "28": "5" });
+    const [back] = await printedRows(packet.pa40, [2]);
+    expect(printedAt(back,"5",420,557,page2Line["28"],page2Line["28"]+20)).toBe(1);
+    const residence = needed(prepared.state.sectionData["state-return"]?.paResidencySources);
+    needed(needed(residence.interest[0]).credits[0]).amount = "1499.99";
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(args)).rejects.toThrow();
+  } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
+});
+
+
+it("holds the two-job bank packet when one job or bank posting needs part-year allocation", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedTwoW2("mover", { interest: "1500.01", remaining: "46" });
+  try {
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/Confirm the 2025 taxpayer, original W-2 and Pennsylvania return/);
+  } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
 });

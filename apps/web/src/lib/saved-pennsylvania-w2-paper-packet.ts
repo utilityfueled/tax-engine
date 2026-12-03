@@ -53,8 +53,8 @@ function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRe
     return { taxYear: retirement.paper.taxYear, occupation: retirement.paper.occupation, originals: [retirement.paper.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, retirement.paper), pensionEvidence: pension?.workpaper.pensionEvidence };
   }
-  const two = state.segmentation.incomeTypes.length === 1 ? prepareGuidedTwoEmployerPaperReturn(state) : null;
-  if (!two) return null;
+  const two = prepareGuidedTwoEmployerPaperReturn(state);
+  if (!two || (two.sources.bankInterest && !isResident)) return null;
   return { taxYear: two.paper.taxYear, occupation: two.paper.occupation, originals: [...two.paper.originalW2s] as ConfirmedOriginal[],
     inWorkspace: workspaceMatchesTwoW2Originals(workspace, two.paper) };
 }
