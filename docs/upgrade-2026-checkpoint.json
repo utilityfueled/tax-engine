@@ -22,6 +22,8 @@
     "retireeHostedPostgresEvidence": "activeContinuation.dec03RetireeHostedPostgres",
     "currentReleaseAfterCoverageDeltaEvidence": "activeContinuation.dec03CurrentReleaseAfterCoverageDelta",
     "ssaAndMedicalHostedEvidence": "activeContinuation.dec03SsaAndMedicalHosted",
+    "publicSupportDisclosureEvidence": "activeContinuation.dec03PublicSupportDisclosure",
+    "finalSelfEmploymentInstructionsEvidence": "activeContinuation.dec03FinalSelfEmploymentInstructions",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -54,7 +56,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "d2fccb30b3e751d387e15c691395a4c00b59e8a4",
+    "applicationCommit": "7c0accdc310839312189ac220fd8cd58eba4eb2d",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -611,7 +613,26 @@
       "printedLogSha256": "1fb50b896277f285f98d9393918e78d0586b80804b66fe01f340da20c7d5e583",
       "reliability": "On the same source, an earlier Ohio settlement attempt exposed PDFWorker.create while the shared PDF worker was being destroyed. The complete successful receipt is retained alongside the failed attempt. The four readers need correct shared worker ownership and a repeated hosted regression run.",
       "failureLogSha256": "67beeff10b7eee4c04d6eed604a6ce82d96e8d3bc69c59e8def023c34cb71cc3",
-      "workerFix": "aa29d0b40ae3851f941e9702fbef8f2f8c486ab8 gives each document a private task while keeping the module-owned worker alive. An overlapping-load regression reproduced the failure using the real PDF.js worker and passed with the fix. Local root run passed 31 tests, the separate focused run passed 129, and web typechecking passed. Optimized browser confirmation pending."
+      "workerFix": "aa29d0b40ae3851f941e9702fbef8f2f8c486ab8 gives each document a private task while keeping the module-owned worker alive. An overlapping-load regression reproduced the failure using the real PDF.js worker and passed with the fix. Local root run passed 31 tests, the separate focused run passed 129, and web typechecking passed.",
+      "workerBrowserResult": "Fresh concurrent Chromium contexts on the optimized loopback hosted build completed both journeys. The Ohio workflow reused one actual worker with five simultaneous documents before initial download and two after reopen. Both seven-page Ohio packets reconciled $121 due and the $955 medical deduction. Both SSA packets reconciled the $300 refund. Required originals matched exactly. An initial concurrent run lost Next static chunks in the loopback proxy before reaching the Ohio filing screen. The isolated proxy change did not change app source or assertions.",
+      "workerBrowserReceipt": ".local/upgrade-evidence/dec03-ssa-oh-medical-local-hosted-aa29d0b40/loopback-preview/outcome.json",
+      "workerBrowserReceiptSha256": "ef35b9d1ca6f0a7e3d2a7d7f374512b371fa4d82bdbf8b428894c95de9061a31",
+      "workerOhioGeometrySha256": "aa12981a981eea1f9809a8eeaafee92ab69e1c4e34cfdf50fcf954dab62b23fd",
+      "workerSocialSecurityGeometrySha256": "9c0626d1bee5b5da5225ebf7255939e9cee4ac8db4835b6712de0f8b22226415"
+    },
+    "dec03PublicSupportDisclosure": {
+      "source": "ac0108aaafefeecf6ce917e4a160f8d8bdd71d3b",
+      "scope": "Published the existing guided provisional federal retirement estimates for eligible 2026 single and joint SSA-only filers and eligible single pension plus SSA filers. Updated the Help and scenario support pages with record and deduction requirements.",
+      "checks": "Expected disclosure regression failed first. All 32 support and guided preview tests passed after the change, with web typechecking. Filing unavailable.",
+      "receipt": ".local/upgrade-evidence/dec03-public-support-disclosure/focused.log",
+      "receiptSha256": "4c43daa10134a2481f1c74a6078ec43a392d672a17d640b88cb56a5c1bdfa74d"
+    },
+    "dec03FinalSelfEmploymentInstructions": {
+      "source": "7c0accdc310839312189ac220fd8cd58eba4eb2d",
+      "authority": ["https://www.irs.gov/pub/irs-pdf/i1040sc.pdf#page=8", "https://www.irs.gov/pub/irs-pdf/i7206.pdf"],
+      "scope": "Final Schedule C instructions confirm the split mileage rates and the distinct vehicle and other interest lines. Corrected the misleading line 16b audit label. Final Form 7206 instructions confirm the separate business limits, monthly employer coverage exclusion and per-person long-term care caps.",
+      "checks": "The Schedule C line-label regression failed first. Separate focused run passed 114 tests. Integrated root ran 68 Schedule C tests and 12 Form 7206 PDF tests. Exact clean spec inventory matched and all 11,461 spec references passed. Filing qualification remains open.",
+      "specReceiptSha256": "d7375773561da9151ddfe10906f73160047968b3cc5995e100595b26e9e473ac"
     },
     "dec03RetireeHostedPostgres": {
       "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
