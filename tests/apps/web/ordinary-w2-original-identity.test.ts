@@ -138,3 +138,16 @@ describe.each([2025, 2026] as const)("Box 13 on the %i employee copy", year => {
     }
   });
 });
+
+describe.each(["P", "Q", "TP"])("Box 12 compensation code %s", code => {
+  it("rechecks cash tips, combat pay and moving reimbursements on the original", async () => {
+    const source = await withOriginal(2026, { box12: [["DD", "100.00"], [code, "600.01"]] });
+    try {
+      const mismatch = new RegExp(`Box 12 Code ${code}\\b`);
+      await expect.soft(source.firstConfirmation()).rejects.toThrow(mismatch);
+      await expect.soft(source.reopen(source.legacyConfirmation())).rejects.toThrow(mismatch);
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+});

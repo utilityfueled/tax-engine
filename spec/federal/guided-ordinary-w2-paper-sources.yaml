@@ -99,3 +99,15 @@ lines:
       not identify statutory employment. The same distinction applies to each spouse or employer.
     irsRef: "https://www.irs.gov/instructions/i1040sc"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::holds a statutory employee's W-2 before printing ordinary wages"
+  - line: "copy-b-tip-combat-moving"
+    description: "Compare reported cash tips, nontaxable combat pay and moving reimbursements with the original before printing"
+    formula: |
+      A federal wage-only return must reconcile each printed P, Q and TP amount
+      separately to the corresponding W-2 entry. Code Q can change the earned
+      income credit election. Code P can require the moving expense worksheet.
+      Code TP is reported cash tips in 2026 and requires the tip interview to
+      determine qualified tips. Do not treat TP as an automatic deduction. Hold
+      a 2025 original reporting TP. Recheck the actual bytes when reopening a
+      previously confirmed document even if its saved hash matches.
+    irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/instructions/i3903"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::rechecks cash tips, combat pay and moving reimbursements on the original"

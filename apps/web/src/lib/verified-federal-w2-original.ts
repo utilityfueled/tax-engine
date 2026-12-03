@@ -64,11 +64,11 @@ function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
       throw new Error(`Box 12 Code ${entry.code} requires an additional form. ${required}`);
     }
   }
-  for (const code of ["D", "E", "F", "G", "H", "S", "AA", "BB", "EE", "TT"] as const) {
+  for (const code of ["D", "E", "F", "G", "H", "S", "AA", "BB", "EE", "TT", "TP", "P", "Q"] as const) {
     const entries = actual.box12Entries?.filter(entry => entry.code === code);
     const entered = parseGuidedCurrency(payroll[`box12Code${code}`]);
     const printed = parseGuidedCurrency(entries?.[0]?.amount);
-    if (!entries || entries.length > 1 || !printed.eq(entered) || (code === "TT" && actual.year === 2025 && !printed.isZero())) {
+    if (!entries || entries.length > 1 || !printed.eq(entered) || ((code === "TT" || code === "TP") && actual.year === 2025 && !printed.isZero())) {
       throw new Error(`Check Box 12 Code ${code} on the original W-2 Copy B against the amount in W-2 Income.`);
     }
   }
