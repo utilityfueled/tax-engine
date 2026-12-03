@@ -1,0 +1,64 @@
+name: Native Linux single W-2 filing copy
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  paper-return:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm sample-docs:fetch irs-w2-2026
+      - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
+      - name: Build the self-host image on native x86-64
+        run: |
+          test "$(uname -sm)" = "Linux x86_64"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t tax-engine:single-w2 .
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' tax-engine:single-w2)" = linux/amd64
+      - name: Check the stock gate and reopen the identified filing copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=$(docker image inspect --format '{{.Id}}' tax-engine:single-w2)
+          origin=http://127.0.0.1:3109
+          start_server() {
+            docker run --detach --name tax-engine-single-w2 --read-only --cap-drop ALL --security-opt no-new-privileges \
+              --tmpfs /tmp:rw,noexec,nosuid,size=64m --tmpfs /app/apps/web/.next/cache:rw,noexec,nosuid,nodev,size=64m,mode=1777 \
+              --publish 127.0.0.1:3109:3000 --env TAX_ENGINE_DEPLOYMENT_MODE=self-host --env TAX_ENGINE_APP_URL="$origin" "$@" "$image"
+            for ((attempt=0;attempt<60;attempt++)); do
+              if curl --fail --silent --output /dev/null "$origin/api/health"; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          trap 'docker rm -f tax-engine-single-w2 >/dev/null 2>&1 || true' EXIT
+          start_server
+          code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$origin/api/workspace/paper-rehearsal-blank?year=2026&form=f1040")
+          test "$code" = 404
+          docker rm -f tax-engine-single-w2
+          start_server --env TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1
+          node --import tsx scripts/rehearsals/single-w2-paper.mjs "$origin" | tee "$RUNNER_TEMP/single-w2.log"
+          node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            const receipt=JSON.parse(readFileSync(process.argv[1], "utf8").trim().split("\n").at(-1));
+            writeFileSync("single-w2-receipt.json", JSON.stringify({ source:process.env.GITHUB_SHA, image:process.argv[2], architecture:"linux/amd64", stockBlankStatus:404, ...receipt },null,2));
+          ' "$RUNNER_TEMP/single-w2.log" "$image"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-amd64-single-w2-receipt
+          path: single-w2-receipt.json
+          if-no-files-found: error
