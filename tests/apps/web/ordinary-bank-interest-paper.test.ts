@@ -12,7 +12,7 @@ import { prepareSavedBankInterestPaperPacket } from "@/lib/saved-bank-interest-p
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { completeInterestSource } from "../../guided-interview/complete-facts";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
+import { printed1040Amount, printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
 function interestCase(year: 2025 | 2026, amount = "250.49") {
   const state = ordinaryW2Interview(year);
@@ -141,6 +141,38 @@ it("prints bank interest on the annual identified Form 1040", async () => {
     expect(cell(back, 504, final ? 312 : 270)).toBe("2000");
     expect(cell(back, 504, final ? 228 : 198)).toBe(final ? "105" : "53");
     expect(packet.authority.annualInstructions).toBe(final ? "final" : "awaiting-final");
+  }
+});
+
+it("prints bank withholding separately and reconciles the balance after reopening", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft, record } = interestCase(year);
+    record.federalWithheld = "60.12";
+    const matched = { ...draft, bankWithholdingRecipientLastFour: "3333" };
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...matched, bankWithholdingRecipientLastFour: "9999" })).toThrow();
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, matched);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("bank-backup-withholding");
+    workspace.returnSummary.targetTaxYear = year;
+    const html = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: reopened, workspace}));
+    expect(html).toContain("Form 1099-INT withholding · line 25b</dt><dd>$60");
+    const packet = await prepareSavedBankInterestPaperPacket({state: reopened, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03",
+      ...(year === 2026 && {refundElection: {taxYear: year, refundAmount: "7", accountType: "checking" as const,
+        routingNumber: "021000021", accountNumber: "000000001", confirmed: true as const}})});
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(printed1040Amount(front, "2b")).toBe("250");
+    const stub = (bottom: number) => back.filter(({transform:[,,,,x,y]}) => x >= 410 && x < 482 && y >= bottom && y < bottom + 12)
+      .map(item => item.str.trim()).join("");
+    expect(stub(year === 2025 ? 504 : 468)).toBe("2000");
+    expect(stub(year === 2025 ? 492 : 456)).toBe("60");
+    expect(printed1040Amount(back, "25d")).toBe("2060");
+    expect(printed1040Amount(back, "33")).toBe("2060");
+    expect(printed1040Amount(back, year === 2025 ? "37" : "35a")).toBe(year === 2025 ? "45" : "7");
+    const bank = reopened.sectionData["income-investments"]!.interestEntries[0];
+    bank.federalWithheld = "60.13";
+    expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
   }
 });
 

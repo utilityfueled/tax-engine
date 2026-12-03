@@ -21,7 +21,7 @@ import { hasGuidedCoveredStockSale, readCoveredStockSale, type CoveredStockSaleD
 import { calculateOrdinaryW2WithStockSale, digestCoveredStockSaleSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { BankCdPenaltyReportingSchema, OrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
+import { BankCdPenaltyReportingSchema, BankInterestCopyBSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
@@ -106,6 +106,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
+  bankWithholdingRecipientLastFour?: string;
   bankCopyDocumentId?: string;
   bankAttachment?: FederalOrdinaryW2Attachment;
   secondBankStatementReference?: string;
@@ -354,7 +355,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const secondBankInterest = bankInterest && input?.form1099Int?.length === 2
     ? readBankInterestPaperSource(state, draft, input.form1099Int, taxYear, 1) : undefined;
   const singleBankSelected = employerIndex === undefined && Boolean(draft.bankCopyDocumentId || draft.bankAttachment);
-  if (singleBankSelected && (secondBankInterest || combinedInvestments || !OrdinaryBankInterestSchema.safeParse(bankInterest).success ||
+  if (singleBankSelected && (secondBankInterest || combinedInvestments || !BankInterestCopyBSchema.safeParse(bankInterest).success ||
       !draft.bankAttachment || draft.bankCopyDocumentId !== draft.bankAttachment.documentId || !draft.bankCopyDocumentId ||
       !/^[a-f0-9]{64}$/u.test(draft.bankAttachment.sha256))) {
     throw new Error("Select and verify the original bank Form 1099-INT for this single domestic interest return.");
@@ -824,6 +825,7 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
     ...(new Decimal(paper.bankInterest.usSavingsBondInterest).gt(0)
       ? { treasuryInterest: TreasuryInterestReportingSchema.parse(draft?.treasuryInterest) } : {}),
     ...(scheduleBPartThree ? {noOtherScheduleBTriggersConfirmed: true as const} : {noScheduleBTriggersConfirmed: true as const}),
+    ...(new Decimal(paper.bankInterest.federalWithheld).gt(0) ? { bankWithholdingRecipientLastFour: draft?.bankWithholdingRecipientLastFour } : {}),
     originalInterest: { sourceReference: reference.trim(), taxpayerSsn: paper.ssn, record: paper.bankInterest },
     ...(paper.secondBankInterest ? { secondOriginalInterest: { sourceReference: draft?.secondBankStatementReference?.trim(),
       taxpayerSsn: paper.ssn, record: paper.secondBankInterest }, twoBankStatementsConfirmed: draft?.twoBankStatementsConfirmed } : {}),
@@ -838,8 +840,8 @@ export async function inspectSingleEmployerBankOriginal(state: GuidedFlowState, 
   const { bankPaperDocuments, checkBankCopy } = await import("./guided-two-employer-paper");
   if (!bankPaperDocuments(workspace, state.taxYear).some(doc => doc.id === id)) throw new Error("Select the bank Form 1099-INT for this year.");
   const paper = collect(state, { ...draft, bankCopyDocumentId: undefined, bankAttachment: undefined });
-  const bank = OrdinaryBankInterestSchema.safeParse(paper.bankInterest);
-  if (!bank.success || paper.secondBankInterest || paper.dividend) throw new Error("Select one domestic bank Form 1099-INT with box 1 interest only.");
+  const bank = BankInterestCopyBSchema.safeParse(paper.bankInterest);
+  if (!bank.success || paper.secondBankInterest || paper.dividend) throw new Error("Select one domestic Form 1099-INT showing Box 1 interest and any Box 4 withholding.");
   return checkBankCopy(cache, id, { paper, sources: { bankInterest: bank.data } });
 }
 

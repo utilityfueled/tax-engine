@@ -288,6 +288,9 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   const scheduleA = result.scheduleA;
   const scheduleARequired = shouldIncludePAScheduleAReferenceSummary(scheduleA, residence.residency.status);
   const banks = input.form1099Int;
+  if (banks.some(bank => d(bank.federalWithheld).gt(0))) {
+    throw new Error("This Pennsylvania paper return has not been verified for a bank statement showing federal Box 4 withholding.");
+  }
   if (banks.length > 2) throw new Error("This Pennsylvania paper return supports at most two original bank statements.");
   if (banks.length === 1 && statements.length === 2) {
     const bank = OrdinaryBankInterestSchema.safeParse(Object.fromEntries(Object.entries(banks[0]).filter(([, value]) => value !== undefined)));

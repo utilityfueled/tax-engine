@@ -6,7 +6,7 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { confirmGuidedFederalOrdinaryPaperDraft, inspectSingleEmployerBankOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 import { cacheWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 
-export async function printedBank(amount: string, issuer = "Fictional Domestic Bank", ein = "12-3814267", account = "2187") {
+export async function printedBank(amount: string, issuer = "Fictional Domestic Bank", ein = "12-3814267", account = "2187", withholding = "") {
   const blanks = await PDFDocument.load(await readFile("sample-documents/downloads/irs-1099-int-2024.pdf"));
   const out = await PDFDocument.create();
   const [page] = await out.copyPages(blanks,[3]);
@@ -14,7 +14,7 @@ export async function printedBank(amount: string, issuer = "Fictional Domestic B
   out.addPage(page);
   const font = await out.embedFont(StandardFonts.Helvetica);
   for (const [text,x,y] of [["2025",433,689],[issuer,54,705],[ein,54,627],
-    ["111-22-3333",176,627],["Jordan A Example",54,590],[account,54,444],[amount,305,688]] as const) {
+    ["111-22-3333",176,627],["Jordan A Example",54,590],[account,54,444],[amount,305,688],[withholding,305,592]] as const) {
     if (text) page.drawText(text, {x,y,size:8,font});
   }
   return new File([Uint8Array.from(await out.save())], "annual-statement.pdf", {type:"application/pdf"});

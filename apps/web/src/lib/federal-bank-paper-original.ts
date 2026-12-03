@@ -5,7 +5,7 @@ import { loadPdfJs } from "./uploaded-document-detection";
 
 type ExpectedInterest = {
   taxYear: 2025 | 2026; recipientName: string; recipientSsn: string;
-  bank: { payer: string; payerTin?: string; accountReference?: string; interestIncome: string };
+  bank: { payer: string; payerTin?: string; accountReference?: string; interestIncome: string; federalWithheld?: string };
 };
 type Rect = readonly [number, number, number, number];
 type Box = { field: string; rect: Rect };
@@ -137,7 +137,10 @@ function checkFacts(values: string[][], expected: ExpectedInterest) {
   if (one(8) && !/^\d{9}$/.test(one(8))) hold("The payer routing number cannot be read.");
   const interest = money(one(9));
   if (!interest.gt(0) || !interest.eq(money(bank.interestIncome))) hold("The original box 1 amount differs.");
+  const withholding = money(one(12) || "0");
+  if (!withholding.eq(money(bank.federalWithheld ?? "0"))) hold("The original Box 4 federal withholding differs.");
   for (let i = 10; i < cells.length; i++) {
+    if (i === 12) continue;
     const value = one(i);
     if (!value) continue;
     const monetary = (i <= 21 && i !== 15) || i === 27 || i === 28;
@@ -145,7 +148,7 @@ function checkFacts(values: string[][], expected: ExpectedInterest) {
   }
 }
 
-/** Verify the actual original bytes before binding a domestic box 1-only statement. */
+/** Verify domestic interest and any Box 4 withholding against the recipient's original. */
 export async function inspectFederalBankPaperOriginal(file: File, expected: ExpectedInterest): Promise<void> {
   const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWorkerFetch: false });

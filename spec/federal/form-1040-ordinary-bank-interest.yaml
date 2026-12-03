@@ -13,7 +13,7 @@ lines:
     formula: |
       Require a single taxpayer with one ordinary W-2, standard deduction, one
       same-year primary-owner domestic bank Form 1099-INT and no other taxable
-      income. Require a checked original, zero other reportable boxes except separately supported Box 2 or Box 3 and no
+      income. Require a checked original, zero other reportable boxes except separately supported Boxes 2, 3 or 4 and no
       nominee, seller-financed mortgage, accrued bond interest, reduced OID,
       bond premium, savings-bond exclusion, foreign account or foreign trust
       Schedule B trigger. Apply the $1,500 threshold to the exact cents before
@@ -23,6 +23,19 @@ lines:
       when this return has no Schedule B.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source"
+  - line: "25b, 25d, 33, 34–37"
+    description: "Credit federal withholding from a single domestic savings statement"
+    formula: |
+      Match Box 4 and the recipient on the original Form 1099-INT. Report the
+      gross Box 1 interest on line 2b. Round the Box 4 amount on line 25b and
+      the W-2 withholding on line 25a, then add them on lines 25d and 33.
+      For $35,000 wages, $2,000 payroll withholding, $250.49 interest and
+      $60.12 bank withholding, total payments are $2,060. In 2025 the $2,105
+      tax leaves $45 due. In 2026 the $2,053 tax produces a $7 overpayment.
+      Match an uploaded Box 4 to the cent before rounding. Keep the bank
+      statement with the taxpayer's records and preserve the annual filing gate.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i1099int"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank withholding separately and reconciles the balance after reopening"
   - line: "9, 11a-b, 15, 16, 25a, 33, 34-37"
     description: "Add printed taxable interest to printed wages and recompute tax and settlement"
     formula: |

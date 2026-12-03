@@ -9,7 +9,8 @@ lines:
       Bind a single recipient Copy B of the January 2024 continuous-use form
       to the actual calendar year, named taxpayer and full SSN, institution
       and full EIN, supplied account identifier, and positive box 1 amount
-      in cents. All other tax boxes must be empty or zero, with no corrected
+      in cents. For the single-employer federal savings return, also match
+      the Box 4 withholding to the cent. Other tax boxes must be empty or zero, with no corrected
       or FATCA flags, foreign country, state identity or bond CUSIP.
       A domestic mailing address may follow the bank's name on separate lines.
       A second payer name in that block requires review.
@@ -24,3 +25,5 @@ lines:
       interest. Reopen the same bytes before producing Form 1040, PA-40 or
       Ohio IT 1040. Hold an extra upload, a changed source or a missing copy.
     testRef: "tests/apps/web/single-bank-upload-paper.test.ts::prints the reopened return with both verified source documents"
+    testRefs:
+      - "tests/apps/web/single-bank-upload-paper.test.ts::matches uploaded withholding to the cent before printing a saved bank return"

@@ -160,6 +160,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     </label>}
   </>;
   const twoBanks = bankEntries.length === 2;
+  const bankWithholding = bankEntries.length === 1 && parseGuidedDisplayAmount(bankEntries[0].federalWithheld).gt(0);
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
     entry => parseGuidedDisplayAmount(entry.usSavingsBondInterest).gt(0));
@@ -310,8 +311,13 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={cd?.bankTimeDepositConfirmed} onChange={bankTimeDepositConfirmed =>
                     edit({cdPenalty:{...cd, bankTimeDepositConfirmed}, bankInterestReturnConfirmed:null})} />
               </>}
+              {bankWithholding && <TextFact label="Last four digits of the recipient TIN on the Form 1099-INT showing Box 4 withholding"
+                value={draft.bankWithholdingRecipientLastFour ?? ""}
+                onChange={bankWithholdingRecipientLastFour => edit({bankWithholdingRecipientLastFour, bankInterestReturnConfirmed: null})} />}
               <BooleanFact label={twoBanks
                 ? "I matched both domestic Forms 1099-INT to my name, taxpayer ID and accounts. Only Box 1 has income. These statements and my W-2 are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
+                : bankWithholding
+                ? "I matched my Form 1099-INT recipient, gross interest in Box 1 and federal tax withheld in Box 4. All other amount boxes are empty or zero. My only income is my W-2 wages and this interest. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 : hasCdPenalty
                 ? "I checked my Form 1099-INT. Box 1 shows the gross interest and Box 2 shows my only adjustment. All other boxes are empty or zero. This interest and my W-2 are my only income. I have no dependents, credits, additional taxes or other federal payments."
                 : hasTreasuryInterest

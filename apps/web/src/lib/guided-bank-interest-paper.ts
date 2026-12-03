@@ -49,9 +49,14 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
       (!twoBanks && confirmed !== true) || noOtherTriggers !== true ||
       foreign?.hasForeignAccounts || foreign?.hasForeignTrust || foreign?.fbarRequired || foreign?.foreignAccountCountries?.length ||
       entry.stateTaxReporting !== "none" || entry.foreignCountry?.trim() || entry.sourceTaxYear?.trim() !== String(year) ||
-      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && !twoBanks && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty"))
+      !entry.federalWithheld?.trim() ||
+      interestSourceAmounts.some(([key]) => key !== "interestIncome" && !(singleWorker && !twoBanks && (key === "usSavingsBondInterest" || key === "earlyWithdrawalPenalty" || key === "federalWithheld"))
         && (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
     throw new Error("Confirm the taxable interest and other boxes on each current domestic statement and review the Schedule B questions.");
+  }
+  if (parseGuidedCurrency(entry.federalWithheld).gt(0) && (!/^\d{4}$/u.test(draft.bankWithholdingRecipientLastFour ?? "") ||
+      draft.bankWithholdingRecipientLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4))) {
+    throw new Error("Match the recipient on the Form 1099-INT showing Box 4 withholding.");
   }
   if (parseGuidedCurrency(entry.earlyWithdrawalPenalty).gt(0)) {
     const reporting = BankCdPenaltyReportingSchema.safeParse(draft.cdPenalty);

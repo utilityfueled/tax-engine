@@ -33,10 +33,16 @@ export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend
   payerTin: bankEmployerId,
 });
 
-export const SingleFilerBankInterestSchema = OrdinaryBankInterestSchema.extend({
+/** Uploaded recipient Copy B can verify ordinary interest and backup withholding. */
+export const BankInterestCopyBSchema = OrdinaryBankInterestSchema.extend({ federalWithheld: money });
+
+export const SingleFilerBankInterestSchema = BankInterestCopyBSchema.extend({
   interestIncome: money, earlyWithdrawalPenalty: money, usSavingsBondInterest: money,
 }).refine(record => d(record.earlyWithdrawalPenalty).isZero() || d(record.usSavingsBondInterest).isZero(),
   "The bank CD penalty return supports Box 1 interest and Box 2 penalties on one statement.")
+  .refine(record => d(record.federalWithheld).isZero() ||
+    (d(record.interestIncome).gt(0) && d(record.earlyWithdrawalPenalty).isZero() && d(record.usSavingsBondInterest).isZero()),
+    "Review Box 4 against the original domestic savings statement showing Box 1 interest.")
   .refine(record => taxableStatementInterest(record).gt(0) || d(record.earlyWithdrawalPenalty).gt(0),
     "Enter the taxable interest or early withdrawal penalty shown on the statement.");
 

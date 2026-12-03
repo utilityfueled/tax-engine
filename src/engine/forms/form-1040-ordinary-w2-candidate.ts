@@ -316,6 +316,7 @@ const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdin
   twoBankStatementsConfirmed: z.literal(true).optional(),
   treasuryInterest: TreasuryInterestReportingSchema.optional(),
   cdPenalty: BankCdPenaltyReportingSchema.optional(),
+  bankWithholdingRecipientLastFour: z.string().regex(/^\d{4}$/u).optional(),
 });
 
 const unemploymentStatement = z.strictObject({
@@ -516,6 +517,10 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
     }
   }
   const taxableInterest = taxableStatementInterest(sources.bankInterest).plus(second?.interestIncome ?? "0");
+  const bankWithheld = d(sources.bankInterest.federalWithheld);
+  if (bankWithheld.gt(0) && originals.bankWithholdingRecipientLastFour !== record.taxpayerSsn.slice(-4)) {
+    throw new Error("Match the owner of the original Form 1099-INT Box 4 withholding.");
+  }
   const penalty = d(sources.bankInterest.earlyWithdrawalPenalty);
   if (penalty.gt(0) !== Boolean(originals.cdPenalty) || (originals.cdPenalty &&
       originals.cdPenalty.recipientTinLastFour !== sources.taxpayer.primary.ssn.slice(-4))) {
@@ -544,7 +549,7 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
       originals.originalW2.sourceReference, originals.traditional401k);
   }
   const form1040 = projectOrdinaryW2(sources, originals, observedThrough, {
-    bankInterest: taxableInterest, earlyWithdrawalPenalty: penalty.gt(0) ? roundDollar(penalty) : undefined,
+    bankInterest: taxableInterest, bankWithheld, earlyWithdrawalPenalty: penalty.gt(0) ? roundDollar(penalty) : undefined,
     traditionalDeferral: Boolean(originals.traditional401k),
   });
   if (originals.traditional401k) requireZeroSaverCreditRate(d(form1040.lines["11b"]), originals.taxYear);
@@ -1072,7 +1077,7 @@ function projectOrdinaryW2(
   originals: Pick<z.output<typeof workpaperSchema>, "taxYear" | "canonicalInputSha256" | "fullRefundRequested"> &
     (Pick<z.output<typeof workpaperSchema>, "originalW2"> | Pick<z.output<typeof jointWageWorkpaper>, "originalW2s">),
   observedThrough: string,
-  { employeeDaycare = false, employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, earlyWithdrawalPenalty, dividend, longTermCapitalGain, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
+  { employeeDaycare = false, employerHsa = false, personalHsa, claimedStudent = false, senior, pension, retirement, cashGift, itemized, overtime, educator, studentLoan, bankInterest, bankWithheld, earlyWithdrawalPenalty, dividend, longTermCapitalGain, allowEarnedIncomeCredit = false, traditionalDeferral = false, minimumTax, joint = false, headOfHousehold = false, government }: {
     employeeDaycare?: boolean;
     employerHsa?: boolean;
     personalHsa?: ReturnType<typeof d>;
@@ -1088,6 +1093,7 @@ function projectOrdinaryW2(
     dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
     longTermCapitalGain?: ReturnType<typeof d>;
     bankInterest?: ReturnType<typeof d>;
+    bankWithheld?: ReturnType<typeof d>;
     earlyWithdrawalPenalty?: ReturnType<typeof d>;
     allowEarnedIncomeCredit?: boolean;
     traditionalDeferral?: boolean;
@@ -1202,8 +1208,8 @@ function projectOrdinaryW2(
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   if (minimumTax) checkOrdinaryW2MinimumTax(taxYear, agi, standard.standardDeduction, tax);
   const payrollPaid = roundDollar(withholding);
-  const benefitsPaid = roundDollar(government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? d(0));
-  const payments = payrollPaid.plus(benefitsPaid);
+  const statementWithholding = roundDollar(government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? bankWithheld ?? d(0));
+  const payments = payrollPaid.plus(statementWithholding);
   const overpayment = payments.gt(tax) ? payments.minus(tax).toFixed() : undefined;
   const owing = tax.gt(payments) ? tax.minus(payments).toFixed() : undefined;
   const income = reportedWages.toFixed();
@@ -1230,7 +1236,7 @@ function projectOrdinaryW2(
       "12e": deduction, "14": totalDeductions.toFixed(), "15": taxable.toFixed(), "16": assessed, "17": "0", "18": assessed,
       "21": "0", "22": assessed, "23": "0",
       ...(taxYear === 2025 ? { "24": assessed, "32": "0" } : { "24a": assessed, "24b": "0", "24c": assessed, "32a": "0", "32b": "0", "32c": "0" }),
-      "25a": payrollPaid.toFixed(), "25b": benefitsPaid.toFixed(), "25c": "0", "25d": paid, "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0",
+      "25a": payrollPaid.toFixed(), "25b": statementWithholding.toFixed(), "25c": "0", "25d": paid, "26": "0", "27a": "0", "28": "0", "29": "0", "30": "0", "31": "0",
       "33": paid, "34": overpayment, "35a": originals.fullRefundRequested ? overpayment : undefined, "37": owing,
     },
   };

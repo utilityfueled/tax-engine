@@ -508,3 +508,12 @@ lines:
       - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/interest"
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     testRef: "tests/apps/web/pa-private-two-w2-paper.test.ts::keeps the commuter's personal savings interest on the federal return only"
+  - line: "PA-40 line 13 and federal Form 1099-INT withholding"
+    description: "Keep federal Box 4 withholding separate from Pennsylvania tax payments"
+    formula: |
+      Federal backup withholding belongs on Form 1040 line 25b. It is not a
+      Pennsylvania withholding payment. Hold the private Pennsylvania packet
+      for a bank statement with federal withholding until that filing path
+      has been checked with the original state sources and printed PA-40.
+    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::reopens the supported federal bank withholding while the separate state packet stays held"

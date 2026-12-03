@@ -12,6 +12,7 @@ import { confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { calculateOrdinaryW2WithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { completeInterestSource } from "../../guided-interview/complete-facts";
@@ -37,7 +38,7 @@ const w2s: Record<Shape, FictionalW2> = {
 
 interface Interest { box1: string; credits: Array<{ creditedOn: string; amount: string }> }
 
-async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string; bothConfirmed?: boolean }) {
+async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; box4?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string; bothConfirmed?: boolean }) {
   const year = change.year ?? 2025;
   const state = ordinaryW2Interview(year);
   state.segmentation.stateCode = "PA";
@@ -52,7 +53,8 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
   Object.assign(person, { addressLine1: home.street, addressLine2: "", city: home.city, state: home.state, zip: home.zip });
   enterGuidedW2(state, 0, w2s[shape]);
   state.sectionData["income-investments"] = { brokerageEntries: [], dividendEntries: [], interestEntries: [{ ...completeInterestSource,
-    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", accountReference: "Community savings", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0" },
+    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", accountReference: "Community savings", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0",
+    ...(change.box4 === undefined ? {} : { federalWithheld: change.box4 }) },
     ...(change.secondBank ? [{ ...completeInterestSource, sourceTaxYear: String(year), payer: "Synthetic Lehigh Savings", payerTin: "84-7654321", accountReference: "Lehigh checking", interestIncome: change.secondBank, usSavingsBondInterest: "0" }] : [])] };
   if (year === 2025 && !change.federalOnly) {
     const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
@@ -93,6 +95,7 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
     ...ordinaryW2PaperFacts(year), occupation: "Technician", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
     ordinaryReturnConfirmed: null, bankInterestReturnConfirmed: true, bankStatementReference: "Fictional Keystone Community Bank 1099-INT",
     noScheduleBTriggersConfirmed: true,
+    ...(change.box4 === undefined ? {} : { bankWithholdingRecipientLastFour: needed(person.ssn).slice(-4) }),
     ...(change.bothConfirmed ? { secondBankStatementReference: "Fictional Lehigh Savings 1099-INT", twoBankStatementsConfirmed: true } : {}),
     // Main's step (a1bd61d8) reports Box 3 once its recipient and reporting history are confirmed.
     ...(new Decimal(change.box3 ?? "0").gt(0) ? { treasuryInterest: { reportingHistoryReference: "Fictional Treasury interest statements and prior return",
@@ -343,4 +346,18 @@ it("reopens one employee and one uploaded bank Copy B before printing the PA-40"
     await cacheWorkspaceDocumentFiles(input.workspace.id, [{ documentId: "verified-bank-copy", file: await printedBank("1234.55") }]);
     await expect(prepareSavedPennsylvaniaW2PaperPacket(input)).rejects.toThrow(/has changed/);
   } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
+});
+
+it("reopens the supported federal bank withholding while the separate state packet stays held", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const resident = cases["resident ordinary bank interest"];
+  const input = await preparedInterest("resident", resident.interest, { due: resident.due, box4: "60.12" });
+  try {
+    const federal = needed(prepareGuidedFederalBankInterestReturn(input.state));
+    const result = calculateOrdinaryW2WithBankInterest(federal.sources, federal.workpaper, input.observedThrough);
+    expect(result.lines).toMatchObject({ "2b": "1235", "25a": "5200", "25b": "60", "25d": "5260", "33": "5260" });
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(input)).rejects.toThrow(/box 4|federal (?:tax )?withhold/i);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(input.workspace.id);
+  }
 });
