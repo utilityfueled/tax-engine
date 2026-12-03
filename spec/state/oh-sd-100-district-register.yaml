@@ -45,6 +45,10 @@ notes: |
   multiple districts are separate methods; the existing Hillsdale/Virginia part-year
   payroll method is unchanged. Whole dollars, rounded half up, as printed on the form.
 lines:
+  - line: "senior-retiree-district-confirmation"
+    description: "2025 senior retiree's confirmed full-year earned-income district, independent of Ohio tax and payment eligibility"
+    formula: "Booklet p.56 and p.59: employee compensation and net self-employment are the only earned school income. For the confirmed single senior with only one fully taxable Code 7 employer pension and SSA-1099, the earned base is zero. Retain the explicitly confirmed dated Finder name and number and county matched to the actual single full-year Ohio domicile and registered 2025 earned district. Bind to both current federal originals and require reconfirmation after any material source change. The district receipt supplies no Ohio payment assumption, credit, return eligibility, state totals or filing copy."
+    testRef: "tests/apps/web/oh-senior-retiree-district.test.ts::retains the verified earned district after reopening without adding an Ohio return or payment source"
   - line: "register"
     description: "Verified 2025 district register: taxing rows and explicit non-taxing rows"
     formula: "Lookup returns code, official name, base and rate for the seven admitted rows; unknown codes return undefined and never mean non-taxing; every taxing row equals the older 2025 rate period table"

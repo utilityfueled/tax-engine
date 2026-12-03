@@ -70,6 +70,7 @@ import {
   emptyRentalPropertyEntry,
   emptyRetirementEntry,
   emptyScheduleCExpenses,
+  emptyStateReturnData,
   emptyW2Entry,
   getGuidedFlowStorageKey,
   clearGuidedReitPtpLossSelection,
@@ -113,6 +114,8 @@ import { SectionOtherTaxes } from "./section-other-taxes";
 import { SectionPayments } from "./section-payments";
 import { SectionReview } from "./section-review";
 import { SeniorRetireePaperSourceDetails } from "./senior-retiree-paper-source-details";
+import { OhioSeniorRetireeDistrictDetails } from "./ohio-senior-retiree-district-details";
+import { hasGuidedSingleSeniorRetiree } from "@/lib/guided-single-senior-retiree";
 import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-source-details";
 import { PACommuterEstimate } from "./pa-commuter-estimate";
 import { SectionStateReturn } from "./section-state-return";
@@ -821,11 +824,16 @@ function SectionContent({
       );
     case "state-return": {
       const originalInput = stateProjection.originalInput;
+      const stateData = getSectionData(state, "state-return");
       return (
         <SectionStateReturn
           currentWorkspaceId={workspace.storageMode === "local-browser" ? workspace.id : undefined}
           commuterEstimate={state.segmentation.stateCode === "PA" && state.taxYear === 2026 && state.segmentation.filingStatus === "single" ?
             <PACommuterEstimate state={state} hasAnnualDocuments={workspace.documents.length > 0} onChange={data => onStateChange(updateSectionData(state, "state-return", data))} /> : undefined}
+          retireeSchoolDistrict={state.segmentation.stateCode === "OH" && hasGuidedSingleSeniorRetiree(state) ?
+            <OhioSeniorRetireeDistrictDetails state={state} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId ?? null}
+              onChange={ohioSeniorRetireeDistrict => onStateChange(updateSectionData(state, "state-return",
+                { ...emptyStateReturnData, ...stateData, ohioSeniorRetireeDistrict }))} /> : undefined}
           stateCode={state.segmentation.stateCode as SupportedStateCode}
           originalInput={originalInput}
           ordinaryOriginalInput={stateProjection.ordinaryOriginalInput}
@@ -834,7 +842,7 @@ function SectionContent({
           reciprocalDisplayObservation={stateProjection.reciprocalDisplayObservation}
           taxYear={state.taxYear}
           filingStatus={state.segmentation.filingStatus ? mapFilingStatus(state.segmentation.filingStatus) : null}
-          data={getSectionData(state, "state-return")}
+          data={stateData}
           guidedPreview={guidedPreview}
           onDataChange={(data: StateReturnData) =>
             onStateChange(updateSectionData(state, "state-return", data))

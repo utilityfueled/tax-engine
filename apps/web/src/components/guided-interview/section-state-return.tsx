@@ -160,6 +160,7 @@ export function SectionStateReturn({
   stateCode,
   currentWorkspaceId,
   commuterEstimate,
+  retireeSchoolDistrict,
   data,
   guidedPreview,
   onDataChange,
@@ -174,6 +175,7 @@ export function SectionStateReturn({
   stateCode: SupportedStateCode;
   currentWorkspaceId?: string;
   commuterEstimate?: React.ReactNode;
+  retireeSchoolDistrict?: React.ReactNode;
   originalInput?: TaxYearInput | null;
   ordinaryOriginalInput?: TaxYearInput | null;
   primaryName?: import('@/lib/guided-pa-ordinary-return-facts').GuidedPAPrimaryName;
@@ -296,6 +298,7 @@ export function SectionStateReturn({
           <OhioResidencyDetails originalInput={originalInput ?? null} data={current.ohioResidency} taxYear={taxYear} filingStatus={filingStatus}
             reviewOrdinaryAllocations={current.ohio2026OrdinaryEmployment !== undefined}
             onChange={ohioResidency => onDataChange({...current, ohioResidency})} />
+          {retireeSchoolDistrict}
           <OhioPaymentDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.ohioPayments}
             onChange={ohioPayments => onDataChange({...current, ohioPayments})} />
           {taxYear === 2026 && (current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency' || current.ohio2026OrdinaryEmployment) &&
@@ -311,7 +314,7 @@ export function SectionStateReturn({
             stateSourceConflict={ohioSchoolSourceConflict || Boolean(current.stateEstimatedPayments?.length || withholdingEntries.length
               || (current.additionalStateWithholding?.trim() && !/^0+(?:\.0+)?$/.test(current.additionalStateWithholding.trim())))}
             onChange={ohio2026SchoolSources=>onDataChange({...current,ohio2026SchoolSources})}/>}
-          {(current.ohioResidency?.schoolDistrictStatus==='actual_district_sources_required'||current.ohioSchoolDistrict)&&<OhioSchoolDistrictDetails schoolDisplayObservation={schoolDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioSchoolDistrict} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioSchoolDistrict=>onDataChange({...current,ohioSchoolDistrict})}/>}
+          {((!retireeSchoolDistrict&&current.ohioResidency?.schoolDistrictStatus==='actual_district_sources_required')||current.ohioSchoolDistrict)&&<OhioSchoolDistrictDetails schoolDisplayObservation={schoolDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioSchoolDistrict} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioSchoolDistrict=>onDataChange({...current,ohioSchoolDistrict})}/>}
 
         </>}
         {stateCode==='PA'&&(filingStatus==='married_filing_jointly'||filingStatus==='mfj'||current.paMarriedOrdinarySources!==undefined)?<>

@@ -18,6 +18,7 @@ import {buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from './gu
 import {ohioBusinessActualValues,invalidateOhioBusiness} from './guided-ohio-business-facts';
 import {buildGuidedOhioResidentCreditSources,ohioResidentCreditActualValues,invalidateOhioResidentCredit,type OhioResidentCreditDraft} from './guided-ohio-resident-credit-sources';
 import {buildGuidedOhioSchoolDistrictFacts,guidedOhioSchoolScheduleAPaymentClaim,type OhioSchoolDistrictDraft} from './guided-ohio-school-district-facts';
+import type { OhioSeniorRetireeDistrictDraft } from "./guided-ohio-senior-retiree-district";
 import {buildGuidedPAMarriedOrdinarySources,assertMarriedPASavedLedger} from './guided-pa-married-ordinary-sources';
 import {PAMarriedPaymentSourcesSchema} from '@/models/pa-married-payment-sources';
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "./guided-interview-bridge";
@@ -1541,6 +1542,7 @@ export interface StateReturnData {
   lastConfirmedOHSchoolScheduleAPaymentYear?: number;
   ohioReturnHeaderSources?: OhioReturnHeaderDraft;
   ohioSchoolDistrict?: OhioSchoolDistrictDraft;
+  ohioSeniorRetireeDistrict?: OhioSeniorRetireeDistrictDraft;
   ohio2026SchoolSources?: Ohio2026SchoolDraft;
   ohio2026OrdinaryEmployment?: Ohio2026OrdinaryEmploymentDraft;
   ohioReciprocalWages?: OhioReciprocalWagesDraft;
