@@ -115,7 +115,7 @@
     "apps/web/src/components/guided-interview/estimated-investment-household-details.tsx": "7f77de2da53a879528a26f5017168c83a591010a04d48ad82ef5c682a8e32fb6",
     "apps/web/src/components/guided-interview/estimated-tax-source-details.tsx": "884b4eeeeab7d08eb097c3134868961a005d1a0bf3438d0e5509913daeeb80ac",
     "apps/web/src/components/guided-interview/fact-fields.tsx": "aa4fcda63a24a39ea368bb7282b2df1487ba2f27ecd3710c6bad16f90a22dc1f",
-    "apps/web/src/components/guided-interview/federal-ordinary-paper-source-details.tsx": "5d51b807e7115b31eb4ba49348750fe31afe66542649611babfbeb0edc99c09e",
+    "apps/web/src/components/guided-interview/federal-ordinary-paper-source-details.tsx": "5b40fab8c8aef864f68c4a5e6c1dbd1739d5eb8d4b44c9538ed0dfa85b1bdd08",
     "apps/web/src/components/guided-interview/foreign-capital-originals-details.tsx": "5920e48b1e772d01c5687ea3064112727e62e98aef7152a8dbb563f6194fe784",
     "apps/web/src/components/guided-interview/foreign-income-details.tsx": "077e8e7b7ca236d8d250bed8322e44e4f3b68d2c09a3b074e975b28b745e8428",
     "apps/web/src/components/guided-interview/foreign-tax-carryover-details.tsx": "f180bcb693b02d344023f4c0aef67c20512ec379b30dd0103e041f621e2d6989",

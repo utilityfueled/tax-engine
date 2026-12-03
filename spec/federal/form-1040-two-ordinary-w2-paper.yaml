@@ -11,7 +11,9 @@ lines:
     description: "Bind an uploaded Form 1099-INT to the same two-employer return"
     formula: |
       A taxpayer may enter the one original domestic Box 1 statement kept on
-      paper or choose its uploaded recipient Copy B. An uploaded copy must match
+      paper or choose its uploaded recipient Copy B. If an upload has no known
+      year, direct the taxpayer to confirm its printed year in Your Documents
+      before showing it in the bank selector. An uploaded copy must match
       the actual annual statement, recipient, payer and exact amounts. Retain
       its document ID and original byte digest in the confirmation. Count only
       this checked statement and the selected employer originals. Re-read the
