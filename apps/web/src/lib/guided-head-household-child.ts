@@ -20,6 +20,17 @@ export interface HeadHouseholdDraft {
   sourceReference?: string; totalCost?: string; paidByTaxpayer?: string; unmarriedAtYearEnd?: boolean | null; child?: JointChildDraft;
 }
 
+export function readRefundableChildEvidence(state: GuidedFlowState, refundableChild: RefundableChildDraft) {
+  const { onlyWagesAndRefundableFamilyCreditsConfirmed: _scope, ...answers } = refundableChild;
+  const inputEic = buildTaxInputFromGuidedData(state)?.eic;
+  const evidence = RefundableChildSources.safeParse({ claimantEligibility: inputEic?.claimantEligibility,
+    disallowanceSources: inputEic?.disallowanceSources, answers });
+  if (!evidence.success || evidence.data.disallowanceSources.preparationAsOfDate !== currentLocalCivilDate()) {
+    throw new Error("Complete the current IRS history and claimant records in About You and confirm your child's income and residence records.");
+  }
+  return evidence.data;
+}
+
 export function headHouseholdPaperInputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   const personal = state.sectionData["personal-info"];
   const household = draft.household;
@@ -34,18 +45,12 @@ export function headHouseholdPaperInputs(state: GuidedFlowState, draft: GuidedFe
   const row = collectHeadHouseholdOriginal(state, draft);
   const { w2, ...base } = row.sources;
   const { child: _child, refundableChild, daycare, ...homeRecord } = household;
-  const { onlyWagesAndRefundableFamilyCreditsConfirmed, ...answers } = refundableChild ?? {};
-  const inputEic = refundableChild ? buildTaxInputFromGuidedData(state)?.eic : undefined;
-  const evidence = refundableChild && RefundableChildSources.safeParse({ claimantEligibility: inputEic?.claimantEligibility,
-    disallowanceSources: inputEic?.disallowanceSources, answers });
-  if (evidence && (!evidence.success || evidence.data.disallowanceSources.preparationAsOfDate !== currentLocalCivilDate())) {
-    throw new Error("Complete the current IRS history and claimant records in About You and confirm your child's income and residence records.");
-  }
+  const evidence = refundableChild && readRefundableChildEvidence(state, refundableChild);
   const careInput = daycare && buildTaxInputFromGuidedData(state);
   if (daycare && (refundableChild || !careInput?.dependentCare)) throw new Error("Complete the paid care and provider records in Credits.");
   const care = careInput && OrdinaryDaycareFacts.parse(careInput.dependentCare);
   const benefits = careInput?.dependentCareBenefits && DaycareEmployeeBenefits.parse(careInput.dependentCareBenefits);
-  const sources = { ...base, w2s: [w2], ...(care ? { dependentCare: care } : {}), ...(benefits ? { dependentCareBenefits: benefits } : {}), ...(evidence?.success ? { refundableChild: evidence.data } : {}) };
+  const sources = { ...base, w2s: [w2], ...(care ? { dependentCare: care } : {}), ...(benefits ? { dependentCareBenefits: benefits } : {}), ...(evidence ? { refundableChild: evidence } : {}) };
   const { originalW2, noQualifyingEicChildConfirmed: _noChild, onlyOrdinaryWagesAndWithholdingConfirmed: _wagesOnly,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _noCredits, ...common } = row.workpaper;
   const { originalW2: copyB, ...identity } = row.paper;
@@ -56,7 +61,7 @@ export function headHouseholdPaperInputs(state: GuidedFlowState, draft: GuidedFe
     reimbursedAmount: daycare.reimbursedAmount?.trim() ? parseGuidedCurrency(daycare.reimbursedAmount).toFixed() : undefined,
   });
   const scope = daycareReceipt ? { coveredCredits, daycareReceipt, canonicalInputSha256: digestDaycareHouseholdSources(sources) }
-    : refundableChild ? { onlyWagesAndRefundableFamilyCreditsConfirmed, canonicalInputSha256: digestRefundableHeadHouseholdSources(sources) }
+    : refundableChild ? { onlyWagesAndRefundableFamilyCreditsConfirmed: refundableChild.onlyWagesAndRefundableFamilyCreditsConfirmed, canonicalInputSha256: digestRefundableHeadHouseholdSources(sources) }
     : { coveredCredits, ordinaryWagesAndChildCreditOnly: facts.ordinaryWagesAndChildCreditOnly, canonicalInputSha256: digestHeadOfHouseholdChildSources(sources) };
   const workpaper = { ...originals, ...scope, originalW2s: [originalW2], homeRecord, childRecord: {
       sourceTaxYear: state.taxYear, sourceReference: facts.sourceReference, firstName: child.firstName, lastName: child.lastName,

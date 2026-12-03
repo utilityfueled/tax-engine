@@ -299,18 +299,20 @@ export async function prepareJointWagesWithInterestPaperPacket(input: WagePaperF
 
 export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & {
   copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
-  form2441Template?: Uint8Array; schedule3Template?: Uint8Array; scheduleBTemplate?: Uint8Array;
+  form2441Template?: Uint8Array; schedule3Template?: Uint8Array; scheduleBTemplate?: Uint8Array; scheduleEicTemplate?: Uint8Array; schedule3ATemplate?: Uint8Array;
 }) {
   const two = input.workpaper && typeof input.workpaper === "object" && "secondChildRecord" in input.workpaper;
-  const { form1040, schedule8812, childRecords, daycare } = (two ? calculateJointTwoChildForm1040 : calculateJointFamilyForm1040)(input.sources, input.workpaper, input.observedThrough);
+  const { form1040, schedule8812, childRecords, daycare, familyCredits } = (two ? calculateJointTwoChildForm1040 : calculateJointFamilyForm1040)(input.sources, input.workpaper, input.observedThrough);
   const packet = await renderJointPacket(input, form1040, childRecords);
   const { names, primarySsn } = jointScheduleIdentity(input.sources);
-  const [schedule, careAttachments, scheduleB] = await Promise.all([
-    renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, names, primarySsn, schedule8812),
+  const [schedule, careAttachments, scheduleB, scheduleEic, schedule3A] = await Promise.all([
+    renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, names, primarySsn, schedule8812, Boolean(familyCredits)),
     daycare && renderDaycareAttachments(form1040.taxYear, names, primarySsn, daycare, input.form2441Template, input.schedule3Template),
     form1040.lines["2b"] === undefined ? undefined : renderOrdinaryBankInterestScheduleB(input.sources, names, primarySsn, form1040.lines["2b"], input.scheduleBTemplate),
+    familyCredits && renderOrdinaryFamilyScheduleEic(input.scheduleEicTemplate, form1040.taxYear, names, primarySsn, childRecords[0], familyCredits.months),
+    familyCredits?.schedule3A && renderOrdinaryChildlessEicSchedule3A(input.schedule3ATemplate, names, primarySsn, familyCredits.schedule3A),
   ]);
-  return { ...packet, ...careAttachments, schedule8812: schedule, scheduleB };
+  return { ...packet, ...careAttachments, schedule8812: schedule, scheduleB, scheduleEic, schedule3A };
 }
 
 export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInput & {

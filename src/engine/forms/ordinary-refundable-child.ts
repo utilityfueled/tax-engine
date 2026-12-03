@@ -10,6 +10,7 @@ import { ChildlessEicPaperAnswers, ChildlessEicPaperSources } from "./ordinary-w
 import { calculateEic } from "./schedule-eic.js";
 
 export const RefundableChildAnswers = ChildlessEicPaperAnswers.omit({ noOtherItemsExceptEicConfirmed: true }).extend({
+  spouseUsCitizenConfirmed: z.literal(true).optional(),
   residenceReference: z.string().trim().min(1), residenceMonths: z.string().regex(/^(?:[7-9]|1[0-2])$/),
   continuousUsStayFrom: z.string().refine(isActualDate), continuousUsStayThrough: z.string().refine(isActualDate),
   continuousOnlyUsStayConfirmed: z.literal(true), unmarriedLivingChildConfirmed: z.literal(true),
@@ -34,13 +35,15 @@ export function calculateRefundableChildEic(input: {
       months !== child.monthsLivedWithYou || months !== Number(answers.residenceMonths)) {
     throw new Error("Reconcile the child's actual complete months of continuous U.S. residence with the household record.");
   }
-  const [history] = disallowanceSources.filers ?? [];
+  const joint = taxpayer.filingStatus === "married_filing_jointly";
+  if (!joint && taxpayer.filingStatus !== "head_of_household") throw new Error("Review the family filing status.");
+  const histories = disallowanceSources.filers;
+  const homes = [claimantEligibility.primaryChildless, claimantEligibility.spouseChildless];
   if (disallowanceSources.claimStatus !== "preparing" || disallowanceSources.preparationAsOfDate !== observedThrough ||
-      disallowanceSources.reviewedThroughDate !== observedThrough || disallowanceSources.filers?.length !== 1 ||
-      history?.denials?.length !== 0 || history?.laterAllowances?.length !== 0 ||
-      (claimantEligibility.primaryChildless && (claimantEligibility.primaryChildless.mainHomeInUnitedStatesMoreThanHalfYear !== true ||
-        claimantEligibility.primaryChildless.countedMilitaryDutyOutsideUnitedStates !== false))) {
-    throw new Error("Reconcile the parent's complete IRS credit history through the preparation date.");
+      disallowanceSources.reviewedThroughDate !== observedThrough || histories?.length !== (joint ? 2 : 1) ||
+      histories.some(history => history.denials?.length !== 0 || history.laterAllowances?.length !== 0) ||
+      homes.some(home => home && (home.mainHomeInUnitedStatesMoreThanHalfYear !== true || home.countedMilitaryDutyOutsideUnitedStates !== false))) {
+    throw new Error("Reconcile each parent's complete IRS credit history through the preparation date.");
   }
   const qualification = calculateEicQualifyingChildSources({ taxpayer, allCandidateChildrenIncluded: true, children: [{
     sourceId: "dependent:0", sourceReference: answers.residenceReference, original: child,
@@ -51,19 +54,19 @@ export function calculateRefundableChildEic(input: {
     allOtherEligibleClaimantsIncluded: true, otherEligibleClaimants: [],
   }] });
   if (qualification.ssnCountedChildSourceIds.length !== 1) throw new Error("Review the qualifying child and timely SSN.");
-  const eic = calculateEic({ filingStatus: "head_of_household", qualifyingChildren: 1, qualifyingChildPresent: true,
+  const eic = calculateEic({ filingStatus: taxpayer.filingStatus, qualifyingChildren: 1, qualifyingChildPresent: true,
     earnedIncome: wages, agi: wages, investmentIncome: d(0), mfsEicEligible: false,
     claimantInput: { taxpayer, standardDeductionFacts: input.standardDeductionFacts, eic: { claimantEligibility } },
     disallowanceInput: { taxpayer, sources: disallowanceSources, qualifyingChildPresent: true } },
     year === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS);
   if (!eic.credit.gt(0) || !actc.gt(0)) throw new Error(eic.disqualificationReason ?? "Review eligibility for both refundable credits.");
   if (year === 2025) {
-    if (answers.originalReturnConfirmed || answers.receiveBenefitConfirmed || answers.usCitizenConfirmed) throw new Error("Review the annual benefit election.");
+    if (answers.spouseUsCitizenConfirmed || answers.originalReturnConfirmed || answers.receiveBenefitConfirmed || answers.usCitizenConfirmed) throw new Error("Review the annual benefit election.");
     return { credit: eic.credit, months };
   }
-  if (!answers.originalReturnConfirmed || !answers.receiveBenefitConfirmed || !answers.usCitizenConfirmed) throw new Error("Confirm the original return, citizenship and 2026 benefit election.");
-  const schedule3A = calculateDraftSchedule3A({ taxYear: year, returnForm: "1040", filingStatus: "head_of_household",
+  if (Boolean(answers.spouseUsCitizenConfirmed) !== joint || !answers.originalReturnConfirmed || !answers.receiveBenefitConfirmed || !answers.usCitizenConfirmed) throw new Error("Confirm the original return, citizenship and 2026 benefit election.");
+  const schedule3A = calculateDraftSchedule3A({ taxYear: year, returnForm: "1040", filingStatus: taxpayer.filingStatus,
     earnedIncomeCredit: eic.credit, additionalChildTaxCredit: actc, refundableAmericanOpportunityCredit: "0", refundableAdoptionCredit: "0",
-    schedule3Payments: "0", totalTaxBeforeForm1062: assessed, schedule2Line20: "0", claimContext: "original", benefitElection: "receive", taxpayerEligibility: "yes" });
+    schedule3Payments: "0", totalTaxBeforeForm1062: assessed, schedule2Line20: "0", claimContext: "original", benefitElection: "receive", taxpayerEligibility: "yes", ...(joint ? {spouseEligibility:"yes" as const} : {}) });
   return { credit: eic.credit, months, schedule3A };
 }

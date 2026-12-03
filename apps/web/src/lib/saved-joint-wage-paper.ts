@@ -23,10 +23,10 @@ export async function prepareSavedJointWagePacket(input: {
   }
   if ("childRecord" in confirmed.workpaper) {
     if (!input.schedule8812Template) throw new Error("Load the annual Schedule 8812 for the child credit.");
-    const family = { ...payload, scheduleBTemplate: input.scheduleBTemplate, schedule8812Template: input.schedule8812Template,
+    const family = { ...payload, scheduleEicTemplate: input.scheduleEicTemplate, schedule3ATemplate: input.schedule3ATemplate, scheduleBTemplate: input.scheduleBTemplate, schedule8812Template: input.schedule8812Template,
       form2441Template: input.form2441Template, schedule3Template: input.schedule3Template };
     return "homeRecord" in confirmed.workpaper
-      ? prepareHeadOfHouseholdChildPacket({ ...family, scheduleEicTemplate: input.scheduleEicTemplate, schedule3ATemplate: input.schedule3ATemplate })
+      ? prepareHeadOfHouseholdChildPacket(family)
       : prepareJointFamilyPaperPacket(family);
   }
   return prepareJointOrdinaryWagePaperPacket(payload);

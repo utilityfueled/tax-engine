@@ -57,3 +57,21 @@ lines:
       plus Schedule B when required. Potential EIC or refundable child credit requires separate review.
     irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf; https://www.irs.gov/pub/irs-pdf/i1040sb.pdf; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf"
     testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::reopens two earners with one child and savings on the annual printed forms"
+  - line: "Schedule EIC lines 1–6, Schedule 8812 Parts I, II-A and II-C, and Form 1040 lines 27a, 28 and 32–35a"
+    description: "One married wage earner, one qualifying child, both refundable credits."
+    formula: |
+      Both parents file together and each confirms actual identity, timely employment-valid SSN,
+      US residency, their own complete dated EIC history and no prior denial. The spouse with no
+      income is identified separately from the W-2 recipient. Reconcile school and custody
+      records to one child under 17 with a valid SSN and a continuous US stay over half the year.
+      Use the MFJ one-child EIC column for both earned wages and AGI. Schedule 8812 line 9 is
+      $400,000; line 14 is the lesser of available child credit and actual regular tax.
+      Line 27 is the least of unused CTC, $1,700 and 15% of earned income above $2,500.
+      At $35,000 of wages and $2,000 withholding the 2025 Tax Table gives $353, fully offset
+      by CTC; EIC is $3,600 and ACTC $1,700, refunding $7,300. For 2026 tax and CTC equal
+      $281; EIC is $3,809 and ACTC $1,700, refunding $7,509. Complete Schedule EIC on the shared
+      child; attach both credit schedules and original Copy B. For 2026, total refundable credits
+      $5,509 enter line 32a and Schedule 3-A; count both spouses' eligibility and affirmative
+      original-return election. Final 2026 Schedule 3-A and annual instructions are pending.
+    irsRef: "https://www.irs.gov/pub/irs-prior/p596--2025.pdf; https://www.irs.gov/pub/irs-pdf/p1040.pdf; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf; https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf"
+    testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::reopens the one-earner joint return with earned income and additional child credits"

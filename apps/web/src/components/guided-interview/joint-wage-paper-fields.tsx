@@ -1,4 +1,5 @@
 import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-paper";
+import { RefundableFields } from "./refundable-child-paper-fields";
 import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
@@ -32,7 +33,7 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
         bankRecipientLastFour:undefined,jointWagesInterestAndChildCreditConfirmed:undefined,spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
     {facts.daycare && (bankInterest || childrenNames.length !== 1) &&
       <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>}
-    {oneW2 && childrenNames.length === 0 && !bankInterest
+    {oneW2 && (childrenNames.length === 0 || Boolean(facts.refundableChild)) && !bankInterest
       ? <label className="guided-field"><span className="guided-field-label">Which spouse confirms they had no wages or other income in {year}?</span>
           <select className="guided-input" value={facts.noIncomeSpouse ?? ""} onChange={event => {
             const role = event.target.value;
@@ -68,6 +69,8 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
     </>}
     {bankInterest && !oneW2 && (facts.spouseWithoutWages || facts.spouseWithoutWagesIncome) &&
       <button type="button" className="utility-button" onClick={() => edit({spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined})}>Clear prior single-earner savings answers</button>}
+    {facts.refundableChild && (bankInterest || !oneW2 || childrenNames.length !== 1) &&
+      <button type="button" onClick={() => edit({ refundableChild:undefined, noIncomeSpouse:undefined })}>Remove refundable child credit records</button>}
     {bankInterest ? <>
       <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
         onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesInterestAndChildCreditConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
@@ -93,12 +96,17 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
         <ChildPaperFields child={facts.secondChild ?? {}} updateChild={patch => edit({ secondChild: { ...facts.secondChild, ...patch } })} joint twoChildren second />
       </fieldset>
     </> : childrenNames.length === 1 ? <>
-      {facts.daycare
+      {oneW2 && !facts.daycare && (facts.refundableChild
+        ? <button type="button" onClick={() => edit({refundableChild:undefined,noIncomeSpouse:undefined})}>Remove refundable child credit records</button>
+        : <button type="button" onClick={() => edit({refundableChild:{}, onlyWagesConfirmed:undefined, child:{...child, ordinaryWagesAndChildCreditOnly:undefined}})}>Add earned income and additional child tax credit records</button>)}
+      {!facts.refundableChild && (facts.daycare
         ? <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>
         : <button type="button" onClick={() => edit({ daycare: {}, onlyWagesConfirmed: undefined,
-            child: { ...child, ordinaryWagesAndChildCreditOnly: undefined } })}>Add daycare payment records</button>}
+            child: { ...child, ordinaryWagesAndChildCreditOnly: undefined } })}>Add daycare payment records</button>)}
       {facts.daycare && <DaycarePaperFields receipt={facts.daycare} joint onChange={daycare => edit({ daycare })} />}
-      <ChildPaperFields child={child} updateChild={updateChild} joint refundable={Boolean(facts.daycare)} />
+      <ChildPaperFields child={child} updateChild={updateChild} joint refundable={Boolean(facts.daycare || facts.refundableChild)} />
+      {facts.refundableChild && <RefundableFields joint year={year} facts={facts.refundableChild}
+        update={patch => edit({refundableChild:{...facts.refundableChild,...patch}})} />}
     </> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
       value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />}
     <p>Both spouses must sign and date the printed joint return.</p>

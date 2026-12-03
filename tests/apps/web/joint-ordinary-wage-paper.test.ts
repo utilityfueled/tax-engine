@@ -11,6 +11,8 @@ import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-or
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { printed1040Amount, printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
+import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
+import { currentLocalCivilDate } from "@/utils/civil-date";
 import { jointBankInterestInterview } from "../../fixtures/ordinary-joint-bank-interest";
 import { jointWageInterview as jointCase } from "../../fixtures/ordinary-joint-wages";
 
@@ -288,5 +290,49 @@ it("reopens two earners with one child and savings on the annual printed forms",
     expect(prepareGuidedJointWageReturn(state)?.sources).toHaveProperty("scheduleBPartThree");
     personal.dependents[0].firstName="Morgan";
     expect(prepareGuidedJointWageReturn(state)).toBeNull();
+  }
+});
+
+it("reopens the one-earner joint return with earned income and additional child credits",async()=>{
+  for (const year of [2025,2026] as const) for (const earner of ["primary","spouse"] as const) {
+    const {state,draft}=jointCase(year);
+    const personal=state.sectionData["personal-info"]; const wages=state.sectionData["income-w2"]; assert.ok(personal && wages);
+    wages.entries.splice(earner==="primary"?1:0,1);
+    const joint={...draft.jointWages, onlyWagesConfirmed:false, noIncomeSpouse:earner==="primary"?"spouse" as const:"primary" as const,
+      child:{sourceReference:"Custody and birth record",relationship:"Daughter" as const, sharedUsHomeConfirmed:true,
+        dependencyTestsConfirmed:true,noForm8862Required:true,fullTimeStudent:false,permanentlyDisabled:false},
+      refundableChild:{incomeSourceReference:"Wages, bank and family financial records",residenceReference:"School attendance and lease",residenceMonths:"9",
+        continuousUsStayFrom:`${year}-01-01`,continuousUsStayThrough:`${year}-09-30`,continuousOnlyUsStayConfirmed:true,unmarriedLivingChildConfirmed:true,
+        childTimelySsnConfirmed:true,onlyChildAndSoleClaimantConfirmed:true,noInvestmentIncomeConfirmed:true,noForeignIncomeOrForm2555Confirmed:true,
+        ordinaryEligibleWagesOnlyConfirmed:true,onlyWagesAndRefundableFamilyCreditsConfirmed:true,
+        ...(year===2026?{originalReturnConfirmed:true,receiveBenefitConfirmed:true,usCitizenConfirmed:true,spouseUsCitizenConfirmed:true}:{})}};
+    const family={...draft,...(earner==="spouse"?draft.secondW2:{}),secondW2:undefined,jointWages:joint};
+    personal.dependentCount="1"; personal.dependentCountConfirmedForYear=undefined; personal.employmentValidSsnIssuedByDueDate=true;
+    personal.childTaxCredit={bonaFidePuertoRicoResident:false,puertoRicoExcludedIncome:"0",form4563ExcludedIncome:"0"};
+    personal.dependents=[{firstName:"Avery",lastName:"River",ssn:"345-67-8910",dateOfBirth:"2017-04-07",relationship:"child",monthsLivedWithYou:"9",
+      qualifiesForCTC:true,ctcSsnEligible:true,qualifiesForEIC:true,qualifiesForODC:false}];
+    personal.eicClaimantEligibility={sourceTaxYear:String(year),sourceReference:"Both parents' employment and residency records",sourceFactsConfirmed:true,
+      primaryNonresidentAlienDuringYear:false,primaryQualifyingChildOfAnotherTaxpayer:false,spouseNonresidentAlienDuringYear:false,spouseQualifyingChildOfAnotherTaxpayer:false};
+    const history=fictionalGuidedEmptyEicHistory(personal,"mfj",year);const today=currentLocalCivilDate();
+    history.reviewedThroughDate=history.preparationAsOfDate=today;personal.eicDisallowanceHistory=history;
+    state.federalOrdinaryPaperDraft=confirmJointWagePaperDraft(state,family);
+    const reopened=parseGuidedFlowState(JSON.stringify(state));assert.ok(reopened);
+    const workspace=createWorkspaceRecord("joint-refundable-child");workspace.returnSummary.targetTaxYear=year;
+    const blank=(stem:string)=>readFile(`forms/blank/${year}/${stem}.pdf`);
+    const packet=await prepareSavedJointWagePacket({state:reopened,workspace,cacheWorkspaceId:null,observedThrough:today,template:await blank("f1040"),
+      schedule8812Template:await blank("f1040s8"),scheduleEicTemplate:await blank("f1040sei"),schedule3ATemplate:year===2026?await blank("f1040s3a-draft"):undefined,
+      refundElection:{taxYear:year,refundAmount:year===2025?"7300":"7509",routingNumber:"021000021",accountNumber:"0007654",accountType:"checking",confirmed:true}});
+    assert.ok("schedule8812" in packet && packet.schedule8812 && "scheduleEic" in packet && packet.scheduleEic);
+    const [,back]=await printedRows(packet.form1040,[1,2]); const row=(a:number,b:number)=>printed(back,504,year===2025?a:b);
+    expect(row(624,612)).toBe(year===2025?"353":"281");expect(row(588,576)).toBe(year===2025?"353":"281");
+    expect(row(528,492)).toBe("0");expect(row(288,246)).toBe(year===2025?"7300":"7509");
+    expect((await printedRows(packet.scheduleEic,[1]))[0].some(i=>i.str==="Avery River")).toBe(true);
+    expect((await printedRows(packet.schedule8812,[2]))[0].some(i=>i.str==="1700")).toBe(true);
+    expect("schedule3A" in packet && Boolean(packet.schedule3A)).toBe(year===2026);
+    for (const change of [{noIncomeSpouse:earner},{child:{...joint.child,noForm8862Required:false}},
+      {refundableChild:{...joint.refundableChild,childTimelySsnConfirmed:false}},...(year===2026?[{refundableChild:{...joint.refundableChild,spouseUsCitizenConfirmed:undefined}}]:[])]) {
+      expect(()=>confirmJointWagePaperDraft(state,{...family,jointWages:{...joint,...change}})).toThrow();
+    }
+    history.filers?.pop();expect(prepareGuidedJointWageReturn(state)).toBeNull();expect(()=>confirmJointWagePaperDraft(state,family)).toThrow();
   }
 });

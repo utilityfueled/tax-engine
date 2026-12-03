@@ -160,6 +160,10 @@ const headHouseholdWorkpaper = jointFamilyWorkpaper.omit({ bothSpousesAgreeToFil
 });
 const daycareSources = headHouseholdSources.extend({ dependentCare: OrdinaryDaycareFacts, dependentCareBenefits: DaycareEmployeeBenefits.optional() });
 const daycareWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true }).extend({ daycareReceipt: DaycareReceipt });
+const refundableJointSources = jointFamilySources.extend({ w2s: z.tuple([twoEmployerW2]), refundableChild: RefundableChildSources });
+const refundableJointWorkpaper = jointFamilyWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true }).extend({
+  noIncomeSpouse: z.enum(["primary","spouse"]), onlyWagesAndRefundableFamilyCreditsConfirmed: z.literal(true),
+});
 const refundableHeadSources = headHouseholdSources.extend({ refundableChild: RefundableChildSources });
 const refundableHeadWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true })
   .extend({ onlyWagesAndRefundableFamilyCreditsConfirmed: z.literal(true) });
@@ -627,6 +631,10 @@ export function digestJointFamilySources(raw: unknown) {
   return sourceDigest(jointFamilySources.parse(raw));
 }
 
+export function digestRefundableJointFamilySources(raw: unknown) {
+  return sourceDigest(refundableJointSources.parse(raw));
+}
+
 export function digestJointFamilyBankSources(raw: unknown) {
   return sourceDigest(jointFamilyBankSources.parse(raw));
 }
@@ -636,7 +644,15 @@ export function digestJointDaycareSources(raw: unknown) {
 }
 
 export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
-  const sources = z.union([jointFamilyBankSources, jointDaycareSources, jointFamilySources]).parse(rawSources);
+  const sources = z.union([refundableJointSources, jointFamilyBankSources, jointDaycareSources, jointFamilySources]).parse(rawSources);
+  if ("refundableChild" in sources) {
+    const originals = refundableJointWorkpaper.parse(rawWorkpaper);
+    checkJointOriginals(sources, originals, observedThrough);
+    if (originals.noIncomeSpouse !== (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary")) {
+      throw new Error("Reconcile the original W-2 with the spouse who had no income.");
+    }
+    return calculateFamilyCredit(sources, originals, observedThrough);
+  }
   if ("bankInterest" in sources) {
     const originals = jointFamilyBankWorkpaper.parse(rawWorkpaper);
     checkJointOriginals(sources, originals, observedThrough);
@@ -693,8 +709,8 @@ export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWo
   return calculateFamilyCredit(sources, originals, observedThrough);
 }
 
-function calculateFamilyCredit(sources: z.output<typeof jointFamilyBankSources> | z.output<typeof jointDaycareSources> | z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
-  originals: z.output<typeof jointFamilyBankWorkpaper> | z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
+function calculateFamilyCredit(sources: z.output<typeof refundableJointSources> | z.output<typeof jointFamilyBankSources> | z.output<typeof jointDaycareSources> | z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
+  originals: z.output<typeof refundableJointWorkpaper> | z.output<typeof jointFamilyBankWorkpaper> | z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
   const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { taxYear } = originals;
   const childRecords = "secondChildRecord" in originals ? [originals.childRecord, originals.secondChildRecord] : [originals.childRecord];
