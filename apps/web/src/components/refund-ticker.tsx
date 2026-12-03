@@ -1,5 +1,5 @@
 "use client";
-import type {SeparateStatePreviewMetrics} from "@/lib/guided-interview-bridge";
+import type {ProvisionalFederalEstimate, SeparateStatePreviewMetrics} from "@/lib/guided-interview-bridge";
 import {PASeparateReturnPreview} from "@/components/pa-separate-return-preview";
 import {PAMinimumRefundNotice} from "@/components/pa-minimum-refund-notice";
 
@@ -12,7 +12,7 @@ export interface RefundTickerPreviewData {
   filingStatus: string;
   taxYear: number;
   filingState?: string;
-  provisionalFederal?: { observedThrough: string };
+  provisionalFederal?: ProvisionalFederalEstimate;
   metrics: WorkspaceEnginePreview["metrics"];
   stateMetrics?: WorkspaceEnginePreview["stateMetrics"];
   paNonpayableRefund?: string;
@@ -67,10 +67,18 @@ export function provisionalFederalTickerLabel(refund: Decimal, owed: Decimal): s
   return "Provisional Federal Estimate";
 }
 
-export function ProvisionalFederalEstimateBasis({ observedThrough }: { observedThrough: string }) {
-  return <p className="guided-hint">
-    Actual income and withholding through <time dateTime={observedThrough}>{observedThrough}</time>. Later payments are excluded.
-  </p>;
+export function ProvisionalFederalEstimateBasis({ observedThrough, socialSecurityOnly }: ProvisionalFederalEstimate) {
+  return <>
+    <p className="guided-hint">Actual income and withholding through <time dateTime={observedThrough}>{observedThrough}</time>.
+      {socialSecurityOnly?.scope === "complete-year" ? " Complete 2026 calendar year." : " Later payments are excluded."}</p>
+    {socialSecurityOnly && <p className="guided-hint">
+      {new Decimal(socialSecurityOnly.exactWithholding).gt(0) && <>Federal withholding reported on your SSA-1099 records is ${socialSecurityOnly.exactWithholding}. </>}
+      {socialSecurityOnly.filingReview === "incomplete-year" && "Review federal filing requirements once you have complete-year records."}
+      {socialSecurityOnly.filingReview === "review-income-threshold" && "Review the federal filing requirements for your household’s taxable benefits."}
+      {socialSecurityOnly.filingReview === "review-withholding-refund" && "Review whether to file to claim your federal withholding."}
+      {socialSecurityOnly.filingReview === "below-general-income-threshold" && "Taxable benefits are below the general federal income threshold. Other filing requirements may apply."}
+    </p>}
+  </>;
 }
 
 export function computeTickerClass(animatedValue: Decimal.Value): string {

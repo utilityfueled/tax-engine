@@ -1339,8 +1339,16 @@ export interface SeparateStatePreviewMetrics{
 }
 export type StatePreviewMetrics=SingleStatePreviewMetrics|SeparateStatePreviewMetrics;
 export function isSeparateStatePreview(value:StatePreviewMetrics|null|undefined):value is SeparateStatePreviewMetrics{return value?.kind==='separate-returns';}
+export interface ProvisionalFederalEstimate {
+  observedThrough: string;
+  socialSecurityOnly?: {
+    scope: "observed-to-date" | "complete-year";
+    filingReview: import("@/engine/forms/ordinary-social-security-only-2026-preview").SocialSecurityOnly2026FilingReview;
+    exactWithholding: string;
+  };
+}
 export interface GuidedPreviewMetrics {
-  provisionalFederal?: { observedThrough: string };
+  provisionalFederal?: ProvisionalFederalEstimate;
   totalIncome: string;
   agi: string;
   taxableIncome: string;

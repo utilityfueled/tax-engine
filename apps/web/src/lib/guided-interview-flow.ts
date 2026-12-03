@@ -2889,7 +2889,7 @@ export function updateSectionData(
     if (sectionId === "income-unemployment") return refundDocumentaryValues(value);
     if (sectionId === "credits") return educationDocumentaryValues(value);
     if (sectionId === "income-social-security" && value) return {
-      ...(value as SocialSecurityData), noOtherPriorYearRepaymentsConfirmed: undefined, ordinary2026ObservedThrough: undefined,
+      ...(value as SocialSecurityData), noOtherPriorYearRepaymentsConfirmed: undefined, ordinary2026ObservedThrough: undefined, ssaOnly2026: undefined,
     };
     return value;
   };
@@ -2902,6 +2902,12 @@ export function updateSectionData(
   const nextSocialSecurity = sectionId === "income-social-security" ? data as SocialSecurityData | undefined : socialSecurity;
   const invalidateRetirementObservation = state.taxYear === 2026 && !!nextSocialSecurity?.ordinary2026ObservedThrough
     && sourceValuesChanged && (sectionId === "income-retirement" || sectionId === "income-social-security");
+  const invalidateSsaOnlyCoverage = state.taxYear === 2026 && !!nextSocialSecurity?.ssaOnly2026 && sourceValuesChanged
+    && (sectionId === "income-social-security" || sectionId === "personal-info");
+  const previousCoverage = socialSecurity?.ssaOnly2026;
+  const nextCoverage = nextSocialSecurity?.ssaOnly2026;
+  const changedCoveragePeriod = sectionId === "income-social-security" && !!nextCoverage &&
+    (previousCoverage?.scope !== nextCoverage.scope || previousCoverage?.observedThrough !== nextCoverage.observedThrough);
   const changedRepaymentOwner = sectionId === "personal-info" && socialSecurity
     && isSmall2026SocialSecurityRepayment(socialSecurity, state.taxYear, state.segmentation.filingStatus)
     && guidedSourceValuesChanged(guidedTaxpayerIdentity(state.sectionData["personal-info"]), guidedTaxpayerIdentity(data as PersonalInfoData | undefined));
@@ -3416,14 +3422,15 @@ export function updateSectionData(
     sectionData: {
       ...state.sectionData,
       [sectionId]: sectionId === "credits" ? nextCredits : data,
-      ...(invalidateRetirementObservation && nextSocialSecurity ? { "income-social-security": {
-        ...nextSocialSecurity, ordinary2026ObservedThrough: undefined,
-      } } : {}),
-      ...(changedRepaymentOwner && socialSecurity ? { "income-social-security": {
-        ...socialSecurity,
-        entries: socialSecurity.entries?.map(entry => ({ ...entry, sourceFactsConfirmed: null })),
-        sourceFactsConfirmed: null,
-        noOtherPriorYearRepaymentsConfirmed: null,
+      ...((invalidateRetirementObservation || invalidateSsaOnlyCoverage || changedCoveragePeriod || changedRepaymentOwner) && nextSocialSecurity ? { "income-social-security": {
+        ...nextSocialSecurity,
+        ...(invalidateRetirementObservation && { ordinary2026ObservedThrough: undefined }),
+        ...(changedCoveragePeriod && { ssaOnly2026: { scope: nextCoverage.scope, observedThrough: nextCoverage.observedThrough } }),
+        ...(invalidateSsaOnlyCoverage && { ssaOnly2026: undefined }),
+        ...(changedRepaymentOwner && {
+          entries: nextSocialSecurity.entries?.map(entry => ({ ...entry, sourceFactsConfirmed: null })),
+          sourceFactsConfirmed: null, noOtherPriorYearRepaymentsConfirmed: null,
+        }),
       } } : {}),
       ...((invalidatedOhioStateReturn ?? invalidatedPAStateReturn) ? { "state-return": invalidatedOhioStateReturn ?? invalidatedPAStateReturn } : {}),
       ...(invalidatedW2 ? { "income-w2": invalidatedW2 } : {}),
@@ -3645,6 +3652,12 @@ export const emptyRetirementEntry: RetirementEntryData = {
 
 export interface SocialSecurityData extends SocialSecuritySourceData {
   ordinary2026ObservedThrough?: string;
+  ssaOnly2026?: {
+    scope?: "observed-to-date" | "complete-year";
+    observedThrough?: string;
+    onlySocialSecurityConfirmed?: boolean | null;
+    noBenefits?: Partial<Record<"primary" | "spouse", boolean | null>>;
+  };
   netBenefits: string;
   federalWithheld: string;
 }

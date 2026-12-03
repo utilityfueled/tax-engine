@@ -53,6 +53,7 @@ import { buildTaxInputFromGuidedData, mapFilingStatus } from "@/lib/guided-inter
 import { guidedFlowForReviewPdfRequest } from "@/lib/guided-federal-ordinary-paper-sources";
 import { createLocalWorkspaceDraftRead, reconcileWorkspaceGuidedState } from "@/lib/workspace-guided-state";
 import { hasConflictingProvisionalRetirementDocuments, hasGuided2026SeniorRetireeIncome, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
+import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { getInterviewQuestionUiHint } from "@/lib/interview-question-ui";
 import {
@@ -492,13 +493,16 @@ export function ReturnWorkspaceScreen({
     let provisionalDocumentConflict = false;
     const allowsGuidedFallback = workspace.returnSummary.status === "ready-to-recompute" || workspace.returnSummary.status === "awaiting-interview";
     if (!workspace.enginePreview
-      && (allowsGuidedFallback || hasGuided2026SeniorRetireeIncome(nextGuidedFlowState))
+      && (allowsGuidedFallback || hasGuided2026SeniorRetireeIncome(nextGuidedFlowState) || hasGuided2026SocialSecurityOnlyIncome(nextGuidedFlowState))
       && workspace.returnSummary.targetTaxYear !== null
       && nextGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
       && filingStatus !== null
     ) {
       const guidedPreview = computeGuidedPreview(nextGuidedFlowState);
-      provisionalDocumentConflict = guidedPreview?.provisionalFederal !== undefined && hasConflictingProvisionalRetirementDocuments(workspace.documents);
+      const provisional = guidedPreview?.provisionalFederal;
+      provisionalDocumentConflict = provisional !== undefined && (provisional.socialSecurityOnly
+        ? hasConflictingSocialSecurityOnlyDocuments(nextGuidedFlowState, workspace.documents)
+        : hasConflictingProvisionalRetirementDocuments(workspace.documents));
       if (guidedPreview && !provisionalDocumentConflict && (allowsGuidedFallback || guidedPreview.provisionalFederal)) fallbackPreview = {
         filingStatus: mapFilingStatus(filingStatus),
         taxYear: workspace.returnSummary.targetTaxYear,

@@ -1,5 +1,6 @@
 "use client";
 import { hasConflictingProvisionalRetirementDocuments, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
+import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
 import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
@@ -686,6 +687,7 @@ function SectionContent({
           taxYear={state.taxYear ?? null}
           filingStatus={state.segmentation.filingStatus}
           hasPensionIncome={state.segmentation.incomeTypes.length === 2 && state.segmentation.incomeTypes.includes("retirement")}
+          socialSecurityOnly={hasGuided2026SocialSecurityOnlyIncome(state)}
           onDataChange={(data: SocialSecurityData) =>
             onStateChange(updateSectionData(state, "income-social-security", data))
           }
@@ -1418,7 +1420,10 @@ export function GuidedInterviewShell({
   const currentEvaluation = evaluateGuidedRender(flowState);
   const previewMatchesYear = workspace.returnSummary.targetTaxYear == null || flowState.taxYear === workspace.returnSummary.targetTaxYear;
   const preview = previewMatchesYear ? currentEvaluation.preview : { metrics: null, blockedBy: null };
-  const documentConflict = preview.metrics?.provisionalFederal && hasConflictingProvisionalRetirementDocuments(workspace.documents);
+  const provisional = preview.metrics?.provisionalFederal;
+  const documentConflict = provisional && (provisional.socialSecurityOnly
+    ? hasConflictingSocialSecurityOnlyDocuments(flowState, workspace.documents)
+    : hasConflictingProvisionalRetirementDocuments(workspace.documents));
   const { metrics: guidedPreview, blockedBy: guidedPreviewBlockedBy } = documentConflict
     ? { metrics: null, blockedBy: provisionalRetirementDocumentHold } : preview;
   const renderAnalysis = flowState.phase === "segmentation" ? null : currentEvaluation.analysis;

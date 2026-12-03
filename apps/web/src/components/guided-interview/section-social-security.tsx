@@ -3,13 +3,16 @@
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { RetroShell } from "@/components/retro-shell";
 import { type FilingStatus, type SocialSecurityData, emptySocialSecurityData } from "@/lib/guided-interview-flow";
-import { emptySocialSecurityEntry, emptySocialSecurityEarlierYear, isSmall2026SocialSecurityRepayment, socialSecurityEntries, withSocialSecurityEntries, type SocialSecurityEntryData, type SocialSecurityEarlierYearData } from "@/lib/guided-social-security-facts";
+import { emptySocialSecurityEntry, emptySocialSecurityEarlierYear, isSmall2026SocialSecurityRepayment, isStartedSocialSecurity, socialSecurityEntries, withSocialSecurityEntries, type SocialSecurityEntryData, type SocialSecurityEarlierYearData } from "@/lib/guided-social-security-facts";
 import { CurrencyField } from "./currency-field";
 import { BenefitFact, SocialSecuritySourceFields, SocialSecurityEarlierYearFields } from "./social-security-source-fields";
 
-export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionIncome = false, onDataChange }: { data: SocialSecurityData | undefined; taxYear: number | null; filingStatus: FilingStatus | null; hasPensionIncome?: boolean; onDataChange: (data: SocialSecurityData) => void }) {
+export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionIncome = false, socialSecurityOnly = false, onDataChange }: { data: SocialSecurityData | undefined; taxYear: number | null; filingStatus: FilingStatus | null; hasPensionIncome?: boolean; socialSecurityOnly?: boolean; onDataChange: (data: SocialSecurityData) => void }) {
   const current = data ?? emptySocialSecurityData;
   const today = currentLocalCivilDate();
+  const coverage = current.ssaOnly2026 ?? {};
+  const updateCoverage = (change: Partial<NonNullable<SocialSecurityData["ssaOnly2026"]>>) =>
+    onDataChange({ ...current, ssaOnly2026: { ...coverage, ...change } });
   const savedEntries = socialSecurityEntries(current);
   const entries = savedEntries.length ? savedEntries : [{ ...emptySocialSecurityEntry }];
   const update = (change: Partial<SocialSecurityData>) => onDataChange({ ...current, sourceFactsConfirmed: null, ...change });
@@ -47,6 +50,31 @@ export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionI
         onChange={event => onDataChange({ ...current, ordinary2026ObservedThrough: event.target.value })} />
       <span className="guided-field-hint">Use a date through which you checked the pension and Social Security amounts received and the tax withheld. Leave out future payments.</span>
     </label>}
+    {socialSecurityOnly && <fieldset className="guided-fieldset">
+      <legend>2026 Social Security-only estimate</legend>
+      <p className="guided-hint">If you uploaded a 2026 SSA-1099, use its displayed file name as that statement’s reference.</p>
+      <label className="guided-field">
+        <span className="guided-field-label">Period covered by your Social Security records</span>
+        <select className="guided-input" value={coverage.scope ?? ""}
+          onChange={event => updateCoverage({ scope: event.target.value === "complete-year" ? "complete-year"
+            : event.target.value === "observed-to-date" ? "observed-to-date" : undefined })}>
+          <option value="">Choose the period covered</option>
+          <option value="observed-to-date">Through the date entered below</option>
+          {(today >= "2026-12-31" || coverage.scope === "complete-year") && <option value="complete-year">Complete 2026 calendar year</option>}
+        </select>
+      </label>
+      <label className="guided-field">
+        <span className="guided-field-label">Date through which you checked your Social Security records</span>
+        <input type="date" className="guided-input" min="2026-01-01" max={today < "2026-12-31" ? today : "2026-12-31"}
+          value={coverage.observedThrough ?? ""} onChange={event => updateCoverage({ observedThrough: event.target.value })} />
+      </label>
+      {filingStatus === "mfj" && (["primary", "spouse"] as const).map(owner =>
+        entries.some(entry => isStartedSocialSecurity(entry) && entry.beneficiaryRole === owner) ? null : <BenefitFact key={owner}
+          label={owner === "primary" ? "Can you confirm the primary taxpayer received no Social Security benefits for the period?" : "Can you confirm your spouse received no Social Security benefits for the period?"}
+          value={coverage.noBenefits?.[owner]} onChange={answer => updateCoverage({ noBenefits: { ...coverage.noBenefits, [owner]: answer } })} />)}
+      <BenefitFact label="Can you confirm Social Security was your household’s only income for this period, with the standard deduction and no other federal tax, credits or payments besides reported withholding?"
+        value={coverage.onlySocialSecurityConfirmed} onChange={onlySocialSecurityConfirmed => updateCoverage({ onlySocialSecurityConfirmed })} />
+    </fieldset>}
     <p className="guided-hint">Enter zero withholding only if your statement shows zero. Nonresident or foreign statements, other excess repayments, and unresolved IRA and benefit interactions stay saved for separate review.</p>
   </div></RetroShell>;
 }
