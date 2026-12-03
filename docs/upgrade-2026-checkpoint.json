@@ -476,6 +476,21 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "singleWageTouchAndKeyboard": {
+        "source": "c752e735c optimized plus the keyboard/year correction at 76c14aef0",
+        "result": "Single 2026 wage return from a blank interview. $35,000 wages, $2,000 withheld, $2,023 tax, $23 due. Five printed pages matched pixel for pixel across desktop, touch, keyboard and reopen. Fresh corrected keyboard interview used Enter for more W-2 boxes. Final instructions, human filing review and final-table protected downloads remain open.",
+        "evidence": ".local/upgrade-evidence/dec03-mobile-single-2026/summary.json"
+      },
+      "paTwoJobsOneSavingsAccount": {
+        "source": "8aacd18ee",
+        "result": "A 2025 PA resident entered two physical W-2s and one $1,500.01 bank posting in complete blank self-host and local PostgreSQL-backed hosted interviews. Self-host produced 16 downloads over the first and reopened packets; 52 printed amounts or positions verified. PA tax and withholding both $1,809, with a $5 late minimum. Timely variant with $1,762 withheld owes $47. Package run 34,031 passed and 96 skipped; release controller for combined 8aacd18ee tracked separately.",
+        "evidence": ".local/upgrade-evidence/dec03-pa-two-jobs-bank/summary.json"
+      },
+      "federalFamilyPaperAssembly": {
+        "source": "8b51b49ad; mailing directory b359d73de",
+        "result": "Archived 2025 family and provisional 2026 family both reopened with five downloads per phase. Physical care/Schedule 3 checks: 242; unchanged Copy B verified; one-cent mismatch held on both years. Schedule 3, Form 2441 (draft for 2026), then Schedule 8812. Annual instructions and independent reviews remain open.",
+        "evidence": ".local/upgrade-evidence/dec03-paper-assembly-order/verified-daycare-paper.json"
+      },
       "linuxThreeWageSettlements": {
         "source": "8f5cb4997",
         "url": "https://github.com/utilityfueled/tax-engine/actions/runs/47095198814",
