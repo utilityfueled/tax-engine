@@ -67,10 +67,14 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     const winner = settlements.findIndex(result => result.status === "fulfilled");
     const loser = settlements.findIndex(result => result.status === "rejected");
     await expect(ledger.settle(outcomes[winner])).resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
-    await expect(ledger.settle(outcomes[loser])).rejects.toThrow(/provider usage identifier already settles/i);
+    expect(settlements[loser]).toMatchObject({ reason: expect.objectContaining({ message: expect.stringMatching(/provider usage identifier already settles/i) }) });
+    await expect(ledger.settle(outcomes[loser])).rejects.toThrow(/authoritative reconciliation reference/i);
     const losingReservation = await ledger.reserve({ ...base, ownerId: owners[loser] });
-    expect(losingReservation.reservation).toMatchObject({ state: "running", chargedCents: 0, reservedCents: 2 });
-    await expect(ledger.settle({ ...outcomes[loser], providerRequestId: "req_DistinctReceipt" }))
+    expect(losingReservation.reservation).toMatchObject({ state: "reconciliation-required", chargedCents: 0, reservedCents: 2 });
+    const evidence = { reconciliationReference: "synthetic-provider:distinct-use", reconciledModelId: "gpt-6-luna" };
+    await expect(ledger.settle({ ...outcomes[loser], ...evidence }))
+      .rejects.toThrow(/provider usage identifier already settles/i);
+    await expect(ledger.settle({ ...outcomes[loser], ...evidence, providerRequestId: "req_DistinctReceipt" }))
       .resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
   });
 
@@ -85,9 +89,10 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     const winner = settlements.findIndex(result => result.status === "fulfilled");
     const loser = 1 - winner;
     await expect(ledger.settle(outcomes[winner])).resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
-    await expect(ledger.settle(outcomes[loser])).rejects.toThrow(/provider usage identifier already settles/i);
+    expect(settlements[loser]).toMatchObject({ reason: expect.objectContaining({ message: expect.stringMatching(/provider usage identifier already settles/i) }) });
+    await expect(ledger.settle(outcomes[loser])).rejects.toThrow(/authoritative reconciliation reference/i);
     await expect(ledger.reserve({ ...base, ownerId: outcomes[loser].ownerId })).resolves.toMatchObject({
-      reservation: { state: "running", chargedCents: 0, reservedCents: 2 },
+      reservation: { state: "reconciliation-required", chargedCents: 0, reservedCents: 2 },
     });
   });
 
@@ -120,7 +125,7 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
       FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) ORDER BY a.request_id`);
     expect(rows).toEqual([
       { state: "accepted", provider_request_id: null, provider_response_id: responseKey, cost: "0.00873", charge: "1", hold: "0" },
-      { state: "running", provider_request_id: null, provider_response_id: null, cost: null, charge: "0", hold: "7" },
+      { state: "unknown", provider_request_id: null, provider_response_id: null, cost: null, charge: "0", hold: "7" },
       { state: "unknown", provider_request_id: null, provider_response_id: responseKey, cost: null, charge: "0", hold: "7" },
     ]);
   });
@@ -168,6 +173,39 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     expect(rows).toEqual([{ provider_request_id: pair.providerRequestId, provider_response_id: pair.providerResponseId, provider_cost_usd: "0.000582" }]);
   });
 
+  // Spec: federal/ai-provider-refresh.yaml, provider-usage-receipt-once.
+  it.each([
+    { caseName: "priced reference alone", reference: "resp_OriginalUsage", receipt: undefined, error: /explicit provider receipt/i },
+    { caseName: "unpriced reference alone", reference: "synthetic-provider:distinct-use", receipt: undefined, error: /explicit provider receipt/i },
+    { caseName: "padded receipt", reference: "synthetic-provider:distinct-use", receipt: " resp_OriginalUsage ", error: /explicit provider receipt/i },
+    { caseName: "priced reference with different receipt", reference: " resp_OriginalUsage ", receipt: "resp_VerifiedUsage", error: /provider usage identifier already settles/i },
+  ])("requires separate proof to settle a receipt conflict ($caseName)", async ({ reference, receipt, error }) => {
+    const other = { ...first, requestId: "held-usage" };
+    const outcome = { usage, accepted: false, final: true };
+    for (const attempt of [first, other]) {
+      await expect(ledger.reserve({ ...base, includedBudgetCents: 4, requestId: attempt.requestId })).resolves.toMatchObject({ accepted: true });
+      await start({ requestId: attempt.requestId });
+    }
+    await ledger.settle({ ...first, ...outcome, providerResponseId: "resp_OriginalUsage" });
+    await expect(ledger.settle({ ...other, ...outcome, providerResponseId: "resp_OriginalUsage" }))
+      .rejects.toThrow(/provider usage identifier already settles/i);
+
+    const recovery = { ...other, ...outcome, reconciledModelId: "gpt-6-luna" };
+    await expect(ledger.settle({ ...recovery, reconciliationReference: reference, providerResponseId: receipt }))
+      .rejects.toThrow(error);
+    const { rows } = await pool.query(`SELECT a.reconciliation_reason, a.reconciliation_reference, a.provider_response_id,
+      a.provider_cost_usd::text AS cost, r.state, r.included_reserved_cents::text AS hold, r.included_charge_cents::text AS charge
+      FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) WHERE a.request_id=$1`, [other.requestId]);
+    expect(rows).toEqual([{ reconciliation_reason: "provider-receipt-conflict", reconciliation_reference: null,
+      provider_response_id: null, cost: null, state: "reconciliation-required", hold: "2", charge: "0" }]);
+
+    const verified = { ...recovery, reconciliationReference: "synthetic-provider:distinct-use", providerResponseId: "resp_VerifiedUsage" };
+    await expect(ledger.settle({ ...verified, reconciledModelId: "gpt-6-sol" })).rejects.toThrow(/authorized model/i);
+    const settled = await ledger.settle(verified);
+    expect(settled).toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
+    await expect(ledger.settle({ ...other, ...outcome })).resolves.toEqual(settled);
+  });
+
   it("holds duplicate unknown usage despite distinct reconciliation references", async () => {
     const providerRequestId = "req_UnknownReceipt";
     const other = { ...first, requestId: "second-request" };
@@ -178,11 +216,17 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     }
     const outcome = { usage, accepted: false, final: true, reconciledModelId: "gpt-6-luna" };
     await ledger.settle({ ...first, ...outcome, reconciliationReference: "synthetic-provider:confirmed" });
-    await expect(ledger.settle({ ...other, ...outcome, reconciliationReference: "synthetic-provider:second-evidence" }))
+    const recovery = { ...other, ...outcome, reconciliationReference: "synthetic-provider:second-evidence" };
+    await expect(ledger.settle(recovery)).rejects.toThrow(/provider usage identifier already settles/i);
+    await expect(ledger.settle({ ...recovery, providerResponseId: "resp_IndependentResponse" }))
       .rejects.toThrow(/provider usage identifier already settles/i);
-    const { rows } = await pool.query(`SELECT a.state, a.provider_cost_usd::text, r.included_reserved_cents, r.included_charge_cents
+    await expect(ledger.settle({ ...recovery, providerRequestId: "req_ReplacementRequest" }))
+      .rejects.toThrow(/conflicting AI provider request identifier/i);
+    const { rows } = await pool.query(`SELECT a.state, a.reconciliation_reason, a.provider_request_id,
+      a.provider_cost_usd::text, r.included_reserved_cents, r.included_charge_cents
       FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) WHERE a.request_id=$1`, [other.requestId]);
-    expect(rows).toEqual([{ state: "unknown", provider_cost_usd: null, included_reserved_cents: "2", included_charge_cents: "0" }]);
+    expect(rows).toEqual([{ state: "unknown", reconciliation_reason: "provider-receipt-conflict", provider_request_id: providerRequestId,
+      provider_cost_usd: null, included_reserved_cents: "2", included_charge_cents: "0" }]);
   });
 
   it("keeps historical duplicate provider receipts through the additive index migration", async () => {
@@ -196,13 +240,15 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     try {
       await client.query("BEGIN");
       await client.query("DROP INDEX hosted_ai_attempt_priced_provider_request_idx");
-      await client.query("ALTER TABLE hosted_ai_attempts DROP COLUMN provider_response_id");
+      await client.query("ALTER TABLE hosted_ai_attempts DROP COLUMN provider_response_id, DROP COLUMN reconciliation_reason");
       await client.query("UPDATE hosted_ai_attempts SET provider_request_id='req_LegacyDuplicate'");
       await ensureHostedAiLedgerSchema(client);
-      const { rows } = await client.query(`SELECT a.provider_request_id, a.provider_response_id, a.provider_cost_usd::text, r.included_charge_cents
+      const { rows } = await client.query(`SELECT a.provider_request_id, a.provider_response_id, a.reconciliation_reason,
+        a.provider_cost_usd::text, r.included_charge_cents
         FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id) ORDER BY owner_id`);
       expect(rows).toEqual(Array.from({ length: 2 }, () => ({
-        provider_request_id: "req_LegacyDuplicate", provider_response_id: null, provider_cost_usd: "0.000582", included_charge_cents: "1"
+        provider_request_id: "req_LegacyDuplicate", provider_response_id: null, reconciliation_reason: null,
+        provider_cost_usd: "0.000582", included_charge_cents: "1"
       })));
     } finally {
       try { await client.query("ROLLBACK"); } finally { client.release(); }
@@ -351,6 +397,70 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
       .resolves.toMatchObject({ state: "settled", chargedCents: 1, reservedCents: 0 });
     expect(await readSettlement()).toEqual(settlement);
   });
+  // Spec: federal/ai-provider-refresh.yaml, provider-usage-receipt-once.
+  it("holds a duplicate provider response for reconciliation through the hosted workspace POST", async () => {
+    getHostedServerDatabase.mockResolvedValue({ pool });
+    const now = "2026-11-17T12:00:00Z";
+    const env = { TAX_ENGINE_DEPLOYMENT_MODE: "hosted", TAX_ENGINE_BILLING_MODE: "test" };
+    const subscription = { subscriptionId: "synthetic-starter", customerId: null, workspaceOwnerId: first.ownerId,
+      planId: "starter", status: "active", cancelAtPeriodEnd: false, currentPeriodEnd: "2026-12-01T12:00:00Z",
+      lastEventId: "synthetic-event", lastEventType: "", updatedAt: now } as const;
+    const task = "workspace-summary" as const;
+    let fixtureDispatch = 0;
+    const fetchFn = vi.fn(async () => {
+      fixtureDispatch += 1;
+      return Response.json({ id: "resp_DuplicateWorkspace", status: "completed", model: "gpt-6-luna",
+        usage: { input_tokens: 120, output_tokens: 48 }, output_text: JSON.stringify({ disposition: "answer",
+          sourceIds: ["workspace:status"], summary: "There are 42 uploaded documents." }) },
+        { headers: { "x-request-id": "req_DuplicateWorkspace" + fixtureDispatch } });
+    });
+    const { POST } = createProviderWorkspaceRouteHandlers({ env, rateLimitStore: new Map(), fetchFn,
+      resolveActor: async () => ({ id: first.ownerId }),
+      getEntitlementByOwnerId: async () => ({ subscription, entitlement: resolveHostedEntitlement(subscription) }),
+      execution: { mode: "production", now: () => now, apiKey: "synthetic",
+        productionRollout: { ownerScope: first.ownerId, cohortSecret: "x".repeat(32), states: [{
+          task, stage: 100, revision: 1, previous: null, changeReference: "synthetic-rollout",
+          current: { task, profileId: "luna-high", model: "gpt-6-luna", promptVersion: "workspace-summary/4",
+            schemaVersion: "workspace-summary/3", reportSha256: "a".repeat(64), corpusSha256: providerEvalCorpusDigest(),
+            accountCapabilityReference: "synthetic-capability", author: "fixture-author", independentReviewer: "fixture-reviewer",
+            approvedBy: "fixture-owner", approvalReference: "synthetic-approval", qualifiedAt: "2026-11-16T12:00:00Z",
+            expiresAt: "2026-11-18T12:00:00Z", measuredGates: { eligibleForPromotionReview: true,
+              blockers: [], reviewedCases: 240, repeatedHeldOut: true, januaryPricingIncluded: true } },
+        }] } },
+    });
+    const send = (requestId: string) => POST(new Request("http://localhost/api/provider/workspace", { method: "POST",
+      headers: { "content-type": "application/json", "X-Tax-Engine-Workspace-Owner": `hosted-owner:${first.ownerId}` },
+      body: JSON.stringify({ task, requestId, requestedAt: now, replacementCount: 0, redactions: [],
+        unsupportedRoutes: [], workspace: { id: "synthetic-return", updatedAt: now, storageMode: "hosted-postgres",
+          summary: { totalDocuments: 0 }, seededReturn: { interviewQuestions: [] },
+          returnSummary: { status: "needs-review", targetTaxYear: 2026 } } }),
+    }));
+    expect((await send("duplicate-route-first")).status).toBe(200);
+
+    const duplicate = await send("duplicate-route-second");
+    expect(duplicate.status).toBe(502);
+    expect(await duplicate.json()).toEqual({ error: "Configured provider workspace request failed." });
+    expect((await send("duplicate-route-second")).status).toBe(409);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    const { rows } = await pool.query(`SELECT a.state AS attempt_state, r.state AS reservation_state,
+      a.provider_request_id, a.provider_response_id, a.usage, a.provider_cost_usd::text AS cost,
+      r.included_reserved_cents::text AS hold, r.included_charge_cents::text AS charge
+      FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id)
+      ORDER BY a.request_id`);
+    expect(rows).toMatchObject([
+      { attempt_state: "rejected", reservation_state: "settled", provider_request_id: "req_DuplicateWorkspace1",
+        provider_response_id: "resp_DuplicateWorkspace", cost: "0.000036", hold: "0", charge: "1" },
+      { attempt_state: "unknown", reservation_state: "reconciliation-required", provider_request_id: null,
+        provider_response_id: null, usage: null, cost: null, hold: "1", charge: "0" },
+    ]);
+    const conflict = { ...first, requestId: "duplicate-route-second" };
+    const reasons = await pool.query("SELECT reconciliation_reason FROM hosted_ai_attempts ORDER BY request_id");
+    expect(reasons.rows).toEqual([{ reconciliation_reason: null }, { reconciliation_reason: "provider-receipt-conflict" }]);
+    await expect(ledger.cancelUndispatched(conflict)).rejects.toThrow(/usage must be settled or reconciled/i);
+    await expect(ledger.settle({ ...conflict, usage, accepted: false, final: true }))
+      .rejects.toThrow(/authoritative reconciliation reference/i);
+  });
+
   // Spec: federal/ai-provider-refresh.yaml, pricing-utc-day.
   it.each([
     { startedAt: "2026-12-31T23:30:00+01:00", effectiveFrom: "2026-10-24", providerCostUsd: "0.00075" },

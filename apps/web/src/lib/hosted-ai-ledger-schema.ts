@@ -53,6 +53,8 @@ export async function ensureHostedAiLedgerSchema(pool: Pick<Pool, "query">) {
         AND pricing_effective_from IS NULL AND provider_request_id IS NULL AND reconciliation_reference IS NULL));
     ALTER TABLE hosted_ai_attempts ADD COLUMN IF NOT EXISTS provider_response_id TEXT
       CHECK (provider_response_id IS NULL OR undispatched_at IS NULL);
+    ALTER TABLE hosted_ai_attempts ADD COLUMN IF NOT EXISTS reconciliation_reason TEXT
+      CHECK (reconciliation_reason IS NULL OR (reconciliation_reason = 'provider-receipt-conflict' AND undispatched_at IS NULL));
     CREATE INDEX IF NOT EXISTS hosted_ai_attempt_reconciliation_reference_idx
       ON hosted_ai_attempts (md5(${normalizedReconciliationReferenceSql}))
       WHERE reconciliation_reference IS NOT NULL;

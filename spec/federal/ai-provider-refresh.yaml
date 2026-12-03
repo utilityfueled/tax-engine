@@ -115,15 +115,24 @@ lines:
       A known-cost attempt may claim a supplied provider request or response
       identifier only once across reservations. Serialize equal identifiers in
       the settlement transaction. A second attempt using that identifier keeps
-      its existing hold for reconciliation and adds no usage or retail
-      charge. This includes identifiers retained on an earlier unknown
-      result, even when a different reconciliation reference is supplied.
-      Preserve same-attempt settlement replay, independent identifiers and
-      settlements where the provider supplied no identifier. Keep historical
-      entries for audit.
+      its existing hold and records a provider-receipt conflict on the
+      attempt and a reconciliation-required reservation. Keep previously
+      recorded identifiers, but add no conflicting observation, usage or
+      retail charge. The normal provider route fails without exposing
+      provider identifiers or starting a retry. Any later settlement of the
+      held attempt requires authoritative evidence for the authorized model
+      and an explicit, unpadded and independently verified receipt for the held
+      usage. Reject an authoritative reference that exactly matches a priced
+      request or response identifier under the same receipt locks. A
+      previously observed identifier cannot be overwritten or dropped to
+      settle a conflict. Preserve same-attempt settlement replay, independent
+      identifiers and ordinary settlements where the provider supplied no
+      identifier. Keep historical entries for audit.
     source: "https://developers.openai.com/api/reference/overview#debugging-requests"
     testRef: "tests/apps/web/hosted-ai-ledger.test.ts::prices a provider receipt once across concurrent owners (%s)"
     testRefs:
+      - "tests/apps/web/hosted-ai-ledger.test.ts::holds a duplicate provider response for reconciliation through the hosted workspace POST"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::requires separate proof to settle a receipt conflict ($caseName)"
       - "tests/apps/web/hosted-ai-ledger.test.ts::holds duplicate unknown usage despite distinct reconciliation references"
       - "tests/apps/web/hosted-ai-ledger.test.ts::keeps historical duplicate provider receipts through the additive index migration"
   - line: "openai-request-and-response-receipts"

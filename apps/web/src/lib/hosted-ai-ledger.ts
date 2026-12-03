@@ -19,7 +19,7 @@ interface AttemptRow {
   attempt: number; state: "running" | "unknown" | "accepted" | "rejected";
   model_id: string; started_at: Date; usage: AiTokenUsage | null; provider_cost_usd: string | null;
   provider_request_id: string | null; provider_response_id: string | null; reconciliation_reference: string | null;
-  undispatched_at: Date | null;
+  reconciliation_reason: "provider-receipt-conflict" | null; undispatched_at: Date | null;
 }
 export interface AiReservationIdentity { ownerId: string; requestId: string }
 export interface ReserveAiCreditsInput extends AiReservationIdentity {
@@ -95,9 +95,9 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         AND ${normalizedReconciliationReferenceSql} COLLATE "C" = $1 LIMIT 1`, [reference]);
     if (used.rowCount) throw new Error("Authoritative reconciliation reference already verifies another AI attempt.");
   }
-  async function claimProviderUsageIdentifiers(client: PoolClient, identifiers: { requestId: string | null; responseId: string | null }) {
-    const ids = [...new Set([identifiers.requestId, identifiers.responseId].filter((id): id is string => id !== null))];
-    if (!ids.length) return;
+  async function hasPricedProviderUsageIdentifier(client: PoolClient, ...references: (string | null | undefined)[]) {
+    const ids = [...new Set(references.filter((id): id is string => typeof id === "string"))];
+    if (!ids.length) return false;
     // Order by the actual lock keys, including when different ids hash to one key.
     const locks = await client.query<{ key: number }>(`SELECT DISTINCT hashtext(identifier) AS key
       FROM unnest($1::text[]) AS ids(identifier) ORDER BY key`, [ids]);
@@ -107,8 +107,9 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         (provider_request_id IS NOT NULL AND md5(provider_request_id) = md5($1::text) AND provider_request_id COLLATE "C" = $1) OR
         (provider_response_id IS NOT NULL AND md5(provider_response_id) = md5($1::text) AND provider_response_id COLLATE "C" = $1)
       ) LIMIT 1`, [id]);
-      if (used.rowCount) throw new Error("This provider usage identifier already settles another AI attempt.");
+      if (used.rowCount) return true;
     }
+    return false;
   }
   async function finalize(client: PoolClient, reservation: ReservationRow, totalCost: Decimal) {
     const retail = Money.max(1, totalCost.times(100).ceil());
@@ -214,7 +215,7 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
     },
     async settle(input: AiReservationIdentity & AiProviderUsageIdentifiers & { attempt: 1 | 2; usage: AiTokenUsage; accepted: boolean; final: boolean; reconciliationReference?: string; reconciledModelId?: string }) {
       identity(input);
-      return transaction(input.ownerId, async client => {
+      const settlement = await transaction(input.ownerId, async client => {
         const reservation = await row(client, input);
         const attempts = await attemptsFor(client, input);
         const attempt = attempts.find(entry => entry.attempt === input.attempt);
@@ -243,7 +244,7 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
           }
           const additions = identifiers.replayAdditions;
           if (additions && (additions.requestId || additions.responseId)) {
-            await claimProviderUsageIdentifiers(client, additions);
+            if (await hasPricedProviderUsageIdentifier(client, additions.requestId, additions.responseId)) return null;
             await client.query(`UPDATE hosted_ai_attempts SET provider_request_id=$4,provider_response_id=$5
               WHERE owner_id=$1 AND request_id=$2 AND attempt=$3`,
             [input.ownerId, input.requestId, input.attempt, identifiers.requestId, identifiers.responseId]);
@@ -252,7 +253,21 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         }
         if (!input.final && (input.accepted || input.attempt === 2)) throw new Error("Only a rejected first attempt may escalate.");
         if (attempt.provider_cost_usd === null) {
-          await claimProviderUsageIdentifiers(client, identifiers);
+          if (attempt.reconciliation_reason === "provider-receipt-conflict") {
+            const receipts = [input.providerRequestId, input.providerResponseId].filter(id => id !== undefined);
+            if (!receipts.length || receipts.some(id => !id || id !== id.trim())) {
+              throw new Error("A provider receipt conflict requires an explicit provider receipt.");
+            }
+          }
+          // An evidence reference cannot substitute for an identifier already used to price an attempt.
+          if (await hasPricedProviderUsageIdentifier(client, identifiers.requestId, identifiers.responseId, reference)) {
+            const key = [input.ownerId, input.requestId, input.attempt];
+            await client.query(`UPDATE hosted_ai_attempts SET state='unknown',reconciliation_reason='provider-receipt-conflict'
+              WHERE owner_id=$1 AND request_id=$2 AND attempt=$3 AND reconciliation_reason IS NULL`, key);
+            await client.query(`UPDATE hosted_ai_reservations SET state='reconciliation-required',updated_at=NOW()
+              WHERE owner_id=$1 AND request_id=$2 AND state='running'`, [input.ownerId, input.requestId]);
+            return null;
+          }
           if (reference) await claimReconciliationReference(client, reference);
           await client.query(`UPDATE hosted_ai_attempts SET state=$4,usage=$5::jsonb,provider_cost_usd=$6,pricing_effective_from=$7,
             provider_request_id=$8,provider_response_id=$9,reconciliation_reference=$10,completed_at=NOW() WHERE owner_id=$1 AND request_id=$2 AND attempt=$3`,
@@ -266,6 +281,9 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
         const totalCost = attempts.reduce((sum, entry) => sum.plus(entry.attempt === input.attempt ? cost.providerCostUsd : entry.provider_cost_usd ?? "0"), new Money(0));
         return finalize(client, reservation, totalCost);
       });
+      // Commit the held conflict before denying the provider result to the caller.
+      if (settlement === null) throw new Error("This provider usage identifier already settles another AI attempt.");
+      return settlement;
     },
     /** Only the live dispatch call site can attest that the provider transport was never invoked. */
     async cancelUndispatched(input: AiReservationIdentity & { attempt: 1 | 2 }) {
