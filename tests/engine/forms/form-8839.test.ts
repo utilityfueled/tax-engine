@@ -452,7 +452,7 @@ describe("Form 8839 — Qualified Adoption Expenses", () => {
   });
 });
 
-// Spec: spec/federal/form-8839.yaml (2025 final lines 2-31, 2026 indexed amounts).
+// Spec: spec/federal/form-8839.yaml (2025 final form and final 2026 instructions).
 describe("Form 8839 year-aware credit and carryforward", () => {
   const current = (children: import("@/engine/forms/form-8839.js").Form8839Params["children"], overrides: Partial<import("@/engine/forms/form-8839.js").Form8839Params> = {}) => ({
     ...makeParams({children}), taxYear: 2026, eligibilityConfirmed: true,
@@ -464,6 +464,16 @@ describe("Form 8839 year-aware credit and carryforward", () => {
     ...makeParams({children:[{}]}).children[0], adoptionFinalizedYear: 2026, childBirthYear: 2020,
     expensesByYear: [{year: 2026, amount: "20000"}], ...overrides,
   });
+
+  it("matches the 2026 IRS instructions example for current credit and carryforward", () => {
+    const result = calculateForm8839(current([child()], { taxLiabilityLimit: new Decimal("10000") }));
+
+    expect(result.refundableAdoptionCredit.toFixed()).toBe("5120");
+    expect(result.nonrefundableAdoptionCredit.toFixed()).toBe("10000");
+    expect(result.carryforwardRemaining.toFixed()).toBe("2550");
+    expect(result.carryforwardByYear.map(({ originTaxYear, amount }) => [originTaxYear, amount.toFixed()])).toEqual([[2026, "2550"]]);
+  });
+
   it.each([2025, 2026] as const)("rejects duplicate known child identifiers under the %s per-child limits", taxYear => {
     const record = child({
       childName: "Sam Example", childFirstName: "Sam", childLastName: "Example",

@@ -4,8 +4,9 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i8839"
 notes: |
   Reviewed for implementation 2026-10-25; independent tax review remains pending.
-  2025 final Form 8839 and instructions supply line formulas; 2026 indexed amounts
-  come from Rev. Proc. 2025-32 section 3.01, https://www.irs.gov/irb/2025-45_IRB.
+  Final instructions for 2026 were checked on 2026-12-03. The official current
+  form PDF still displays 2025. The 2026 indexed amounts come from Rev. Proc.
+  2025-32 sections 4.04 and 4.18, https://www.irs.gov/irb/2025-45_IRB.
   https://www.irs.gov/credits-deductions/individuals/adoption-credit confirms 2026
   maximum 17670, refundable cap 5120 and MAGI phaseout 265080 through 305080.
   2025 values are 17280, 5000 and 259190 through 299190. Each child has separate
@@ -18,14 +19,14 @@ notes: |
   current year. Foreign final-this-year claims all eligible prior/current expenses,
   but foreign not-final gets no current credit or employer exclusion. Special-needs
   full credit is only for a US child with a state/tribal determination finalized this year.
-  Draft 2026 instructions for Part I, line 1 allow incomplete entries for eligible
+  Final 2026 instructions for Part I, line 1 allow incomplete entries for eligible
   domestic attempts in 2025. IRS Publication 5851-B recognizes qualifying
   pre-identification expenses, and Notice 2010-66 lists an authorized placement
   agency's completed home study as substantiation. The single domestic attempt
   method below applies to private calculation of documented unsuccessful closures.
   Ongoing efforts, other attempted-adoption groupings, evidence types, and filing
   or export for these records require separate support.
-  https://www.irs.gov/pub/irs-dft/i8839--dft.pdf
+  https://www.irs.gov/pub/irs-pdf/i8839.pdf
   https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf
   https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66
   The priorYearCreditsClaimed field means prior Form 8839 line 3 plus line 6, not just
@@ -56,7 +57,7 @@ lines:
       same year without inferring a day, earlier returns, and the separate
       documented procedure for a domestic attempt without an identified child.
       This chronology check does not supply a missing birth or finality year.
-    irsRef: "IRS Adoption Credit, When to claim the credit, https://www.irs.gov/credits-deductions/individuals/adoption-credit; draft 2026 Form 8839 instructions, Part I column (g) and Part II line 5, https://www.irs.gov/pub/irs-dft/i8839--dft.pdf"
+    irsRef: "IRS Adoption Credit, When to claim the credit, https://www.irs.gov/credits-deductions/individuals/adoption-credit; final 2026 Form 8839 instructions, Part I column (g) and Part II line 5, https://www.irs.gov/pub/irs-pdf/i8839.pdf"
     testRef: "tests/engine/forms/form-8839.test.ts::requires coherent 2026 birth and finality years even with zero expenses"
     testRefs:
       - "tests/engine/federal-credit-integration.test.ts::holds contradictory 2026 adoption years on public serialized replay"
@@ -69,7 +70,7 @@ lines:
   - line: "1-expense-age-eligibility"
     description: "Verify the age or incapacity for each positive actual expense claimed in 2026"
     formula: "Apply ordinary domestic or foreign timing to select each positive expense used for the 2026 credit. A supplied birth year must be valid and no later than the return year or actual finality year. Use the birth year to establish that the child had not reached 18 by the end of the actual payment year or require explicit confirmation that the child was physically or mentally incapable of self-care when all expenses in the annual row were paid. A general disability answer or confirmation on another payment year supplies no evidence for this row. Hold a non-incapacity claim for a year in which the child turned 18 for separate payment-date review. Ignore zero amounts, prior amounts outside the credit's 2026 timing, and forms with only reconciled carryforward."
-    irsRef: "26 USC 23(a)(2), (c), (d)(1)-(2), and (e), https://uscode.house.gov/us/usc/119-124/t26/s23/; draft 2026 Instructions for Form 8839, Eligible Child and When To Take the Credit or Exclusion, https://www.irs.gov/pub/irs-dft/i8839--dft.pdf"
+    irsRef: "26 USC 23(a)(2), (c), (d)(1)-(2), and (e), https://uscode.house.gov/us/usc/119-124/t26/s23/; final 2026 Instructions for Form 8839, Eligible Child and When To Take the Credit or Exclusion, https://www.irs.gov/pub/irs-pdf/i8839.pdf"
     testRef: "tests/engine/forms/form-8839.test.ts::2026 verifies each positive applicable expense in its payment year"
     testRefs:
       - "tests/guided-interview/guided-adoption-facts.test.ts::holds contradictory or ambiguous 2026 adoption expense years in Credits and at the bridge"
@@ -77,7 +78,7 @@ lines:
   - line: "1-single-domestic-attempt"
     description: "Calculate one documented 2025 domestic adoption effort privately in 2026"
     formula: "Use a completed home study from an authorized placement agency confirming one effort for one intended eligible U.S. child under 18. Require a trimmed nonblank private reference linking the home-study, closure and 2025 payment records. Keep that reference in source input only. Require actual completion on or after the adoption source date floor of 1900-01-01, unsuccessful closure in 2025 or 2026 on or after completion and on or before the civil calculation as-of date, and that a child was never identified. Require affirmatively sourced statements that the one reconciled positive qualified unreimbursed total was paid in 2025, that no other or related attempt, nonfiling co-adopter, special-needs, intercountry, spouse-child or surrogacy case applies, and that prior credit or exclusion usage, carryovers and employer benefits were reviewed and absent. Require actual ordinary eligibility and usual MAGI/tax-limit facts. Reject identified rows, carryforwards, and W-2 Code T that conflicts with the dedicated record. Apply the existing 2026 phaseout and a single credit limit and refundable cap. Leave child identities absent and keep public, filing and PDF release gates as configured."
-    irsRef: "Draft 2026 Instructions for Form 8839 Part I line 1, Attempted Adoptions of U.S. Children and line 5, https://www.irs.gov/pub/irs-dft/i8839--dft.pdf; IRS Notice 2010-66 section 3(2)(b), https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66; IRS Publication 5851-B (Rev. 10-2026), https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf"
+    irsRef: "Final 2026 Instructions for Form 8839 Part I line 1, Attempted Adoptions of U.S. Children and line 5, https://www.irs.gov/pub/irs-pdf/i8839.pdf; IRS Notice 2010-66 section 3(2)(b), https://www.irs.gov/irb/2010-42_IRB#NOT-2010-66; IRS Publication 5851-B (Rev. 10-2026), https://www.irs.gov/pub/irs-access/p5851b_accessible.pdf"
     testRef: "tests/engine/federal-credit-integration.test.ts::calculates one substantiated 2026 domestic attempt without creating a child identity"
     testRefs:
       - "tests/engine/forms/form-8839.test.ts::rejects incomplete or competing 2026 domestic attempt facts"
@@ -100,7 +101,7 @@ lines:
   - line: "5-annual-expense-total"
     description: "Apply one expense total per actual payment year and child"
     formula: "For 2026, reject repeated payment years within one child's annual expense records and require reconciliation to a single actual total per year before calculating. Separate children may have expenses in the same year. Sum eligible annual totals before form-line rounding. Prior-year input handling remains unchanged."
-    irsRef: "Application annual source data contract implementing Form 8839 expense timing; draft 2026 instructions, https://www.irs.gov/pub/irs-dft/i8839--dft.pdf"
+    irsRef: "Application annual source data contract implementing Form 8839 expense timing; final 2026 instructions, https://www.irs.gov/pub/irs-pdf/i8839.pdf"
     testRef: "tests/engine/forms/form-8839.test.ts::requires one actual expense total per child and payment year in 2026"
   - line: "6"
     description: "Current credit before income phaseout"
@@ -161,7 +162,10 @@ lines:
   - line: "18"
     description: "Nonrefundable adoption credit and carryforward"
     formula: "min(line 16, line 17); consume oldest carryforward first then current nonrefundable credit; unused last-year vintage expires, other balances retain origin year"
+    irsRef: "Final 2026 Form 8839 instructions, page 9, line 18b example, https://www.irs.gov/pub/irs-pdf/i8839.pdf#page=9"
     testRef: "tests/engine/forms/form-8839.test.ts::carryforwards stay nonrefundable and use oldest eligible vintage first"
+    testRefs:
+      - "tests/engine/forms/form-8839.test.ts::matches the 2026 IRS instructions example for current credit and carryforward"
   - line: "19"
     description: "Maximum exclusion per child"
     formula: "Same indexed dollar maximum as line 2; independently available on distinct expenses"
