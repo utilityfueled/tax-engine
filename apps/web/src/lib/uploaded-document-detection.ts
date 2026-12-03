@@ -55,7 +55,22 @@ type PdfPageSurface = {canvas: HTMLCanvasElement; context: CanvasRenderingContex
 type PdfSurfaceFactory = {create: (width:number,height:number) => PdfPageSurface; destroy: (surface:PdfPageSurface) => void};
 type W2Box12 = {entries: W2Box12Entry[]; blankCells: PdfRectangle[]};
 type W2PayrollAmount = { amount: string | null; blankCell?: PdfRectangle };
-type W2CopyB = { statutoryEmployee?: { marked: boolean; rect: PdfRectangle }; allocatedTips?: W2PayrollAmount; dependentCare?: W2PayrollAmount; box12?: W2Box12 | null; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
+type W2CopyB = {
+  taxYear: 2025 | 2026;
+  wages: string | null;
+  withheld: string | null;
+  socialSecurityWages?: W2PayrollAmount;
+  socialSecurityWithheld?: W2PayrollAmount;
+  medicareWages?: W2PayrollAmount;
+  medicareWithheld?: W2PayrollAmount;
+  statutoryEmployee?: { marked: boolean; rect: PdfRectangle };
+  allocatedTips?: W2PayrollAmount;
+  dependentCare?: W2PayrollAmount;
+  box12?: W2Box12 | null;
+  federalIdentity?: FederalW2Identity;
+  informationalPacket?: boolean;
+  pennsylvania?: PennsylvaniaW2CopyB;
+};
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -262,14 +277,15 @@ function readW2CopyBPrintedAmount(positioned: ReturnType<typeof positionW2CopyB>
     && entry.x >= left && entry.x + entry.width <= right ? parse(entry.text) : null;
 }
 
-function readW2TipsAndDependentCare(
+function readW2PayrollCells(
   positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], prefix: string,
   year: 2025 | 2026, bottomPanel = false,
 ) {
   const offset = bottomPanel ? 396 : 0;
   function readCell(bottom: number, top: number, labelY: number, labels: readonly (readonly [string, number])[],
-    field: string): W2PayrollAmount {
-    const rect: PdfRectangle = [454.6, bottom - offset, 574, top - offset];
+    field: string, column: "left" | "right"): W2PayrollAmount {
+    const [left, right] = column === "left" ? [332.2, 452.6] : [454.6, 574];
+    const rect: PdfRectangle = [left, bottom - offset, right, top - offset];
     if (!labels.every(([text, x]) => positioned.filter(item => item.horizontal && item.text === text
         && Math.abs(item.x - x) <= 0.5 && Math.abs(item.y - (labelY - offset)) <= 0.5).length === 1)) {
       return { amount: null };
@@ -289,10 +305,18 @@ function readW2TipsAndDependentCare(
   const marked = value != null && value !== "" && value !== false && value !== "Off";
   return {
     statutoryEmployee: { marked, rect: statutoryRect },
+    socialSecurityWages: readCell(684, 695.999, 700.003, [["3", 338.7], ["Social security wages", 348.43]],
+      "Box3_ReadOrder[0]." + (bottomPanel ? "f2_55[0]" : "f2_11[0]"), "left"),
+    socialSecurityWithheld: readCell(684, 695.999, 700.003, [["4", 461.1], ["Social security tax withheld", 470.83]],
+      bottomPanel ? "f2_56[0]" : "f2_12[0]", "right"),
+    medicareWages: readCell(660.002, 672.001, 676.002, [["5", 338.7], ["Medicare wages and tips", 348.43]],
+      "Box5_ReadOrder[0]." + (bottomPanel ? "f2_57[0]" : "f2_13[0]"), "left"),
+    medicareWithheld: readCell(660.002, 672.001, 676.002, [["6", 461.1], ["Medicare tax withheld", 470.83]],
+      bottomPanel ? "f2_58[0]" : "f2_14[0]", "right"),
     allocatedTips: readCell(636.001, 648, 652.001, [["8", 461.1], ["Allocated tips", 470.83]],
-      bottomPanel ? "f2_60[0]" : "f2_16[0]"),
+      bottomPanel ? "f2_60[0]" : "f2_16[0]", "right"),
     dependentCare: readCell(612, 623.999, 628.003, [["10", 457.6], ["Dependent care benefits", 471.222]],
-      (year === 2026 ? "Box10_ReadOrder[0]." : "") + (bottomPanel ? "f2_62[0]" : "f2_18[0]")),
+      (year === 2026 ? "Box10_ReadOrder[0]." : "") + (bottomPanel ? "f2_62[0]" : "f2_18[0]"), "right"),
   };
 }
 
@@ -361,7 +385,7 @@ async function read2025W2CopyB(
     wages: readAmount("Box1_ReadOrder[0].f2_09[0]", [333.2, 708.001, 451.6, 720]),
     withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations, copyBFieldPrefix, false),
-      ...readW2TipsAndDependentCare(positioned, annotations, copyBFieldPrefix + "Col_Right[0].", 2025) } : {}),
+      ...readW2PayrollCells(positioned, annotations, copyBFieldPrefix + "Col_Right[0].", 2025) } : {}),
     ...(inspectPennsylvania ? { pennsylvania: readPennsylvaniaW2CopyB(positioned, annotations, widgets.length > 0) } : {}),
   };
 }
@@ -508,7 +532,7 @@ async function read2026W2CopyB(
     taxYear: 2026,
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations,
       `topmostSubform[0].CopyB[0].CopyB_${name}[0].`, name === "Bottom"),
-      ...readW2TipsAndDependentCare(positioned, annotations, prefix, 2026, name === "Bottom") } : {}),
+      ...readW2PayrollCells(positioned, annotations, prefix, 2026, name === "Bottom") } : {}),
     box12: readW2Box12Entries(positioned, annotations, prefix, name === "Bottom"),
     wages: readAmount("Box1_ReadOrder[0]." + wageField, 333.2, 451.6),
     withheld: readAmount(withheldField, 455.6, 574),
@@ -560,7 +584,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
         if (items.some(({ str }) => str === w2CopyBLabel)) {
           w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal)
             ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania, inspectFederal);
-          if (inspectFederal && w2CopyB && (w2CopyB.statutoryEmployee || w2CopyB.box12?.blankCells.length || w2CopyB.dependentCare?.blankCell || w2CopyB.allocatedTips?.blankCell)) {
+          if (inspectFederal && w2CopyB?.statutoryEmployee) {
             // Flattened images and outlines may report payroll amounts without a text or widget value.
             const viewport = page.getViewport({scale:2});
             const factory = pdf.canvasFactory as PdfSurfaceFactory;
@@ -573,11 +597,12 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
                   Math.floor((right-left-2)*2), Math.floor((top-bottom-2)*2)).data;
                 return pixels.some((v,i) => i%4===0 && (v+pixels[i+1]+pixels[i+2])<510);
               };
-              if (w2CopyB.statutoryEmployee && hasInk(w2CopyB.statutoryEmployee.rect)) {
+              if (hasInk(w2CopyB.statutoryEmployee.rect)) {
                 w2CopyB.statutoryEmployee.marked = true;
               }
               if (w2CopyB.box12?.blankCells.some(hasInk)) w2CopyB.box12 = null;
-              for (const cell of [w2CopyB.allocatedTips, w2CopyB.dependentCare]) {
+              for (const cell of [w2CopyB.socialSecurityWages, w2CopyB.socialSecurityWithheld, w2CopyB.medicareWages,
+                w2CopyB.medicareWithheld, w2CopyB.allocatedTips, w2CopyB.dependentCare]) {
                 if (cell?.blankCell && hasInk(cell.blankCell)) cell.amount = null;
               }
             } finally {
@@ -598,7 +623,18 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
 export async function inspectFederalW2PaperOriginal(file: File) {
   const { w2CopyB } = await readPdf(file, true, false, true);
   if (!w2CopyB?.federalIdentity || !w2CopyB.wages || !w2CopyB.withheld) return null;
-  return { ...w2CopyB.federalIdentity, statutoryEmployee: w2CopyB.statutoryEmployee?.marked ?? null, allocatedTips: w2CopyB.allocatedTips?.amount ?? null, dependentCareBenefits: w2CopyB.dependentCare?.amount ?? null, box12Entries: w2CopyB.box12?.entries ?? null, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+  return {
+    ...w2CopyB.federalIdentity,
+    year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld,
+    socialSecurityWages: w2CopyB.socialSecurityWages?.amount ?? null,
+    socialSecurityWithheld: w2CopyB.socialSecurityWithheld?.amount ?? null,
+    medicareWages: w2CopyB.medicareWages?.amount ?? null,
+    medicareWithheld: w2CopyB.medicareWithheld?.amount ?? null,
+    statutoryEmployee: w2CopyB.statutoryEmployee?.marked ?? null,
+    allocatedTips: w2CopyB.allocatedTips?.amount ?? null,
+    dependentCareBenefits: w2CopyB.dependentCare?.amount ?? null,
+    box12Entries: w2CopyB.box12?.entries ?? null,
+  };
 }
 
 /** Box 5 must equal Box 16 unless the caller is preparing the PA-40 W-2 RW that reconciles a larger Box 5. */

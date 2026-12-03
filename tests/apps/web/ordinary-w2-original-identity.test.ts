@@ -85,6 +85,21 @@ describe.each([2025, 2026] as const)("annual %i Copy B", year => {
     }
   });
 
+  it.each([
+    ["socialSecurityWages", "35000.23", 3], ["socialSecurityWithheld", "11439.01", 4],
+    ["medicareWages", "205000.00", 5], ["medicareWithheld", "552.50", 6],
+  ] as const)("checks %s on the original before confirmation and after reopening", async (field, value, box) => {
+    const source = await withOriginal(year, { [field]: value });
+    try {
+      const message = new RegExp("Box " + box + "\\b");
+      const decision = (job: Promise<unknown>) => job.then(() => "accepted", (error: Error) => error.message);
+      expect.soft(await decision(source.firstConfirmation())).toMatch(message);
+      expect.soft(await decision(source.reopen(source.legacyConfirmation()))).toMatch(message);
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+
   it("retains the matching identified Copy B after confirmation and reopening", async () => {
     const source = await withOriginal(year, {});
     try {

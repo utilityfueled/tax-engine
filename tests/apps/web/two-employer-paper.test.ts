@@ -82,6 +82,7 @@ it("checks the original employee and employer even when two statements have the 
   for (const [value, x, y] of [
     ["111-22-3333", 155, 735], ["12-3456789", 40, 711], ["Jordan A", 40, 592], ["Example", 176, 592],
     ["15000.25", 336, 711], ["899.25", 458, 711],
+    ["15000.25", 336, 687], ["930.02", 458, 687], ["15000.25", 336, 663], ["217.50", 458, 663],
   ] as const) page.drawText(value, { x, y, font, size: 7 });
   const file = new File([Uint8Array.from(await doc.save())], "Cedar-original-W2-2025.pdf", { type: "application/pdf" });
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("two-employer-identity"), await prepareUploadableFiles([file]));

@@ -24,11 +24,25 @@ export function checkWageOnlyAllocatedTips(actual: Pick<PrintedCopyB, "allocated
   }
 }
 
+function matchesReportedAmount(reported: string | null, entered: string | undefined) {
+  return reported !== null && typeof entered === "string" && /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(entered.trim())
+    && parseGuidedCurrency(reported).eq(parseGuidedCurrency(entered));
+}
+
 export function checkDependentCareBenefits(actual: Pick<PrintedCopyB, "dependentCareBenefits">, expected: string) {
-  const reported = actual.dependentCareBenefits;
-  if (reported === null || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(expected.trim())
-      || !parseGuidedCurrency(reported).eq(parseGuidedCurrency(expected))) {
+  if (!matchesReportedAmount(actual.dependentCareBenefits, expected)) {
     throw new Error("Match dependent care benefits in Box 10 of the employee’s W-2 to the records for Form 2441 Part III.");
+  }
+}
+
+export function checkW2PayrollTaxes(actual: PrintedCopyB, entered: W2EntryData) {
+  for (const [field, box, label] of [
+    ["socialSecurityWages", 3, "Social Security wages"], ["socialSecurityWithheld", 4, "Social Security tax withheld"],
+    ["medicareWages", 5, "Medicare wages and tips"], ["medicareWithheld", 6, "Medicare tax withheld"],
+  ] as const) {
+    if (!matchesReportedAmount(actual[field], entered[field])) {
+      throw new Error(`Match Box ${box} (${label}) on the original W-2 Copy B to the amount in W-2 Income.`);
+    }
   }
 }
 
@@ -99,5 +113,6 @@ export async function readSingleW2CopyB(
   checkDependentCareBenefits(actual, "0");
   assertGuidedHsaCopyB(state, actual);
   checkPrintedPayrollCodes(actual, payroll[0]);
+  checkW2PayrollTaxes(actual, payroll[0]);
   return file;
 }

@@ -4,10 +4,12 @@ import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 /** Synthetic employee values on the selected year's public IRS Copy B. */
 export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
   box13: "statutory" | "retirement"; employeeSsn: string; employerEin: string; firstNameAndInitial: string; lastName: string;
+  socialSecurityWages: string; socialSecurityWithheld: string; medicareWages: string; medicareWithheld: string;
   wages: string; federalWithheld: string; allocatedTips: string; dependentCareBenefits: string; box12: readonly (readonly [string, string])[];
 }> = {}) {
   const payroll = { employeeSsn: "111-22-3333", employerEin: "12-3456789", firstNameAndInitial: "Jordan A",
-    lastName: "Example", wages: "35000.22", federalWithheld: "2000.19", ...overrides };
+    lastName: "Example", wages: "35000.22", federalWithheld: "2000.19",
+    socialSecurityWages: "35000.22", socialSecurityWithheld: "2170.01", medicareWages: "35000.22", medicareWithheld: "507.50", ...overrides };
   const box12 = overrides.box12 ?? [];
   if (box12.length > 4) throw new Error("W-2 Box 12 supports four code and amount pairs");
   const original = await PDFDocument.load(await readFile(`sample-documents/downloads/irs-w2-${year}.pdf`));
@@ -21,6 +23,8 @@ export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
       [payroll.employeeSsn, 155, 735], [payroll.employerEin, 40, 711],
       [payroll.firstNameAndInitial, 40, 592], [payroll.lastName, 176, 592],
       [payroll.wages, 336, 711], [payroll.federalWithheld, 458, 711],
+      [payroll.socialSecurityWages, 336, 687], [payroll.socialSecurityWithheld, 458, 687],
+      [payroll.medicareWages, 336, 663], [payroll.medicareWithheld, 458, 663],
     ] as const) page.drawText(text, { x, y, font, size: 7 });
     if (overrides.box13) {
       const x = overrides.box13 === "statutory" ? 351 : 387;
@@ -47,6 +51,8 @@ export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
     ["Col_Left[0].FirstName_ReadOrder[0].f2_05[0]", payroll.firstNameAndInitial],
     ["Col_Left[0].LastName_ReadOrder[0].f2_06[0]", payroll.lastName],
     ["Col_Right[0].Box1_ReadOrder[0].f2_09[0]", payroll.wages], ["Col_Right[0].f2_10[0]", payroll.federalWithheld],
+    ["Col_Right[0].Box3_ReadOrder[0].f2_11[0]", payroll.socialSecurityWages], ["Col_Right[0].f2_12[0]", payroll.socialSecurityWithheld],
+    ["Col_Right[0].Box5_ReadOrder[0].f2_13[0]", payroll.medicareWages], ["Col_Right[0].f2_14[0]", payroll.medicareWithheld],
   ]) form.getTextField(prefix + field).setText(value);
   if (overrides.box13) {
     const box = overrides.box13 === "statutory" ? "Statutory_ReadOrder[0].c2_2[0]" : "Retirement_ReadOrder[0].c2_3[0]";

@@ -111,3 +111,14 @@ lines:
       previously confirmed document even if its saved hash matches.
     irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/instructions/i3903"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::rechecks cash tips, combat pay and moving reimbursements on the original"
+  - line: "copy-b-social-security-and-medicare"
+    description: "Reconcile each employee's Social Security and Medicare wages and withholding to the uploaded Copy B"
+    formula: >-
+      Check Boxes 3, 4, 5 and 6 on the same employee panel at confirmation and
+      when preparing a saved return. Compare each printed amount to the cent with
+      its interview entry. Box 5 and Box 6 determine Additional Medicare Tax and
+      withholding on Form 8959. Check Social Security amounts separately for
+      each employer before considering excess withholding. Hold an unreadable
+      or conflicting cell for review. Use zero only for a verified blank or zero.
+    irsRef: "https://www.irs.gov/instructions/i8959; https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/taxtopics/tc608"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::checks %s on the original before confirmation and after reopening"

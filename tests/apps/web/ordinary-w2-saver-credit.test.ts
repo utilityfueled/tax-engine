@@ -108,6 +108,7 @@ it("reopens a saver credit only when the original W-2 carries the claimed contri
   for (const contribution of ["1000.00", "999.99", ""]) {
     const { state, draft } = saver(year);
     const bytes = await ordinaryW2CopyB(year, {wages: "35000.00", federalWithheld: "2000.00",
+      socialSecurityWages: "36000.00", socialSecurityWithheld: "2232.00", medicareWages: "36000.00", medicareWithheld: "522.00",
       box12: contribution ? [["D", contribution]] : []});
     const file = new File([bytes], "employee-w2.pdf", {type: "application/pdf"});
     const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("saver-original"), await prepareUploadableFiles([file]));

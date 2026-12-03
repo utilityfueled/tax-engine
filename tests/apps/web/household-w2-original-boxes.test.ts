@@ -25,7 +25,8 @@ function expectOriginalCopy(actual: Uint8Array | undefined, original: Uint8Array
   expect(Buffer.compare(actual, original)).toBe(0);
 }
 
-async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[], daycareBenefits?: string, employeePlan = false) {
+async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[], daycareBenefits?: string, employeePlan = false,
+  payrollOverride: {socialSecurityWithheld?: string; medicareWages?: string} = {}) {
   const state = ordinaryW2Interview(year);
   const facts: GuidedFederalOrdinaryPaperDraft = ordinaryW2PaperFacts(year);
   const person = state.sectionData["personal-info"];
@@ -90,6 +91,8 @@ async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (
   const wage = state.sectionData["income-w2"]!.entries[index];
   const bytes = await ordinaryW2CopyB(year, {employeeSsn: paper.employeeSsn, employerEin: wage.employerEin,
     firstNameAndInitial: paper.employeeFirstName + " " + paper.employeeMiddleInitial, lastName: paper.employeeLastName,
+    socialSecurityWages: wage.socialSecurityWages, socialSecurityWithheld: wage.socialSecurityWithheld,
+    medicareWages: wage.medicareWages, medicareWithheld: wage.medicareWithheld, ...payrollOverride,
     wages: wage.wages.includes(".") ? wage.wages : wage.wages + ".00",
     federalWithheld: wage.federalWithheld.includes(".") ? wage.federalWithheld : wage.federalWithheld + ".00", box12, dependentCareBenefits: daycareBenefits});
   const file = new File([bytes], "employee-copy-b.pdf", {type: "application/pdf"});
@@ -191,4 +194,16 @@ describe.each([2025, 2026] as const)("single parent's %i employee FSA original",
       }
     } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
   });
+});
+
+
+it.each([
+  ["single", {socialSecurityWithheld: "11439.01"}, /Box 4/],
+  ["mfj", {medicareWages: "205000.00"}, /Box 5/],
+] as const)("rechecks the second %s employee’s payroll boxes on the saved original", async (status, override, error) => {
+  const source = await withCopyB(2026, status, [], undefined, false, override);
+  try {
+    await expect(source.confirm()).rejects.toThrow(error);
+    await expect(source.packet(source.attachment)).rejects.toThrow(error);
+  } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
 });

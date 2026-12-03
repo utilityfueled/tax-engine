@@ -47,6 +47,7 @@ it("reads the 2026 employee's lower Copy B panel without borrowing the blank upp
     field.setText("");
   }
   expect(await inspect(Uint8Array.from(await doc.save()))).toMatchObject({
+    socialSecurityWages: "35000.22", socialSecurityWithheld: "2170.01", medicareWages: "35000.22", medicareWithheld: "507.50",
     dependentCareBenefits: "1200.35", allocatedTips: "900.27", statutoryEmployee: false,
   });
   form.getCheckBox("topmostSubform[0].CopyB[0].CopyB_Bottom[0].Col_Right[0].Statutory_ReadOrder[0].c2_6[0]").check();
@@ -62,4 +63,16 @@ it("matches original dependent care benefits to an explicit expected amount to t
   }
   expect(() => checkDependentCareBenefits({dependentCareBenefits: null}, "0")).toThrow();
   expect(() => checkDependentCareBenefits({dependentCareBenefits: null}, "1,200.35")).toThrow();
+});
+
+
+it.each([2025, 2026] as const)("accepts visibly blank payroll boxes and holds unreadable or conflicting amounts for %i", async year => {
+  const blank = await ordinaryW2CopyB(year, {socialSecurityWages: "", socialSecurityWithheld: "", medicareWages: "", medicareWithheld: ""});
+  expect(await inspect(blank)).toMatchObject({socialSecurityWages: "0.00", socialSecurityWithheld: "0.00", medicareWages: "0.00", medicareWithheld: "0.00"});
+  const doc = await PDFDocument.load(blank);
+  doc.getPage(0).drawRectangle({x: 340, y: 664, width: 12, height: 6, color: rgb(0,0,0)});
+  expect((await inspect(Uint8Array.from(await doc.save())))?.medicareWages).toBeNull();
+  const conflicting = await PDFDocument.load(await ordinaryW2CopyB(year));
+  conflicting.getPage(0).drawText("1.01", {x: 507, y: 688, size: 7});
+  expect((await inspect(Uint8Array.from(await conflicting.save())))?.socialSecurityWithheld).toBeNull();
 });

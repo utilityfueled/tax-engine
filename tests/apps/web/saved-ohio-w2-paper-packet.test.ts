@@ -79,10 +79,12 @@ it("checks the preceding payroll records when an overtime worker claims a late O
 it.each([
   { overrides: {}, error: null },
   { overrides: { dependentCareBenefits: "1200.00" }, error: /Box 10/ },
+  { overrides: { medicareWithheld: "552.50" }, error: /Box 6/ },
   { overrides: { employeeSsn: "222-33-4444" }, error: /employee|SSN/ },
 ])("rechecks the employee and benefit boxes of the saved original before printing Ohio", async ({ overrides, error }) => {
   const state = ohioPrivateW2Guided();
-  const bytes = await ordinaryW2CopyB(2025, { employerEin: copy2.employerEin, wages: copy2.wages, federalWithheld: copy2.federalWithheld, ...overrides });
+  const bytes = await ordinaryW2CopyB(2025, { employerEin: copy2.employerEin, wages: copy2.wages, federalWithheld: copy2.federalWithheld,
+    socialSecurityWages: "35000.00", socialSecurityWithheld: "2170.00", medicareWages: "35000.00", medicareWithheld: "507.50", ...overrides });
   const file = new File([bytes], "employee-copy-b.pdf", { type: "application/pdf" });
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("ohio-saved-original"), await prepareUploadableFiles([file]));
   workspace.returnSummary.targetTaxYear = 2025;
