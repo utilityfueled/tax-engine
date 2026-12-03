@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "b218f80ab",
+    "latestScopedApplicationCommit": "7312cd85d",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -525,7 +525,9 @@
       "independentSingleWorkerPacket": {
         "status": "Unassigned. Annual fictional W-2 originals, final 2026 tax table, self-hosted before/after returns and protected hosted before/after returns and full-check vouchers are prepared for an independent professional.",
         "receipt": ".local/upgrade-evidence/dec03-protected-final-table-ec923/single-worker-independent-review.zip",
-        "sha256": "cbf55a817d7f00bde4fc3a01097e38ad953adb7f31624b6c2404dc74b2349f4f"
+        "sha256": "cbf55a817d7f00bde4fc3a01097e38ad953adb7f31624b6c2404dc74b2349f4f",
+        "supplementedPacket": ".local/upgrade-evidence/dec03-protected-single-w2-even/three-settlements-independent-review.zip",
+        "supplementedSha256": "34aa18f1499bd39b63d5d75e1347ed85cb9720f7b8ffc33eb6533c0504bb24a1"
       },
       "paResidentTwoAccounts": {
         "source": "2053c3830",
@@ -547,6 +549,35 @@
         "source": "f63fde162",
         "status": "The immutable full unit run had 34,113 passes, 44 failures and 96 skips. Failures cover exact AGI, Ohio source fingerprints and Ohio exact eligibility thresholds. Recheck on the integrated corrections.",
         "receipt": ".local/upgrade-evidence/dec01-release-verification/f63fde1621803b0413b45e5804a760dc8a0ec3df/frozen-app-checks/unit.log"
+      },
+      "protectedSingleRefund": {
+        "verified": "On the protected Preview, $35,000 wages and $2,500 withholding produced $2,023 tax and a $477 direct deposit. Verified both annual 1040s and both original W-2s, fresh blank bank inputs on reopen and all 26 routing/account positions. Two saves, sign-out and test workspace cleanup.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-single-w2-refund/receipt.json",
+        "sha256": "d5b0411a36e1633a8172ddf02e6cbb21c17029253c65515d51b3eb29b5ada943",
+        "source": "ec923b9be"
+      },
+      "protectedSingleEven": {
+        "verified": "On the same Preview, $2,023 withholding matched $2,023 in tax. Lines 34, 35a, 36 and 37 and all bank fields were blank on both actual returns. Original W-2 matched both downloads; no voucher or bank prompts; signed out and cleaned up.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-single-w2-even/summary.json",
+        "sha256": "cea7c7edead70c9ae00e01f1badd9828affe7435bccbd8f433e22261179f8b42",
+        "source": "ec923b9be"
+      },
+      "uploadedDividendOriginal": {
+        "verified": "Self-host reread both uploaded originals and printed the 1040, payer copy, W-2, qualified dividends worksheet and voucher before and after reopening. Stock authenticated local PostgreSQL restored both originals and the same Box 4 withholding. Independently checked the hold on corrected and FATCA marked statements.",
+        "receipt": ".local/upgrade-evidence/dec03-dividend-original-paper/verified.json",
+        "sha256": "6ae8b2fed17619d9211d9e6bec946ba541abd3710ca118ded92e461bed4f5fb4",
+        "source": "b5b6a0e3e"
+      },
+      "privateSingleWorkerIpPin": {
+        "verified": "The single worker entered the IRS IP PIN privately for the calendar year of filing. Four downloaded Forms 1040 across both tax years showed all six digits in the primary taxpayer boxes. The reopened workspace required fresh entry. Both hosted loopback and self-host restored the return totals.",
+        "receipt": ".local/upgrade-evidence/dec03-single-w2-ippin/receipt.json",
+        "sha256": "b5297ba55eb1613873c8e12dfe0d6cabd683a0892f936e1652ac101143ce2e27",
+        "source": "7312cd85d"
+      },
+      "currentAnnualForms": {
+        "verified": "December 3 agency PDFs: 2026 final Form 1040, Publication 1040 and Form 8863; 2025 general 1040 and 8863 instructions, 2025 Schedule A and Schedule D and 2025 Form 2441. Current Schedule 3-A endpoint and standard final 2026 Pennsylvania and Ohio annual packet URLs returned 404. Ohio draft instructions are available.",
+        "receipt": ".local/upgrade-evidence/dec03-afternoon-annual-editions/status.json",
+        "sha256": "4d881d21f9805a6c11333927e962472f0ddc0a1bc590942205d65c55076a9f31"
       },
       "protectedWageAndJointSavings": {
         "source": "ec923b9be3e5507452272527256ac41458a7eb22",
