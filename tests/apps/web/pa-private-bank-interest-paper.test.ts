@@ -37,7 +37,7 @@ const w2s: Record<Shape, FictionalW2> = {
 
 interface Interest { box1: string; credits: Array<{ creditedOn: string; amount: string }> }
 
-async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string }) {
+async function preparedInterest(shape: Shape, interest: Interest, change: { box3?: string; year?: 2025 | 2026; due: string; federalOnly?: boolean; secondBank?: string; bothConfirmed?: boolean }) {
   const year = change.year ?? 2025;
   const state = ordinaryW2Interview(year);
   state.segmentation.stateCode = "PA";
@@ -52,8 +52,8 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
   Object.assign(person, { addressLine1: home.street, addressLine2: "", city: home.city, state: home.state, zip: home.zip });
   enterGuidedW2(state, 0, w2s[shape]);
   state.sectionData["income-investments"] = { brokerageEntries: [], dividendEntries: [], interestEntries: [{ ...completeInterestSource,
-    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0" },
-    ...(change.secondBank ? [{ ...completeInterestSource, sourceTaxYear: String(year), payer: "Synthetic Lehigh Savings", interestIncome: change.secondBank, usSavingsBondInterest: "0" }] : [])] };
+    sourceTaxYear: String(year), payer: "Synthetic Keystone Community Bank", accountReference: "Community savings", interestIncome: interest.box1, usSavingsBondInterest: change.box3 ?? "0" },
+    ...(change.secondBank ? [{ ...completeInterestSource, sourceTaxYear: String(year), payer: "Synthetic Lehigh Savings", payerTin: "84-7654321", accountReference: "Lehigh checking", interestIncome: change.secondBank, usSavingsBondInterest: "0" }] : [])] };
   if (year === 2025 && !change.federalOnly) {
     const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
     const f = shape === "resident" ? paOrdinaryReturnFixture("resident", 2025) : paMoverNonresidentFixture("inbound");
@@ -84,16 +84,17 @@ async function preparedInterest(shape: Shape, interest: Interest, change: { box3
   const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-interest-${shape}`), await prepareUploadableFiles([file]));
   workspace.returnSummary.targetTaxYear = year;
   const { id: documentId } = needed(workspace.documents[0]);
-  await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
-  // Codex's federal bank-interest confirmation binds the single 1099-INT (Box 1 only) with the original W-2.
+  // Confirm the interest originals and the W-2 before caching the synthetic attachment.
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(year), occupation: "Technician", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
     ordinaryReturnConfirmed: null, bankInterestReturnConfirmed: true, bankStatementReference: "Fictional Keystone Community Bank 1099-INT",
     noScheduleBTriggersConfirmed: true,
+    ...(change.bothConfirmed ? { secondBankStatementReference: "Fictional Lehigh Savings 1099-INT", twoBankStatementsConfirmed: true } : {}),
     // Main's step (a1bd61d8) reports Box 3 once its recipient and reporting history are confirmed.
     ...(new Decimal(change.box3 ?? "0").gt(0) ? { treasuryInterest: { reportingHistoryReference: "Fictional Treasury interest statements and prior return",
       recipientTinLastFour: needed(person.ssn).slice(-4), noPreviouslyReportedInterest: true, entireBox3TaxableThisYear: true } } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
+  await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
   return { workspace, state: saveAndReopen(workspace.id, state), contents, cacheWorkspaceId: workspace.id,
     template: await blankTemplate("pa-40"), scheduleATemplate: await blankTemplate("pa-schedule-a"), observedThrough: "2026-04-10",
     paper: { ...paperPrint, payment: change.due === "0" ? "none" as const : "mypath" as const } };
@@ -267,10 +268,20 @@ it("serves the official 2025 Schedule A blank to the private paper panel and no 
   expect(rehearsalBlankFile("2026", "pa-schedule-a")).toBeNull();
 });
 
-// Main's federal bank-interest step still binds exactly one bank statement (a1bd61d8 reworded its message), so two statements
-// hold there before any PA paper is prepared.
-it("holds two bank statements at the identified federal bank-interest step", async () => {
-  await expect(preparedInterest("resident", { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] },
-    { due: "38", federalOnly: true, secondBank: "200.00" })).rejects.toThrow("Confirm the taxable interest and other boxes on one current domestic statement and review the Schedule B questions.");
+it("requires two federal originals and holds a confirmed two-bank Pennsylvania return", async () => {
+  const interest = { box1: "1234.56", credits: [{ creditedOn: "2025-12-31", amount: "1234.56" }] };
+  const options = { due: "38", federalOnly: true, secondBank: "200.00" };
+  await expect(preparedInterest("resident", interest, options))
+    .rejects.toThrow("Confirm the two different original Forms 1099-INT and identify each bank statement.");
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedInterest("resident", interest, { ...options, bothConfirmed: true });
+  try {
+    const sources = prepareGuidedFederalBankInterestReturn(prepared.state)?.sources;
+    expect(sources?.bankInterest.interestIncome).toBe("1234.56");
+    expect(sources?.secondBankInterest?.interestIncome).toBe("200.00");
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared))
+      .rejects.toThrow("This Pennsylvania paper path requires one original bank statement.");
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
 });
-

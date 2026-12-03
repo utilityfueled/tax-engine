@@ -7,8 +7,9 @@ import { FederalOrdinaryPaperSourceDetails } from "@/components/guided-interview
 import { emptyAdjustmentData, parseGuidedFlowState, type GuidedFlowState } from "@/lib/guided-interview-flow";
 import { emptySchedule1AData } from "@/lib/guided-schedule-1-a-facts";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
-import { completeHsaSources, completeRetirementSource } from "../../guided-interview/complete-facts";
+import { completeDividendEntry, completeHsaSources, completeInterestSource, completeRetirementSource } from "../../guided-interview/complete-facts";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalQualifiedDividendReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
 let panel: Awaited<ReturnType<typeof mountGuidedPanel>>;
@@ -147,4 +148,37 @@ it.each([false, true])("keeps distinct 1099-R dates and source attestations for 
     copyBDelivery: "separate-paper", otherBoxesAndItemsConfirmed: true, ...(ira
       ? { distributionDate: "2025-08-15", ownTraditionalIraConfirmed: true, zeroBasisAndNoOtherTransactionsConfirmed: false }
       : { firstPaymentDate: "2025-01-31", lastPaymentDate: "2025-10-31", ownPeriodicEmployerPensionConfirmed: true, noAfterTaxInvestmentOrRolloverConfirmed: false }) });
+});
+
+
+// Spec: federal/form-1040-ordinary-bank-interest, line 2b, Schedule B Part I.
+it("can replace one of two bank statements with a dividend statement and confirm the revised originals", async () => {
+  const state = ordinaryW2Interview(2025);
+  state.segmentation.incomeTypes.push("investments");
+  const first = { ...completeInterestSource, accountReference: "Savings 2987", interestIncome: "250" };
+  const second = { ...first, payer: "Second Bank", payerTin: "34-6543211", accountReference: "Checking 4392" };
+  const investments = { interestEntries: [first, second], dividendEntries: [] as typeof completeDividendEntry[], brokerageEntries: [] };
+  state.sectionData["income-investments"] = investments;
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...ordinaryW2PaperFacts(2025), ordinaryReturnConfirmed: null, noScheduleBTriggersConfirmed: true,
+    bankStatementReference: "First savings statement", secondBankStatementReference: "Second checking statement", twoBankStatementsConfirmed: true,
+  });
+  investments.dividendEntries.push({ ...completeDividendEntry, accountReference: "Shares 9746", payerTin: "83-1234999",
+    ordinaryDividends: "50", qualifiedDividends: "0" });
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...state.federalOrdinaryPaperDraft!, dividendStatementReference: "Annual fund statement", combinedInvestmentReturnConfirmed: true,
+  })).toThrow();
+  investments.interestEntries.pop();
+  expect(prepareGuidedFederalQualifiedDividendReturn(state)).toBeNull();
+  const saved = await openSources(state);
+  await panel.change("Reference for your original Form 1099-DIV", "Annual fund statement");
+  await answer("I matched the recipient, payer and amounts on both original statements", "true");
+  await panel.click("Confirm federal paper sources");
+  const current = saved();
+  expect(current?.confirmation, panel.container.querySelector("[role=alert]")?.textContent ?? "current sources").toBeTruthy();
+  const reopened = parseGuidedFlowState(JSON.stringify({ ...state, federalOrdinaryPaperDraft: current }));
+  assert.isNotNull(reopened);
+  const result = prepareGuidedFederalQualifiedDividendReturn(reopened);
+  expect(result?.sources.bankInterest?.interestIncome).toBe("250");
+  expect(result?.sources.dividend.ordinaryDividends).toBe("50");
 });

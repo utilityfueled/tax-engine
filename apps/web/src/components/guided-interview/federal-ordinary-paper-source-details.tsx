@@ -232,7 +232,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 <BooleanFact label={hasFundGain
                   ? "I matched my name, account, payer and amounts on both original statements. My only income is this W-2, domestic savings interest in Box 1, and domestic fund income in Boxes 1a, 1b or 2a. I have no other statement income, sales, dependents, adjustments, credits, additional taxes or other payments."
                   : "I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. All other statement boxes are empty or zero. I had no sales, dependents, adjustments, credits, additional taxes or other payments."}
-                  value={draft.combinedInvestmentReturnConfirmed ?? null} onChange={combinedInvestmentReturnConfirmed => edit({combinedInvestmentReturnConfirmed})} />
+                  value={draft.combinedInvestmentReturnConfirmed ?? null} onChange={combinedInvestmentReturnConfirmed => edit({
+                    combinedInvestmentReturnConfirmed,
+                    ...(bankEntries.length === 1 ? { secondBankStatementReference: undefined, twoBankStatementsConfirmed: undefined } : {}),
+                  })} />
                 <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                   value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({noScheduleBTriggersConfirmed})} />
               </> : hasFundGain ? <BooleanFact label="I matched the fund statement to my name, account and taxpayer ID. Only Boxes 1a, 1b or 2a have income. This fund and my W-2 are my only income. I have no nominee or foreign activity, dependents, adjustments, credits, additional taxes or other payments."

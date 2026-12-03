@@ -90,5 +90,7 @@ lines:
       When Schedule B is required, list each payer and its own reported interest
       and carry total taxable interest to lines 2 and 4. Recheck both original
       references, payer records and Part III answers when reopening the return.
+      If the taxpayer replaces one bank with a dividend payer, require fresh
+      confirmation of the remaining bank and the dividend statement.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens both domestic bank statements and prints their combined interest (%s + %s)"
