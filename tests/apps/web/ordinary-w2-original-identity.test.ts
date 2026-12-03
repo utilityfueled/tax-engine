@@ -118,3 +118,23 @@ describe.each(["E", "F", "G", "H", "S", "BB", "EE"])("Box 12 retirement code %s"
     }
   });
 });
+
+describe.each([2025, 2026] as const)("Box 13 on the %i employee copy", year => {
+  it("holds a statutory employee's W-2 before printing ordinary wages", async () => {
+    const source = await withOriginal(year, { box13: "statutory" });
+    try {
+      await expect.soft(source.firstConfirmation()).rejects.toThrow(/statutory employee.*Schedule C/i);
+      await expect.soft(source.reopen(source.legacyConfirmation())).rejects.toThrow(/statutory employee.*Schedule C/i);
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+  it("accepts ordinary wages when only the neighboring retirement plan box is marked", async () => {
+    const source = await withOriginal(year, { box13: "retirement" });
+    try {
+      await expect(source.reopen(await source.firstConfirmation())).resolves.toMatchObject({ lines: { "1a": "35000" } });
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+});

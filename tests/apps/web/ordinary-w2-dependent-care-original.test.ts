@@ -46,7 +46,11 @@ it("reads the 2026 employee's lower Copy B panel without borrowing the blank upp
     form.getTextField(bottom).setText(field.getText());
     field.setText("");
   }
-  expect(await inspect(Uint8Array.from(await doc.save()))).toMatchObject({ dependentCareBenefits: "1200.35", allocatedTips: "900.27" });
+  expect(await inspect(Uint8Array.from(await doc.save()))).toMatchObject({
+    dependentCareBenefits: "1200.35", allocatedTips: "900.27", statutoryEmployee: false,
+  });
+  form.getCheckBox("topmostSubform[0].CopyB[0].CopyB_Bottom[0].Col_Right[0].Statutory_ReadOrder[0].c2_6[0]").check();
+  expect((await inspect(Uint8Array.from(await doc.save())))?.statutoryEmployee).toBe(true);
 });
 
 it("matches original dependent care benefits to an explicit expected amount to the cent", () => {

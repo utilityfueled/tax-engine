@@ -89,3 +89,13 @@ lines:
       from the workspace-scoped browser cache, match the taxpayer, employer and
       payroll boxes, and recheck its digest on reopen and after encrypted recovery.
     testRef: "tests/apps/web/state-cohort-encrypted-recovery.test.ts::selects the two browser-held W-2s behind private hosted document labels"
+  - line: "1040 line 1a and statutory employee status"
+    description: "Distinguish ordinary wages from a W-2 marked for a statutory employee."
+    formula: >-
+      Before confirming or reusing an uploaded employee Copy B for the ordinary wage return,
+      check the statutory employee box in Box 13 on that employee's panel. When it is
+      marked the employee generally reports the statutory wages on Schedule C line 1.
+      Hold this return for that review. The neighboring retirement plan checkbox does
+      not identify statutory employment. The same distinction applies to each spouse or employer.
+    irsRef: "https://www.irs.gov/instructions/i1040sc"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::holds a statutory employee's W-2 before printing ordinary wages"

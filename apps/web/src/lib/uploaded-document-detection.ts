@@ -55,7 +55,7 @@ type PdfPageSurface = {canvas: HTMLCanvasElement; context: CanvasRenderingContex
 type PdfSurfaceFactory = {create: (width:number,height:number) => PdfPageSurface; destroy: (surface:PdfPageSurface) => void};
 type W2Box12 = {entries: W2Box12Entry[]; blankCells: PdfRectangle[]};
 type W2PayrollAmount = { amount: string | null; blankCell?: PdfRectangle };
-type W2CopyB = { allocatedTips?: W2PayrollAmount; dependentCare?: W2PayrollAmount; box12?: W2Box12 | null; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
+type W2CopyB = { statutoryEmployee?: { marked: boolean; rect: PdfRectangle }; allocatedTips?: W2PayrollAmount; dependentCare?: W2PayrollAmount; box12?: W2Box12 | null; federalIdentity?: FederalW2Identity; taxYear: 2025 | 2026; wages: string | null; withheld: string | null; informationalPacket?: boolean; pennsylvania?: PennsylvaniaW2CopyB };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
   subtype?: string;
@@ -279,7 +279,16 @@ function readW2TipsAndDependentCare(
     if (printed === undefined && widget === undefined) return { amount: "0.00", blankCell: rect };
     return { amount: agreeNecCopyBField(printed, widget) };
   }
+  // The left checkbox is statutory employment. The adjacent retirement checkbox
+  // has different tax consequences and sits outside this rectangle on both forms.
+  const bottom = (year === 2025 ? 565.699 : 577.701) - offset;
+  const statutoryRect: PdfRectangle = [348.6, bottom, 358.6, bottom + 10];
+  const statutoryField = prefix + "Statutory_ReadOrder[0].c2_" + (bottomPanel ? "6" : "2") + "[0]";
+  const widget = annotations.find(field => field.fieldName === statutoryField);
+  const value = widget?.fieldValue;
+  const marked = value != null && value !== "" && value !== false && value !== "Off";
   return {
+    statutoryEmployee: { marked, rect: statutoryRect },
     allocatedTips: readCell(636.001, 648, 652.001, [["8", 461.1], ["Allocated tips", 470.83]],
       bottomPanel ? "f2_60[0]" : "f2_16[0]"),
     dependentCare: readCell(612, 623.999, 628.003, [["10", 457.6], ["Dependent care benefits", 471.222]],
@@ -551,7 +560,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
         if (items.some(({ str }) => str === w2CopyBLabel)) {
           w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal)
             ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania, inspectFederal);
-          if (inspectFederal && w2CopyB && (w2CopyB.box12?.blankCells.length || w2CopyB.dependentCare?.blankCell || w2CopyB.allocatedTips?.blankCell)) {
+          if (inspectFederal && w2CopyB && (w2CopyB.statutoryEmployee || w2CopyB.box12?.blankCells.length || w2CopyB.dependentCare?.blankCell || w2CopyB.allocatedTips?.blankCell)) {
             // Flattened images and outlines may report payroll amounts without a text or widget value.
             const viewport = page.getViewport({scale:2});
             const factory = pdf.canvasFactory as PdfSurfaceFactory;
@@ -564,6 +573,9 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
                   Math.floor((right-left-2)*2), Math.floor((top-bottom-2)*2)).data;
                 return pixels.some((v,i) => i%4===0 && (v+pixels[i+1]+pixels[i+2])<510);
               };
+              if (w2CopyB.statutoryEmployee && hasInk(w2CopyB.statutoryEmployee.rect)) {
+                w2CopyB.statutoryEmployee.marked = true;
+              }
               if (w2CopyB.box12?.blankCells.some(hasInk)) w2CopyB.box12 = null;
               for (const cell of [w2CopyB.allocatedTips, w2CopyB.dependentCare]) {
                 if (cell?.blankCell && hasInk(cell.blankCell)) cell.amount = null;
@@ -586,7 +598,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
 export async function inspectFederalW2PaperOriginal(file: File) {
   const { w2CopyB } = await readPdf(file, true, false, true);
   if (!w2CopyB?.federalIdentity || !w2CopyB.wages || !w2CopyB.withheld) return null;
-  return { ...w2CopyB.federalIdentity, allocatedTips: w2CopyB.allocatedTips?.amount ?? null, dependentCareBenefits: w2CopyB.dependentCare?.amount ?? null, box12Entries: w2CopyB.box12?.entries ?? null, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+  return { ...w2CopyB.federalIdentity, statutoryEmployee: w2CopyB.statutoryEmployee?.marked ?? null, allocatedTips: w2CopyB.allocatedTips?.amount ?? null, dependentCareBenefits: w2CopyB.dependentCare?.amount ?? null, box12Entries: w2CopyB.box12?.entries ?? null, year: w2CopyB.taxYear, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
 /** Box 5 must equal Box 16 unless the caller is preparing the PA-40 W-2 RW that reconciles a larger Box 5. */

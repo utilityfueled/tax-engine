@@ -11,6 +11,12 @@ type PrintedCopyB = NonNullable<Awaited<ReturnType<typeof inspectFederalW2PaperO
 type Employee = { givenName: string; lastName: string; ssn: string };
 const canonicalName = (name: string) => name.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase();
 
+export function checkOrdinaryEmployeeStatus(actual: Pick<PrintedCopyB, "statutoryEmployee">) {
+  if (actual.statutoryEmployee !== false) {
+    throw new Error("Check the statutory employee box in Box 13 of your W-2. A statutory employee reports those wages on Schedule C.");
+  }
+}
+
 export function checkWageOnlyAllocatedTips(actual: Pick<PrintedCopyB, "allocatedTips">) {
   if (actual.allocatedTips === null) throw new Error("Check the allocated tips in Box 8 on your original W-2 Copy B.");
   if (!parseGuidedCurrency(actual.allocatedTips).isZero()) {
@@ -88,6 +94,7 @@ export async function readSingleW2CopyB(
   }, payroll[0])) {
     throw new Error("Check the employer EIN, employee name and SSN, and Boxes 1 and 2 on the original W-2 Copy B. Reconfirm the correct PDF or use the separate paper copy.");
   }
+  checkOrdinaryEmployeeStatus(actual);
   checkWageOnlyAllocatedTips(actual);
   checkDependentCareBenefits(actual, "0");
   assertGuidedHsaCopyB(state, actual);

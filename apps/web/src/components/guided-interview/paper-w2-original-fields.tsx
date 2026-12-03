@@ -52,6 +52,7 @@ export function PaperW2OriginalFields({ draft, edit, documents, entry, number }:
         <input className="guided-input" autoComplete="off" inputMode="numeric" value={draft.employeeSsn}
           onChange={event => edit({ employeeSsn: event.target.value })} />
       </label>
+      {draft.copyBDelivery === "separate-paper" && <p>Check Box 13 on your paper W-2. A marked statutory employee box requires Schedule C.</p>}
       <BooleanFact label="I checked the original Copy B against the W-2 information entered above." value={draft.copyBConfirmed}
         onChange={copyBConfirmed => edit({ copyBConfirmed })} />
     </div>
