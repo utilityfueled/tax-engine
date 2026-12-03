@@ -363,7 +363,7 @@ it("reopens one employee and one uploaded bank Copy B before printing the PA-40"
   } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
 });
 
-it("reopens the supported federal bank withholding while the separate state packet stays held", async () => {
+it("prints only Pennsylvania wage withholding when the resident has federal bank backup withholding", async () => {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
   const resident = cases["resident ordinary bank interest"];
   const input = await preparedInterest("resident", resident.interest, { due: resident.due, box4: "60.12" });
@@ -371,6 +371,23 @@ it("reopens the supported federal bank withholding while the separate state pack
     const federal = needed(prepareGuidedFederalBankInterestReturn(input.state));
     const result = calculateOrdinaryW2WithBankInterest(federal.sources, federal.workpaper, input.observedThrough);
     expect(result.lines).toMatchObject({ "2b": "1235", "25a": "5200", "25b": "60", "25d": "5260", "33": "5260" });
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(input);
+    expect(packet.lines).toEqual({ ...resident.page1, ...resident.page2 });
+    const [, printed] = await printedRows(packet.pa40, [1, 2]);
+    for (const line of ["12", "13", "24", "26", "28"] as const) {
+      const bottom = page2Line[line];
+      expect(printedAt(printed, resident.page2[line], 420, 557, bottom, bottom + 20), `line ${line}`).toBe(1);
+    }
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(input.workspace.id);
+  }
+});
+
+it("holds federal bank backup withholding for a part-year Pennsylvania return", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const mover = cases["part-year mover with interest earned before the move"];
+  const input = await preparedInterest("mover", mover.interest, { due: mover.due, box4: "60.12" });
+  try {
     await expect(prepareSavedPennsylvaniaW2PaperPacket(input)).rejects.toThrow(/box 4|federal (?:tax )?withhold/i);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(input.workspace.id);

@@ -535,9 +535,12 @@ lines:
   - line: "PA-40 line 13 and federal Form 1099-INT withholding"
     description: "Keep federal Box 4 withholding separate from Pennsylvania tax payments"
     formula: |
-      Federal backup withholding belongs on Form 1040 line 25b. It is not a
-      Pennsylvania withholding payment. Hold the private Pennsylvania packet
-      for a bank statement with federal withholding until that filing path
-      has been checked with the original state sources and printed PA-40.
-    irsRef: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
-    testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::reopens the supported federal bank withholding while the separate state packet stays held"
+      For one full-year Pennsylvania resident, one W-2 and one ordinary
+      domestic bank, the federal Box 4 amount is reported on Form 1040 line
+      25b. PA-40 lines 13 and 24 use only the supported Pennsylvania wage
+      withholding on W-2 Box 17. The bank has no Pennsylvania withholding.
+      With $58,936 wages, $1,234.56 interest and $60.12 federal bank
+      withholding, PA-40 prints $1,235 interest, $1,847 tax, $1,809 withheld
+      and $38 due. Other residency or source combinations remain unverified.
+    irsRef: "2025 PA-40 IN, pages 11 and 21, lines 2, 12 and 13; https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints only Pennsylvania wage withholding when the resident has federal bank backup withholding"
