@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "3a11479a7",
+    "latestScopedApplicationCommit": "8419fcea6",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,52 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "ohioSchoolDistrictRefunds": {
+        "source": "1df983e08",
+        "result": "Two 2025 full-year residents with $35,000 wages, $1,500.01 bank interest and $800 school withholding reopened separate IT 1040 and SD 100 returns. Both received a $37 state refund. Talawanda 0909 had $341 school tax and a $459 refund. Amanda-Clearcreek 2301 had $700 school tax and a $100 refund. Across first and reopened private self-host downloads, both W-2s, 65 or 68 school cells, and single/resident marks matched. Both signed-in local PostgreSQL interviews reopened and retained the public filing gate.",
+        "evidence": ".local/upgrade-evidence/dec03-oh-sd100/summary.json"
+      },
+      "twoJobsBankFinal2026Table": {
+        "source": "e5fa58926",
+        "result": "Three blank private self-host interviews with $55,000 W-2 wages and $1,500.01 bank interest. The final 2026 Single table gives $4,603 tax on $40,400 taxable. Withholding of $4,400, $5,000, and $4,603 produced a $203 voucher, $397 direct deposit, and blank settlement lines respectively. Reopened 1040, Schedule B, both W-2s and applicable voucher matched across 26 downloads; three original hashes and separate stock 404 checked for each interview.",
+        "evidence": ".local/upgrade-evidence/dec03-federal-2026-two-jobs-official-bank/summary.json",
+        "officialTable": "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=7",
+        "open": "Final annual instructions, protected hosted final-table check and independent review."
+      },
+      "integratedRelease8aac": {
+        "source": "8aacd18eec593bb51b0bfae88a1465ce7ad57ddb",
+        "result": "All 21 checks passed. Unit and coverage runs each passed 34,033 tests with 96 skips. Statement, branch, function and line coverage were 91.75%, 88.77%, 90.01% and 94.59%. Two PostgreSQL runs passed 44 cases each. Nine Chromium suites passed 676 tests with five audited skips. Package audits reported zero advisories.",
+        "evidence": ".local/upgrade-evidence/dec01-release-verification/8aacd18eec593bb51b0bfae88a1465ce7ad57ddb/release-outcome.json",
+        "receiptSHA256": "2e71243182644202b86ffa09d3c35acdf07d7b518ed73392c811fbf0a87fab3f"
+      },
+      "threeOriginalEncryptedRestore": {
+        "source": "e5fa58926",
+        "result": "The 2025 NY–PA mover exported the encrypted return from the UI. A brand-new local browser profile restored it under a different ID, reread all three original byte digests, and produced eight downloads, then eight again after reopening. All 26 printed pages matched the pre-backup PDFs pixel-for-pixel. 88 physical amount/position checks; zero foreign requests or page errors.",
+        "evidence": ".local/upgrade-evidence/dec03-three-original-backup/restored-receipt.json"
+      },
+      "paMoverAndNonresidentBank": {
+        "source": "311c6dd1b and b58e6874a",
+        "result": "2025 two distinct employers and one domestic bank. NY to PA July 15 mover: $2,735 federal tax/$335 due. Of $1,500.01 interest, PA Schedule A removes $1,000 pre-move; PA tax $752, withheld $737, $15 due. Separate December fully withheld case $5 late minimum. NY resident PA commuter: $5,165 federal tax/$235 refund, PA tax and withholding $1,819, Line 2 blank, no PA Schedule A. Full ordinary interview, both original W-2s, initial and reopened forms and closed stock gates.",
+        "evidence": [
+          ".local/upgrade-evidence/dec03-pa-two-job-mover-bank/summary.json",
+          ".local/upgrade-evidence/dec03-pa-two-job-commuter-bank/summary.json"
+        ]
+      },
+      "ohioTwoEmployersAndBank": {
+        "source": "ceb1f292f with browser fixture audit 5f9a3ebb3",
+        "result": "2025 Columbus CSD 2503, confirmed two W-2s and $1,500.01 bank interest, $36,500 federal AGI/$255 due, Ohio refund $37. Twelve self-host downloads from empty interview through reopen. Local authenticated PostgreSQL preserved both hashes and the state sources; public filing closed. Separate taxing-district SD 100 packet work follows.",
+        "evidence": ".local/upgrade-evidence/dec03-oh-two-jobs-bank/summary.json"
+      },
+      "verifiedBankUpload": {
+        "source": "e5fa58926",
+        "result": "Two employers and one official bank Copy B; original bytes, year, recipient, payer, optional account reference and exact cents independently checked before printing. Saved mapper rejected an unconfirmed year, an unrelated fourth document, missing original or replacement bytes. Archived PA mover retained the federal and state amounts and source forms after reopen. One-cent mismatches, positive ancillary boxes and ambiguous substitute layouts hold.",
+        "evidence": ".local/upgrade-evidence/dec03-pa-two-jobs-official-bank/summary.json"
+      },
+      "boundedRefundPrintCheck": {
+        "source": "247ecac4a",
+        "result": "Historical 1d5520db9 coverage: one otherwise stalled refund-reader child terminated after its Python signature and ancestry were verified; 34,026 passed, 96 skipped, one failed. Same pypdf physical check now reads a private seekable file under a five-second limit. Two affected suites passed 9/9. Independent 8aacd18ee unit and coverage runs both passed 34,033 tests/96 skipped. Browser and remaining checks tracked separately.",
+        "evidence": ".local/upgrade-evidence/dec03-refund-marks-reader/check.log"
+      },
       "singleWageTouchAndKeyboard": {
         "source": "c752e735c optimized plus the keyboard/year correction at 76c14aef0",
         "result": "Single 2026 wage return from a blank interview. $35,000 wages, $2,000 withheld, $2,023 tax, $23 due. Five printed pages matched pixel for pixel across desktop, touch, keyboard and reopen. Fresh corrected keyboard interview used Enter for more W-2 boxes. Final instructions, human filing review and final-table protected downloads remain open.",
