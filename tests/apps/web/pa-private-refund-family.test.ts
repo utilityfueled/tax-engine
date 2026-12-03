@@ -54,10 +54,11 @@ it.each([
   const prior=await prepareSavedPAJointFamilyPaper({...args,state});
   const packet=await prepareSavedPAJointFamilyPaper(args);
   const numbers=c.claimSP?[1,2,3,4,5,6]:[1,2,3,4];
-  const print=async (pdf:Uint8Array)=>(await printedRows(pdf,numbers)).map(page=>page.map(({str,transform})=>({str,transform})));
-  expect(await print(prior.stateAndFederal)).toEqual(await print(packet.stateAndFederal));
-  expect(packet.originalW2).toEqual(contents);
+  const priorPages=await printedRows(prior.stateAndFederal,numbers);
   const pages=await printedRows(packet.stateAndFederal,numbers);
+  const printedPositions=(sheets:typeof pages)=>sheets.map(page=>page.map(({str,transform})=>({str,transform})));
+  expect(printedPositions(pages)).toEqual(printedPositions(priorPages));
+  expect(Buffer.from(packet.originalW2).equals(contents)).toBe(true);
   for(const [page,values] of (c.claimSP?[["23625"],["725","363","1088","5","358"],["111223333","234567888","345678910"],
     ["23625","725","0.50","363"],["23625"],["4328","8028"]]:[["35000"],["1075","5","L"],["35000"],["3600","7300"]]).entries()){
     for(const v of values)expect(pages[page].some(row=>row.str===v),`page ${page+1}: ${v}`).toBe(true);
