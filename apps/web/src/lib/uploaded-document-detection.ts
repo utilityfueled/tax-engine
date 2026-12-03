@@ -573,6 +573,12 @@ async function readPdf(file: File, detectOriginal: boolean, inspectState: false 
         const singleUprightLetterPage = pdf.numPages === 1 && page.rotate === 0 && letterPage;
         const readAnnotations = () => page.getAnnotations({ intent: "any" });
         if (singleUprightLetterPage) necCopyB = await readNecCopyB(items, readAnnotations);
+        if (pageNumber === 1 && pdf.numPages <= 2 && letterPage && page.rotate === 0
+          && /1099-DIV/u.test(pageText) && /Copy B/u.test(pageText)
+          && /Total ordinary dividends/iu.test(pageText) && /Qualified dividends/iu.test(pageText)) {
+          reviewStatement = {kind:"1099-div",coverage:"needs-review",taxYear:null,label:"Form 1099-DIV recipient statement",
+            notes:"Confirm the printed calendar year and enter the amounts from the recipient statement.",seededFactIds:[],detectedFacts:[]};
+        }
         // A personal SSA statement may have the same filename as a catalog sample.
         // Keep its year and financial boxes for explicit review against the original.
         if (pdf.numPages === 1 && page.rotate === 0

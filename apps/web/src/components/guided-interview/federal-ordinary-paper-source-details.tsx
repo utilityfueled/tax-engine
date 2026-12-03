@@ -1,6 +1,7 @@
 "use client";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
-import { inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
+import { dividendPaperDocuments } from "@/lib/federal-dividend-paper-original";
+import { inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
 import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-covered-stock-sale";
@@ -130,9 +131,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       if (currentProbe.current !== probe) return;
       const checked = attachment ? { ...paper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : paper;
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
+      const dividendAttachment = await inspectSelectedDividendOriginal(state, workspace, cache, { ...checked, attachment });
       const ssaAttachment = await inspectSelectedSsaOriginal(state, workspace, cache, { ...checked, attachment });
       if (currentProbe.current !== probe) return;
-      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }) }, attachment, workspace));
+      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original paper sources and try again.");
     } finally {
@@ -262,6 +264,15 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               : hasGuidedCoveredStockSale(state) ? <CoveredStockSalePaperFields isLoss={hasGuidedStockLoss(state)} value={draft.coveredStockSale} onChange={coveredStockSale => edit({ coveredStockSale })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
               <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
+              {!combinedInvestments && <>
+                {dividendPaperDocuments(workspace, null).length>0 && <p>Confirm the original statement’s printed calendar year in Your Documents.</p>}
+                <label className="guided-field"><span className="guided-field-label">Original Form 1099-DIV PDF</span>
+                  <select className="guided-input" value={draft.dividendCopyDocumentId??""} onChange={e=>edit({dividendCopyDocumentId:e.target.value||undefined,dividendAttachment:undefined})}>
+                    <option value="">My original is outside this workspace</option>
+                    {dividendPaperDocuments(workspace,state.taxYear).map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                  </select>
+                </label>
+              </>}
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
                 onChange={dividendStatementReference => edit({dividendStatementReference, dividendWithholdingRecipientLastFour:undefined, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null, capitalDistributionException:undefined,combinedFundBankRecipientLastFour:undefined})} />
               {dividendWithholding && <TextFact label="Last four digits of the recipient TIN on the Form 1099-DIV showing Box 4 withholding"

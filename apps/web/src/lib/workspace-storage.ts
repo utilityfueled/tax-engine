@@ -1269,8 +1269,9 @@ function classifyUploadedDocument(file: UploadableFile, usedIds: Set<string>): W
   // A real guide cover cannot become a taxpayer form through its filename.
   // Recognized W-2/NEC source facts also take precedence over sample aliases.
   // A premium statement in the PDF requires review even under a sample alias.
-  const detectedSsaStatement = file.detectedDocument?.kind === "ssa-1099" && file.detectedDocument.coverage === "needs-review";
-  const matchedFixture = hasWageOrNecOriginal(file, filenameFixture) || isDetectedReviewStatement(file) || detectedSsaStatement || detectedFinancialSource
+  const detectedRecipientStatement = (file.detectedDocument?.kind === "ssa-1099" || file.detectedDocument?.kind === "1099-div")
+    && file.detectedDocument.coverage === "needs-review";
+  const matchedFixture = hasWageOrNecOriginal(file, filenameFixture) || isDetectedReviewStatement(file) || detectedRecipientStatement || detectedFinancialSource
     || file.detectedDocument?.kind === "1099-lps"
     || (file.detectedDocument?.kind === "1095-a"
     && (filenameFixture?.kind !== "1095-a" || file.detectedDocument.taxYear == null

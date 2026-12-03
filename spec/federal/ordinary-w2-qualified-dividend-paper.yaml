@@ -78,3 +78,14 @@ lines:
       A missing Box 4 answer or an unmatched recipient requires confirmation.
     irsRef: "Form 1040 instructions, line 25b: https://www.irs.gov/instructions/i1040gi; Form 1099-DIV instructions, Box 4: https://www.irs.gov/instructions/i1099div"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::reopens dividend withholding from the matched original on the actual return"
+  - line: "Original Form 1099-DIV Copy B and lines 3a, 3b and 25b"
+    description: "Confirm a continuous-use official recipient statement alongside the wage statement."
+    formula: |
+      Accept the official recipient front alone or with its unmodified instruction page. Match the calendar year, domestic payer and EIN, recipient name and full or
+      masked TIN, the account number when the payer prints one and all dividend and withholding boxes to the original.
+      Withholding is separate from dividend income. Hold corrected or FATCA-marked originals whether the mark is editable or already printed. Confirm positive Box 1b
+      against the taxpayer's holding records. Preserve the selected source bytes
+      and recheck them at every fresh or reopened preparation. Attach the payer's
+      Copy B when Box 4 shows withholding, and keep the other copies for records.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f1099div.pdf; https://www.irs.gov/taxtopics/tc404"
+    testRef: "tests/apps/web/dividend-original-paper.test.ts::matches the printed annual recipient and Box 4 against the saved facts"

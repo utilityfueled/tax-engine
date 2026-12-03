@@ -1,7 +1,8 @@
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { prepareOrdinaryQualifiedDividendPaperPacket } from "@/pdf/ordinary-w2-paper-1040.js";
-import { prepareGuidedFederalQualifiedDividendReturn } from "./guided-federal-ordinary-paper-sources";
+import { readDividendOriginal } from "./federal-dividend-paper-original";
+import { dividendOriginalFacts, prepareGuidedFederalQualifiedDividendReturn } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { readSingleW2CopyB } from "./verified-federal-w2-original";
@@ -11,7 +12,7 @@ export async function prepareSavedQualifiedDividendPaperPacket(input: {
   template: Uint8Array; scheduleBTemplate?: Uint8Array; refundElection?: OrdinaryW2RefundElection; observedThrough: string;
 }) {
   const confirmed = prepareGuidedFederalQualifiedDividendReturn(input.state);
-  if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
+  if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper, true)) {
     throw new Error("Confirm the current W-2 and dividend statement for this return.");
   }
   const original = confirmed.paper.originalW2;
@@ -21,7 +22,10 @@ export async function prepareSavedQualifiedDividendPaperPacket(input: {
     if (!file) throw new Error("Restore the original employee Copy B in this browser before preparing the packet.");
     copyB = new Uint8Array(await file.arrayBuffer());
   }
-  return prepareOrdinaryQualifiedDividendPaperPacket({ ...confirmed, template: input.template, scheduleBTemplate: input.scheduleBTemplate,
+  const attachment=confirmed.paper.originalDividendCopy;
+  const originalDividend=attachment && await readDividendOriginal(input.cacheWorkspaceId, attachment.documentId, dividendOriginalFacts(confirmed.paper), attachment.sha256);
+  const packet=await prepareOrdinaryQualifiedDividendPaperPacket({ ...confirmed, template: input.template, scheduleBTemplate: input.scheduleBTemplate,
     workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     refundElection: input.refundElection, observedThrough: input.observedThrough, copyB });
+  return {...packet, ...(originalDividend && {dividendCopy:originalDividend.bytes})};
 }

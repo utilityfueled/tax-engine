@@ -185,3 +185,27 @@ it("reopens dividend withholding from the matched original on the actual return"
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(saved, matched)).toThrow();
   }
 });
+
+it("binds the dividend original to this taxpayer's federal packet after reopening", async () => {
+  const {state,draft}=fixture(2025);
+  const workspace=createWorkspaceRecord("dividend-document");
+  workspace.returnSummary.targetTaxYear=2025;
+  const doc={id:"dividend-original",kind:"1099-div" as const,taxYear:2025,name:"1099-DIV.pdf",
+    coverage:"needs-review" as const,label:"Dividend statement",notes:"",size:2000,
+    matchedFixtureId:null,uploadedAt:"2026-02-01",seededFactIds:[]};
+  workspace.documents=[doc];
+  const selected={...draft,dividendCopyDocumentId:doc.id,dividendAttachment:{documentId:doc.id,sha256:"a".repeat(64)}};
+  state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,selected,undefined,workspace);
+  const restored=parseGuidedFlowState(JSON.stringify(state));assert.ok(restored);
+  const {prepareGuidedFederalQualifiedDividendReturn}=await import("@/lib/guided-federal-ordinary-paper-sources");
+  const {workspaceMatchesOrdinaryW2Original}=await import("@/lib/ordinary-w2-workspace-original");
+  const valid=prepareGuidedFederalQualifiedDividendReturn(restored);assert.ok(valid);
+  expect(valid.paper.originalDividendCopy).toEqual(selected.dividendAttachment);
+  expect(workspaceMatchesOrdinaryW2Original(workspace,valid.paper)).toBe(false);
+  expect(workspaceMatchesOrdinaryW2Original(workspace,valid.paper,true)).toBe(true);
+  expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,selected,undefined,{...workspace,documents:[doc,{...doc,id:"other"}]})).toThrow(/original/i);
+  expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,selected,undefined,{...workspace,documents:[doc,doc]})).toThrow(/original/i);
+  expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...selected,dividendCopyDocumentId:"other"},undefined,workspace)).toThrow(/original/i);
+  await expect(prepareSavedQualifiedDividendPaperPacket({state:restored,workspace,cacheWorkspaceId:null,
+    template:new Uint8Array(),observedThrough:"2026-12-03"})).rejects.toThrow(/restore.*1099-DIV/i);
+});

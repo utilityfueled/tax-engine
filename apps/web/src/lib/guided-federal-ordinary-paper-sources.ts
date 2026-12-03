@@ -110,6 +110,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   bankWithholdingRecipientLastFour?: string;
   ssaCopyDocumentId?: string;
   ssaAttachment?: FederalOrdinaryW2Attachment;
+  dividendCopyDocumentId?: string;
+  dividendAttachment?: FederalOrdinaryW2Attachment;
   bankCopyDocumentId?: string;
   bankAttachment?: FederalOrdinaryW2Attachment;
   secondBankStatementReference?: string;
@@ -364,6 +366,11 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   if (bankInterest && secondBankInterest && !bankStatementPayerCount(bankInterest, secondBankInterest)) {
     throw new Error("Match the payer name and EIN on each original. For two statements from one bank, enter different printed account endings in Interest income.");
   }
+  const dividendSelected = Boolean(draft.dividendCopyDocumentId || draft.dividendAttachment);
+  if (dividendSelected && (!dividend || combinedInvestments || employerIndex !== undefined || !draft.dividendCopyDocumentId
+    || draft.dividendCopyDocumentId !== draft.dividendAttachment?.documentId || !/^[a-f0-9]{64}$/u.test(draft.dividendAttachment.sha256))) {
+    throw new Error("Select and verify the original Form 1099-DIV for this dividend return.");
+  }
   const ssaSelected = Boolean(draft.ssaCopyDocumentId || draft.ssaAttachment);
   if (ssaSelected && (!retirement || employerIndex !== undefined || !draft.ssaCopyDocumentId ||
     draft.ssaCopyDocumentId !== draft.ssaAttachment?.documentId || !/^[a-f0-9]{64}$/u.test(draft.ssaAttachment.sha256))) {
@@ -471,6 +478,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(combinedBankRecipientRequired ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
+    ...(dividendSelected && draft.dividendAttachment ? {originalDividendCopy:draft.dividendAttachment} : {}),
     ...(ssaSelected && draft.ssaAttachment ? { originalSsa: draft.ssaAttachment } : {}),
     ...(singleBankSelected && draft.bankAttachment ? { originalBank: draft.bankAttachment } : {}),
     ...(secondBankInterest ? { secondBankInterest } : {}),
@@ -514,6 +522,9 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
 ): GuidedFederalOrdinaryPaperDraft {
   const current = { ...draft, attachment };
   const sources = collect(state, current);
+  if (workspace && sources.dividend && !sources.bankInterest && !workspaceMatchesOrdinaryW2Original(workspace, sources, true)) {
+    throw new Error("Match each uploaded document to its original W-2 or Form 1099-DIV.");
+  }
   if (workspace && sources.retirement && !workspaceMatchesOrdinaryW2Original(workspace, sources)) throw new Error("Match each uploaded document to the original W-2 or SSA-1099.");
   if (workspace && sources.bankInterest && !sources.dividend && !workspaceMatchesOrdinaryW2Original(workspace, sources)) {
     throw new Error("Match each uploaded document to its original W-2 or bank statement before confirming.");
@@ -961,4 +972,20 @@ export async function inspectSelectedSsaOriginal(state:GuidedFlowState,workspace
   if(!ssaPaperDocuments(workspace,state.taxYear).some(doc=>doc.id===id)) throw new Error("Select the SSA-1099 with the confirmed statement year.");
   const paper=collect(state,{...draft,ssaCopyDocumentId:undefined,ssaAttachment:undefined});
   return (await readSsaOriginal(cache,id,ssaOriginalFacts(paper))).attachment;
+}
+
+export function dividendOriginalFacts(paper:GuidedFederalOrdinaryPaperSources) {
+  if(!paper.dividend || paper.bankInterest) throw new Error("Confirm the W-2 and dividend statement.");
+  const employee=paper.originalW2.originalEmployee;
+  return {taxYear:paper.taxYear,recipientName:[employee.firstName,employee.lastName].join(" "),recipientSsn:paper.ssn,dividend:paper.dividend};
+}
+
+export async function inspectSelectedDividendOriginal(state:GuidedFlowState, workspace:ReturnWorkspaceRecord,
+  cache:string|null, draft:GuidedFederalOrdinaryPaperDraft) {
+  const id=draft.dividendCopyDocumentId;
+  if(!id) return undefined;
+  const {dividendPaperDocuments,readDividendOriginal}=await import("./federal-dividend-paper-original");
+  if(!dividendPaperDocuments(workspace,state.taxYear).some(doc=>doc.id===id)) throw new Error("Select the Form 1099-DIV with the confirmed calendar year.");
+  const paper=collect(state,{...draft,dividendCopyDocumentId:undefined,dividendAttachment:undefined});
+  return (await readDividendOriginal(cache,id,dividendOriginalFacts(paper))).attachment;
 }

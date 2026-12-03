@@ -1,5 +1,6 @@
 "use client";
 
+import Decimal from "decimal.js";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
@@ -89,7 +90,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     if (!inputs) return { message: retirement ? "Confirm your original W-2, SSA-1099 and any senior deduction records." : business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
       ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
       : "Confirm your W-2 and federal paper return details in the guided interview." };
-    if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper)) {
+    if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper, Boolean(inputs.paper.dividend))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
     try {
@@ -104,7 +105,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
       const cdPenalty = bank && "cdPenalty" in inputs.workpaper && Boolean(inputs.workpaper.cdPenalty);
       const scheduleB = "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree);
-      return { result, cdPenalty, scheduleB, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, attachDividend: Boolean(inputs.paper.dividend && new Decimal(inputs.paper.dividend.federalWithheld).gt(0)), cdPenalty, scheduleB, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -177,6 +178,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           </dl>
           {summary.scheduleB && !summary.cdPenalty && <p>Attach the printed Schedule B behind Form 1040.</p>}
           {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The IRS has published the 2026 EIC table. Filing still requires the final annual instructions and verification of any required Schedule 3-A." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
+          {summary.attachDividend && <p>Attach the payer’s Form 1099-DIV Copy B showing federal income tax withheld.</p>}
           {summary.pension && state.federalOrdinaryPaperDraft?.pension?.copyBDelivery !== "not-required" &&
             <p>Attach the payer’s Form 1099-R Copy B showing federal income tax withheld.</p>}
           <p>{summary.cdPenalty ? `Sign and date Form 1040. Attach Schedule 1${summary.scheduleB ? ", Schedule B" : ""} and your original W-2 Copy B.` : summary.stockSale ? "Attach Schedule D and your original W-2 Copy B to Form 1040. Keep the brokerage statement and any capital gain tax worksheet with your records." : summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare && summary.joint ? "Both spouses must sign and date Form 1040. Attach Form 2441, Schedule 3, Schedule 8812 and both original W-2 Copies B." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily && summary.joint ? "Both spouses must sign and date Form 1040. Attach Schedule EIC, Schedule 8812, the original W-2 Copy B and any applicable Schedule 3-A." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.jointChild ? `Both spouses must sign and date Form 1040. Attach Schedule 8812${summary.jointScheduleB ? ", Schedule B" : ""} and each original W-2 Copy B.` : summary.jointScheduleB ? "Both spouses must sign and date Form 1040. Attach Schedule B and each employee Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee W-2 Copy B to the front of the return." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return." : "Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return."}</p>
