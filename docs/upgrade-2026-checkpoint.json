@@ -476,6 +476,44 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "linuxThreeWageSettlements": {
+        "source": "8f5cb4997",
+        "url": "https://github.com/utilityfueled/tax-engine/actions/runs/47095198814",
+        "result": "Native Linux AMD64 and ARM64 each built and reopened the three synthetic 2026 $35,000 wage returns. $2,023 tax: $2,000 withholding yielded $23 due, $2,500 yielded $477 refunded, and manual $2,023 withholding gave blank settlement lines with separately held Copy B. Across all 12 first/reopened observations: 184 physical Form 1040 cells, 32 check-voucher cells. Stock signed-out blank returned 404 on both.",
+        "receipt": "dec03-linux-three-settlements/verified.json"
+      },
+      "wageIdentityAndRecovery": {
+        "source": "1d5520db9",
+        "result": "Both annual returns started blank, uploaded genuine-layout fictional employee Copy B and printed the accented first-name/initial field on the 1040 and check voucher. After encrypted restore under a new ID in an empty browser, the 2025 IRS-bill election and 2026 prior-return-zero evidence each survived; $8,705 vs $8,426 due, line 38 blank for different reasons. 24 PDF downloads across first, reopen, restore and restored reopen. Physical and transcribed E/L conflicts and dropped combining marks held.",
+        "receipts": [
+          "dec03-w2-middle-initial/independent/five-probes.log",
+          "dec03-wage-election-recovery/printed-receipt.json",
+          "dec03-wage-election-recovery/restored-2025.json",
+          "dec03-wage-election-recovery/restored-2026.json"
+        ],
+        "testChange": "8552f9ca5 uses direct byte equality. Its exact six-file test run passed all 104 cases at the original deadlines."
+      },
+      "twoEmployersAndBank": {
+        "source": "9201da4b1",
+        "result": "A single employee started from blank, confirmed both employers and domestic bank interest of $1,500.01, downloaded both original Copies B, 1040, Schedule B and check voucher in both years, and reopened each. With $55,000 combined wages and $4,400 withholding, 2025 tax was $4,655/$255 due; 2026 tax was $4,603/$203 due. 20 integrated self-host downloads, plus an earlier stock hosted PostgreSQL check with both rows verified.",
+        "receipts": [
+          "dec03-integrated-two-jobs-bank/download-printed-receipt.json",
+          "dec03-integrated-two-jobs-bank/schedule-b-receipt.json",
+          "dec03-integrated-two-jobs-bank/verified-physical-fields.json",
+          "dec03-two-jobs-bank/summary.json"
+        ],
+        "hold": "State versions require separate residency, original, sourcing and withholding qualification."
+      },
+      "ohioFamilyOptimized": {
+        "source": "c752e735c",
+        "result": "The married couple with one child entered both W-2s from blank and reopened. All 13 filing pages from Form 1040, Schedule 8812 and Ohio matched the earlier reference, including $1,954 federal and $340 Ohio refunds. Both W-2s matched byte for byte.",
+        "receipt": "dec03-oh-child-blank-optimized/summary.json"
+      },
+      "fullWagePenaltySuite": {
+        "source": "b451750ad",
+        "result": "Full unit 34,024 passed, 96 existing skips, 17m33s; 15 pinned official samples and pinned pypdf verified. Independently, the federal two-employer patch on this base ran 34,025 passing tests with the same 96 skips.",
+        "receipt": "dec03-irs-penalty-bill/full-unit.log"
+      },
       "ordinaryWagePenaltyBilling": {
         "source": "b451750ad",
         "control": "2025 final Form 1040 and Form 2210 instructions. One W-2, no Part II box, equal withholding, no other payments, explicit IRS billing.",
