@@ -1,6 +1,8 @@
 /** Spec: spec/federal/ordinary-w2-paper-refund.yaml. Synthetic bank data only. */
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { confirmGuidedFederalOrdinaryPaperDraft, inspectGuidedFederalOrdinaryW2Attachment } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -11,6 +13,25 @@ import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { printedRows, type PrintedItem } from "../../pdf/printed-page-text";
+
+async function printedBankAccountMarks(bytes: Uint8Array, baseline: string): Promise<number[]> {
+  const dir = await mkdtemp(join(tmpdir(), "ordinary-refund-marks-"));
+  try {
+    const file = join(dir, "return.pdf");
+    await writeFile(file, bytes, { mode: 0o600, flag: "wx" });
+    return JSON.parse(execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c",
+      `import json,sys
+from pypdf import PdfReader
+marks=[]
+def visit(text,cm,tm,font,size):
+    if "✔" in text and abs(cm[5]-float(sys.argv[1]))<0.02 and 375<cm[4]<445:
+        marks.append(round(cm[4]))
+PdfReader(sys.argv[2]).pages[1].extract_text(visitor_text=visit)
+print(json.dumps(marks))`, baseline, file], { encoding: "utf8", timeout: 5_000, killSignal: "SIGKILL" }));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
 
 async function refundCase(year: 2025 | 2026, withheld = "2500.00") {
   const state = ordinaryW2Interview(year);
@@ -52,15 +73,7 @@ it("prints both full refund amounts and one deposit instruction on the reopened 
       expect(cell(rows, 504, final ? 288 : 246, 72)).toBe(refundElection.refundAmount);
       expect(cell(rows, 180, final ? 276 : 234, 130)).toBe(refundElection.routingNumber);
       expect(cell(rows, 180, final ? 265 : 223, 245)).toBe(refundElection.accountNumber);
-      const checked: number[] = JSON.parse(execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["-c",
-        `import io,json,sys
-from pypdf import PdfReader
-marks=[]
-def visit(text,cm,tm,font,size):
-    if "✔" in text and abs(cm[5]-float(sys.argv[1]))<0.02 and 375<cm[4]<445:
-        marks.append(round(cm[4]))
-PdfReader(io.BytesIO(sys.stdin.buffer.read())).pages[1].extract_text(visitor_text=visit)
-print(json.dumps(marks))`, final ? "278.001" : "236"], { input: packet.form1040, encoding: "utf8" }));
+      const checked = await printedBankAccountMarks(packet.form1040, final ? "278.001" : "236");
       expect(checked).toEqual([accountType === "checking" ? 377 : 435]);
       for (const [value, y] of [[refundElection.routingNumber, final ? 276 : 234], [refundElection.accountNumber, final ? 265 : 223]] as const) {
         const width = final ? 14.4 : (value === refundElection.routingNumber ? 127.6 / 9 : 242.8 / 17);
