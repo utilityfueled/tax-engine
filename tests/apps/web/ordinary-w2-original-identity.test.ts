@@ -181,7 +181,7 @@ it("prints the confirmed accented middle initial after reopening", async () => {
       }
       original.answers.employeeMiddleInitial = year === 2025 ? "E\u0301" : "É";
       const packet = await original.reopen(await original.firstConfirmation());
-      expect(packet.employeeCopyB).toEqual(original.bytes);
+      expect(Buffer.from(packet.employeeCopyB).equals(original.bytes)).toBe(true);
       const [page] = await printedRows(packet.form1040, [1]);
       expect(page.some(item => item.str === "Jordan É")).toBe(true);
     } finally {
