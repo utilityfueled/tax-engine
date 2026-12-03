@@ -3,26 +3,49 @@ import { useState } from "react";
 import type { TaxYearInput } from "@/models/inputs";
 import type { PAResidencySources } from "@/models/pa-residency";
 import { confirmPAResidentPension, paPensionQuestions, startPAResidentPension } from "@/lib/guided-pa-resident-pension";
+import { calculatePAResidencySources } from "@/engine/state/pa-residency-sources";
 import { calculatePARetirementSources } from "@/engine/state/pa-retirement-sources";
+import { d } from "@/utils/decimal";
 import { BooleanFact, TextFact } from "./fact-fields";
+
+function hasConfirmedExcludedRetirement(input: TaxYearInput, data: PAResidencySources) {
+  if (data.sourceFactsConfirmed !== true) return false;
+  try {
+    const result = calculatePAResidencySources(input, data);
+    return result.totalOrdinaryPATaxableIncome.isZero() && result.retirementSources?.paWithholding.isZero() === true;
+  } catch {
+    return false;
+  }
+}
 
 export function PAResidentRetirementDetails({ input, data, update }: {
   input: TaxYearInput | null; data: PAResidencySources; update: (patch: Partial<PAResidencySources>) => void;
 }) {
   const [message, setMessage] = useState("");
-  if (input?.taxpayer.taxYear !== 2025 || input.taxpayer.filingStatus !== "single" || data.residency.status !== "resident" || input.w2s.length !== 1) return null;
-  if (input.formSSA1099?.length === 1 && !input.form1099R?.length && !input.formRRB1099?.length) {
-    const [benefit] = input.formSSA1099;
-    return <fieldset><legend>Social Security retirement benefit</legend>
+  if (input?.taxpayer.taxYear !== 2025 || input.taxpayer.filingStatus !== "single" || data.residency.status !== "resident" ||
+      input.formRRB1099?.length) return null;
+  const [benefit] = input.formSSA1099 ?? [];
+  const [original] = input.form1099R ?? [];
+  const onePension = input.form1099R?.length === 1 && original?.distributionCode === "7" && original.iraSepSimple === false;
+  const pensionAndSocialSecurity = input.w2s.length === 0 && onePension && input.formSSA1099?.length === 1;
+  if (input.w2s.length !== 1 && !pensionAndSocialSecurity) return null;
+  const socialSecurity = benefit && input.formSSA1099?.length === 1 &&
+      (!input.form1099R?.length || pensionAndSocialSecurity) && <fieldset><legend>Social Security retirement benefit</legend>
       <p>{benefit.recipient} · SSA-1099 Box 5 ${benefit.netBenefits}. Pennsylvania excludes this retirement benefit from income.</p>
       <BooleanFact label="This is my only SSA-1099. It reports my own U.S. Social Security retirement benefits for 2025 only, with no earlier-year payment or other benefit."
         value={data.socialSecurityRetirement?.ownCurrentYearRetirementBenefitConfirmed}
         onChange={answer => update({ socialSecurityRetirement: { ownCurrentYearRetirementBenefitConfirmed: answer } })} />
     </fieldset>;
-  }
-  const original = input.form1099R?.[0];
-  if (!original || input.form1099R?.length !== 1 || input.formSSA1099?.length || input.formRRB1099?.length ||
-      original.distributionCode !== "7" || original.iraSepSimple !== false || original.state) return null;
+  if (!onePension || (input.formSSA1099?.length && !pensionAndSocialSecurity)) return socialSecurity || null;
+  const hasStateOrLocalBoxes = original.state || original.locality ||
+    [original.stateWithheld, original.stateTaxWithheld, original.stateDistribution, original.localTaxWithheld].some(value => d(value).gt(0));
+  if (hasStateOrLocalBoxes) return pensionAndSocialSecurity ? <>{socialSecurity}
+    {original.state === "PA" && [original.stateWithheld, original.stateTaxWithheld].some(value => d(value).gt(0))
+      ? <p>Confirm with the payer that the Pennsylvania withholding shown in Form 1099-R Box 14 was actually paid and has not been returned to you.
+          Claim that amount on PA-40 line 13 when filing for a refund. Attach a copy of Form 1099-R to a paper return.
+          If the payer reported an incorrect amount, ask for a corrected statement.</p>
+      : <p>Reconcile the state or local amounts on Form 1099-R before deciding whether to file a Pennsylvania return.</p>}
+  </> : null;
   const source = data.retirementSources ?? startPAResidentPension(input);
   if (source.statements.length !== 1) return null;
   const [row] = source.statements, q = row.qualification;
@@ -31,8 +54,10 @@ export function PAResidentRetirementDetails({ input, data, update }: {
     update({ retirementSources: { ...source, sourceFactsConfirmed: null, statements: [{ ...row, ...patch, sourceFactsConfirmed: null }] } });
   }
   function qualification(patch: Partial<typeof q>) { change({ qualification: { ...q, ...patch } }); }
-  return <fieldset><legend>Former employer pension qualification</legend>
+  return <>{socialSecurity}<fieldset><legend>Former employer pension qualification</legend>
     <p>{original.payer} · Account {original.accountReference} · 1099-R gross distribution ${original.grossDistribution}</p>
+    {pensionAndSocialSecurity && <p>Pennsylvania excludes your employer pension if you retired after meeting the eligible plan’s requirements.
+      If the plan does not qualify, review the distribution for Pennsylvania tax before deciding whether to file.</p>}
     <TextFact label="1099-R statement reference" value={row.sourceReference} onChange={sourceReference => change({ sourceReference })} />
     <label>Employer plan type <select value={q.planType} onChange={e => qualification({ planType: e.target.value as typeof q.planType })}>
       <option value="">Choose from the plan</option><option value="employer_401a_defined_benefit">Qualified defined benefit plan</option>
@@ -58,5 +83,9 @@ export function PAResidentRetirementDetails({ input, data, update }: {
       } catch (error) { setMessage(error instanceof Error ? error.message : "Check the pension records."); }
     }}>Confirm my Pennsylvania pension records</button>
     <p role="status">{message || (source.sourceFactsConfirmed ? "Pension records confirmed." : "")}</p>
-  </fieldset>;
+  </fieldset>
+    {pensionAndSocialSecurity && hasConfirmedExcludedRetirement(input, data) &&
+      <p role="status">Pennsylvania excludes your confirmed pension and Social Security benefits from taxable income.
+        If you had no other Pennsylvania taxable income, no loss, and no Pennsylvania tax payment to recover, no 2025 Pennsylvania income tax return is required.</p>}
+  </>;
 }

@@ -25,6 +25,24 @@ notes: |
   No unqualified residual original may escape source coverage. Exact Decimal
   adaptive precision and stable public copies, no canonical source mutation.
 lines:
+  - line: "full-year-pension-and-social-security"
+    description: "Single 2025 full-year resident with an eligible pension, Social Security, and no wages"
+    formula: >-
+      Independently confirm the original Code 7 pension, eligible written plan, actual retirement
+      after the plan's age/service conditions, and the primary taxpayer's current retirement SSA-1099.
+      Exclude both sources from Pennsylvania compensation and Schedule SP income. Verify the current originals
+      again on reopen. If these are the only income, there was no loss, and there is no Pennsylvania payment
+      to recover, no 2025 PA income tax return is required (PA-40 IN p.4). A missing or ineligible plan does not
+      establish the pension exclusion. Any PA withholding must be reconciled separately. Actual unrecovered
+      PA withholding printed on Form 1099-R Box 14 belongs on line 13 of a refund return and a paper return
+      must include the original form or a photocopy (PA-40 IN pp.10, 13–14, 19). Legacy W-2 and Social
+      Security admission remains a separate composition.
+    sources:
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+    testRef: "tests/apps/web/guided-pa-retiree-full-year.test.tsx::confirms and reopens a full-year Pennsylvania retiree with zero taxable income"
+    testRefs:
+      - "tests/apps/web/guided-pa-retiree-full-year.test.tsx::holds stale and unqualified retiree records and gives separate withholding guidance"
   - line: "eligible"
     description: "Actual eligible5000 pension and500PAwithholding"
     formula: "Eligible retirement5000 => PA compensation0/SP0; actualPA500 once."

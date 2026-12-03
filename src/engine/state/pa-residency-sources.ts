@@ -291,8 +291,12 @@ function amount(value: unknown): Decimal {
   if (benefits.length && !retirement) return error("additional retained income originals need their actual PA class source method: confirm the Social Security retirement statement");
   if (benefits.length || retirement) {
     const benefit = benefits[0], facts = input.socialSecurityFacts;
+    const pensions = input.form1099R ?? [];
+    const wagesAndSocialSecurity = input.w2s.length === 1 && pensions.length === 0;
+    const pensionAndSocialSecurity = input.w2s.length === 0 && pensions.length === 1 &&
+      pensions[0].distributionCode === "7" && pensions[0].iraSepSimple === false && source.retirementSources !== undefined;
     if (year !== 2025 || source.residency.status !== "resident" || input.taxpayer.filingStatus !== "single" ||
-      input.w2s.length !== 1 || input.form1099R?.length || input.formRRB1099?.length || input.socialSecurityLumpSumElection ||
+      (!wagesAndSocialSecurity && !pensionAndSocialSecurity) || input.formRRB1099?.length || input.socialSecurityLumpSumElection ||
       input.form1099Int.length || input.form1099Div.length || input.form1099B.length || input.form1099Nec.length || input.form1099Misc.length ||
       input.form1099OID.length || input.form1099DA.length || input.scheduleC || input.scheduleK1.length || input.rentalProperties.length ||
       benefits.length !== 1 || !benefit || retirement?.ownCurrentYearRetirementBenefitConfirmed !== true ||
