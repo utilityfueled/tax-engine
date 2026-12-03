@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "362650c1e",
+    "latestScopedApplicationCommit": "0ea5afe49",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,37 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "paperOriginalBox13": {
+        "source": "0888aa0ab",
+        "result": "Paper-only W-2 filings require an explicit statutory employee checkbox answer for each employer or spouse. Changing the paper original clears its answer. An unconfirmed original cannot generate an ordinary wage filing copy. 135 focused checks passed.",
+        "path": ".local/upgrade-evidence/dec03-paper-w2-box13/tests-final.log"
+      },
+      "exactWithholding": {
+        "source": "0888aa0ab",
+        "runner": "fa1bbbbd6",
+        "result": "In the 2026 self-host interview a worker entered a paper W-2 by hand. $35,000 wages and $2,023 withholding exactly matched $2,023 tax. Both 1040s left lines 34, 35a and 37 blank and requested the separate original with no refund account or voucher.",
+        "path": ".local/upgrade-evidence/dec03-manual-w2-exact/final-receipt.json"
+      },
+      "nativeVoucher": {
+        "source": "0ac1e72f5",
+        "run": "https://github.com/utilityfueled/tax-engine/actions/runs/47083062241",
+        "result": "Native linux/amd64 release image. Both actual 1040s passed 15 field and 3 blank-region checks. Both 1040-V vouchers passed eight printed checks and the original W-2 matched before and after reopening. $2,023 tax, $2,000 withheld, $23 due.",
+        "path": ".local/upgrade-evidence/dec03-native-single-w2/github-47083062241/single-w2-receipt.json"
+      },
+      "employeeBankDistribution": {
+        "source": "362650c1e",
+        "result": "The self-host browser reopened and checked both annual identified returns, $105/$53 payment vouchers and the unchanged W-2 (12 downloads). Both authenticated local PostgreSQL returns also reopened with the correct tax and balance.",
+        "path": ".local/upgrade-evidence/dec03-employee-bank-browser/browser-physical-summary.json"
+      },
+      "ohioPartYearEstimate": {
+        "source": "0ea5afe49",
+        "result": "Two employers, July move from Virginia to Ohio. Confirmed final pay and no subsequent changes: $24,400 Virginia wages and $36,600 Ohio wages, $1,234 before credits, $494 IT NRC credit, $740 Ohio tax and $60 excess Ohio withholding. Two additional year-end scenarios use a simulated April 2027 date. The antecedent scratch suite passed 33,978; seven targeted tests passed on integration including an invalid as-of date. State filing awaits final annual forms.",
+        "path": ".local/upgrade-evidence/dec03-oh-2026-mover-estimate/summary.json"
+      },
+      "dec03AnnualSources": {
+        "result": "The final year-specific 1040 and Schedule 8812 blanks were available. Final Publication 1040 matched the pinned tax-table hash. The IRS 2026 year-specific Form 1040 general instructions, Schedule 8812 instructions and Schedule 3-A returned 404.",
+        "path": ".local/upgrade-evidence/dec03-federal-publications/official-status.json"
+      },
       "employeeBankInterest": {
         "source": "362650c1e",
         "result": "Both years preserved the separately verified $3,000 workplace contribution and $250 bank interest. Actual 1040 shows $55,000 taxable wages, $4,400 withheld and $105 due for 2025 or $53 due for 2026. The combined return checks final AGI for the Form 8880 cutoff. All 30 focused cases passed.",
