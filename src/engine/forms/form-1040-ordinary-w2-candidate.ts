@@ -105,7 +105,10 @@ const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinary
   bothSpousesAgreeToFile: z.literal(true),
 });
 
-const ordinaryJointWageWorkpaper = jointWageWorkpaper.extend({ noIncomeSpouse: z.enum(["primary", "spouse"]).optional() });
+const ordinaryJointWageWorkpaper = jointWageWorkpaper.extend({
+  noIncomeSpouse: z.enum(["primary", "spouse"]).optional(),
+  retirementPlans: z.strictObject({primary: Traditional401kWorkpaperSchema.optional(), spouse: Traditional401kWorkpaperSchema.optional()}).optional(),
+});
 
 const jointBankSources = jointWageSources.extend({
   bankInterest: JointOrdinaryBankInterestSchema,
@@ -611,7 +614,24 @@ export function calculateJointOrdinaryWageForm1040(rawSources: unknown, rawWorkp
     throw new Error("Confirm which spouse had no income and match the W-2 to the person who earned the wages.");
   }
   checkJointOriginals(sources, originals, observedThrough);
-  return projectOrdinaryW2(sources, originals, observedThrough, { joint: true });
+  const planReferences = new Set(originals.originalW2s.map(original => original.sourceReference));
+  const hasPlan = Boolean(originals.retirementPlans?.primary || originals.retirementPlans?.spouse);
+  for (const owner of ["primary", "spouse"] as const) {
+    const index = sources.w2s.findIndex(w2 => w2.accountHolder === owner);
+    const w2 = sources.w2s[index];
+    const plan = originals.retirementPlans?.[owner];
+    const contributes = w2 && ordinaryPlanPayrollFields.some(field => d(w2[field]).gt(0));
+    if (Boolean(contributes) !== Boolean(plan) || (plan && planReferences.has(plan.planSourceReference))) {
+      throw new Error("Match each contributing spouse’s W-2 to a separate annual retirement plan statement.");
+    }
+    if (plan) {
+      verifyOrdinaryW2TraditionalDeferral(originals.taxYear, w2.wages, w2, originals.originalW2s[index].sourceReference, plan);
+      planReferences.add(plan.planSourceReference);
+    }
+  }
+  const result = projectOrdinaryW2(sources, originals, observedThrough, {joint: true, traditionalDeferral: hasPlan});
+  if (hasPlan) requireZeroSaverCreditRate(d(result.lines["11b"]), originals.taxYear, "married_filing_jointly");
+  return result;
 }
 
 export function digestJointBankInterestSources(raw: unknown) {
@@ -838,8 +858,8 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
 }
 
-function requireZeroSaverCreditRate(agi: Decimal, year: 2025 | 2026) {
-  if (!saverCreditRateAtIncome("single", agi, year).isZero()) {
+function requireZeroSaverCreditRate(agi: Decimal, year: 2025 | 2026, status: "single" | "married_filing_jointly" = "single") {
+  if (!saverCreditRateAtIncome(status, agi, year).isZero()) {
     throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
   }
 }

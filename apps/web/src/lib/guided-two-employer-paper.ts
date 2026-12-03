@@ -8,6 +8,7 @@ import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
   type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
+import { canConfirmJointEmployeePlans } from "./guided-traditional-401k-paper";
 import { expectedGuidedDaycareBox10 } from "./guided-daycare-employee-benefits";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { checkOrdinaryEmployeeStatus, checkDependentCareBenefits, checkPrintedPayrollCodes, checkW2PayrollTaxes, checkWageOnlyAllocatedTips, matchesFederalW2Original } from "./verified-federal-w2-original";
@@ -87,12 +88,12 @@ async function verifyHouseholdOriginal(file: File, state: GuidedFlowState, origi
   checkOrdinaryEmployeeStatus(actual);
   checkWageOnlyAllocatedTips(actual);
   checkDependentCareBenefits(actual, expectedBenefits);
-  const twoJobs = hasTwoEmployerPaperFacts(state);
+  const allowPlanCodes = hasTwoEmployerPaperFacts(state) || canConfirmJointEmployeePlans(state);
   if (!actual.box12Entries || actual.box12Entries.some(row => row.code !== "DD" && d(row.amount).gt(0) &&
-    !(twoJobs && ordinaryPlanPayrollFields.some(field => field === "box12Code" + row.code)))) {
+    !(allowPlanCodes && ordinaryPlanPayrollFields.some(field => field === "box12Code" + row.code)))) {
     throw new Error("Review the reported Box 12 codes for this employee. Code W HSA contributions require Form 8889 review.");
   }
-  if (twoJobs) checkPrintedPayrollCodes(actual, entry);
+  if (allowPlanCodes) checkPrintedPayrollCodes(actual, entry);
   checkW2PayrollTaxes(actual, entry);
 }
 

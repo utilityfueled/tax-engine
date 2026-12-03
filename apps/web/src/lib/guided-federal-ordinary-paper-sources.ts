@@ -27,7 +27,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts, readUnemploymentPaperSource } from "./guided-unemployment-paper";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
-import { readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
+import { canConfirmJointEmployeePlans, readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
 import { hasGuidedSeniorPaperFacts, readGuidedSeniorProof, type GuidedSeniorEvidenceDraft } from "./guided-senior-paper";
 import { calculateOrdinaryW2WithSeniorDeduction, digestOrdinarySeniorSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedOvertimePaperFacts, readGuidedOvertimeProof, type GuidedOvertimePayrollDraft } from "./guided-overtime-paper";
@@ -382,8 +382,13 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const minimumTax = readSingleWageMinimumTax(state, originals.length, record.wages, draft.minimumTax);
   const otherEmployer = employerIndex !== undefined && !joint && !headOfHousehold &&
     !ordinaryPlanPayrollFields.some(field => meaningful(record[field]));
-  const traditional401k = readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "",
-    otherEmployer ? undefined : draft.traditional401k);
+  const jointPlans = draft.jointWages?.retirementPlans;
+  if ((joint && draft.traditional401k) || (jointPlans && !canConfirmJointEmployeePlans(state))) {
+    throw new Error("Review each spouse’s retirement records against the current joint wage-only return.");
+  }
+  const planDraft = joint && (record.accountHolder === "primary" || record.accountHolder === "spouse")
+    ? jointPlans?.[record.accountHolder] : otherEmployer ? undefined : draft.traditional401k;
+  const traditional401k = readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "", planDraft);
   const eligibleCredit = Boolean(traditional401k) && hasGuidedSaverCreditPaperFacts(state);
   if (eligibleCredit && (!draft.saverCredit || draft.noOtherItemsExceptSaverCreditConfirmed !== true || input.eic?.primaryIsFullTimeStudent === true)) {
     throw new Error("Complete the retirement savings credit questions, including your student status and distribution records.");

@@ -227,3 +227,26 @@ it.each([
     await expect(source.packet(source.attachment)).rejects.toThrow(error);
   } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
 });
+
+it.each([2025, 2026] as const)("rechecks the contributing spouse’s Roth 401(k) on the actual saved Copy B in %i", async year => {
+  const source = await withCopyB(year, "mfj", [["AA", "3000.00"]]);
+  try {
+    const jobs = source.state.sectionData["income-w2"]?.entries;
+    assert.ok(jobs && source.facts.jointWages);
+    Object.assign(jobs[0], {wages: "55000", federalWithheld: "4200", socialSecurityWages: "55000",
+      socialSecurityWithheld: "3410", medicareWages: "55000", medicareWithheld: "797.50"});
+    jobs[1].box12CodeAA = "3000";
+    const plan = {plan: "non-simple-401k-with-designated-roth" as const, planSourceReference: "Casey retirement plan",
+      totalElectiveDeferrals: "3000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true};
+    source.facts.jointWages.retirementPlans = {spouse:plan};
+    const confirmed = await source.confirm();
+    assert.ok(confirmed.attachment);
+    const prepared = await source.packet(confirmed.attachment);
+    expectOriginalCopy(prepared.employeeCopyBs[1], source.bytes);
+    expect(prepared.lines).toMatchObject({"1a":"90000", "25a":"6200", "16":year === 2025 ? "6546" : "6443"});
+    jobs[1].box12CodeAA = "3000.01";
+    plan.totalElectiveDeferrals = "3000.01";
+    await expect(source.confirm()).rejects.toThrow(/Box 12 Code AA/);
+    await expect(source.packet(source.attachment)).rejects.toThrow(/Box 12 Code AA/);
+  } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+});

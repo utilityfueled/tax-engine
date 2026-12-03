@@ -46,3 +46,16 @@ lines:
       2025/2026. Tax is $353/$281 and the full refund is $1,647/$1,719.
     irsRef: "https://www.irs.gov/publications/p501"
     testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::binds the named spouse with no income to the sole employee Copy B"
+  - line: "employee-retirement-plans"
+    description: "Reconcile each wage-earning spouse's elective deferrals before printing the joint Form 1040"
+    formula: >-
+      On a wage-only joint standard-deduction return with one W-2 per earner,
+      match each contributing spouse's Box 12 plan codes and amounts to that
+      spouse's separately confirmed annual plan statement. Check each employee's
+      annual elective deferral limit separately ($23,500 in 2025 and $24,500 in
+      2026 before catch-ups). Preserve Box 1 wages. Use the joint Form 8880
+      income table at rounded joint AGI ($79,000/$80,500 upper bounds) and hold a potential credit pending the
+      spouses' credit records. Confirm original employee Copy B payroll boxes
+      upon upload and before printing the reopened annual filing copy.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f8880.pdf; https://www.irs.gov/publications/p571; https://www.irs.gov/retirement-plans/cola-increases-for-dollar-limitations-on-benefits-and-contributions; https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::reconciles the annual plans separately for both spouses, including the joint credit threshold"

@@ -25,11 +25,17 @@ export function canConfirmSingleEmployeePlan(state: GuidedFlowState, wageCount: 
   return wageCount === 1 && hasGuidedBankInterestPaperFacts(state);
 }
 
+export function canConfirmJointEmployeePlans(state: GuidedFlowState) {
+  return state.segmentation.filingStatus === "mfj" && state.segmentation.lifeEvents.length === 0
+    && state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages"
+    && state.sectionData["personal-info"]?.dependentCount === "0" && !state.sectionData["personal-info"]?.dependents?.length;
+}
+
 export function readTraditional401kPlan(state: GuidedFlowState, wageCount: number, payroll: OrdinaryPlanPayroll & { wages: string }, originalReference: string, draft?: GuidedTraditional401kDraft) {
   if (!draft && ordinaryPlanPayrollFields.every(field => new Decimal(payroll[field] ?? "0").isZero())) return undefined;
   const recorded = draft?.totalElectiveDeferrals?.trim() ?? "";
   const checked = Traditional401kWorkpaperSchema.safeParse({ ...draft, totalElectiveDeferrals: recorded.replaceAll(",", "") });
-  if (!canConfirmSingleEmployeePlan(state, wageCount) || !checked.success || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(recorded)) {
+  if (!(canConfirmSingleEmployeePlan(state, wageCount) || canConfirmJointEmployeePlans(state)) || !checked.success || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(recorded)) {
     throw new Error("Review the plan type, annual deferrals and corrections on the employer plan record.");
   }
   if (state.taxYear !== 2025 && state.taxYear !== 2026) throw new Error("Select the year of the employer plan record.");

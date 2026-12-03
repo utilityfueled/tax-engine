@@ -9,6 +9,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { digestRefundableJointFamilySources, digestJointFamilyBankSources, digestJointDaycareSources, calculateJointWagesWithBankInterest, digestJointBankInterestSources, digestJointTwoChildSources, calculateJointTwoChildForm1040, calculateHeadOfHouseholdChildForm1040, calculateJointFamilyForm1040, digestJointFamilySources, calculateJointOrdinaryWageForm1040, digestJointWageSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectJointWageOriginal, type GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
+import type { GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { isStartedW2 } from "./guided-w2-facts";
@@ -20,6 +21,7 @@ export interface JointChildDraft {
   ordinaryWagesAndChildCreditOnly?: boolean | null;
 }
 export interface JointWageDraft {
+  retirementPlans?: Partial<Record<"primary" | "spouse", GuidedTraditional401kDraft>>;
   noIncomeSpouse?: "primary" | "spouse";
   spouseWithoutWages?: "primary" | "spouse";
   spouseWithoutWagesIncome?: "none" | "savings-interest";
@@ -98,6 +100,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   if (joint.noIncomeSpouse !== noIncomeSpouse) {
     throw new Error("Confirm which spouse had no income and match the W-2 to the person who earned the wages.");
   }
+  if (noIncomeSpouse && joint.retirementPlans?.[noIncomeSpouse]) {
+    throw new Error("Check the retirement records for the spouse with no wages.");
+  }
   const first = collectJointWageOriginal(state, draft, 0, middle);
   const packets = [first];
   if (draft.secondW2) packets.push(collectJointWageOriginal(state,
@@ -127,7 +132,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     ...base.standardDeductionFacts, spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeathDate: null,
   } };
   const { originalW2: _single, onlyOrdinaryWagesAndWithholdingConfirmed: _singleAttestation, ...common } = first.workpaper;
-  const { noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, ...proof } = common;
+  const { traditional401k: _firstPlan, noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, ...proof } = common;
+  const primaryPlan = packets.find(packet => packet.sources.w2.accountHolder === "primary")?.paper.traditional401k;
+  const spousePlan = packets.find(packet => packet.sources.w2.accountHolder === "spouse")?.paper.traditional401k;
   const originals = { ...proof, originalW2s: packets.map(packet => packet.workpaper.originalW2), bothSpousesAgreeToFile: true };
   const childRecord = (entry: typeof children[number], checked: JointChildDraft) => ({
     sourceTaxYear: state.taxYear, sourceReference: checked.sourceReference, relationship: checked.relationship,
@@ -155,7 +162,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     ...(joint.spouseWithoutWagesIncome ? {spouseWithoutWagesIncome: joint.spouseWithoutWagesIncome} : {}),
     jointWagesAndInterestOnlyConfirmed:true, ...bankProof,
     noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),
-  } : { ...originals, ...(noIncomeSpouse ? { noIncomeSpouse } : {}), jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
+  } : { ...originals, ...(primaryPlan || spousePlan ? {retirementPlans: {primary: primaryPlan, spouse: spousePlan}} : {}), ...(noIncomeSpouse ? { noIncomeSpouse } : {}), jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
   return { sources, workpaper, paper: { ...identity, originalW2s, spouse: {
     firstName: spouse.firstName.trim(), middleInitial: middle, lastName: spouse.lastName.trim(), ssn: spouse.ssn.trim().replaceAll("-", ""),

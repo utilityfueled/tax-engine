@@ -1,17 +1,35 @@
 import type { JointChildDraft, JointWageDraft } from "@/lib/guided-joint-wage-paper";
+import type { W2EntryData } from "@/lib/guided-interview-flow";
+import type { GuidedTraditional401kDraft } from "@/lib/guided-traditional-401k-paper";
+import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { RefundableFields } from "./refundable-child-paper-fields";
 import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, childrenNames, oneW2, primaryName, spouseName, bankInterest = false, onChange }: {
+export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, primaryName, spouseName, bankInterest = false, onChange }: {
+  planEmployers?: ReadonlyArray<Pick<W2EntryData, "accountHolder" | "employerName">>;
   oneW2?: boolean; primaryName?: string; spouseName?: string;
   bankInterest?: boolean; value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
   const edit = (patch: Partial<JointWageDraft>) => onChange({ ...facts, ...patch });
+  function editPlan(owner: "primary" | "spouse", plan?: GuidedTraditional401kDraft) {
+    const plans = {...facts.retirementPlans};
+    if (plan) plans[owner] = plan;
+    else delete plans[owner];
+    edit({retirementPlans: plans.primary || plans.spouse ? plans : undefined});
+  }
   const child = facts.child ?? {};
   const updateChild = (patch: Partial<JointChildDraft>) => edit({ child: { ...child, ...patch } });
   return <fieldset className="guided-fieldset"><legend>Joint return and spouse’s filing choices</legend>
+    {(["primary", "spouse"] as const).map(owner => {
+      const employer = planEmployers.find(w2 => w2.accountHolder === owner);
+      const name = owner === "primary" ? primaryName || "Taxpayer" : spouseName || "Spouse";
+      if (employer) return <Traditional401kPaperFields key={owner} employeeName={name} employerName={employer.employerName}
+        value={facts.retirementPlans?.[owner]} onChange={plan => editPlan(owner, plan)} />;
+      return facts.retirementPlans?.[owner] && <button key={owner} type="button" className="utility-button"
+        onClick={() => editPlan(owner)}>Clear {name}’s prior retirement plan</button>;
+    })}
     <TextFact label="Spouse middle initial, if any" value={facts.spouseMiddleInitial}
       onChange={spouseMiddleInitial => edit({ spouseMiddleInitial })} />
     <TextFact label="Spouse occupation" value={facts.spouseOccupation} onChange={spouseOccupation => edit({ spouseOccupation })} />

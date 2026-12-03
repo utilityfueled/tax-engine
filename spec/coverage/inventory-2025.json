@@ -3014,6 +3014,7 @@
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "implementationTestRefs": [
         "tests/apps/web/joint-ordinary-wage-paper.test.ts::prints both joint-return identities and their occupations after reopen",
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::reconciles the annual plans separately for both spouses, including the joint credit threshold",
         "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
       ],
       "implementationNote": "Both spouses and their confirmed wage statements appear on the identified joint federal paper return.",

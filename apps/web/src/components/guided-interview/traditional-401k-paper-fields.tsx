@@ -4,14 +4,14 @@ import type { GuidedTraditional401kDraft } from "@/lib/guided-traditional-401k-p
 import { BooleanFact, TextFact } from "./fact-fields";
 import { CurrencyField } from "./source-currency-field";
 
-export function Traditional401kPaperFields({ employerName, value = {}, onChange }: {
-  employerName?: string;
+export function Traditional401kPaperFields({ employeeName, employerName, value = {}, onChange }: {
+  employeeName?: string; employerName?: string;
   value?: GuidedTraditional401kDraft;
   onChange: (plan?: GuidedTraditional401kDraft) => void;
 }) {
   const edit = (patch: Partial<GuidedTraditional401kDraft>) => onChange({ ...value, ...patch });
   return <fieldset className="guided-card">
-    <legend>{employerName ? `Retirement plan at ${employerName}` : "Employer retirement plan"}</legend>
+    <legend>{employeeName && `${employeeName} · `}{employerName ? `Retirement plan at ${employerName}` : "Employer retirement plan"}</legend>
     <label className="guided-field">
       <span className="guided-field-label">Plan type in your employer’s records</span>
       <select className="guided-input" value={value.plan ?? ""} onChange={event => edit({ plan: event.target.value as GuidedTraditional401kDraft["plan"], annualAdditionsWithinLimitConfirmed: undefined, ordinaryRoth457ContributionsConfirmed: undefined })}>

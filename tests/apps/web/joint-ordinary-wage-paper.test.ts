@@ -320,3 +320,37 @@ it("reopens the one-earner joint return with earned income and additional child 
     history.filers?.pop();expect(prepareGuidedJointWageReturn(state)).toBeNull();expect(()=>confirmJointWagePaperDraft(state,family)).toThrow();
   }
 });
+
+it.each([2025, 2026] as const)("reconciles the annual plans separately for both spouses, including the joint credit threshold", year => {
+  const {state, draft} = jointCase(year);
+  const wages = state.sectionData["income-w2"];
+  assert.ok(wages);
+  Object.assign(wages.entries[0], {wages: "50000", box12CodeAA: "15000", federalWithheld: "3400",
+    socialSecurityWages: "50000", socialSecurityWithheld: "3100", medicareWages: "50000", medicareWithheld: "725"});
+  Object.assign(wages.entries[1], {wages: "40000", box12CodeD: "15000", federalWithheld: "2800",
+    socialSecurityWages: "55000", socialSecurityWithheld: "3410", medicareWages: "55000", medicareWithheld: "797.50"});
+  const spouse = {plan: "traditional-non-simple-401k" as const, totalElectiveDeferrals: "15000",
+    planSourceReference: "Casey annual plan", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true};
+  const primary = {...spouse, plan: "non-simple-401k-with-designated-roth" as const, planSourceReference: "Jordan annual plan"};
+  const joint = {...draft, jointWages: {...draft.jointWages, retirementPlans: {primary, spouse}}};
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, joint);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const current = prepareGuidedJointWageReturn(reopened);
+  assert.ok(current);
+  const result = calculateJointOrdinaryWageForm1040(current.sources, current.workpaper, "2026-12-03");
+  expect(result.lines).toMatchObject({"1a":"90000", "25a":"6200", "16":year === 2025 ? "6546" : "6443"});
+  state.federalOrdinaryPaperDraft.jointWages = {...joint.jointWages, retirementPlans: {primary, spouse: {...spouse, onlyPlanConfirmed: false}}};
+  expect(prepareGuidedJointWageReturn(state)).toBeNull();
+  for (const plans of [{primary}, {spouse}, {primary:spouse,spouse:primary},
+    {primary,spouse:{...spouse,planSourceReference:primary.planSourceReference}}]) {
+    expect(() => confirmJointWagePaperDraft(state,{...joint,jointWages:{...joint.jointWages,retirementPlans:plans}})).toThrow();
+  }
+  wages.entries[1].wages = year === 2025 ? "29000.49" : "30500.49";
+  expect(() => confirmJointWagePaperDraft(state, joint)).toThrow(/8880/);
+  wages.entries[1].wages = year === 2025 ? "29000.50" : "30500.50";
+  expect(() => confirmJointWagePaperDraft(state, joint)).not.toThrow();
+  wages.entries[1].box12CodeD = year === 2025 ? "23500.01" : "24500.01";
+  expect(() => confirmJointWagePaperDraft(state,{...joint,jointWages:{...joint.jointWages,
+    retirementPlans:{primary,spouse:{...spouse,totalElectiveDeferrals:wages.entries[1].box12CodeD}}}})).toThrow(/deferral/);
+});
