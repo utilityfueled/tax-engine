@@ -165,7 +165,25 @@ async function filingCopy(page, source) {
   for (const region of [[505,258.5,576,269.5],[505,246.5,576,257.5],[36,114.5,310,128]]) {
     assert.equal(contents(back, ...region), contents(blankBack, ...region));
   }
-  return { printedCells: cells.length + 1, emptyRegions: 3, formSha256: hash(form), originalSha256: hash(copy) };
+  await privatePaper.getByText("Mail a check or money order with Form 1040-V", { exact: true }).click();
+  await privatePaper.getByLabel("Payment method", { exact: true }).selectOption("check");
+  await privatePaper.getByLabel("Amount on the check or money order", { exact: true }).fill("23.00");
+  await privatePaper.getByRole("button", { name: "Prepare payment voucher", exact: true }).click();
+  const voucher = await download("Download Form 1040-V", "form-1040-v-2026.pdf");
+  assert.equal((await PDFDocument.load(voucher)).getPageCount(), 2);
+  const [payment, mailing] = await printedRows(voucher, [1, 2]);
+  const paymentFields = [
+    [person.ssn.replaceAll("-", ""), 36,131,194,144], ["23.00",460,131,574,156],
+    ["Jordan A",37,107,295,122], [person.lastName,296,107,576,122],
+    [person.street,37,60,251,74], [person.city,296,60,489,74],
+    [person.state,490,60,518,74], [person.zip,518,60,576,74],
+  ];
+  for (const [value, left, bottom, right, top] of paymentFields) {
+    assert.equal(contents(payment, left, bottom, right, top), value.replaceAll(" ", ""), "Incorrect voucher cell at "+left+", "+bottom);
+  }
+  assert.match(mailing.map(row => row.str).join(" "), /Washington/u);
+  return { printedCells: cells.length + 1, emptyRegions: 3, voucherCells: paymentFields.length,
+    formSha256: hash(form), originalSha256: hash(copy), voucherSha256: hash(voucher) };
 }
 
 const source = await employeeCopy();
