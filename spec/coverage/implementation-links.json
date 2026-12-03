@@ -300,7 +300,8 @@
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "testRefs": [
         "tests/apps/web/joint-ordinary-wage-paper.test.ts::prints both joint-return identities and their occupations after reopen",
-        "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices"
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::requires separate original W-2 ownership and each spouse’s filing choices",
+        "tests/apps/web/joint-ordinary-wage-paper.test.ts::reconciles the annual plans separately for both spouses, including the joint credit threshold"
       ],
       "note": "Both spouses and their confirmed wage statements appear on the identified joint federal paper return."
     },
@@ -310,7 +311,8 @@
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "testRefs": [
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source",
-        "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040",
+        "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens both domestic bank statements and prints their combined interest (%s + %s)"
       ],
       "note": "One W-2 and domestic interest from one or two original bank statements. The exact total determines whether Schedule B is needed."
     },
@@ -2139,7 +2141,8 @@
         "tests/pdf/oh-ordinary-w2-private-paper.test.ts::holds unmatched or incomplete Ohio state copies",
         "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
         "tests/apps/web/private-paper-rehearsal-blank.test.ts::delivers the final Ohio bundle only in the private 2025 rehearsal",
-        "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return"
+        "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return",
+        "tests/apps/web/saved-ohio-two-earner-joint-paper.test.ts::prints the Ohio joint two-earner return and full dependent schedule"
       ],
       "note": "Private full-year Ohio resident refund with paper IT 1040, Schedule W and a separately held state Copy 2."
     },
