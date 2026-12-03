@@ -1,10 +1,10 @@
 {
   "resume": {
-    "commonReturnEvidence": "activeContinuation.dec02CommonPaperReturns",
+    "commonReturnEvidence": "activeContinuation.dec03OneEarnerAndPriorTax",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Verify a hosted final-table build. The independent reviewer and final 2026 general instructions remain outstanding.",
-      "Complete identified PA pension and Social Security returns and verify state packets on protected hosting.",
+      "Verify the identified Pennsylvania pension, Social Security and Ohio resident bank-interest packets on protected hosting. Exercise the married couple with one child and one savings account.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
@@ -25,7 +25,7 @@
     "latestHostedAiBillingEvidenceKey": "activeContinuation.dec01HostedAiReservationReplay",
     "latestDatedRetirementEvidenceKey": "activeContinuation.dec01DatedRetirementOriginals",
     "aiSourceFirstCaseReviewEvidenceKey": "activeContinuation.dec01WorkspaceDocumentCount",
-    "asOf": "2026-12-02",
+    "asOf": "2026-12-03",
     "branch": "main",
     "latestLeadFormPublicationEvidenceKey": "activeContinuation.dec01LeadFormIndependentReadback",
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
@@ -474,6 +474,16 @@
       "source": "08b6349e3",
       "result": "Four single W-2 and married savings sessions on one protected Preview. Both years passed 28 actual fresh/reopened downloads, four sign-outs and exact cleanup. The 2026 table on that deployed build was provisional.",
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
+    },
+    "dec03OneEarnerAndPriorTax": {
+      "jointSavings": "65b471fcc: 2026 one wage earner, one domestic savings statement, $453 tax and $1,547 refund. Four self-host filing-copy sessions, 2025/26, and two stock authenticated hosted-mode 2026 save/reopen checks.",
+      "jointReceipt": ".local/upgrade-evidence/dec03-one-w2-joint-savings/summary.json",
+      "singleW2": "57fcec830: prior full-year, nonjoint return with verified zero total tax and US citizenship or residence throughout. 12 self-host downloads across 2025 and 2026. Identified Form 1040, payment voucher and original W-2 before and after reopening. $8,705 or $8,426 due, blank line 38.",
+      "singleReceipt": ".local/upgrade-evidence/dec03-w2-prior-zero/printed-receipt.json",
+      "authority": "https://www.irs.gov/publications/p505",
+      "pennsylvaniaRetirement": "58fee8b82: identified 2025 PA resident W-2 and Code 7 pension or Social Security. Pension example $35,000 compensation, $1,075 tax, $1,075 withheld and $5 late-filing penalty.",
+      "web": "e0c82e6a6 accounts for all 681 browser identities and exercises private denial or private download. Public Linux previously timed out comparing original W-2 byte arrays. 390f1ed17 and 8866360bb replace element-by-element object assertions with exact native byte comparison. Deadlines unchanged; follow the corrected runs on main.",
+      "remaining": "External hosted final-table check, final 2026 general instructions, independent tax review and the combined release gates."
     },
     "dec03FinalTableDistributions": {
       "source": "50b6e67de",
