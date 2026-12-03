@@ -6,6 +6,9 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { W2Schema, type TaxYearInput } from "@/models/inputs.js";
 import { PAResidencySourcesSchema, type PAResidencySources, type PAResidencyStatus } from "@/models/pa-residency.js";
 import { PAReciprocitySourcesSchema } from "@/models/pa-reciprocity.js";
+import { roundDollar } from "@/utils/decimal.js";
+import type { PAOrdinaryReturnProjection } from "./pa-ordinary-return-facts.js";
+import type { PAResidencySourcesResult } from "./pa-residency-sources.js";
 import { AuditTrail } from "@/utils/audit.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 
@@ -181,4 +184,33 @@ export function calculatePAReciprocalCompensation(input:TaxYearInput, rawOrdinar
  const sourceCommitment=bytesToHex(sha256(new TextEncoder().encode(stable({version:"pa-reciprocal-employee-v1",year,input:originalInput,rawOrdinary,rawProof}))));
  const audit=new AuditTrail();audit.record("PA-Reciprocity","employee-exclusion","Actual reciprocal employee compensation exclusion",totalExcludedPACompensation,"Actual employee earning/residency periods; Ohio shareholder-employee exception; source-only, no return settlement qualification");
  return {totalExcludedPACompensation,paWithheldFromCoveredOriginals,segments,originals,sourceCommitment,lines:audit.getLines()};
+}
+
+/** Spec: state/pa-oh-reciprocal-pairs.yaml#voluntary-2025-original-pa-withholding-refund. */
+export function isPAVoluntaryReciprocalRefund(
+  input: TaxYearInput, income: PAResidencySourcesResult, facts: PAOrdinaryReturnProjection,
+): boolean {
+  const proof = input.paReciprocitySources, claim = proof?.voluntaryClaim, residence = input.paResidencySources;
+  if (!claim || !proof || !residence || facts.taxYear !== 2025 || income.residencyStatus !== "nonresident") return false;
+  const [w2] = input.w2s;
+  if (!w2 || input.taxpayer.filingStatus !== "single" || facts.paFilingChoice !== "S" || input.w2s.length !== 1 || !residence.residency.domicilePeriods.every(period => period.state === "OH")
+    || !income.excludedReciprocalCompensation.gt(0) || !income.excludedReciprocalCompensation.eq(w2.wages)
+    || !income.totalOrdinaryPATaxableIncome.isZero() || proof.originals.length !== 1 || proof.segments.some(segment => segment.reciprocalState !== "OH")) return false;
+
+  if (!claim.recordsReference.trim() || claim.reviewedThrough !== facts.timing.asOfDate
+    || claim.noOtherFilingRequirement !== true || claim.noPriorClaimOrReturn !== true || claim.noWithholdingCorrection !== true) {
+    throw new Error("Confirm the filing requirement, prior PA claim history and uncorrected withholding through the return's current as-of date.");
+  }
+  // At and after the earliest possible three-year anniversary, an annual W-2 alone cannot establish the payment date.
+  if (facts.timing.date >= "2028-01-01") throw new Error("Check actual PA withholding payment dates and the refund claim period for this filing date.");
+  const excludedSources = [residence.interest.length, residence.dividends?.length, residence.businesses?.length,
+    residence.personalDebtDischarges?.length, residence.foreignBankTaxSources?.length, residence.nrk1Source, residence.royaltySources,
+    residence.oidAndMiscSources, residence.employeeSources, residence.digitalSources, residence.retirementSources,
+    residence.socialSecurityRetirement, residence.brokerageSources];
+  if (excludedSources.some(Boolean) || facts.facts.payments.rows.length || !facts.priorCreditCarryforward.isZero()
+    || !facts.useTax.isZero() || facts.donations.length || !facts.nextYearCreditRequested.isZero()) return false;
+  const classified = calculatePAReciprocalCompensation(input, residence, proof);
+  const [original] = classified.originals;
+  return original?.refundSupportStatus === "complete" && original.actualPAWithheld.gt(0)
+    && facts.refundRequested.gt(1) && roundDollar(original.actualPAWithheld).eq(facts.refundRequested);
 }

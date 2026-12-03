@@ -130,3 +130,63 @@ it("refuses the reciprocal residency statement when the Ohio domicile period doe
   ]) await expect(prepareReciprocalResidencyStatement({ ...base, domicilePeriods })).rejects.toThrow(reciprocalResidencyStatementFullYearOnly);
   await expect(prepareReciprocalResidencyStatement({ ...base, domicilePeriods: [{ from: "2025-01-01", through: "2025-12-31", state: "OH" }] })).resolves.toBeDefined();
 });
+
+const decemberClaim = { recordsReference: "Fictional PA account and employer payroll history", reviewedThrough: "2026-12-03",
+  noOtherFilingRequirement: true, noPriorClaimOrReturn: true, noWithholdingCorrection: true };
+
+it("prints the December voluntary Ohio resident claim without a PA late penalty", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("voluntary-pa-december", { filingDate: decemberClaim.reviewedThrough, voluntaryClaim: decemberClaim });
+  try {
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "0", "12": "0", "13": "1075", "24": "1075", "28": "0", "29": "1075", "30": "1075" });
+    expect(packet.lines).not.toHaveProperty("27");
+    expect(packet.lines).not.toHaveProperty("27-code");
+    expect(packet.payment).toEqual({ kind: "none", amountDue: "0" });
+    expect(packet.wageStatements).toEqual([prepared.contents]);
+    const [, page, statement] = await printedRows(packet.pa40, [1, 2, 3]);
+    // Physical amount cells on page 2 of the final 2025 PA-40, in PDF points.
+    const cell = (left: number, bottom: number, right: number, top: number) =>
+      page.filter(({ transform: [, , , , x, y] }) => x >= left && x < right && y >= bottom && y < top)
+        .map(item => item.str.trim()).join("");
+    for (const bottom of [665, 426, 318, 296]) expect(cell(421, bottom, 557, bottom + 18)).toBe("1075");
+    expect(cell(421, 362, 557, 381)).toBe(""); // Line 27
+    expect(cell(341, 362, 358, 381)).toBe(""); // Line 27 code
+    expect(cell(421, 340, 558, 359)).toBe("0"); // Line 28
+    expect(statement.map(item => item.str).join(" ")).toContain("Ohio");
+  } finally { await deleteCachedWorkspaceDocumentFiles(prepared.cacheWorkspaceId); }
+});
+
+async function renderClaim(options: NonNullable<Parameters<typeof preparedWorkspace>[1]>) {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("pa-voluntary-claim-control", options);
+  try { return await prepareSavedPennsylvaniaW2PaperPacket(prepared); }
+  finally { await deleteCachedWorkspaceDocumentFiles(prepared.cacheWorkspaceId); }
+}
+
+it.each([
+  ["prior return or refund application", { noPriorClaimOrReturn: false }],
+  ["unknown annual filing requirement", { noOtherFilingRequirement: null }],
+  ["withholding corrected by employer", { noWithholdingCorrection: false }],
+  ["earlier account review", { reviewedThrough: "2026-12-02" }],
+  ["missing source", { recordsReference: " " }],
+])("holds a December voluntary claim with %s", async (_reason, changes) => {
+  await expect(renderClaim({ filingDate: "2026-12-03", voluntaryClaim: { ...decemberClaim, ...changes } }))
+    .rejects.toThrow(/confirm the filing requirement/i);
+});
+
+it("requires payment-specific dates once any 2025 withholding could reach its three-year anniversary", async () => {
+  await expect(renderClaim({ filingDate: "2028-01-01",
+    voluntaryClaim: { ...decemberClaim, reviewedThrough: "2028-01-01" } })).rejects.toThrow(/withholding payment dates/i);
+});
+
+it("holds the voluntary claim when the printed original differs from the confirmed home-state row", async () => {
+  await expect(renderClaim({ filingDate: "2026-12-03", voluntaryClaim: decemberClaim,
+    printedOhioWithheld: "610.00" })).rejects.toThrow(/printed W-2 state wages and withholding/i);
+});
+
+it("holds a prior save without voluntary claim history and a case without an actual refund request", async () => {
+  await expect(renderClaim({ filingDate: "2026-12-03" })).rejects.toThrow(/filing.requirement/i);
+  await expect(renderClaim({ filingDate: "2026-12-03", refundRequested: false,
+    voluntaryClaim: decemberClaim })).rejects.toThrow(/refund support is complete/i);
+});

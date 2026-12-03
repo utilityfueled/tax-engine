@@ -18,6 +18,10 @@ export function PAReciprocityDetails({originalInput,residencySources,data,onChan
  if(!data) return <button type="button" onClick={()=>onChange({residencySources:{...residencySources,sourceFactsConfirmed:null},reciprocitySources:emptyGuidedPAReciprocitySources()})}>Add reciprocal employee sources</button>;
  const current=data;
  const update=(patch:Partial<PAReciprocitySources>)=>{setMessage("");onChange(updateGuidedPAReciprocitySources(residencySources,current,patch));};
+ const claim = current.voluntaryClaim;
+ const changeClaim = (patch: Partial<NonNullable<typeof claim>>) => {
+  if (claim) update({ voluntaryClaim: { ...claim, ...patch } });
+ };
  const changeOriginal=(index:number,patch:Partial<PAReciprocitySources["originals"][number]>)=>update({originals:current.originals.map((o,i)=>i===index?{...o,...patch}:o)});
  const changeSegment=(index:number,patch:Partial<PAReciprocitySources["segments"][number]>)=>update({segments:current.segments.map((o,i)=>i===index?{...o,...patch}:o)});
  const w2Options:Array<[string,string]>=(originalInput?.w2s??[]).map((w,i)=>[String(i),`Entered W-2 ${i+1}: ${w.employer.name}; wages ${w.wages}`]);
@@ -44,6 +48,18 @@ export function PAReciprocityDetails({originalInput,residencySources,data,onChan
  <BooleanFact label={`Original ${index+1}: Actual refund-support copies and same owner checked`} value={o.refundSupportFactsConfirmed} onChange={refundSupportFactsConfirmed=>changeOriginal(index,{refundSupportFactsConfirmed})}/>
  <button type="button" onClick={()=>update({originals:current.originals.filter((_,i)=>i!==index)})}>Remove covered original {index+1}</button></fieldset>)}
  <button type="button" onClick={()=>update({originals:[...current.originals,{originalIndex:null,sourceTaxYear:null,sourceReference:"",sourceFactsConfirmed:null,zeroOrOneStateRowOnActualOriginalConfirmed:null,paWithholdingStatus:"",actualPAWithheld:"",noAdditionalPAStateRowOnOriginalConfirmed:null,refundRequested:null,refundSupportFactsConfirmed:null,w2CopySourceReference:"",residentStateReturn:{sourceTaxYear:null,state:"",sourceReference:"",filedConfirmed:null},residencyStatementSourceReference:""}]})}>Add covered reciprocal W-2 original</button>
+ {current.sourceTaxYear === 2025 && residencySources.residency.status === "nonresident"
+  && residencySources.residency.dec31PrincipalResidenceState === "OH" && current.originals.some(o => o.refundRequested === true) &&
+  (claim ? <fieldset className="guided-card"><legend>Original PA withholding refund after April 15, 2026</legend>
+   <TextFact label="PA account and payroll records you checked" value={claim.recordsReference} onChange={recordsReference => changeClaim({recordsReference})}/>
+   <TextFact label="Date through which you checked these records" type="date" value={claim.reviewedThrough} onChange={reviewedThrough => changeClaim({reviewedThrough})}/>
+   <BooleanFact label="Was the exempt W-2 your only income, with no PA taxable income, loss, estimated tax declaration or other duty to file a PA return?" value={claim.noOtherFilingRequirement} onChange={noOtherFilingRequirement => changeClaim({noOtherFilingRequirement})}/>
+   <BooleanFact label="Is this your first 2025 PA return and first request for this withholding, with no refund, petition, or assessment already on record?" value={claim.noPriorClaimOrReturn} onChange={noPriorClaimOrReturn => changeClaim({noPriorClaimOrReturn})}/>
+   <BooleanFact label="Does the original W-2 show the PA withholding still owed to you, with no correction, repayment, or transfer by your employer?" value={claim.noWithholdingCorrection} onChange={noWithholdingCorrection => changeClaim({noWithholdingCorrection})}/>
+   <p>A nonwithholding certificate (REV-419) given to your employer for future pay is separate from a refund request.</p>
+   <button type="button" onClick={() => update({voluntaryClaim: undefined})}>Remove voluntary refund facts</button>
+  </fieldset> : <button type="button" onClick={() => update({voluntaryClaim: { recordsReference: "", reviewedThrough: "",
+    noOtherFilingRequirement: null, noPriorClaimOrReturn: null, noWithholdingCorrection: null }})}>Add facts for an original PA refund after April 15, 2026</button>)}
  <h4>Actual employee earning periods</h4><p>Choose the entered original and its actual payroll segment number from the PA allocation sources. Amounts and dates are privately snapshotted only when both packets are explicitly confirmed.</p>
  {current.segments.map((s,index)=><fieldset className="guided-card" key={index}><legend>Employee segment {index+1}</legend>
  <SelectFact label={`Employee segment ${index+1} entered W-2`} value={s.originalIndex===null?"":String(s.originalIndex)} options={w2Options} onChange={value=>changeSegment(index,{originalIndex:value===""?null:Number(value)})}/>

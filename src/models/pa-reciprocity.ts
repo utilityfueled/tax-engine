@@ -7,6 +7,8 @@ const original = z.record(z.string(), z.unknown()).optional();
 const owner = z.object({ firstName:z.string(), lastName:z.string(), ssn:z.string() }).strict();
 export const PAReciprocitySourcesSchema = z.object({
  sourceTaxYear:year, sourceReference:z.string(), sourceFactsConfirmed:answer,
+ voluntaryClaim:z.object({recordsReference:z.string(),reviewedThrough:z.string(),noOtherFilingRequirement:answer,
+  noPriorClaimOrReturn:answer,noWithholdingCorrection:answer}).strict().optional(),
  owner:z.object({accountHolder:z.enum(["", "primary", "spouse"]),originalTaxpayer:owner.optional()}).strict(),
  originals:z.array(z.object({originalIndex:index,sourceTaxYear:year,sourceReference:z.string(),sourceFactsConfirmed:answer,
  originalW2:original,zeroOrOneStateRowOnActualOriginalConfirmed:answer,

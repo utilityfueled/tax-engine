@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
+import type { PAReciprocitySources } from "@/models/pa-reciprocity";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
@@ -51,7 +52,8 @@ export async function reciprocalW2(ohioWithheld = "600.00", paFirst = false) {
 /** Uploads the originals as the chosen storage adapter does; the default is the self-host browser cache. */
 type IngestOriginals = (files: Array<{ file: File }>) => Promise<{ workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string }>;
 
-export async function preparedWorkspace(workspaceId: string, options: { printedOhioWithheld?: string; refundRequested?: boolean; ingest?: IngestOriginals; federalPaper?: boolean } = {}) {
+export async function preparedWorkspace(workspaceId: string, options: { printedOhioWithheld?: string; refundRequested?: boolean; filingDate?: string;
+  voluntaryClaim?: PAReciprocitySources["voluntaryClaim"]; ingest?: IngestOriginals; federalPaper?: boolean } = {}) {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "PA";
   const person = needed(state.sectionData["personal-info"]);
@@ -76,15 +78,18 @@ export async function preparedWorkspace(workspaceId: string, options: { printedO
   const base =TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state), "guided tax input"));
   const fixture = paOhioResidentFromOriginals(base, "522");
   const proof = needed(fixture.input.paReciprocitySources, "reciprocity proof");
+  if (options.voluntaryClaim) proof.voluntaryClaim = options.voluntaryClaim;
   if (options.refundRequested === false) needed(proof.originals[0]).refundRequested = false;
   const { residencySources: paResidencySources, reciprocitySources: paReciprocitySources } = confirmGuidedPAReciprocitySources(base,
     { ...needed(fixture.input.paResidencySources), sourceFactsConfirmed: null }, { ...proof, sourceFactsConfirmed: null });
   const current = { ...base, paResidencySources, paReciprocitySources };
   const facts = structuredClone(fixture.facts);
-  facts.timing.asOfDate = "2026-04-10";
+  const observedThrough = options.filingDate ?? "2026-04-10";
+  facts.timing.asOfDate = observedThrough;
+  if (options.filingDate) facts.timing.date = options.filingDate;
   const paOrdinaryReturnFacts = confirmGuidedPAOrdinaryReturnFacts(current, facts, person);
   const sources = structuredClone(fixture.sources);
-  for (const row of sources.otherStateTaxes.jurisdictions) row.completeThroughDate = "2026-04-10";
+  for (const row of sources.otherStateTaxes.jurisdictions) row.completeThroughDate = observedThrough;
   const paOrdinaryReturnCompletionSources = confirmGuidedPAOrdinaryReturnCompletionSources(current, sources, paOrdinaryReturnFacts);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", paResidencySources, paReciprocitySources,
     paOrdinaryReturnFacts, paOrdinaryReturnCompletionSources };
@@ -103,6 +108,6 @@ export async function preparedWorkspace(workspaceId: string, options: { printedO
     removeItem: (key: string) => wires.delete(key) } as Storage;
   if (!saveGuidedFlowState(storage, workspace.id, state)) throw new Error("Fictional guided state must save");
   return { workspace, state: needed(loadGuidedFlowState(storage, workspace.id)), contents, cacheWorkspaceId,
-    template: await readFile(new URL("../../forms/blank/2025/pa-40.pdf", import.meta.url)), observedThrough: "2026-04-10",
+    template: await readFile(new URL("../../forms/blank/2025/pa-40.pdf", import.meta.url)), observedThrough,
     paper: { daytimeTelephone: "3305550138", suffix: "", paperIdentityConfirmed: true, payment: "none" as const } };
 }

@@ -658,3 +658,26 @@ lines:
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(e) 1B pair: the PA-40 and the Ohio nonresident refund return restore to the same amounts"
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::(e) 2B: the Ohio resident PA-40 refund claim restores the same return and the uploaded W-2"
       - "tests/apps/web/state-cohort-encrypted-recovery.test.ts::selects the two browser-held W-2s behind private hosted document labels"
+  - line: "voluntary-2025-original-pa-withholding-refund"
+    description: "Full-year Ohio resident claiming only 2025 PA tax withheld on one exempt W-2 after April 15"
+    formula: |
+      The 2025 PA-40 IN pages 4 and 11 distinguish a required annual return from a reciprocal
+      resident's request for erroneous withholding. Tax Reform Code sections 330(a) and 352(a)
+      and 61 Pa. Code sections 117.1 and 119.20 limit the late-filing penalty to a required return.
+      Sections 347(3), 350, 3003.1(a) and 61 Pa. Code 119.13(b)(2) permit a final PA-40 refund
+      for excess compensation withholding. The refund period runs from actual payment. This
+      annual W-2 method is limited to dates strictly less than three years from January 1, 2025,
+      the earliest possible 2025 withholding. Later claims require payment-specific dates.
+      Confirm no prior PA-40 or refund claim, no employer correction or reimbursement, and no
+      declaration of estimated tax, taxable income, loss, or other independent filing requirement.
+      A prospective employer REV-419 is not a prior refund claim or an estimated tax declaration.
+      Preserve the actual W-2, filed Ohio resident return copy and residence statement checks.
+      All actual wages must be excluded and all PA withholding must be requested back. Line 27
+      and its code stay blank. Lines 13, 24, 29 and 30 show 1075 for 1074.50 actually withheld.
+      References: https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM
+      https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter117/s117.1.html
+      https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter119/s119.20.html
+      https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter119/s119.13.html
+      https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter113/s113.7.html
+      https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf
+    testRef: "tests/apps/web/pa-private-reciprocal-refund-paper.test.ts::prints the December voluntary Ohio resident claim without a PA late penalty"

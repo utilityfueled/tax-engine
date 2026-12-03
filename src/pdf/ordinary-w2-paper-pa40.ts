@@ -353,7 +353,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
     || result.scheduleD || result.scheduleE || result.scheduleDC || result.residentCreditSources || result.rev1630.penaltyRequired) {
     throw new Error("This Pennsylvania paper return requires a separate schedule, payment or refund decision.");
   }
-  const late = facts.timing.date > "2026-04-15";
+  const late = facts.timing.date > "2026-04-15" && !(reciprocal && result.voluntaryReciprocalRefund);
   const due = pa.taxDue, overpayment = pa.netOverpayment;
   const refundAfterPenalty = late && overpayment.gt(0) && pa.totalAmountDue.isZero();
   if (late ? !due.isZero() || result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5)
