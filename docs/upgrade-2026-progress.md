@@ -15,6 +15,7 @@ the latest application revision, exact-source runs and open dependencies. The
 
 ## Evidence by taxpayer and distribution
 
+- **A fund withheld federal tax.** A 2026 worker with $1,000 in dividends, including $600 qualified, reopened $50 of dividend withholding, $2,050 in total payments and $21 due. Self-host printed the 1040, original W-2, worksheet and $21 voucher. The signed-in local hosted workspace reopened the same totals. With both a bank and a fund withholding tax, the worker reopened $181 on line 25b, $2,181 payments and $244 due. Commits `126117511` and `aa5cd59a1`.
 - **Wages and savings at a 2025 tax-table boundary.** Two single workers reopened $39 due and a $62 refund. Across four actual downloads the guided screen, Form 1040 and packet cover agreed. The general calculation still retains cents. Commits `634895534` and `ed372a6da`.
 - **A bank withheld federal tax.** The single worker reopened $2,060 in total payments from the original W-2 and 1099-INT. The 2025 return printed a $45 payment voucher, and the 2026 return printed a $7 direct-deposit refund. Verified across 44 printed line entries. Commit `bb0915bce`. [IRS Form 1040 instructions, line 25b](https://www.irs.gov/instructions/i1040gi)
 - **Ohio wages and November savings.** For $35,000 of wages and $1,500.01 interest, the private self-host and signed-in local hosted returns reopened a $341 Talawanda or $700 Amanda-Clearcreek school estimate. Both kept the annual estimate pending when the worker expected more income. Commit `e88aeae94`.
