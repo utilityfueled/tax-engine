@@ -172,6 +172,36 @@ it('admits a late voluntary pension refund only with current proof and no filing
   }
 });
 
+it('holds a filed, expired or sub-dollar use-tax retiree refund claim', () => {
+  const f = retireeRefundFixture();
+  const observation = '2026-12-03';
+  f.facts.timing = { ...f.facts.timing, kind: 'expected', date: observation, asOfDate: observation };
+  f.sources.otherStateTaxes.jurisdictions[0].completeThroughDate = observation;
+  f.facts.voluntaryRetireeRefund = {
+    recordsReference: 'Fictional original payment and claim records', reviewedThrough: observation,
+    noOtherFilingRequirement: true, noPriorClaimOrReturn: true, noWithholdingCorrection: true,
+  };
+  const invalidScenarios = [
+    () => calculatePAOrdinaryReturn(f.input, { ...f.facts, timing: { ...f.facts.timing, kind: 'filed' } }, f.sources),
+    () => calculatePAOrdinaryReturn(f.input, {
+      ...f.facts,
+      useTax: { status: 'itemized', sourceReference: 'Fictional original receipt', locality: 'remainder_of_pa', classificationConfirmed: true,
+        purchases: [{ sourceReference: 'Fictional $7 taxable purchase', date: '2025-05-01', kind: 'goods',
+          taxableAmount: '7', allowableTaxPaid: '0', original: { date: '2025-05-01', amount: '7', taxPaid: '0', receiptNumber: 'R-1' } }] },
+    }, f.sources),
+    () => {
+      const expired = '2028-01-01';
+      const sources = structuredClone(f.sources);
+      sources.otherStateTaxes.jurisdictions[0].completeThroughDate = expired;
+      return calculatePAOrdinaryReturn(f.input, {
+        ...f.facts, timing: { ...f.facts.timing, date: expired, asOfDate: expired },
+        voluntaryRetireeRefund: { ...f.facts.voluntaryRetireeRefund!, reviewedThrough: expired },
+      }, sources);
+    },
+  ];
+  for (const calculate of invalidScenarios) expect.soft(calculate).toThrow(/voluntary|use tax|claim period/);
+});
+
 // Item 1: nonresidents (PA-40 IN 2025 p.42; TRC 301(k); PA PIT Guide "Retirement Income").
 it.each([
   ['an eligible code 7 defined benefit pension',

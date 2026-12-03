@@ -240,14 +240,17 @@ function isPAVoluntaryRetireeRefund(input: TaxYearInput, income: PAResidencySour
      !retirement.excludedEligibleRetirement.gt(0) || !retirement.excludedEligibleRetirement.eq(pension.grossDistribution) ||
      !income.totalOrdinaryPATaxableIncome.isZero() || !income.reportedCapitalGainOrLoss.isZero() ||
      !retirement.paWithholding.gt(0) || !facts.paWithholding.eq(retirement.paWithholding) ||
-     facts.facts.payments.rows.length || !facts.priorCreditCarryforward.isZero() || !facts.useTax.isZero() ||
+     facts.facts.payments.rows.length || !facts.priorCreditCarryforward.isZero() || facts.facts.useTax.status !== 'none' ||
      facts.donations.length || !facts.nextYearCreditRequested.isZero() ||
      !facts.refundRequested.gt(1) || !facts.refundRequested.eq(roundDollar(retirement.paWithholding))) return false;
+ if (facts.timing.kind !== 'expected') return fail('confirm an expected first filing for the Pennsylvania voluntary retiree return');
  if (!claim.recordsReference.trim() || claim.reviewedThrough !== facts.timing.asOfDate ||
      claim.noOtherFilingRequirement !== true || claim.noPriorClaimOrReturn !== true || claim.noWithholdingCorrection !== true) {
   return fail('confirm current withholding, prior claim history and that the Pennsylvania retiree return is voluntary');
  }
- if (facts.timing.date >= '2028-01-01') return fail('check actual Pennsylvania withholding payment dates and the refund claim period');
+ if (facts.timing.date >= '2028-01-01' || facts.timing.asOfDate >= '2028-01-01') {
+  return fail('check actual Pennsylvania withholding payment dates and the refund claim period');
+ }
  return true;
 }
 
