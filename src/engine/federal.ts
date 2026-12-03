@@ -5327,7 +5327,10 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   const withholdingFromOtherForms = sum(form8959.withholdingCredit, ...w2gWithholding, ...k1FederalWithholding);
   const federalWithholding = sum(w2Agg.federalWithheld, withholdingFrom1099, withholdingFromOtherForms);
   audit.record("1040", "25a", "Federal withholding from Forms W-2", w2Agg.federalWithheld, "Sum W-2 box 2");
-  audit.record("1040", "25b", "Federal withholding from Forms 1099", withholdingFrom1099, "Forms 1099 including original Form1099-B and Form1099-DA Box4, Form 1099-K, SSA-1099 and RRB-1099");
+  audit.record("1040", "25b", "Federal withholding from Forms 1099", withholdingFrom1099, "Forms 1099 including original Form1099-B and Form1099-DA Box4, Form 1099-K, SSA-1099 and RRB-1099",
+    year === 2025 && input.form1099Int.length === 1 && input.form1099Div.length === 1
+      && (!intAgg.federalWithheld.isZero() || !divAgg.federalWithheld.isZero())
+      ? { bankWithheld: intAgg.federalWithheld, dividendWithheld: divAgg.federalWithheld } : undefined);
   audit.record("1040", "25c", "Federal withholding from other forms", withholdingFromOtherForms, "W-2G, reported K-1 federal withholding and Form 8959 line 24");
   audit.record(
     "1040",

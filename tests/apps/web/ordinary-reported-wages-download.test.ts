@@ -6,7 +6,7 @@ import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { buildWorkspaceFilledReturnDownload } from "@/lib/workspace-filled-return";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
 import { stateOriginalsReviewWorkspace } from "../../fixtures/guided-state-originals";
-import { completeInterestSource } from "../../guided-interview/complete-facts";
+import { completeDividendEntry, completeInterestSource } from "../../guided-interview/complete-facts";
 import { ordinaryW2Interview } from "../../guided-interview/ordinary-w2-paper";
 import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 vi.mock("server-only", () => ({}));
@@ -40,4 +40,34 @@ it.each(journeys)("prints the $phase guided cover and actual 1040 for $wages", a
   expect(printed1040Amount(front,"11a")).toBe(c.agi);
   expect(["16","25d","33",c.line].map(line => printed1040Amount(back,line))).toEqual([c.tax,c.total,c.total,c.amount]);
   expect(cover).toContain(c.settlement);
+});
+
+it.each(["fresh","reopened"])("reconciles the %s dividend preview, cover and printed tax settlement", async phase => {
+  const guided = ordinaryW2Interview(2025);
+  Object.assign(guided.sectionData["income-w2"]!.entries[0], {
+    wages: "35000.49", socialSecurityWages: "35000.49", medicareWages: "35000.49",
+    socialSecurityWithheld: "2170.03", medicareWithheld: "507.51", federalWithheld: "2000.19",
+  });
+  guided.segmentation.incomeTypes.push("investments");
+  guided.sectionData["income-investments"] = { interestEntries: [], brokerageEntries: [], dividendEntries: [
+    { ...completeDividendEntry, payer: "Fictional Corporation", sourceTaxYear: "2025",
+      ordinaryDividends: "999.49", qualifiedDividends: "600.49", federalWithheld: "120.49" },
+  ] };
+  const workspace = stateOriginalsReviewWorkspace();
+  const values = new Map<string,string>();
+  const storage: Storage = { getItem: key => values.get(key) ?? null, setItem: (key,value) => { values.set(key,value); },
+    removeItem: key => { values.delete(key); }, clear: () => values.clear(),
+    key: i => [...values.keys()][i] ?? null, get length() { return values.size; } };
+  expect(saveGuidedFlowState(storage,workspace.id,guided)).toBe(true);
+  const state = phase === "fresh" ? guided : loadGuidedFlowState(storage,workspace.id)!;
+  const preview = computeGuidedPreview(state);
+  expect([preview?.agi,preview?.totalTax,preview?.refund]).toEqual(["35999","2117","3"]);
+  const packet = await buildWorkspaceFilledReturnDownload(workspace,state);
+  const document = await PDFDocument.load(packet.contents);
+  const pages = await printedRows(packet.contents,document.getPageIndices().map(i => i+1));
+  const first = pages.findIndex(page => page.some(item => item.str.trim() === "1z"));
+  expect(first).toBeGreaterThan(0);
+  expect(pages.slice(0,first).flat().map(item => item.str).join(" ")).toContain("refund of $3");
+  expect(printed1040Amount(pages[first],"11a")).toBe("35999");
+  expect(["16","25d","33","35a"].map(line => printed1040Amount(pages[first+1],line))).toEqual(["2117","2120","2120","3"]);
 });
