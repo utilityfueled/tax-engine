@@ -632,13 +632,13 @@ function projectEmployee(taxInput: TaxYearInput, raw: unknown, { reciprocal, res
       // Spec state/oh-employee-entity.yaml#pay-crossing-move: IT NRC line 1 (2025 booklet p.36) takes compensation "paid to you
       // while you were an Ohio resident", so a non-reciprocal paycheck whose service straddles the move or precedes it is
       // classified by its payment date. The reciprocal methods keep service and payment inside one domicile period.
-      // A move from or to a reciprocity state (IN, KY, MI, PA, WV) keeps the strict rule: there line 14 follows where the
+      // A move from or to a reciprocity state (IN, KY, MI, PA, WV) keeps the strict rule: the reciprocity wage deduction follows where the
       // pay was earned, and the booklet does not say how a straddling paycheck splits.
       const reciprocityMove = reciprocal || partYearReciprocal || paWithholdingRefund
         || owner.periods.some(p => ['IN', 'KY', 'MI', 'PA', 'WV'].includes(p.domicileState));
       const period = owner.periods.find(p => row.from >= p.from && row.to <= p.to && row.paymentDate >= p.from && row.paymentDate <= p.to)
         ?? (reciprocityMove ? undefined : owner.periods.find(p => row.paymentDate >= p.from && row.paymentDate <= p.to));
-      if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (Schedule of Adjustments line 14 follows where the pay was earned)');
+      if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (reciprocity follows where the pay was earned)');
       if (!reciprocal && row.serviceState === 'OH' && ['IN', 'KY', 'MI', 'PA', 'WV'].includes(period.domicileState)) {
         fail('actual reciprocal compensation requires its separate current method');
       }

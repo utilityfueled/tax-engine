@@ -33,7 +33,7 @@ it.each(ordinaryEntities)('OH 2026 ordinary employee method admits or holds %s',
 
 it.each([
   ['an S corporation non-owner employee', { entityType: 'pass_through_entity', notPEOConfirmed: true, employeeOwnership: 'not_owner' }, 'drafts'],
-  ['a 20% owner of an S corporation employer', { entityType: 'pass_through_entity', notPEOConfirmed: true, employeeOwnership: 'owner_20_percent_or_more' }, /not reciprocity compensation on Schedule of Adjustments line 14/],
+  ['a 20% owner of an S corporation employer', { entityType: 'pass_through_entity', notPEOConfirmed: true, employeeOwnership: 'owner_20_percent_or_more' }, /does not qualify for the reciprocity wage deduction and needs the pass-through owner method/],
 ] as Array<[string, Entity, RegExp | 'drafts']>)('OH 2026 PA reciprocal method admits or holds %s', (_label, entity, expected) => {
   // PA resident, Ohio wages 50,000 deducted on Schedule of Adjustments line 14: Ohio AGI 0, refund of the 1,000 withheld.
   const packet = ohio2026PaReciprocalFixture('1000');

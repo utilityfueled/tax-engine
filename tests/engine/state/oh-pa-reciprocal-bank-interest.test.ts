@@ -51,20 +51,23 @@ function addBankInterest2026(packet: Packet2026, interest: string, half: string,
 
 const reciprocal2026 = () => paResidentOhioCommuter2026().ohio as unknown as Packet2026;
 
-it('OH 2026 PA reciprocal with bank interest deducts only the Ohio wages on line 14 and credits the interest on the IT NRC', () => {
-  // Federal AGI round(75,141.48) = 75,141; line 14 75,000; Ohio AGI 141; exemption 2,400; tax 0; IT NRC 141/141 = 1.0000;
+it('OH 2026 PA reciprocal with bank interest deducts only the Ohio wages and credits the interest on the IT NRC', () => {
+  // Federal AGI round(75,141.48) = 75,141; reciprocal wages 75,000; Ohio AGI 141; exemption 2,400; tax 0; IT NRC 141/141 = 1.0000;
   // credit 0; Ohio tax 0; withholding 1,000; refund 1,000.
   const result = draft(addBankInterest2026(reciprocal2026(), '141.48', '70.74'));
   expect([result.federalAgi, result.reciprocalWageExclusion, result.ohioAgi, result.exemptions, result.taxBeforeCredits, result.nonresidentCredit,
     result.incomeTax, result.withholding, result.refund].map(value => value?.toFixed())).toEqual(['75141', '75000', '141', '2400', '0', '0', '0', '1000', '1000']);
   expect(result.nonresidentRatio.toFixed(4)).toBe('1.0000');
   expect(['1', '9', '16', '17', '18'].map(line => nrcLine(result, line))).toEqual(['0', '0', '141', '0', '141']);
-  expect(result.lines.find(row => row.line === 'ohio-bank-interest')?.value.toFixed()).toBe('0');
+  const bankInterest = result.lines.find(row => row.line === 'ohio-bank-interest');
+  expect(bankInterest?.value.toFixed()).toBe('0');
+  expect(bankInterest?.formula).toContain('stay in Ohio AGI after the reciprocity wage deduction and the IT NRC credits them');
+  expect(bankInterest?.formula).not.toMatch(/\bline \d+\b/i);
   expect(result).toMatchObject({ ruleVersion: 'oh-2026-pa-reciprocal-employee-draft-v1', filingQualified: false });
 });
 
 it('OH 2026 PA reciprocal with 30000.40 of bank interest owes 355 before the nonresident credit, which takes all of it', () => {
-  // Federal AGI 105,000; line 14 75,000; Ohio AGI 30,000; exemption 2,400; taxable 27,600; tax round(332 + 42.625) = 375;
+  // Federal AGI 105,000; reciprocal wages 75,000; Ohio AGI 30,000; exemption 2,400; taxable 27,600; tax round(332 + 42.625) = 375;
   // exemption credit 20; tax after credits 355; IT NRC 30,000/30,000 = 1.0000; credit 355; Ohio tax 0; refund 1,000.
   const result = draft(addBankInterest2026(reciprocal2026(), '30000.40', '15000.20'));
   expect([result.federalAgi, result.reciprocalWageExclusion, result.ohioAgi, result.taxBeforeCredits, result.personalExemptionCredit,

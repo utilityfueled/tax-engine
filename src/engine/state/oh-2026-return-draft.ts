@@ -104,8 +104,8 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
   const taxAfterEarnedIncomeCredit = baseline.taxAfterJointCredit.minus(earnedIncomeCredit);
   // The full-year investment methods already reconciled domicile and income.
   // Spec state/oh-pa-reciprocal-bank-interest.yaml: beside the full-year PA reciprocal wages, Ohio AGI is the bank interest
-  // of a PA domiciliary, which is not allocable to Ohio (RC5747.20(B)(6)); the line 14 compensation stays out of IT NRC
-  // column B (2025 booklet p.35), so the IT NRC credits all of the tax.
+  // of a PA domiciliary, which is not allocable to Ohio (RC5747.20(B)(6)). The deducted compensation stays out of
+  // IT NRC column B (see the 2025 booklet p.35 for the historical worksheet), so the IT NRC credits all of the tax.
   // Spec state/oh-pa-reciprocal-outside-w2.yaml: the same holds for a W-2 for work outside Ohio (not Ohio-sourced).
   const reciprocalBankInterest = reciprocal && !partYearReciprocal && bankInterest;
   const reciprocalOtherIncome = reciprocal && !partYearReciprocal && !new Decimal(actual.reciprocalWageExclusion ?? '0').eq(federalAgi);
@@ -146,7 +146,7 @@ export function calculateOhio2026ReturnDraft(input: TaxYearInput, sources: unkno
   const paRefundBankInterest = bankInterest && context.methodId === 'oh-2026-pa-withholding-refund-resident-draft-v1';
   if (bankInterest && (fullYearBankInterest || nonresidentBankInterest || combinedInvestment || reciprocalBankInterest || paRefundBankInterest)) {
     audit.record('OH2026 enacted bank interest draft', 'ohio-bank-interest', 'Ordinary bank interest allocated to Ohio', new Decimal(bankInterestOhioAllocation),
-      reciprocalBankInterest ? 'A PA domiciliary\'s exact reconciled Box 1 bank credits are not allocable to Ohio under RC5747.20(B)(6); they stay in Ohio AGI after line 14 and the IT NRC credits them.'
+      reciprocalBankInterest ? 'A PA domiciliary\'s exact reconciled Box 1 bank credits are not allocable to Ohio under RC5747.20(B)(6); they stay in Ohio AGI after the reciprocity wage deduction and the IT NRC credits them.'
       : paRefundBankInterest ? 'All exact reconciled Box 1 bank credits are allocated to Ohio for the full-year resident under RC5747.20(A).'
       : fullYearBankInterest
         ? 'All exact reconciled Box 1 bank credits are allocated to Ohio for the full-year resident under RC5747.20(A).'

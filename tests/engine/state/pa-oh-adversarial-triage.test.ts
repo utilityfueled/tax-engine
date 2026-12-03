@@ -69,7 +69,7 @@ describe('F3: Ohio line 14 follows the employee ownership, not the employer lega
     const reciprocal = ohio2026PaReciprocalCommuter('75000', '1000');
     for (const holder of [reciprocal.sources.reciprocalWageSources, reciprocal.input.ohioResidency?.reciprocalWageSources])
       Object.assign(holder?.employerEntityOriginal ?? {}, { entityType: 'pass_through_20_percent_owner' });
-    expect(() => ohio2026(reciprocal)).toThrow('compensation of a 20 percent or more owner of a pass-through employer is not reciprocity compensation on Schedule of Adjustments line 14');
+    expect(() => ohio2026(reciprocal)).toThrow('compensation of a 20 percent or more owner of a pass-through employer does not qualify for the reciprocity wage deduction and needs the pass-through owner method');
     const refund = ohioResidentPennsylvaniaCommuter2026();
     Object.assign(refund.sources.employmentOriginals[0] ?? {}, { entityType: 'pass_through_entity' });
     expect(() => ohio2026(refund)).toThrow('confirm the employee ownership of the employer and that the W-2 employer is not a PEO');
@@ -182,7 +182,7 @@ describe('F5 and F6: honest refusals that need other lanes', () => {
     if (!row || !payroll) throw new Error('Fictional payroll required');
     row.paymentDate = payroll.paymentDate = '2026-07-03';
     rebindOhio2026Ordinary(p as unknown as Parameters<typeof rebindOhio2026Ordinary>[0]);
-    expect(() => ohio2026(p)).toThrow('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method');
+    expect(() => ohio2026(p)).toThrow('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (reciprocity follows where the pay was earned)');
   });
 
   it('F6: bank interest on the 2026 Ohio-resident PA refund draft and on the 2025 PA-resident Ohio refund claim', () => {

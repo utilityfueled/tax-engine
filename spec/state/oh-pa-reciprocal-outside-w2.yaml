@@ -4,11 +4,12 @@ taxYear: 2025
 reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
 sources:
   - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=25 (draft 2026 Schedule of Adjustments, Reciprocity Wages on line 17)"
   - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
   - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
   - "forms/blank/2025/oh-it-nrc.pdf"
 notes: |
-  Retrieved 2026-12-02. Booklet p.20, Schedule of Adjustments line 14: the deduction is compensation earned in Ohio by a
+  Retrieved 2026-12-02. The 2025 booklet p.20, Schedule of Adjustments line 14: the deduction is compensation earned in Ohio by a
   full-year resident of a reciprocity state (IN, KY, MI, PA, WV), so pay for work done outside Ohio is not on line 14 and
   stays in Ohio AGI. Booklet p.35, IT NRC line 1 column B: Ohio-sourced compensation excludes the line 14 compensation.
   For a nonresident, wages for services performed outside Ohio are not allocable to Ohio (R.C. 5747.20 and the IT NRC
@@ -42,7 +43,7 @@ lines:
   - line: "outside-w2-2026-nrc"
     description: "2026 provisional: Ohio W-2 75,000 and a PA W-2 49,000; tax 904 credited in full by the IT NRC"
     formula: |
-      Federal AGI 124,000; line 14 75,000; Ohio AGI 49,000; exemption 2,150; taxable 46,850; tax 332 + 0.0275 x 20,800 = 904;
+      Federal AGI 124,000; reciprocity wage deduction 75,000; Ohio AGI 49,000; exemption 2,150; taxable 46,850; tax 332 + 0.0275 x 20,800 = 904;
       no exemption credit; IT NRC ratio 1.0000, credit 904; Ohio tax 0; withholding 1,000; refund 1,000. Not filing-qualified.
     testRef: "tests/engine/state/oh-pa-reciprocal-outside-w2.test.ts::OH 2026 PA reciprocal with a 49,000 Pennsylvania W-2 has tax 904 before the IT NRC, which credits all of it"
   - line: "outside-w2-2026-holds"

@@ -460,7 +460,7 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
   it.each<[string, (p: Packet) => void, RegExp]>([
     ['an unknown service state', p => { Reflect.deleteProperty(service(p), 'serviceState'); }, /complete confirmed current source packets/],
     ['a different employer', p => { employment(p).employerTin = '90-7000999'; }, /actual current employer identity differs/],
-    ['payment across the move date', p => { service(p).paymentDate = '2026-07-01'; }, /crosses a move from or to a reciprocity state \(IN, KY, MI, PA, WV\)/],
+    ['payment across the move date', p => { service(p).paymentDate = '2026-07-01'; }, /crosses a move from or to a reciprocity state \(IN, KY, MI, PA, WV\).*reciprocity follows where the pay was earned/],
   ])('holds %s for work during Pennsylvania domicile', (_label, change, error) => {
     const packet = partYearOutsideOhioWork('PA');
     change(packet);

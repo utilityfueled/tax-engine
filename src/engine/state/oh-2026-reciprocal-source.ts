@@ -52,9 +52,9 @@ export function readOhio2026ReciprocalWageSource(context: Ohio2026ReciprocalWage
   if (!stored || stored.sourceCommitment !== digest({ input, sources: raw })) fail('current original context is missing stale or forged');
   return stored.partYearExclusion;
 }
-/** Spec state/oh-employee-entity.yaml: any employer form; a 20%-or-more pass-through owner is not line 14 compensation. */
+/** Spec state/oh-employee-entity.yaml: any employer form; a 20%-or-more pass-through owner does not qualify for the reciprocity wage deduction. */
 function reciprocalEntity(entity: { entityType: string; notPassThroughOrPEOConfirmed?: true; notPEOConfirmed?: true; employeeOwnership?: 'not_owner' | 'owner_below_20_percent' | 'owner_20_percent_or_more' }) {
-  if (entity.entityType === 'pass_through_20_percent_owner') fail('compensation of a 20 percent or more owner of a pass-through employer is not reciprocity compensation on Schedule of Adjustments line 14 and needs the pass-through owner method');
+  if (entity.entityType === 'pass_through_20_percent_owner') fail('compensation of a 20 percent or more owner of a pass-through employer does not qualify for the reciprocity wage deduction and needs the pass-through owner method');
   if (entity.entityType === 'c_corporation') { if (entity.notPassThroughOrPEOConfirmed !== true && entity.notPEOConfirmed !== true) fail('confirm that the C corporation W2 employer is not a PEO'); return; }
   const hold = ohioEmployeeEntityHold(entity, 'reciprocal');
   if (hold) fail(hold);
@@ -70,7 +70,7 @@ export function calculateOhio2026ReciprocalWageSource(taxInput: TaxYearInput, ra
   const facts = input.ohioResidency, person = input.taxpayer.primary, owner = facts?.owners[0], w2 = input.w2s[0];
   // Spec state/oh-pa-reciprocal-outside-w2.yaml (was oh-employee-entity.yaml#second-w2-message): the first W-2 is the Ohio
   // work; each further W-2 is for work done entirely outside Ohio (no Ohio row, every dated service row outside Ohio). It
-  // is not line 14 compensation; it stays in Ohio AGI and the IT NRC credits it. A second Ohio employer still holds.
+  // does not qualify for the reciprocity wage deduction; it stays in Ohio AGI and the IT NRC credits it. A second Ohio employer still holds.
   const others = input.w2s.slice(1);
   if (others.length > 6) fail('at most six W-2s for work outside Ohio beside the Ohio W-2');
   for (const [offset, other] of others.entries()) {
@@ -201,7 +201,7 @@ export function calculateOhio2026PartYearPaReciprocalWageSource(taxInput: TaxYea
       || from !== next || through < from || row.servicePeriodTo > '2026-12-31' || paid < through || row.paymentDate > '2026-12-31')
       fail('actual complete dated payroll with Ohio services, owner and employer required');
     const period = periods.find(p => row.servicePeriodFrom >= p.from && row.servicePeriodTo <= p.to && row.paymentDate <= p.to);
-    if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (Schedule of Adjustments line 14 follows where the pay was earned)');
+    if (!period) fail('compensation whose service or payment crosses a move from or to a reciprocity state (IN, KY, MI, PA, WV) needs its separate reciprocal timing method (reciprocity follows where the pay was earned)');
     const amount = cash(row.wages), paTax = cash(row.pennsylvaniaWithheld);
     if (!corresponding || corresponding.from !== row.servicePeriodFrom || corresponding.to !== row.servicePeriodTo
       || corresponding.paymentDate !== row.paymentDate || corresponding.serviceState !== 'OH' || !cash(corresponding.wages).eq(amount))
