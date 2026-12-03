@@ -29,3 +29,9 @@ When implementing a new IRS form or schedule:
 - Each file exports a single calculation function
 - Functions take validated input and return typed output with audit trail
 - No side effects in calculation functions
+
+### Rehearsal storage
+
+Keep staging credentials in an OS credential store or an owner-only directory outside the checkout. Keep the release checklist in Git and retain the receipts, original fixtures, and backups it references.
+
+After a rehearsal finishes, remove its unused compiler and bundler caches. Check that the directory belongs to that completed run and has no active readers before removing it. Other contributors may still be using adjacent builds or have uncommitted work there.

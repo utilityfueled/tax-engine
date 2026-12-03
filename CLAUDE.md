@@ -4,6 +4,8 @@ Open-source US federal and state tax engine. Spec-driven: every IRS rule maps to
 
 ## Active 2026 collaboration
 
+Use the [rehearsal storage guidance](AGENTS.md#rehearsal-storage) when cleaning up completed builds.
+
 For the state-return assignment, follow [the overnight goal](docs/upgrade-2026-claude-overnight.md). Open your integration PR against `main` and mark it ready when your state packages are complete. Codex will review, verify and merge the completed work.
 
 ## Architecture
