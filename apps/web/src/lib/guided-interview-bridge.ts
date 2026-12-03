@@ -814,12 +814,21 @@ export function buildGuidedW2SourceContext(state: GuidedFlowState): W2StateLocal
   const entries = state.sectionData["income-w2"]?.entries;
   if (!entries?.some(isStartedW2) || Object.keys(w2FactErrors(entries, status, state.taxYear, { forSourceConfirmation: true })).length) return null;
   try {
-    const w2s = buildW2Inputs(entries).map(entry => W2Schema.parse(entry));
-    return { taxpayer: { taxYear: state.taxYear, filingStatus: mapFilingStatus(status),
+    return currentW2RowContext(personal, status, state.taxYear, buildW2Inputs(entries));
+  } catch { return null; }
+}
+
+function currentW2RowContext(personal: PersonalInfoData, status: FilingStatus, taxYear: number,
+  entries: ReturnType<typeof buildW2Inputs>): W2StateLocalSourceContext {
+  if (!personal.dateOfBirth) throw new Error("Complete the current taxpayer birth date.");
+  return {
+    taxpayer: {
+      taxYear, filingStatus: mapFilingStatus(status),
       primary: { firstName: combineGivenNameWithMiddleInitial(personal.firstName, personal.middleName), lastName: personal.lastName, ssn: personal.ssn, dateOfBirth: personal.dateOfBirth },
       ...(personal.spouse && (status === "mfj" || status === "mfs") ? { spouse: { firstName: personal.spouse.firstName, lastName: personal.spouse.lastName, ssn: personal.spouse.ssn, dateOfBirth: personal.spouse.dateOfBirth } } : {}),
-    }, w2s };
-  } catch { return null; }
+    },
+    w2s: entries.map(entry => W2Schema.parse(entry)),
+  };
 }
 
 /** Only the ordinary build returns a tax input; explicit capture returns a source draft. */
@@ -1276,8 +1285,8 @@ function buildGuidedSourceInput(state: GuidedFlowState, capturePassenger=false,c
   }
   if (input.w2s.some(entry => entry.stateLocalSources !== undefined)) {
     try {
-      const context = buildGuidedW2SourceContext(state);
-      if (!context) return null;
+      // This invocation already validated the personal and W-2 facts and converted the entries.
+      const context = currentW2RowContext(personalInfo, segmentation.filingStatus, state.taxYear, w2s);
       context.w2s.forEach((entry, index) => { if (entry.stateLocalSources !== undefined) assertW2StateLocalSources(context, index, entry.stateLocalSources); });
     } catch { return null; }
   }

@@ -16,3 +16,9 @@ lines:
   - line: "ohio-payment"
     formula: 'The actual Ohio payment W2 evidence guard uses assertion only. Its complete public projection including the existing sourceDigest and property order matches the calculated predecessor. Preserve exact original source refusals, zero withholding and unknown facts.'
     testRef: "tests/apps/web/w2-validation-only-callers.test.ts::Ohio payment evidence retains its own exact digest without discarded W2 commitments"
+  - line: "same-render-status"
+    formula: "During an ordinary guided render, a constructed canonical input containing checked W-2 state and local rows already passed all W-2 field, combat-pay election and printed-row checks on that same private state. Use that current proof for the visited W-2 status. Standalone status checks, missing inputs, edited inputs, pending suggestions and subsequent renders retain their own checks."
+    testRef: "tests/apps/web/w2-validation-only-callers.test.ts::uses the current W-2 row check once for the same render and rechecks after an edit"
+  - line: "same-bridge-w2-input"
+    formula: "When the bridge has checked the current personal facts and complete W-2 entries and converted the entries, use those same entries to parse each W-2 and check every original row in its minimal owner context. Standalone W-2 confirmation still checks all of its own inputs."
+    testRef: "tests/apps/web/w2-validation-only-callers.test.ts::uses the current W-2 row check once for the same render and rechecks after an edit"

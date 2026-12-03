@@ -3742,14 +3742,17 @@ function validatePersonalInfo(data: PersonalInfoData | undefined, status: Filing
   return VALID_SECTION;
 }
 
-function validateW2Section(data: SectionDataMap["income-w2"], filingStatus?: FilingStatus | null, returnYear?: number | null, state?: GuidedFlowState): SectionValidationResult {
+function validateW2Section(data: SectionDataMap["income-w2"], filingStatus?: FilingStatus | null, returnYear?: number | null, state?: GuidedFlowState, checkedInput?: TaxYearInput | null): SectionValidationResult {
   if (!data?.entries || data.entries.length === 0) return EMPTY_SECTION("W-2 info");
 
   const filledEntries = data.entries.filter(isStartedW2);
 
   if (filledEntries.length === 0) return EMPTY_SECTION("W-2 info");
 
-  const errors = { ...w2FactErrors(data.entries, filingStatus, returnYear), ...combatPayElectionErrors(data.entries, data.combatPayElection, filingStatus) };
+  // The bridge supplied this private input only after checking the W-2 fields, combat pay and every retained row.
+  // Standalone status and a render with incomplete sources still produce the original field-specific errors.
+  const checkedRows = checkedInput?.w2s.some(entry => entry.stateLocalSources !== undefined);
+  const errors = checkedRows ? {} : { ...w2FactErrors(data.entries, filingStatus, returnYear), ...combatPayElectionErrors(data.entries, data.combatPayElection, filingStatus) };
 
   const pendingSuggestionConfirmations = filledEntries.flatMap((entry, index) =>
     Object.entries(entry.aiSuggestedFields ?? {}).flatMap(([field, suggestion]) =>
@@ -3783,7 +3786,7 @@ function validateW2Section(data: SectionDataMap["income-w2"], filingStatus?: Fil
 
   if (Object.keys(errors).length > 0) return { status: "partial", message: "Complete the actual W-2 identity, payroll and state facts.", fieldErrors: errors };
 
-  if (state && data.entries.some(entry => entry.stateLocalSources !== undefined)) {
+  if (!checkedRows && state && data.entries.some(entry => entry.stateLocalSources !== undefined)) {
     const context = buildGuidedW2SourceContext(state);
     try {
       if (!context) throw new Error("Complete the current taxpayer and original W-2 before confirming its rows.");
@@ -3997,7 +4000,7 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
     case "personal-info":
       return validatePersonalInfo(getSectionData(state, "personal-info"), state.segmentation.filingStatus, state.taxYear);
     case "income-w2":
-      return validateW2Section(getSectionData(state, "income-w2"), state.segmentation.filingStatus, state.taxYear, state);
+      return validateW2Section(getSectionData(state, "income-w2"), state.segmentation.filingStatus, state.taxYear, state, projection?.currentInput);
     case "income-self-employment":
       return validateSelfEmploymentSection(getSectionData(state, "income-self-employment"), state.segmentation.filingStatus, getSectionData(state, "income-w2")?.entries, getSectionData(state, "state-return"), state.taxYear, state);
     case "income-investments": {

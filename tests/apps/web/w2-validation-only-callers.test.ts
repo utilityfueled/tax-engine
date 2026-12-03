@@ -1,6 +1,6 @@
 /** Spec: federal/w2-validation-only-callers.yaml; software parity, not a new tax oracle. */
 import {beforeEach,expect,it,vi} from 'vitest';
-import {validateSection} from '@/lib/guided-interview-flow';
+import {evaluateGuidedRenderState,validateSection} from '@/lib/guided-interview-flow';
 import {guidedActualW2Fixture} from '../../fixtures/guided-w2-actual-rows';
 import {ohioPaymentFixture} from '../../fixtures/oh-payments';
 import {w2StateLocalFixture} from '../../fixtures/w2-state-local';
@@ -9,6 +9,11 @@ import {assertW2StateLocalSources,calculateW2StateLocalSources} from '@/engine/f
 vi.mock('@/engine/forms/w2-state-local',async original=>{
  const actual=await original<typeof import('@/engine/forms/w2-state-local')>();
  return {...actual,assertW2StateLocalSources:vi.fn(actual.assertW2StateLocalSources),calculateW2StateLocalSources:vi.fn(actual.calculateW2StateLocalSources)};
+});
+import {w2FactErrors} from '@/lib/guided-w2-facts';
+vi.mock('@/lib/guided-w2-facts',async original=>{
+ const actual=await original<typeof import('@/lib/guided-w2-facts')>();
+ return {...actual,w2FactErrors:vi.fn(actual.w2FactErrors)};
 });
 beforeEach(()=>vi.clearAllMocks());
 function legacyGuard(){vi.mocked(assertW2StateLocalSources).mockImplementationOnce((...args)=>{calculateW2StateLocalSources(...args);});}
@@ -42,4 +47,28 @@ it('Ohio payment evidence retains its own exact digest without discarded W2 comm
   if(mutation==='valid'){expect(actual.value?.sourceDigest).toMatch(/^[a-f0-9]{64}$/);expect(actual.value?.estimatedPayments.toFixed()).toBe('0');}else expect(actual.error).toMatch(/W-2 actual row sources/);
   legacyGuard();const previous=observe(()=>buildOhioPaymentSource(f.input,f.input.ohioPayments));expect(previous).toEqual(actual);expect(JSON.stringify(previous)).toBe(JSON.stringify(actual));expect(calculateW2StateLocalSources).toHaveBeenCalledTimes(1);expect(f.input).toEqual(before);
  }
+});
+
+it('uses the current W-2 row check once for the same render and rechecks after an edit', () => {
+ const {state, sources} = guidedActualW2Fixture();
+ state.completedSections = ['personal-info','income-w2'];
+ state.phase = 'interview';
+ vi.clearAllMocks();
+ const fresh = evaluateGuidedRenderState(state);
+ expect(fresh.analysis?.sectionStatuses.get('income-w2')).toBe('complete');
+ // The bridge checks its own current W-2/owner context. The federal engine independently checks the return.
+ const bridgeChecks = () => vi.mocked(assertW2StateLocalSources).mock.calls.filter(([input]) => Object.keys(input).length === 2);
+ expect(bridgeChecks()).toHaveLength(1);
+ expect(w2FactErrors).toHaveBeenCalledTimes(1);
+ vi.clearAllMocks();
+ expect(validateSection(state,'income-w2').status).toBe('complete');
+ expect(bridgeChecks()).toHaveLength(1);
+ const original = sources.owner.originalTaxpayer;
+ if (!original) throw Error('Synthetic original is required.');
+ original.lastName='Changed source name';
+ vi.clearAllMocks();
+ const changed = evaluateGuidedRenderState(state);
+ expect(changed.originalInput).toBeNull();
+ expect(changed.analysis?.sectionStatuses.get('income-w2')).toBe('needs-review');
+ expect(validateSection(state,'income-w2').status).toBe('partial');
 });
