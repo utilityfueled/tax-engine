@@ -2,6 +2,7 @@
 import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
+import { hasOrdinaryOhioSchoolWageSources } from '@/models/ohio-ordinary-bank-interest.js';
 import { calculateFederalTax } from '@/engine/federal.js';
 import { readW2StateLocalRows } from '@/engine/forms/w2-state-local.js';
 import type { TaxYearInput } from '@/models/inputs.js';
@@ -376,7 +377,17 @@ export function buildOhioSchoolDistrictSource(
     fail('joint SD 100 estimated, prior-year and balance payment accounts need their separate married method');
   const asOf = actualDate(timing.asOfDate), valued = actualDate(timing.kind === 'filed' ? timing.filedDate : timing.expectedDate);
   if (timing.kind === 'filed' ? valued > asOf : valued < asOf) fail('actual filed/expected timing contradicts the as-of date');
-  if (valued < '2026-01-01' || valued > '2026-04-15') fail('actual late/early endpoint timing needs its separate method');
+  const late = valued > '2026-04-15';
+  // A withholding-only original with no balance or outgoing election accrues no late-payment interest.
+  // Current state and school returns must each validate their own settlement.
+  const itTiming = input.ohioPayments?.currentTiming;
+  const lateRefund = late && hasOrdinaryOhioSchoolWageSources(input) && itTiming?.kind === 'expected'
+    && itTiming.expectedDate === valued && itTiming.asOfDate === asOf && timing.kind === 'expected' && valued === asOf && valued <= '2026-12-31'
+    && !married && !partYear && !facts.inOhioMove && input.w2s.length >= 1 && input.w2s.length <= 2
+    && input.taxpayer.dependents.length === 0 && p.returnKind === 'original' && p.paymentRows.length === 0
+    && p.priorCreditCarryforward.status === 'none' && p.remainingTaxPayment.status === 'no_remaining_tax'
+    && p.filingExtension.kind === 'none' && p.paymentExtension.kind === 'none' && new Exact(p.refundDisposition.outgoingCarryforward).isZero();
+  if (valued < '2026-01-01' || (late && !lateRefund)) fail('actual late/early endpoint timing needs its separate method');
   if (actualDate(account.asOfDate) !== asOf || account.taxYear !== 2025 || actualSsn(account.accountSsn) !== actualSsn(person.ssn)
       || normalized(account.accountName) !== normalized(`${person.firstName} ${person.lastName}`)) fail('actual SD account owner/year/as-of records contradict current sources');
   const lookup = facts.residence.lookup;
@@ -602,6 +613,7 @@ export function buildOhioSchoolDistrictSource(
   if (outgoing.gt(sd.line19_overpayment)) fail('actual outgoing election exceeds the actual overpayment');
   const exactPaid = schoolWithholding.plus(estimates);
   const exactOverpayment = exactPaid.gt(expectedTax) ? exactPaid.minus(expectedTax) : new Exact(0);
+  if (lateRefund && (balance.gt(0) || !sd.line9_underpaymentPenalty.isZero())) fail('late SD balance or interest requires a separate settlement method');
   const refundBeforeThreshold = exactOverpayment.minus(outgoing);
   const exactRefund = refundBeforeThreshold.lte(1) ? new Exact(0) : refundBeforeThreshold;
   if (!sd.line13_totalPayments.eq(exactPaid) || !sd.line15_netPayments.eq(exactPaid)

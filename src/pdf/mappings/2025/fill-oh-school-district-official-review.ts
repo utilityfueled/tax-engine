@@ -1,8 +1,8 @@
 /** Spec: state/oh-school-district-official-review.yaml. Static redacted review only. */
-import { createHash } from 'node:crypto';
+import { openOhioSchoolPaperTemplate } from './oh-school-paper-template.js';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { PDFDocument, PDFName, PDFDict, PDFTextField, PDFCheckBox, PDFButton, PDFDropdown, ParseSpeeds, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFDict, StandardFonts } from 'pdf-lib';
 import type { TaxYearInput } from '@/models/inputs.js';
 import type { TaxReturnResult } from '@/models/outputs.js';
 import { resolveOhioResidencyReview, type PreparedOhioResidencyReview } from '@/engine/state/oh-residency-source.js';
@@ -17,8 +17,6 @@ import { d, roundDollar } from '@/utils/decimal.js';
 import Decimal from 'decimal.js';
 import { lookupOhio2025RegisteredDistrict, ohio2025DistrictCounties, OHIO_COUNTIES } from '@/engine/state/oh-sd-100-district-register.js';
 
-const sourceHash = '4b065c66f85d9f732e52bc45c78f5ba2d9439c10a9ee1da5dbb95a35bea38a5e';
-const templateCounts: Record<string, number> = { '1380 0 R': 53, '1462 0 R': 53, '1296 0 R': 16 };
 // Official printed labels control; the source keeps legacy names from older revisions.
 const printedFields: Record<string, string> = {
   '1':'L1','2':'L2','3':'L3','4':'L4','5':'L5','6':'L6','7':'L7','8':'L8','9':'L9','10':'L10',
@@ -41,55 +39,6 @@ function selectActualStatus(doc: PDFDocument, name: string, value: string) {
     if (on) selected++;
   }
   if (selected !== 1) throw new Error('Ohio school official status source inventory changed.');
-}
-async function loadOfficialSource(sourceDirectory: string) {
-  const bytes = await readFile(join(sourceDirectory,'oh-sd100-bundle.pdf'));
-  if (createHash('sha256').update(bytes).digest('hex') !== sourceHash) throw new Error('Ohio school official source revision changed.');
-  // Match the cooperative parser cadence used by the other review templates.
-  const doc = await PDFDocument.load(bytes, { parseSpeed: ParseSpeeds.Medium });
-  if (doc.getPageCount() !== 5) throw new Error('Ohio school official page inventory changed.');
-  const form = doc.getForm(), realPages = new Set(doc.getPages().map(page => page.ref.toString()));
-  const removed: Record<string, number> = {};
-  // Exact source has three non-page templates, not missing rendered page widgets.
-  // Validate all122 identities before removing only their widgets; never reattach.
-  for (const field of form.getFields()) {
-    const widgets = field.acroField.getWidgets();
-    for (let index = widgets.length - 1; index >= 0; index--) {
-      const widget = widgets[index]; if (!widget) throw new Error('Ohio school source widget missing.');
-      const page = widget.P();
-      if (!page) throw new Error('Ohio school source widget page missing.');
-      if (!realPages.has(page.toString())) {
-        const key = page.toString();
-        if (!(key in templateCounts) || doc.context.lookup(page, PDFDict).get(PDFName.of('Type'))?.toString() !== '/Template')
-          throw new Error('Unexpected Ohio school non-page widget.');
-        removed[key] = (removed[key] ?? 0) + 1; field.acroField.removeWidget(index);
-      }
-    }
-    if (!field.acroField.getWidgets().length) form.acroForm.removeField(field.acroField);
-  }
-  for (const [key, count] of Object.entries(templateCounts)) {
-    if (removed[key] !== count) throw new Error('Ohio school template widget inventory changed.');
-  }
-  for (const field of form.getFields()) {
-    if (field instanceof PDFButton || field instanceof PDFDropdown) {
-      // Authoring controls and UPC-only selectors are never taxpayer source facts.
-      for (const widget of field.acroField.getWidgets()) {
-        const ref = doc.context.getObjectRef(widget.dict);
-        if (!ref) throw new Error('Ohio school authoring widget reference missing.');
-        for (const page of doc.getPages()) page.node.removeAnnot(ref);
-      }
-      form.acroForm.removeField(field.acroField); continue;
-    }
-    field.acroField.dict.delete(PDFName.of('AA')); field.acroField.dict.delete(PDFName.of('DV'));
-    if (field instanceof PDFTextField) field.setText('');
-    else if (field instanceof PDFCheckBox) field.uncheck();
-    else throw new Error('Unexpected Ohio school source field type.');
-    for (const widget of field.acroField.getWidgets()) {
-      widget.dict.delete(PDFName.of('A')); widget.dict.delete(PDFName.of('AA'));
-    }
-  }
-  doc.catalog.delete(PDFName.of('OpenAction')); doc.catalog.delete(PDFName.of('AA')); doc.catalog.delete(PDFName.of('Names'));
-  return doc;
 }
 /** Current private replay and actual printed-row qualification precede template/output I/O. */
 export async function fillOhioSchoolDistrictOfficialReview(
@@ -175,7 +124,7 @@ export async function fillOhioSchoolDistrictOfficialReview(
   const countyName = partYear ? header?.header.ohioCounty : suppliedCounty ?? (listed?.length === 1 ? listed[0] : undefined);
   const county = (countyName ?? '').replace(/\s+/gu, '').slice(0, 4).toUpperCase();
   const display = redactReviewIdentifiers(original), primary = display.taxpayer.primary, address = display.taxpayer.address, spouse = married ? display.taxpayer.spouse : undefined;
-  const doc = await loadOfficialSource(resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear));
+  const doc = await openOhioSchoolPaperTemplate(await readFile(join(resolveReviewTemplateDirectory(blankFormsDir,input.taxpayer.taxYear), 'oh-sd100-bundle.pdf')));
   // Pinned2025 source COLA37 incorrectly allows4chars; the official table's
   // four-place earned decimals (.0125, .0025) need5. Only this marked review-copy field changes.
   const rateText = (row: { rate: Decimal }) => row.rate.toFixed(4).replace(/^0(?=\.)/, '');

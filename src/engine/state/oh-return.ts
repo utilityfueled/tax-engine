@@ -610,11 +610,14 @@ export function calculateOhioResidentReturn(
     const joint = input.filingStatus === 'married_filing_jointly';
     const spouse = residence?.owners[1];
     const admittedCredit = joint ? credits.line9_exemptionCredit.plus(credits.line12_jointFilingCredit) : d(0);
+    const fullYearSchool = !lateJointBalance && !joint && residence?.schoolDistrictStatus === 'actual_district_sources_required'
+      && input.schoolDistrictSource?.methodVersion === 'oh-2025-sd100-ordinary-sources-v1'
+      && !!input.schoolDistrictSource.district && !input.schoolDistrictSource.residencySchedule;
     if (owner?.status !== 'full_year_resident' || owner.accountHolder !== 'primary' || residence?.owners.length !== (joint ? 2 : 1)
       || (joint && (spouse?.accountHolder !== 'spouse' || spouse.status !== 'full_year_resident'))
       || !credits.line40_totalNonrefundableCredits.eq(admittedCredit)
-      || residence.schoolDistrictStatus !== 'no_ohio_taxing_district_residency' || residence.businessSources || residence.residentCreditSources
-      || residence.reciprocalWageSources || input.schoolDistricts?.length
+      || (!fullYearSchool && residence.schoolDistrictStatus !== 'no_ohio_taxing_district_residency') || residence.businessSources || residence.residentCreditSources
+      || residence.reciprocalWageSources || (!fullYearSchool && input.schoolDistricts?.length)
       || (lateJointBalance ? !it1040.line22_totalAmountDue.eq(d(input.paymentTaxCoverage?.amountAppliedToTax).plus(d(lateInterest)))
         : it1040.line26_refund.lte(1) || !it1040.line26_refund.eq(it1040.line14_ohioWithholding.minus(it1040.line13_totalLiability)))
       || [adjustments.line14_totalAdditions, adjustments.line47_totalDeductions, it1040.line6_taxableBusinessIncome,

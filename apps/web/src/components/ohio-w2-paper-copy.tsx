@@ -49,11 +49,12 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   const twoEmployers = wageEntries.length === 2 && wageEntries.every(entry => entry.state === "OH" || entry.stateLocalSources?.stateRows.some(row => row.state === "OH"));
   // Spec state/oh-mover-paper.yaml: a part-year resident or nonresident also needs the IT NRC page.
   const residency = state.sectionData["personal-info"]?.stateResidency;
+  const needsSchool = Boolean(state.sectionData["state-return"]?.ohioSchoolDistrict);
   const mover = residency === "part-year" || residency === "nonresident";
   const [second, setSecond] = useState(emptyCopy);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [prepared, setPrepared] = useState<{ url: string; refund: string; amountDue: string; pageCount: number; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
+  const [prepared, setPrepared] = useState<{ school?: { url: string; refund: string }; url: string; refund: string; amountDue: string; pageCount: number; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
   const request = useRef(0);
   useEffect(() => {
     setPaper(empty);
@@ -63,7 +64,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     setPending(false);
     return () => { request.current += 1; };
   }, [state, workspace, cacheWorkspaceId]);
-  useEffect(() => () => { if (prepared) URL.revokeObjectURL(prepared.url); }, [prepared]);
+  useEffect(() => () => { if (prepared) { URL.revokeObjectURL(prepared.url); if (prepared.school) URL.revokeObjectURL(prepared.school.url); } }, [prepared]);
   function edit(key: keyof typeof empty, value: string | boolean) {
     setPaper(current => ({ ...current, confirmed: false, [key]: value }));
     setPrepared(null);
@@ -87,10 +88,18 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       if (!blank.ok) throw new Error("The official 2025 Ohio forms are unavailable.");
       const nrc = mover ? await fetch("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it-nrc", { cache: "no-store" }) : null;
       if (nrc && !nrc.ok) throw new Error("The official 2025 Ohio IT NRC is unavailable.");
-      const { packet, refund, amountDue, pageCount } = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId,
+      const schoolForm = needsSchool ? await fetch("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-sd100-bundle", { cache: "no-store" }) : null;
+      if (schoolForm && !schoolForm.ok) throw new Error("The official 2025 Ohio school district form is unavailable.");
+      const result = await prepareSavedOhioW2PaperPacket({ state, workspace, cacheWorkspaceId,
         paper: twoEmployers ? { ...paper, additionalCopies: [second] } : paper, template: new Uint8Array(await blank.arrayBuffer()),
+        ...(schoolForm ? { schoolTemplate: new Uint8Array(await schoolForm.arrayBuffer()) } : {}),
         ...(nrc ? { nrcTemplate: new Uint8Array(await nrc.arrayBuffer()) } : {}) });
-      if (request.current === id) setPrepared({ state, workspace, refund, amountDue, pageCount, url: URL.createObjectURL(new Blob([Uint8Array.from(packet)], { type: "application/pdf" })) });
+      if (request.current === id) {
+        const pdfUrl = (bytes: Uint8Array) => URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "application/pdf" }));
+        const sd = "schoolReturn" in result ? result.schoolReturn : null;
+        setPrepared({ state, workspace, refund: result.refund, amountDue: result.amountDue, pageCount: result.pageCount, url: pdfUrl(result.packet),
+          ...(sd ? { school: { url: pdfUrl(sd.packet), refund: sd.refund } } : {}) });
+      }
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Ohio return.");
     } finally {
@@ -104,7 +113,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
-    {state.segmentation.filingStatus === "mfj" ? <p>{twoEmployers ? "Enter each employee’s original Ohio Copy 2 in the same order as on the federal return. If you qualify for the joint filing credit, the packet includes a statement of each spouse’s wages." : "For a married couple claiming a refund who lived together in Ohio all year, with one W-2 and no income for the other spouse. Enter the employee’s Ohio Copy 2."} Both spouses must sign and date page two.</p> : <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. With one W-2, you can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>}
+    {state.segmentation.filingStatus === "mfj" ? <p>{twoEmployers ? "Enter each employee’s original Ohio Copy 2 in the same order as on the federal return. If you qualify for the joint filing credit, the packet includes a statement of each spouse’s wages." : "For a married couple claiming a refund who lived together in Ohio all year, with one W-2 and no income for the other spouse. Enter the employee’s Ohio Copy 2."} Both spouses must sign and date page two.</p> : <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. You can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>}
     {mover && <p>Part-year resident or nonresident: the return adds the IT NRC (nonresident credit) page with your Ohio residence dates. Enter Box 16 and Box 17 from the Ohio row of your W-2 only.</p>}
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>
@@ -126,6 +135,8 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <fieldset disabled={pending}>
       <legend>Mailing address and telephone for your Ohio return</legend>
       {contact.map(input)}
+      {needsSchool && <label><input type="checkbox" checked={paper.schoolWithholdingConfirmed ?? false} onChange={event => edit("schoolWithholdingConfirmed", event.target.checked)} />
+        I checked each printed W-2 school district, Box 18 wages and Box 19 withholding against my school records. I want the full school refund by mailed check.</label>}
       <label><input type="checkbox" checked={paper.confirmed} onChange={event => edit("confirmed", event.target.checked)} />
         I checked the mailing address and telephone. I have each original Ohio Copy 2 shown above and will include it after the state schedules.</label>
       <button type="button" className="utility-button" disabled={!paper.confirmed || pending} onClick={() => void prepare()}>
@@ -135,6 +146,8 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     {error && <p role="alert">{error}</p>}
     {latest && <>
       <p><a href={latest.url} download="2025-Ohio-IT1040-and-Withholding.pdf">Download Ohio IT 1040 and Schedule of Withholding</a></p>
+      {latest.school && <><p><a href={latest.school.url} download="2025-Ohio-SD100-and-School-Withholding.pdf">Download Ohio SD 100 and Schedule of School District Withholding</a></p>
+        <p>School district refund: ${latest.school.refund}. Sign and date SD 100 page two and mail the school return separately to the no-payment address printed on that page. Place copies of the employer statements showing school withholding after the school schedule.</p></>}
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
       {late && latest.amountDue !== "0"
         ? <p>Balance due: ${latest.amountDue}, including interest through {String(timing?.expectedDate)}. Pay the full amount electronically on that date. Ohio may assess a separate late-payment penalty.</p>

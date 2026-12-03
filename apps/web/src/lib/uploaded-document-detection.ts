@@ -39,7 +39,7 @@ interface ExtractedTextItem {
 }
 
 type NecCopyB = { amount: string | null; taxYear: number | null };
-type PennsylvaniaW2CopyB = {
+type StateW2CopyB = {
   firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
   employerStateId: string; stateWages: string; stateWithholding: string; medicareWages: string;
   /** 2 only when the home-state row is printed first and the PA row second (a reciprocal refund claim). */
@@ -69,7 +69,7 @@ type W2CopyB = {
   box12?: W2Box12 | null;
   federalIdentity?: FederalW2Identity;
   informationalPacket?: boolean;
-  pennsylvania?: PennsylvaniaW2CopyB;
+  stateOriginal?: StateW2CopyB;
 };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
@@ -350,7 +350,7 @@ function readW2Box12Entries(
 
 async function read2025W2CopyB(
   items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
-  inspectPennsylvania = false, inspectFederal = false,
+  inspectState: false | "OH" | "PA" = false, inspectFederal = false,
 ): Promise<W2CopyB | null> {
   const positioned = positionW2CopyB(items);
   if (!hasW2CopyBAnchors(positioned, 2025, 396)) return null;
@@ -386,14 +386,14 @@ async function read2025W2CopyB(
     withheld: readAmount("f2_10[0]", [455.6, 708.001, 574, 720]),
     ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations, copyBFieldPrefix, false),
       ...readW2PayrollCells(positioned, annotations, copyBFieldPrefix + "Col_Right[0].", 2025) } : {}),
-    ...(inspectPennsylvania ? { pennsylvania: readPennsylvaniaW2CopyB(positioned, annotations, widgets.length > 0) } : {}),
+    ...(inspectState ? { stateOriginal: readStateW2CopyB(positioned, annotations, widgets.length > 0, inspectState) } : {}),
   };
 }
 
 // Exact 2025 employee Copy B rectangles. Private inspection does not flow into upload summaries.
-function readPennsylvaniaW2CopyB(
-  positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], native: boolean,
-): PennsylvaniaW2CopyB | undefined {
+function readStateW2CopyB(
+  positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[], native: boolean, wanted: "PA" | "OH",
+): StateW2CopyB | undefined {
   const cells = (field: string, rect: PdfRectangle, parse: NecFieldParser = value => value.trim().replace(/\s+/gu, " ") || null) => [
     readW2CopyBPrintedAmount(positioned, rect, parse), readTextWidget(annotations, copyBFieldPrefix + field, rect, parse),
   ] as const;
@@ -439,13 +439,13 @@ function readPennsylvaniaW2CopyB(
   // A reciprocal-state resident's W-2 may print the home-state row first and the PA row second (PA-40 IN 2025 page 11).
   // The inspection admits that order only for the confirmed reciprocal claim of that home state.
   const first = [state, employerStateId, stateWages, stateWithholding];
-  const swapped = state !== "PA" && second?.[0] === "PA";
+  const swapped = wanted === "PA" && state !== "PA" && second?.[0] === "PA";
   const [paState, paId, paWages, paWithheld] = swapped && second ? second : first;
   const otherStateRows = swapped ? [first] : second ? [second] : [];
-  if (otherStateRows.some(([code, , wages, withheld]) => !code || !/^[A-Z]{2}$/u.test(code) || code === "PA" || !wages || !withheld)) return;
+  if (otherStateRows.some(([code, , wages, withheld]) => !code || !/^[A-Z]{2}$/u.test(code) || code === wanted || !wages || !withheld)) return;
   const localRows = locals.flatMap(cellsOfRow => cellsOfRow ? [cellsOfRow] : []);
   if (localRows.some(([wages, withheld, name]) => !wages || !withheld || name === null)) return;
-  if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || paState !== "PA" || !paId
+  if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || paState !== wanted || !paId
     // Box 5 may exceed Box 16 (the PA-40 W-2 RW then reconciles it) or fall below it (PA-40 IN page 10 uses Box 16).
     || !paWages || !medicareWages || !paWithheld) return;
   return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId: paId, stateWages: paWages, stateWithholding: paWithheld, medicareWages,
@@ -539,7 +539,7 @@ async function read2026W2CopyB(
   };
 }
 
-async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania = false, inspectFederal = false): Promise<{
+async function readPdf(file: File, detectOriginal: boolean, inspectState: false | "OH" | "PA" = false, inspectFederal = false): Promise<{
   text: string;
   necCopyB: NecCopyB | null;
   w2CopyB: W2CopyB | null;
@@ -583,7 +583,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectPennsylvania 
         }
         if (items.some(({ str }) => str === w2CopyBLabel)) {
           w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal)
-            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectPennsylvania, inspectFederal);
+            ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectState, inspectFederal);
           if (inspectFederal && w2CopyB?.statutoryEmployee) {
             // Flattened images and outlines may report payroll amounts without a text or widget value.
             const viewport = page.getViewport({scale:2});
@@ -639,14 +639,21 @@ export async function inspectFederalW2PaperOriginal(file: File) {
 
 /** Box 5 must equal Box 16 unless the caller is preparing the PA-40 W-2 RW that reconciles a larger Box 5. */
 export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { medicareAboveStateWages?: boolean; reciprocalState?: string } = {}) {
-  const { w2CopyB } = await readPdf(file, true, true);
-  if (w2CopyB?.taxYear !== 2025 || !w2CopyB.pennsylvania || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  const { w2CopyB } = await readPdf(file, true, "PA");
+  if (w2CopyB?.taxYear !== 2025 || !w2CopyB.stateOriginal || !w2CopyB.wages || !w2CopyB.withheld) return null;
   // A PA row printed second is read only for the confirmed reciprocal refund claim of the state printed first.
-  const read = w2CopyB.pennsylvania;
+  const read = w2CopyB.stateOriginal;
   if (read.pennsylvaniaPrintedRow === 2 && read.otherStateRows[0]?.state !== options.reciprocalState) return null;
-  const { medicareWages, stateWages } = w2CopyB.pennsylvania;
+  const { medicareWages, stateWages } = w2CopyB.stateOriginal;
   if (!options.medicareAboveStateWages && new Decimal(medicareWages).gt(stateWages)) return null;
-  return { ...w2CopyB.pennsylvania, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+  return { ...w2CopyB.stateOriginal, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+}
+
+/** The Ohio school paper return uses the Ohio employer row and all printed school withholding rows. */
+export async function inspectOhioW2PaperOriginal(file: File) {
+  const { w2CopyB } = await readPdf(file, true, "OH");
+  const original = w2CopyB?.stateOriginal;
+  return w2CopyB?.taxYear === 2025 && original && !original.otherStateRows.length ? original : null;
 }
 
 export async function extractPdfTextFromFile(file: File) {

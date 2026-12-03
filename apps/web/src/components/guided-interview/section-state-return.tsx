@@ -281,7 +281,9 @@ export function SectionStateReturn({
           <StateSummaryRow label="Actual school credit election" value={formatCurrency(stateMetrics.schoolDistrict.outgoingCarryforward)}/>
           <StateSummaryRow label="Calculated school district refund" value={formatCurrency(stateMetrics.schoolDistrict.refund)}/>
           <StateSummaryRow label="School district balance due" value={formatCurrency(stateMetrics.schoolDistrict.amountOwed)}/>
-          <p>Experimental SD 100 and school withholding review PDFs cover only qualified, current original-bound Hillsdale (0302) full-year or 212-day Ohio / 153-day Virginia payroll methods. The part-year packet requires actual Ashland County / Hillsdale header originals. Other methods and incomplete sources remain unavailable for paper review; filing remains unavailable.</p>
+          {["0909","2301"].includes(stateMetrics.schoolDistrict.districtCode)
+            ? <p>For a single full-year resident, the private paper rehearsal can prepare a separate SD 100 and school withholding schedule when the original wages, bank interest, residence and refund records match. Public filing is unavailable.</p>
+            : <p>Experimental SD 100 and school withholding review PDFs cover only qualified, current original-bound Hillsdale (0302) full-year or 212-day Ohio / 153-day Virginia payroll methods. The part-year packet requires actual Ashland County / Hillsdale header originals. Other methods and incomplete sources remain unavailable for paper review; filing remains unavailable.</p>}
         </section>}
 
         <ZeroIncomeMiscDetails data={current.zeroIncomeMiscSources} taxYear={taxYear} filingStatus={filingStatus}

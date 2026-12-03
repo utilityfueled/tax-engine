@@ -14,6 +14,7 @@ import { hasOrdinaryOhioJointW2Sources, readOhio2025OrdinaryBankStatement } from
 import { calculateOhioReturnHeaderSource } from "@/engine/state/oh-return-header-source.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
+import { renderOhioResidentSchoolPaper } from "./ordinary-w2-paper-sd100.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { ohio2025PrintedJointCreditPercent, flattenOhioTemplate, ohioIdentified1040Amounts, ohio2025BundleHash, openOhioPaperTemplate, selectOhioStatus } from "./mappings/2025/oh-ordinary-paper-template.js";
 
@@ -24,6 +25,7 @@ export interface OhioW2PaperDetails {
   /** Copy 2 boxes of the second through seventh W-2, in the return's W-2 order (Schedule of Withholding rows 2-7). */
   additionalCopies?: OhioW2PaperCopy[];
   dependentRecordConfirmed?: boolean;
+  schoolWithholdingConfirmed?: boolean;
 }
 /** The employer and wage boxes of one more W-2 Copy 2; a joint return requires the other employee's original identity too. */
 export interface OhioW2PaperCopy {
@@ -46,10 +48,13 @@ function matchesOhioPaperPerson(printed: OhioPaperPerson, person: TaxYearInput["
     && (upper(printed.firstName) === upper(person.firstName) || given === upper(person.firstName));
 }
 
-export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; bankForm1040Agi?: string; overtimeForm1040Agi?: string; joint?: JointOhioPaper }) {
+export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; schoolTemplate?: Uint8Array; bankForm1040Agi?: string; overtimeForm1040Agi?: string; joint?: JointOhioPaper }) {
   const { input, paper } = args;
   const { taxpayer, ohioPayments: payments, ohioResidency: residence } = input;
   const { primary } = taxpayer;
+  const school = input.ohioSchoolDistrict;
+  if (school && (!args.schoolTemplate || !paper.schoolWithholdingConfirmed || args.joint))
+    throw new Error("Confirm the original W-2 school withholding and refund election and include the official SD 100.");
   const joint = args.joint;
   const twoEarners = Boolean(joint && input.w2s.length === 2);
   if (joint && (!hasOrdinaryOhioJointW2Sources(input) || residence?.owners.length !== 2
@@ -80,7 +85,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     || (!joint && w2.accountHolder !== "primary") || w2.taxYear !== 2025 || !original
     || input.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== false || input.standardDeductionFacts.primaryDeathDate
     || !input.ohioReturnHeaderSources || residence?.owners[0]?.status !== "full_year_resident" || residence.residentCreditSources
-    || input.ohioSchoolDistrict || residence.businessSources || !payments || payments.returnKind !== "original"
+    || residence.businessSources || !payments || payments.returnKind !== "original"
     || payments.currentTiming.kind !== "expected" || payments.filingExtension.kind !== "none" || payments.paymentExtension.kind !== "none"
     || payments.paymentRows.length || !(payments.remainingTaxPayment.status === "no_remaining_tax" || balance)) {
     throw new Error("Complete the 2025 single resident Ohio wage return, current payment records and residential district sources.");
@@ -96,7 +101,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   if (!paper.confirmed || !upper(paper.firstName) || !upper(paper.lastName) || !/^[A-Z]?$/u.test(upper(paper.middleInitial))
     || !canonicalEmployee || name !== upper(printedGiven) || upper(paper.lastName) !== upper(canonicalEmployee.lastName)
     || !/^\d{9}$/u.test(ssn) || ssn !== canonicalEmployee.ssn.replaceAll("-", "") || !/^\d{9}$/u.test(ein) || ein !== w2.employer.ein.replaceAll("-", "")
-    || original.stateRows.length !== 1 || original.localRows.length || row?.state !== "OH" || row.employerStateIDStatus !== "reported"
+    || original.stateRows.length !== 1 || (!school && original.localRows.length) || row?.state !== "OH" || row.employerStateIDStatus !== "reported"
     || !/^\d{8,9}$/u.test(paper.ohioEmployerID) || row.employerStateID !== paper.ohioEmployerID
     || !amounts.every(value => /^\d+(?:\.\d{1,2})?$/u.test(value))
     || !d(paper.wages).eq(w2.wages) || !d(paper.federalWithheld).eq(w2.federalWithheld)
@@ -117,7 +122,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
         throw new Error("Match the employee name and SSN on the second Ohio Copy 2 to the spouse who earned those wages.");
       }
     }
-    if (!item || !sources || sources.stateRows.length !== 1 || sources.localRows.length || copyRow?.state !== "OH" || copyRow.employerStateIDStatus !== "reported"
+    if (!item || !sources || sources.stateRows.length !== 1 || (!school && sources.localRows.length) || copyRow?.state !== "OH" || copyRow.employerStateIDStatus !== "reported"
       || !/^\d{9}$/u.test(copyEin) || copyEin !== item.employer.ein.replaceAll("-", "")
       || !/^\d{8,9}$/u.test(copy.ohioEmployerID) || copyRow.employerStateID !== copy.ohioEmployerID
       || !copyAmounts.every(value => /^\d+(?:\.\d{1,2})?$/u.test(value))
@@ -166,7 +171,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   const noExchange = !balance && due.abs().lte(1) && it.line22_totalAmountDue.isZero() && it.line26_refund.isZero();
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
   if (!federal.agi.eq(income) || !federal.adjustmentsToIncome.isZero() || !ohio.nonresidentCreditResult?.fullResidentOnly
-    || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld)
+    || Boolean(ohio.sd100) !== Boolean(school) || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld)
     || !(refundOk || balanceOk || noExchange) || !ordinaryCreditsOnly
     || [ohio.scheduleOfAdjustments.line14_totalAdditions, ohio.scheduleOfAdjustments.line47_totalDeductions,
       it.line16_refundableCredits, it.line11_underpaymentPenalty,
@@ -259,5 +264,6 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     }
   }
   packet.setTitle(includeCredits ? "2025 Ohio IT 1040, Schedule of Credits and Schedule of Withholding" : "2025 Ohio IT 1040 and Schedule of Withholding");
-  return { packet: await packet.save(), refund: it.line26_refund.toFixed(0), amountDue: balance ? it.line22_totalAmountDue.toFixed(0) : "0", pageCount: packet.getPageCount() };
+  const schoolReturn = school && args.schoolTemplate ? await renderOhioResidentSchoolPaper(input, ohio, paper, args.schoolTemplate) : undefined;
+  return { schoolReturn, packet: await packet.save(), refund: it.line26_refund.toFixed(0), amountDue: balance ? it.line22_totalAmountDue.toFixed(0) : "0", pageCount: packet.getPageCount() };
 }

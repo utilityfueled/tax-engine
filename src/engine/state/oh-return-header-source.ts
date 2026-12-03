@@ -12,6 +12,7 @@ import {buildOhioPaymentSource} from './oh-payment-source.js';
 import {buildOhioResidentCreditSource} from './oh-resident-credit-source.js';
 import {calculateOhioCanonicalBusinessSource} from './oh-business-source.js';
 import {lookupOhioSchoolDistrictMetadata,lookupOhioSchoolDistrictNumberByName} from './oh-school-district-lookup.js';
+import {lookupOhio2025RegisteredDistrict, ohio2025DistrictCounties} from './oh-sd-100-district-register.js';
 import {d,min} from '@/utils/decimal.js';
 const columbusHeaderRow={county:'FRANKLIN',district:'2503',printedPage:50};
 const akronHeaderRow={county:'SUMMIT',district:'7701',printedPage:49};
@@ -47,6 +48,10 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  const partYearBusiness=owner?.status==='part_year_resident'&&facts.businessSources!==undefined;
  const partYearSchool=owner?.status==='part_year_resident'&&context.ohioSchoolDistrict?.partYearWageSources!==undefined;
  const partYear=partYearBusiness||partYearSchool;
+ const school=context.ohioSchoolDistrict;
+ const fullYearSchool=owner?.status==='full_year_resident'&&context.taxpayer.filingStatus==='single'&&!!school&&!school.inOhioMove
+  && !school.partYearWageSources&&school.residence.periods.length===1;
+
  const partYearOrdinary=owner?.status==='part_year_resident'&&!partYear;
  // Spec state/oh-joint-dependents-official-review.yaml: a joint return is admitted only when both spouses are full-year Ohio residents.
  const joint=context.taxpayer.filingStatus==='married_filing_jointly'&&context.taxpayer.spouse!==undefined&&!partYear&&!partYearOrdinary;
@@ -61,7 +66,7 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  if(!person.dateOfBirth||!same(source.owner.originalTaxpayer,{firstName:person.firstName,lastName:person.lastName,ssn:person.ssn,dateOfBirth:person.dateOfBirth})||!/^\d{9}$/.test(person.ssn.replace(/[\s-]/g,'')))return fail('actual current owner identity and date of birth must match');
  if(date(person.dateOfBirth)>=date('2025-01-01'))return fail('actual current owner date of birth is inconsistent');
  if(!same(source.originalFederalSources,currentFederal)||!same(facts.originalFederalSources,currentFederal)||!same(paid.originalFederalSources,currentFederal)||!same(source.originalOhioResidencySources,facts)||!same(source.originalOhioPaymentSources,paid))return fail('retained complete federal, domicile or payment originals are stale');
- if((partYearSchool?facts.schoolDistrictStatus!=='actual_district_sources_required':facts.schoolDistrictStatus!=='no_ohio_taxing_district_residency'||context.ohioSchoolDistrict!==undefined)||facts.reciprocalWageSources||facts.allFederalSourcesIncludedConfirmed!==true)return fail('separate actual district or income method composition is required');
+ if(((partYearSchool||fullYearSchool)?facts.schoolDistrictStatus!=='actual_district_sources_required':facts.schoolDistrictStatus!=='no_ohio_taxing_district_residency'||context.ohioSchoolDistrict!==undefined)||facts.reciprocalWageSources||facts.allFederalSourcesIncludedConfirmed!==true)return fail('separate actual district or income method composition is required');
  let residentDays:number;
  if(partYearOrdinary){
   residentDays=partYearOrdinaryResidentDays(context,facts,source);
@@ -112,6 +117,26 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  if(lookupDate<date(`${finder.taxYear}-01-01`))return fail('the actual Finder lookup cannot predate its tax year');
  const normalizeReference=(reference:string)=>reference.trim().replace(/\s+/g,' ').toLowerCase();
  if(normalizeReference(finder.sourceReference)===normalizeReference(county.sourceReference))return fail('supply separate Finder and county original references');
+ if(fullYearSchool && school){
+  const lookup=school.residence.lookup;
+  const period=school.residence.periods[0];
+  const district=lookupOhio2025RegisteredDistrict(finder.districtCode);
+  const printedPage=({ '0909':55, '2301':49 } as Record<string,number>)[finder.districtCode];
+  if(!district?.taxing||!printedPage||!period||period.from!=='2025-01-01'||period.through!=='2025-12-31'||period.districtCode!==district.code||
+    lookup.districtCode!==district.code||lookup.lookupDate!==finder.lookupDate||!same(lookup.originalAddress,address)||!same(school.residence.originalAddress,address)||
+    !same(address,context.taxpayer.address)||lookup.taxYear!==2025||finder.schoolIncomeTax!=='reported'||
+    source.asOfDate!==school.payments.currentTiming.asOfDate||source.asOfDate!==paid.currentTiming.asOfDate||
+    lookupOhioSchoolDistrictNumberByName(finder.districtName)!==district.code||lookupOhioSchoolDistrictNumberByName(lookup.districtName)!==district.code)
+    return fail('the full-year school and header Finder records must agree on the dated district, address and account year');
+  const countyName=county.countyName.trim().toUpperCase();
+  if(countyName!==finder.countyName.trim().toUpperCase()||!ohio2025DistrictCounties(district.code)?.includes(countyName)||
+    (school.residence.county && school.residence.county.countyName.trim().toUpperCase()!==countyName))
+    return fail('match the full-year county original to the school district and Finder record');
+  if(list.publication!=='ohio_2025_it1040_booklet'||list.publicationSha256!==OHIO_HEADER_2025_BOOKLET_SHA256||
+    list.districtCode!==district.code||lookupOhioSchoolDistrictNumberByName(list.districtName)!==district.code||list.printedPage!==printedPage||
+    list.rateDisplay!==district.rate.toFixed(4).slice(1)||list.taxBaseDisplay!==(district.taxType==='traditional'?'T':'E'))
+    return fail('review the exact 2025 taxing district row in the official list');
+ }else{
  let expectedRow=columbusHeaderRow;
  if(partYearSchool)expectedRow=hillsdaleHeaderRow;
  else if(!partYear&&finder.districtCode===akronHeaderRow.district)expectedRow=akronHeaderRow;
@@ -122,6 +147,7 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  const metadata=lookupOhioSchoolDistrictMetadata(2025,finder.districtCode);
  if(finder.districtCode!==expectedDistrict||lookupOhioSchoolDistrictNumberByName(finder.districtName)!==expectedDistrict||(partYearSchool?finder.schoolIncomeTax!=='reported'||metadata?.taxType!=='earned_income'||!metadata.rate.eq('0.0125'):finder.schoolIncomeTax!=='none'||metadata!==null))return fail('actual district originals require their separately supported official row');
  if(list.publication!=='ohio_2025_it1040_booklet'||list.publicationSha256!==OHIO_HEADER_2025_BOOKLET_SHA256||list.printedPage!==printedPage||list.districtCode!==expectedDistrict||lookupOhioSchoolDistrictNumberByName(list.districtName)!==expectedDistrict||list.rateDisplay!==(partYearSchool?'.0125':'-')||list.taxBaseDisplay!==(partYearSchool?'E':'-'))return fail('review the exact official 2025 district-list row matching the actual Finder original');
+ }
  const {scheduleBPartThree:_scheduleB,...stateContext}=context;
  return{methodVersion:partYearSchool?'oh-2025-py-school-header-212-v1':partYearBusiness?'oh-2025-py-business-header-212-v1':partYearOrdinary?'oh-2025-py-ordinary-header-v1':'oh-2025-resident-header-v1',header:{schoolDistrictNumber:finder.districtCode,ohioCounty:county.countyName.trim().slice(0,4).toUpperCase(),residency:partYear||partYearOrdinary?'part_year_resident':'resident'},residentDays,
  sourceCommitment:bytesToHex(sha256(new TextEncoder().encode(encoded({context:stateContext,source})))),

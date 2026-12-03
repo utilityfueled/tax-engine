@@ -20,6 +20,7 @@ export async function prepareSavedOhioW2PaperPacket(args: {
   paper: OhioW2PaperDetails; template: Uint8Array; observedThrough?: string;
   /** The exact 2025 IT NRC, needed only for a part-year or nonresident return (spec state/oh-mover-paper.yaml). */
   nrcTemplate?: Uint8Array;
+  schoolTemplate?: Uint8Array;
 }) {
   if (args.state.segmentation.filingStatus === "mfj") {
     const { prepareSavedOhioJointW2Paper } = await import("./saved-ohio-joint-w2-paper");
@@ -52,12 +53,30 @@ export async function prepareSavedOhioW2PaperPacket(args: {
     throw new Error("This Ohio return needs additional state sources or schedules.");
   }
   const paper = { ...args.paper }, template = Uint8Array.from(args.template);
+  async function reconcileSchoolWithholding(file: File, index: number) {
+    if (!input.ohioSchoolDistrict) return;
+    const { inspectOhioW2PaperOriginal } = await import("./uploaded-document-detection");
+    const actual = await inspectOhioW2PaperOriginal(file);
+    const rows = input.w2s[index]?.stateLocalSources;
+    const state = rows?.stateRows[0];
+    if (!actual || !rows || !state || actual.employerStateId !== state.employerStateID ||
+      !d(actual.stateWages).eq(state.wages) || !d(actual.stateWithholding).eq(state.withheld) ||
+      actual.localRows.length !== rows.localRows.length || rows.localRows.some(row => {
+        const printed = row.printedRow === null ? undefined : actual.localRows[row.printedRow - 1];
+        return !printed || printed.name.trim().toUpperCase() !== row.localityName.trim().toUpperCase()
+          || !d(printed.wages).eq(row.wages) || !d(printed.withheld).eq(row.withheld);
+      })) throw new Error("Match the Ohio and school district boxes 15 through 20 to each uploaded original W-2 before preparing the SD 100.");
+  }
   if (sources?.originalW2.copyBDelivery === "uploaded-original") {
     const { copyBDocumentId, copyBDocumentSha256 } = sources.originalW2;
     const original = args.cacheWorkspaceId && await readSingleW2CopyB(state, args.cacheWorkspaceId, copyBDocumentId, copyBDocumentSha256);
     if (!original) throw new Error("Restore the original employee W-2 confirmed in this workspace.");
+    await reconcileSchoolWithholding(original, 0);
   } else if (two) {
-    await readSavedHouseholdCopies(state, args.cacheWorkspaceId, two.paper.originalW2s);
+    const copies = await readSavedHouseholdCopies(state, args.cacheWorkspaceId, two.paper.originalW2s);
+    if (input.ohioSchoolDistrict) for (const [index, bytes] of copies.entries()) if (bytes) {
+      await reconcileSchoolWithholding(new File([Uint8Array.from(bytes)], "W-2.pdf", { type: "application/pdf" }), index);
+    }
   }
   // Spec state/oh-mover-paper.yaml#saved-reopened: a part-year or nonresident return adds the IT NRC page.
   if (isOhioMoverPaperReturn(input)) {
@@ -70,5 +89,5 @@ export async function prepareSavedOhioW2PaperPacket(args: {
     ? calculateTwoOrdinaryW2Form1040(two.sources, two.workpaper, observed).lines["11a"]
     : bank ? calculateOrdinaryW2WithBankInterest(bank.sources, bank.workpaper, observed).lines["11a"] : undefined;
   const overtimeForm1040Agi = overtime ? calculateOrdinaryW2WithOvertime(overtime.sources, overtime.workpaper, observed).form1040.lines["11a"] : undefined;
-  return prepareOhioW2PaperPacket({ input, paper, template, bankForm1040Agi, overtimeForm1040Agi });
+  return prepareOhioW2PaperPacket({ input, paper, template, bankForm1040Agi, overtimeForm1040Agi, schoolTemplate: args.schoolTemplate });
 }

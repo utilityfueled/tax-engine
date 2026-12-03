@@ -34,10 +34,15 @@ export function hasOrdinaryOhioJointW2Sources(input: TaxYearInput) {
   return ordinaryOhioWageSources(input, true);
 }
 
-function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean): boolean {
+/** IT withholding projection only. The SD source and its district settlement are validated separately. */
+export function hasOrdinaryOhioSchoolWageSources(input: TaxYearInput): boolean {
+  return ordinaryOhioWageSources(input, false, true);
+}
+
+function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean, school = false): boolean {
   const { taxpayer, w2s, standardDeductionFacts, deductionElection, childTaxCredit, scheduleBPartThree, form1099Int,
-    ohioPayments: _payments, ohioResidency: _residence, ohioReturnHeaderSources: _header, ...otherSources } = input;
-  if ((form1099Int.length > 0 && !readOhio2025OrdinaryBankStatement(form1099Int))
+    ohioSchoolDistrict, ohioPayments: _payments, ohioResidency: _residence, ohioReturnHeaderSources: _header, ...otherSources } = input;
+  if ((!school && ohioSchoolDistrict !== undefined) || (form1099Int.length > 0 && !readOhio2025OrdinaryBankStatement(form1099Int))
     || !Object.values(otherSources).every(absent) || !inactiveCredit(childTaxCredit)
     || (deductionElection !== undefined && deductionElection !== "standard")
     || (scheduleBPartThree && !Object.values(scheduleBPartThree).every(value => value === false || absent(value)))
@@ -60,17 +65,23 @@ function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean): boolean {
       || standardDeductionFacts.spouseCanBeClaimedAsDependent !== false || owners.some(owner => owner !== "primary" && owner !== "spouse")
       || new Set(owners).size !== w2s.length) return false;
   } else if (taxpayer.filingStatus !== "single" || taxpayer.spouse || w2s.some(w2 => w2.accountHolder !== "primary")) return false;
-  return w2s.every(ordinaryOhioW2);
+  return w2s.every(w2 => ordinaryOhioW2(w2, school));
 }
 
-function ordinaryOhioW2(w2: TaxYearInput["w2s"][number]): boolean {
+function ordinaryOhioW2(w2: TaxYearInput["w2s"][number], school: boolean): boolean {
   const { wages, stateLocalSources, taxYear: _year, accountHolder: _owner, employer: _employer,
     federalWithheld: _withholding, socialSecurityWages: _ssWages, socialSecurityWithheld: _ssTax,
     medicareWages: _medicareWages, medicareWithheld: _medicareTax, state: _state,
-    stateWages: _stateWages, stateTaxWithheld: _stateTax, locality, localityName, ...otherBoxes } = w2;
+    stateWages: _stateWages, stateTaxWithheld: _stateTax, localWages, localTaxWithheld, locality, localityName, ...otherBoxes } = w2;
   const state = stateLocalSources?.stateRows[0];
-  if (!state || stateLocalSources?.stateRows.length !== 1 || stateLocalSources.localRows.length
-    || locality || localityName || state.state !== "OH" || !new Decimal(state.wages).eq(wages)
+  const localRows = stateLocalSources?.localRows ?? [];
+  const row = localRows[0];
+  if (school && row) {
+    if (localRows.length !== 1 || row.localityNameStatus !== "reported" || !row.localityName || row.localityName !== localityName
+      || !(localWages && localTaxWithheld) || !new Decimal(row.wages).eq(localWages) || !new Decimal(row.withheld).eq(localTaxWithheld)) return false;
+  } else if (localRows.length || locality || localityName ||
+    [localWages, localTaxWithheld].some(value => value != null && !new Decimal(value).isZero())) return false;
+  if (!state || stateLocalSources?.stateRows.length !== 1 || state.state !== "OH" || !new Decimal(state.wages).eq(wages)
     || !new Decimal(state.withheld).gt(0) || !Object.values(otherBoxes).every(value =>
       absent(value) || (typeof value === "string" && /^0+(?:\.0+)?$/u.test(value)))) return false;
 

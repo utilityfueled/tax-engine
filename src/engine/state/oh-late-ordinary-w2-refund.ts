@@ -1,5 +1,5 @@
 /** Spec: spec/state/oh-late-ordinary-w2-refund.yaml. */
-import { hasOrdinaryOhioW2Sources, hasOrdinaryOhioJointW2Sources } from "@/models/ohio-ordinary-bank-interest.js";
+import { hasOrdinaryOhioSchoolWageSources, hasOrdinaryOhioW2Sources, hasOrdinaryOhioJointW2Sources } from "@/models/ohio-ordinary-bank-interest.js";
 import { OrdinaryOvertimeWorksheet } from "../forms/ordinary-w2-qualified-overtime.js";
 import Decimal from "decimal.js";
 import type { TaxYearInput } from "@/models/inputs.js";
@@ -22,7 +22,7 @@ export function lateJointW2BalanceAccount(input: TaxYearInput, facts: OhioPaymen
 
 export function lateW2RefundAccount(input: TaxYearInput, facts: OhioPaymentFacts): boolean {
   const { schedule1A, ...wageSources } = input;
-  if (!hasOrdinaryOhioW2Sources(wageSources) && (schedule1A || !hasOrdinaryOhioJointW2Sources(wageSources))) return false;
+  if (!hasOrdinaryOhioW2Sources(wageSources) && (schedule1A || !hasOrdinaryOhioSchoolWageSources(wageSources)) && (schedule1A || !hasOrdinaryOhioJointW2Sources(wageSources))) return false;
   if (schedule1A) {
     const worksheet = OrdinaryOvertimeWorksheet.safeParse(schedule1A);
     const w2 = input.w2s[0];
