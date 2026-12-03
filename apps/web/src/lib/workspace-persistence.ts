@@ -1071,17 +1071,14 @@ export async function deletePersistedWorkspace(
     }
 
     if (options.browserStorage && payload.ownerScope) {
-      if (beforeDeletion?.localMirrorMatched
-        && beforeDeletion.adapter.ownerScope?.scopeKey === payload.ownerScope.scopeKey) {
-        const documentIds = beforeDeletion.workspace?.documents.map(document => document.id) ?? [];
-        if (documentIds.length) {
-          const cacheId = hostedDocumentCacheId(payload.ownerScope.scopeKey, options.workspaceId);
-          await deleteCachedWorkspaceDocumentFiles(cacheId, documentIds);
-        }
-      }
       const removedRevision = beforeDeletion?.adapter.ownerScope?.scopeKey === payload.ownerScope.scopeKey
         ? beforeDeletion.workspaceRevision : null;
       if (removedRevision) {
+        // Private attachments belong to the verified owner and return, independently of a particular mirror revision.
+        const documentIds = beforeDeletion?.localMirrorMatched
+          ? beforeDeletion.workspace?.documents.map(document => document.id) ?? [] : [];
+        const cacheId = hostedDocumentCacheId(payload.ownerScope.scopeKey, options.workspaceId);
+        await deleteCachedWorkspaceDocumentFiles(cacheId, documentIds, undefined, { includePrivateFilingAttachments: true });
         options.browserStorage.removeItem(hostedLocalMirrorKey(payload.ownerScope, options.workspaceId, removedRevision));
       }
       clearHostedWorkspaceBrowserState(options.browserStorage, payload.ownerScope.scopeKey, options.workspaceId, removedRevision);

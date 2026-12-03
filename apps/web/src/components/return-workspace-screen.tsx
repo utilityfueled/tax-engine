@@ -752,7 +752,8 @@ export function ReturnWorkspaceScreen({
         try {
           if (!documentCacheWorkspaceId || !workspaceRevision) throw new Error("Reopen your saved return before resetting it.");
           await persistHostedWorkspace(clearWorkspaceRecord(workspace), true);
-          await deleteCachedWorkspaceDocumentFiles(documentCacheWorkspaceId, workspace.documents.map(document => document.id));
+          await deleteCachedWorkspaceDocumentFiles(documentCacheWorkspaceId, workspace.documents.map(document => document.id),
+            undefined, { includePrivateFilingAttachments: true });
           resetWorkspaceUi();
           setStorageMessage("Return reset.");
         } catch (error) {

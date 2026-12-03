@@ -2,12 +2,13 @@ import { expect, it, vi } from 'vitest';
 import { createHostedWorkspaceRouteHandlers } from '../../../apps/web/src/lib/hosted-workspace-route';
 import { ingestFilesIntoWorkspace, saveWorkspaceSnapshot, WORKSPACE_STORAGE_KEY } from '../../../apps/web/src/lib/workspace-storage';
 import { createInMemoryHostedDocumentBlobStore, createInMemoryHostedWorkspaceStore, deletePersistedWorkspace, loadPersistedWorkspace, savePersistedWorkspace } from '../../../apps/web/src/lib/workspace-persistence';
-import { cacheWorkspaceDocumentFiles, getCachedWorkspaceDocumentFile } from '../../../apps/web/src/lib/workspace-document-file-cache';
+import { cacheWorkspaceDocumentFiles, getCachedWorkspaceDocumentFile, pensionCopyBDocumentId } from '../../../apps/web/src/lib/workspace-document-file-cache';
 import { HostedWorkspaceWriteRejectedError } from '../../../apps/web/src/lib/hosted-workspace-revision';
 import { hostedDocumentCacheId } from '../../../apps/web/src/lib/hosted-workspace-browser-state';
 import { sanitizeWorkspaceForHostedStorage } from '../../../apps/web/src/lib/hosted-privacy';
 import { createRateLimitStore } from '../../../apps/web/src/lib/rate-limit';
 import type { ReturnWorkspaceRecord } from '@tax-engine/contracts';
+import { memoryIndexedDb } from '../../fixtures/memory-indexeddb.js';
 
 const origin = 'https://tax.example';
 const ownerId = 'owner-synthetic-revision';
@@ -352,21 +353,76 @@ it('leaves originals if a competing update replaces the revision during deletion
   expect(await getCachedWorkspaceDocumentFile(cacheId, documentId)).not.toBeNull();
 });
 
-it('removes only originals attached to the deleted authenticated snapshot', async () => {
-  const f = app();
-  const browserStorage = storageFixture();
-  const { workspace, revision } = await f.open(true);
-  const uploaded = ingestFilesIntoWorkspace(required(workspace), [syntheticDocument]);
-  const documentId = required(uploaded.documents[0]).id;
-  const source = new File(['private synthetic'], syntheticDocument.name, { type: syntheticDocument.type });
-  const cacheId = hostedDocumentCacheId(`hosted-owner:${ownerId}`, context.workspaceId);
-  await cacheWorkspaceDocumentFiles(cacheId, [{ documentId, file: source }, { documentId: 'unattached', file: source }]);
-  await cacheWorkspaceDocumentFiles(context.workspaceId, [{ documentId, file: source }]);
-  await savePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage,
-    workspace: uploaded, workspaceRevision: required(revision) });
-  await deletePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage, workspaceId: context.workspaceId });
-  expect((await f.open()).workspace).toBeNull();
-  expect(await getCachedWorkspaceDocumentFile(cacheId, documentId)).toBeNull();
-  expect(await getCachedWorkspaceDocumentFile(cacheId, 'unattached')).not.toBeNull();
-  expect(await getCachedWorkspaceDocumentFile(context.workspaceId, documentId)).not.toBeNull();
+it.each(['memory', 'IndexedDB'])('removes only originals attached to the deleted authenticated snapshot (%s cache)', async (mode) => {
+  if (mode === 'IndexedDB') {
+    const database = memoryIndexedDb();
+    vi.stubGlobal('indexedDB', database.indexedDB);
+    vi.stubGlobal('IDBKeyRange', database.IDBKeyRange);
+  }
+  try {
+    const f = app();
+    const browserStorage = storageFixture();
+    const { workspace, revision } = await f.open(true);
+    const uploaded = ingestFilesIntoWorkspace(required(workspace), [syntheticDocument]);
+    const documentId = required(uploaded.documents[0]).id;
+    const source = new File(['private synthetic'], syntheticDocument.name, { type: syntheticDocument.type });
+    const cacheId = hostedDocumentCacheId(`hosted-owner:${ownerId}`, context.workspaceId);
+    const delaware = 'pa-filed-delaware:' + 'a'.repeat(64);
+    const pending = 'pa-filed-delaware:' + 'b'.repeat(64);
+    const pension = pensionCopyBDocumentId('c'.repeat(64));
+    const malformedPension = pensionCopyBDocumentId('ordinary-upload');
+    const anotherOwner = hostedDocumentCacheId('hosted-owner:different-owner', context.workspaceId);
+    await cacheWorkspaceDocumentFiles(cacheId, [{ documentId, file: source }, { documentId: 'unattached', file: source },
+      { documentId: pension, file: source }, { documentId: malformedPension, file: source },
+      { documentId: delaware, file: source }, { documentId: pending, file: new File([], 'pending-filed-delaware-fictional.pdf') }]);
+    await cacheWorkspaceDocumentFiles(anotherOwner, [{ documentId: delaware, file: source }, { documentId: pension, file: source }]);
+    await cacheWorkspaceDocumentFiles(context.workspaceId, [{ documentId, file: source }]);
+    await savePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage,
+      workspace: uploaded, workspaceRevision: required(revision) });
+    await deletePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage, workspaceId: context.workspaceId });
+    expect((await f.open()).workspace).toBeNull();
+    for (const id of [documentId, delaware, pending, pension]) {
+      expect(await getCachedWorkspaceDocumentFile(cacheId, id)).toBeNull();
+    }
+    for (const id of [delaware, pension]) {
+      expect(await getCachedWorkspaceDocumentFile(anotherOwner, id)).not.toBeNull();
+    }
+    expect(await getCachedWorkspaceDocumentFile(cacheId, 'unattached')).not.toBeNull();
+    expect(await getCachedWorkspaceDocumentFile(cacheId, malformedPension)).not.toBeNull();
+    expect(await getCachedWorkspaceDocumentFile(context.workspaceId, documentId)).not.toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('clears only private original attachments after deleting a newer hosted revision', async () => {
+  const database = memoryIndexedDb();
+  vi.stubGlobal('indexedDB', database.indexedDB);
+  vi.stubGlobal('IDBKeyRange', database.IDBKeyRange);
+  try {
+    const f = app();
+    const browserStorage = storageFixture();
+    const { workspace, revision } = await f.open(true);
+    const uploaded = ingestFilesIntoWorkspace(required(workspace), [syntheticDocument]);
+    const documentId = required(uploaded.documents[0]).id;
+    const source = new File(['private synthetic'], syntheticDocument.name, { type: syntheticDocument.type });
+    const scope = `hosted-owner:${ownerId}`;
+    const cacheId = hostedDocumentCacheId(scope, context.workspaceId);
+    const attachments = ['pa-filed-delaware:' + 'd'.repeat(64), pensionCopyBDocumentId('e'.repeat(64))];
+    await cacheWorkspaceDocumentFiles(cacheId, [documentId, ...attachments].map(documentId => ({ documentId, file: source })));
+    const saved = await savePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage,
+      workspace: uploaded, workspaceRevision: required(revision) });
+    const secondDevice = storageFixture();
+    await savePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage: secondDevice,
+      workspace: uploaded, workspaceRevision: required(saved.workspaceRevision) });
+    const stale = await loadPersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage, workspaceId: context.workspaceId });
+    expect(stale.localMirrorMatched).toBe(false);
+    await deletePersistedWorkspace({ deploymentMode: 'hosted', fetchFn: f.fetchFn, browserStorage,
+      workspaceId: context.workspaceId, ownerScopeKey: scope });
+    expect((await f.open()).workspace).toBeNull();
+    for (const id of attachments) expect(await getCachedWorkspaceDocumentFile(cacheId, id)).toBeNull();
+    expect(await getCachedWorkspaceDocumentFile(cacheId, documentId)).not.toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

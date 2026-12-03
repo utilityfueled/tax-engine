@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { emptyDeductionData, getGuidedFlowStorageKey, type GuidedFlowStorageTarget } from "./guided-interview-flow";
+import { emptyDeductionData, getGuidedFlowStorageKey, parseGuidedFlowState, type GuidedFlowStorageTarget } from "./guided-interview-flow";
 import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 import { WORKSPACE_STORAGE_KEY, hydrateWorkspaceRecord, invalidateWorkspaceStorageCache } from "./workspace-storage";
 import { getLocalRecoveryStorageKey } from "./workspace-local-recovery";
 import {
-  deleteCachedWorkspaceDocumentFiles, getCachedWorkspaceDocumentFile,
+  deleteCachedWorkspaceDocumentFiles, getCachedWorkspaceDocumentFile, isFiledDelawareReturnDocumentId,
   MAX_PENSION_COPY_B_BYTES, pensionCopyBDocumentId, restoreWorkspaceDocumentFiles, type WorkspaceDocumentFileUpload,
 } from "./workspace-document-file-cache";
 
@@ -18,7 +18,8 @@ const utf8 = new TextEncoder();
 const identifier = z.string().min(1).max(512).refine((v) => !["__proto__", "constructor", "prototype"].includes(v));
 const object = z.record(z.string(), z.unknown());
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
-const archiveVersion = z.union([z.literal(1), z.literal(2)]);
+const archiveVersion = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const MAX_PRIVATE_FILES = { 1: 0, 2: 2, 3: 3 };
 const documentSchema = z.object({
   id: identifier, name: z.string().min(1).max(1024), size: z.number().int().nonnegative(),
   uploadedAt: z.string(), kind: z.string(),
@@ -38,9 +39,9 @@ const payloadSchema = z.object({
     documentId: identifier, name: z.string().min(1).max(1024), type: z.string().max(200),
     lastModified: z.number().int().nonnegative(), size: z.number().int().nonnegative().max(MAX_BYTES),
     sha256: digestSchema, base64: z.string().max(MAX_ARCHIVE_BYTES),
-  }).strict()).max(MAX_WORKSPACE_DOCUMENTS + 2),
-}).strict().refine(payload => payload.schemaVersion === 2 || payload.files.length <= MAX_WORKSPACE_DOCUMENTS,
-  { path: ["files"], message: "Recovery contains too many version 1 source files." });
+  }).strict()).max(MAX_WORKSPACE_DOCUMENTS + MAX_PRIVATE_FILES[3]),
+}).strict().refine(payload => payload.files.length <= MAX_WORKSPACE_DOCUMENTS + MAX_PRIVATE_FILES[payload.schemaVersion],
+  { path: ["files"], message: "Recovery contains too many source files for its version." });
 const envelopeSchema = z.object({
   format: z.literal(FORMAT), version: archiveVersion,
   cipher: z.literal("AES-256-GCM"), kdf: z.literal("PBKDF2-SHA256"),
@@ -133,6 +134,15 @@ function pensionCopies(guided: ReturnType<typeof parseGuided>) {
   }
   return copies;
 }
+async function delawareCopy(raw: string | null, targetTaxYear: unknown) {
+  if (targetTaxYear !== 2025 || !raw) return undefined;
+  const state = parseGuidedFlowState(raw);
+  if (state?.taxYear !== 2025 || state.segmentation.stateCode !== "PA") return undefined;
+  const { filedDelawareRecoveryAttachment, MAX_FILED_DELAWARE_RETURN_BYTES } = await import("./saved-pennsylvania-delaware-return");
+  const proof = await filedDelawareRecoveryAttachment(state);
+  return proof && { ...proof, maxBytes: MAX_FILED_DELAWARE_RETURN_BYTES };
+}
+
 function guidedModeKey(id: string) { return `tax-engine:guided-mode:${id}`; }
 
 export async function exportWorkspaceRecovery(
@@ -168,33 +178,44 @@ export async function exportWorkspaceRecovery(
   const files: z.infer<typeof payloadSchema>["files"] = [];
   const seen = new Set<string>();
   const privateCopies = pensionCopies(guided);
-  const version = privateCopies.size > 0 ? 2 : 1;
+  const delaware = await delawareCopy(guidedFlowRaw, workspace.returnSummary?.targetTaxYear);
+  const cacheWorkspaceId = hosted?.documentCacheWorkspaceId ?? workspaceId;
+  const retainedDelaware = delaware ? await documents.read(cacheWorkspaceId, delaware.documentId) : null;
+  // The authenticated version declares whether this backup promises the Delaware original.
+  const version = retainedDelaware ? 3 : privateCopies.size > 0 ? 2 : 1;
   let total = 0;
   async function addFile(documentId: string, name: string, size?: number, copyDigest?: string) {
-    const file = await documents.read(hosted?.documentCacheWorkspaceId ?? workspaceId, documentId);
+    const verifyDelaware = delaware?.documentId === documentId ? delaware : undefined;
+    const file = verifyDelaware ? retainedDelaware : await documents.read(cacheWorkspaceId, documentId);
     aborted(options.signal);
+    if (verifyDelaware && !file?.size) {
+      throw new Error("The original filed Delaware PIT-NON is missing. Attach your filed Delaware return before making a complete backup.");
+    }
     if (!file) {
       if (copyDigest) throw new Error("The original pension Copy B is missing. Reattach it before making a complete backup.");
       throw new Error(`Original file is missing: ${name}. Reattach it before making a complete backup.`);
     }
     if (size !== undefined && file.size !== size) throw new Error(`Original file size does not match: ${name}.`);
     if (copyDigest && (!file.size || file.size > MAX_PENSION_COPY_B_BYTES)) throw new Error("The original pension Copy B exceeds the allowed file size or is empty.");
+    if (verifyDelaware && file.size > verifyDelaware.maxBytes) throw new Error("The filed Delaware return exceeds the allowed file size.");
     total += file.size;
     if (total > MAX_BYTES) throw new Error("This return exceeds the 64 MiB recovery limit.");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const sha256 = await hash(bytes);
     if (copyDigest && sha256 !== copyDigest) throw new Error("The original pension Copy B does not match the saved source. Reattach it before making a complete backup.");
+    await verifyDelaware?.verify(bytes, sha256, file.name, file.type);
     files.push({ documentId, name: file.name, type: file.type, lastModified: file.lastModified,
       size: file.size, sha256, base64: encode(bytes) });
   }
   for (const document of workspace.documents) {
-    if (seen.has(document.id) || privateCopies.has(document.id)) throw new Error("Duplicate document identity prevents a complete backup.");
+    if (seen.has(document.id) || privateCopies.has(document.id) || isFiledDelawareReturnDocumentId(document.id)) throw new Error("Duplicate document identity prevents a complete backup.");
     seen.add(document.id);
     // Guided records describe answers. They are not uploaded original files.
     if (document.id.startsWith("guided:")) continue;
     await addFile(document.id, document.name, document.size);
   }
   for (const [documentId, copyDigest] of privateCopies) await addFile(documentId, "pension Copy B", undefined, copyDigest);
+  if (delaware && retainedDelaware) await addFile(delaware.documentId, "filed Delaware PIT-NON");
   const payload = payloadSchema.parse({ schemaVersion: version, createdAt: new Date().toISOString(),
     workspace, guidedFlowRaw, guidedMode, files });
   const plaintext = utf8.encode(JSON.stringify(payload));
@@ -234,24 +255,38 @@ export async function importWorkspaceRecovery(
   const payload = payloadSchema.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plaintext)));
   if (payload.schemaVersion !== envelope.version) throw new Error("Recovery file versions do not match.");
   const guided = parseGuided(payload.guidedFlowRaw);
-  const privateCopies = envelope.version === 2 ? pensionCopies(guided) : new Map<string, string>();
-  if (envelope.version === 2 && !privateCopies.size) throw new Error("Recovery does not identify an original pension Copy B.");
+  const privateCopies = envelope.version === 1 ? new Map<string, string>() : pensionCopies(guided);
+  // Earlier v2 pension backups can legitimately carry an unfulfilled Delaware draft.
+  // A v2 archive without a pension original must identify and contain the exact Delaware original.
+  const expectsDelaware = envelope.version === 3 || (envelope.version === 2
+    && (privateCopies.size === 0 || payload.files.some(file => isFiledDelawareReturnDocumentId(file.documentId))));
+  let delaware = expectsDelaware
+    ? await delawareCopy(payload.guidedFlowRaw, payload.workspace.returnSummary.targetTaxYear) : undefined;
+  if (expectsDelaware && !delaware) throw new Error("Recovery does not identify a verified private original.");
   const expected = new Map(payload.workspace.documents.filter((document) => !document.id.startsWith("guided:"))
     .map((document) => [document.id, document]));
   if (new Set(payload.workspace.documents.map((document) => document.id)).size !== payload.workspace.documents.length ||
-      payload.workspace.documents.some(document => privateCopies.has(document.id))) {
+      payload.workspace.documents.some(document => privateCopies.has(document.id) || isFiledDelawareReturnDocumentId(document.id))) {
     throw new Error("Recovery contains duplicate document identities.");
   }
   const uploads: WorkspaceDocumentFileUpload[] = [];
   for (const saved of payload.files) {
     const document = expected.get(saved.documentId);
     const copyDigest = privateCopies.get(saved.documentId);
-    if (!document && !copyDigest) throw new Error("Recovery has unexpected or duplicate source files.");
+    const verifyDelaware = delaware?.documentId === saved.documentId ? delaware : undefined;
+    if (!document && !copyDigest && !verifyDelaware) throw new Error("Recovery has unexpected or duplicate source files.");
     if (copyDigest && (!saved.size || saved.size > MAX_PENSION_COPY_B_BYTES)) throw new Error("Recovery contains an invalid pension Copy B file size.");
+    if (verifyDelaware && (!saved.size || saved.size > verifyDelaware.maxBytes)) {
+      throw new Error("Recovery contains an empty or oversized filed Delaware return.");
+    }
     const bytes = decode(saved.base64);
     if (bytes.byteLength !== saved.size || (document && document.size !== saved.size) ||
         (copyDigest && copyDigest !== saved.sha256) || await hash(bytes) !== saved.sha256) {
       throw new Error("Recovery source-file integrity check failed.");
+    }
+    if (verifyDelaware) {
+      await verifyDelaware.verify(bytes, saved.sha256, saved.name, saved.type);
+      delaware = undefined;
     }
     uploads.push({ documentId: saved.documentId, uploadedAt: document?.uploadedAt ?? payload.createdAt,
       file: new File([bytes], saved.name, { type: saved.type, lastModified: saved.lastModified }) });
@@ -259,7 +294,7 @@ export async function importWorkspaceRecovery(
     privateCopies.delete(saved.documentId);
     aborted(options.signal);
   }
-  if (expected.size > 0 || privateCopies.size > 0) throw new Error("Recovery is missing original source files.");
+  if (expected.size > 0 || privateCopies.size > 0 || delaware) throw new Error("Recovery is missing original source files.");
   const documents = options.documents ?? browserDocuments;
   const workspaceId = crypto.randomUUID();
   const flowKey = getGuidedFlowStorageKey(workspaceId), modeKey = guidedModeKey(workspaceId);

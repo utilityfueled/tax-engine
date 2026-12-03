@@ -42,3 +42,25 @@ lines:
       Match tax to the confirmed original withholding row. Repeat original checks when preparing the packet after
       reopen and require current account-through date when downloading any attachment.
     testRef: "tests/apps/web/pa-private-resident-credit-paper.test.ts::holds missing and mismatched actual Delaware returns"
+
+  - line: "encrypted attachment recovery and deletion"
+    description: "Carry the verified private PIT-NON with the encrypted local or authenticated hosted backup"
+    formula: |
+      Version 3 includes the exact original under the current confirmed Delaware claim identity when
+      the saved guided sources still qualify for the 2025 PA-40 paper method. Verify size, content
+      digest, and the physical PIT-NON against those sources before export and before committing
+      restored files. Without a Delaware original, use version 1 for normal originals or version 2
+      when the saved draft has a verified pension Copy B. Restore these drafts with the Delaware
+      packet held until that original is attached. An unresolved selection or invalid retained
+      file prevents a complete backup. Version 3 authenticates the Delaware requirement even if
+      pension originals are also present. Validate earlier version 2 archives with a Delaware
+      attachment against the same claim and original. Reject duplicate or mismatched originals.
+      A restore creates a fresh local workspace. Owner-scoped whole-return deletion or reset removes
+      Delaware originals and pending selection markers. After acknowledged hosted deletion,
+      use the verified owner and return to remove private attachments even if the local
+      workspace mirror predates the deleted revision. Ordinary uploaded files still require
+      the exact mirror and matching document ID. Restore rollback removes staged files along
+      with new metadata. Other accounts stay separate.
+    testRef: "tests/apps/web/pa-private-resident-credit-paper.test.ts::replays the retained actual attachments after reopening the %s workspaces"
+    testRefs:
+      - "tests/apps/web/hosted-workspace-revision.test.ts::removes only originals attached to the deleted authenticated snapshot (%s cache)"

@@ -145,7 +145,7 @@ it("prints the identified PA-40, compensation reconciliation and Schedule G-L fr
   expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(4);
 });
 
-it.each(["self-host", "hosted"] as const)("replays the retained actual attachments after reopening the %s workspaces", { timeout: 20000 }, async adapter => {
+it.each(["self-host", "hosted"] as const)("replays the retained actual attachments after reopening the %s workspaces", { timeout: 30000 }, async adapter => {
   const { vi } = await import("vitest");
   const { bytesToHex } = await import("@noble/hashes/utils.js");
   const { sha256 } = await import("@noble/hashes/sha2.js");
@@ -219,10 +219,184 @@ it.each(["self-host", "hosted"] as const)("replays the retained actual attachmen
     await expect(prepareSavedPennsylvaniaW2PaperPacket(args)).rejects.toThrow(/Add the actual filed 2025 Delaware/u);
     const filed = await filedCopy();
     const originalFile = new File([Uint8Array.from(filed)], "Fictional filed Delaware PIT-NON.pdf", { type: "application/pdf" });
+    const { exportWorkspaceRecovery, importWorkspaceRecovery } = await import("@/lib/workspace-recovery");
+    const { getGuidedFlowStorageKey, loadGuidedFlowState } = await import("@/lib/guided-interview-flow");
+    const { hostedGuidedDraftId } = await import("@/lib/hosted-workspace-browser-state");
+    const { getCachedWorkspaceDocumentFile } = await import("@/lib/workspace-document-file-cache");
+    const { deleteLocalWorkspaceFiles, getWorkspace, WORKSPACE_STORAGE_KEY } = await import("@/lib/workspace-storage");
+    const { recoveryOwner } = await import("../../fixtures/state-cohort-recovery.js");
+    const storage = () => {
+      const values = new Map<string, string>();
+      return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); },
+        removeItem: (key: string) => { values.delete(key); }, clear: () => values.clear(),
+        key: (index: number) => [...values.keys()][index] ?? null, get length() { return values.size; } };
+    };
+    const sourceStorage = storage();
+    const draftId = adapter === "hosted" ? hostedGuidedDraftId(recoveryOwner, workspace.id, "test-revision") : workspace.id;
+    const raw = JSON.stringify(state);
+    sourceStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({ workspaces: { [workspace.id]: workspace } }));
+    sourceStorage.setItem(getGuidedFlowStorageKey(draftId), raw);
+    const hostedSnapshot = adapter === "hosted" ? { workspace, draftId, guidedMode: null, documentCacheWorkspaceId: cacheWorkspaceId } : undefined;
+    const password = "fictional-detached-recovery-password";
+    const backup = () => exportWorkspaceRecovery(sourceStorage, workspace.id, password, { hostedSnapshot });
+    const key = JSON.stringify([claim.filedReturn.sourceTaxYear, claim.filedReturn.accountSsn, claim.filedReturn.returnId, claim.filedReturn.filedOn]);
+    const attachmentId = "pa-filed-delaware:" + bytesToHex(sha256(new TextEncoder().encode(key)));
+    const draft = await backup();
+    expect(JSON.parse(await draft.text()).version).toBe(1);
+    const draftStorage = storage();
+    const draftRestored = await importWorkspaceRecovery(draftStorage, draft, password);
+    expect(draftRestored.documentCount).toBe(1);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...args, state: needed(loadGuidedFlowState(draftStorage, draftRestored.workspaceId)),
+      workspace: needed(getWorkspace(draftStorage, draftRestored.workspaceId)), cacheWorkspaceId: draftRestored.workspaceId }))
+      .rejects.toThrow(/Add the actual filed 2025 Delaware/u);
+    await deleteLocalWorkspaceFiles(draftStorage, draftRestored.workspaceId);
+    const holdRestoredDelaware = async (restoredStorage: Storage, workspaceId: string) => {
+      const restoredState = needed(loadGuidedFlowState(restoredStorage, workspaceId));
+      const { filedDelawareRecoveryAttachment } = await import("@/lib/saved-pennsylvania-delaware-return");
+      expect((await filedDelawareRecoveryAttachment(restoredState))?.documentId).toBe(attachmentId);
+      expect(await getCachedWorkspaceDocumentFile(workspaceId, attachmentId)).toBeNull();
+      // Replay the paper path after clearing any stale, separate federal pension draft in this fixture.
+      const paperState = restoredState.federalOrdinaryPaperDraft?.pension
+        ? { ...restoredState, federalOrdinaryPaperDraft: { ...restoredState.federalOrdinaryPaperDraft, pension: undefined } }
+        : restoredState;
+      await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...args, state: paperState,
+        workspace: needed(getWorkspace(restoredStorage, workspaceId)), cacheWorkspaceId: workspaceId }))
+        .rejects.toThrow(/Add the actual filed 2025 Delaware/u);
+    };
+    const retainedPension = adapter === "self-host" ? await (async () => {
+      const { payerCopy } = await import("../../fixtures/retirement-copy-b/payer-copy.js");
+      const copy = await payerCopy(2025, false);
+      const bytes = new Uint8Array(await copy.arrayBuffer());
+      const copyBSha256 = bytesToHex(sha256(bytes));
+      const { storePensionCopyB, pensionCopyBDocumentId } = await import("@/lib/workspace-document-file-cache");
+      await storePensionCopyB(cacheWorkspaceId, copyBSha256, copy);
+      const pensionGuidedRaw = JSON.stringify({
+        ...state, federalOrdinaryPaperDraft: { ...state.federalOrdinaryPaperDraft,
+          pension: { recipientName: "Jordan A Example", recipientTinLast4: "3333", sourceReference: "Example Retirement Plan annual statement",
+            firstPaymentDate: "2025-01-31", lastPaymentDate: "2025-12-31", ownPeriodicEmployerPensionConfirmed: true,
+            noAfterTaxInvestmentOrRolloverConfirmed: true, otherBoxesAndItemsConfirmed: true,
+            copyBDelivery: "local-copy-b", copyBSha256 } },
+      });
+      return { raw: pensionGuidedRaw, file: copy, bytes, id: pensionCopyBDocumentId(copyBSha256) };
+    })() : undefined;
+    if (retainedPension) {
+      sourceStorage.setItem(getGuidedFlowStorageKey(draftId), retainedPension.raw);
+      const pensionOnly = await backup();
+      expect(JSON.parse(await pensionOnly.text()).version).toBe(2);
+      const pensionRestored = await importWorkspaceRecovery(draftStorage, pensionOnly, password);
+      expect(pensionRestored.documentCount).toBe(2);
+      await holdRestoredDelaware(draftStorage, pensionRestored.workspaceId);
+      const recoveredPension = needed(await getCachedWorkspaceDocumentFile(pensionRestored.workspaceId, retainedPension.id));
+      expect(new Uint8Array(await recoveredPension.arrayBuffer())).toEqual(retainedPension.bytes);
+      await deleteLocalWorkspaceFiles(draftStorage, pensionRestored.workspaceId);
+      sourceStorage.setItem(getGuidedFlowStorageKey(draftId), raw);
+    }
+
     const entered = needed(state.sectionData["income-w2"]?.entries[0]);
     entered.stateWithheld = "2,210.00";
     await retainFiledDelawareReturn(state, cacheWorkspaceId, originalFile);
     entered.stateWithheld = "2210.00";
+    const archive = await backup();
+    expect(JSON.parse(await archive.text()).version).toBe(3);
+    expect(await archive.text()).not.toContain(attachmentId);
+    const target = storage();
+    const restored = await importWorkspaceRecovery(target, archive, password);
+    expect(restored.documentCount).toBe(2);
+    const restoredWorkspace = needed(getWorkspace(target, restored.workspaceId));
+    expect(restoredWorkspace.documents).toHaveLength(1);
+    const restoredState = needed(loadGuidedFlowState(target, restored.workspaceId));
+    const recovered = await prepareSavedPennsylvaniaW2PaperPacket({ ...args, state: restoredState,
+      workspace: restoredWorkspace, cacheWorkspaceId: restored.workspaceId });
+    expect(recovered.filedDelawareReturn).toEqual(filed);
+    expect(recovered.wageStatement).toEqual(w2.contents);
+    await deleteLocalWorkspaceFiles(target, restored.workspaceId);
+    expect(await getCachedWorkspaceDocumentFile(restored.workspaceId, attachmentId)).toBeNull();
+    expect(await getCachedWorkspaceDocumentFile(cacheWorkspaceId, attachmentId)).not.toBeNull();
+
+    let rollbackId = "";
+    const failed = storage();
+    const realSet = failed.setItem;
+    failed.setItem = (key, value) => {
+      if (key === WORKSPACE_STORAGE_KEY) {
+        rollbackId = Object.keys(JSON.parse(value).workspaces)[0];
+        throw new Error("Fictional workspace storage failure");
+      }
+      realSet(key, value);
+    };
+    await expect(importWorkspaceRecovery(failed, archive, password)).rejects.toThrow(/fictional workspace storage failure/iu);
+    expect(rollbackId).toBeTruthy();
+    expect(failed.length).toBe(0);
+    expect(await getCachedWorkspaceDocumentFile(rollbackId, attachmentId)).toBeNull();
+    expect(await getCachedWorkspaceDocumentFile(rollbackId, copyBDocumentId)).toBeNull();
+
+    if (adapter === "self-host") {
+      const { createCipheriv, pbkdf2Sync, randomBytes } = await import("node:crypto");
+      const fileRecord = async (documentId: string, file: File) => {
+        const bytes = Buffer.from(await file.arrayBuffer());
+        return { documentId, name: file.name, type: file.type, lastModified: file.lastModified, size: file.size,
+          sha256: bytesToHex(sha256(bytes)), base64: bytes.toString("base64") };
+      };
+      const regular = await fileRecord(copyBDocumentId, needed(await getCachedWorkspaceDocumentFile(cacheWorkspaceId, copyBDocumentId)));
+      const verified = await fileRecord(attachmentId, needed(await getCachedWorkspaceDocumentFile(cacheWorkspaceId, attachmentId)));
+      const forgedBytes = Uint8Array.from(await filedCopy({ ln54ColA: "0" }));
+      const forgedName = bytesToHex(sha256(forgedBytes)) + ".pdf";
+      const forged = await fileRecord(attachmentId, new File([forgedBytes], forgedName, { type: "application/pdf" }));
+      const independentlyEncrypt = (version: 1 | 2 | 3, files: Array<Awaited<ReturnType<typeof fileRecord>>>, guidedFlowRaw = raw) => {
+        const format = "tax-engine-encrypted-recovery", salt = randomBytes(16), iv = randomBytes(12);
+        const cipher = createCipheriv("aes-256-gcm", pbkdf2Sync(password, salt, 600000, 32, "sha256"), iv);
+        cipher.setAAD(Buffer.from(`${format}:${version}`));
+        const payload = { schemaVersion: version, createdAt: "2026-04-15T17:00:00.000Z", workspace,
+          guidedFlowRaw, guidedMode: null, files };
+        const ciphertext = Buffer.concat([cipher.update(JSON.stringify(payload)), cipher.final(), cipher.getAuthTag()]).toString("base64");
+        return new Blob([JSON.stringify({ format, version, cipher: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 600000,
+          salt: salt.toString("base64"), iv: iv.toString("base64"), ciphertext })]);
+      };
+      const legacy = await importWorkspaceRecovery(target, independentlyEncrypt(1, [regular]), password);
+      expect(legacy.documentCount).toBe(1);
+      await holdRestoredDelaware(target, legacy.workspaceId);
+      await deleteLocalWorkspaceFiles(target, legacy.workspaceId);
+
+      const rehearsalV2 = await importWorkspaceRecovery(target, independentlyEncrypt(2, [regular, verified]), password);
+      expect(rehearsalV2.documentCount).toBe(2);
+      expect(new Uint8Array(await needed(await getCachedWorkspaceDocumentFile(rehearsalV2.workspaceId, attachmentId))
+        .arrayBuffer())).toEqual(filed);
+      await deleteLocalWorkspaceFiles(target, rehearsalV2.workspaceId);
+      for (const version of [2, 3] as const) {
+        await expect(importWorkspaceRecovery(target, independentlyEncrypt(version, [regular]), password))
+          .rejects.toThrow(/missing original source/u);
+        await expect(importWorkspaceRecovery(target, independentlyEncrypt(version, [regular, forged]), password))
+          .rejects.toThrow(/must match/u);
+        await expect(importWorkspaceRecovery(target, independentlyEncrypt(version, [regular, verified, verified]), password))
+          .rejects.toThrow(/duplicate/u);
+      }
+
+      const pension = needed(retainedPension);
+      const pensionRecord = await fileRecord(pension.id, pension.file);
+      const legacyV2 = await importWorkspaceRecovery(target, independentlyEncrypt(2, [regular, pensionRecord], pension.raw), password);
+      expect(legacyV2.documentCount).toBe(2);
+      await holdRestoredDelaware(target, legacyV2.workspaceId);
+      expect(new Uint8Array(await needed(await getCachedWorkspaceDocumentFile(legacyV2.workspaceId, pension.id))
+        .arrayBuffer())).toEqual(pension.bytes);
+      await deleteLocalWorkspaceFiles(target, legacyV2.workspaceId);
+      await expect(importWorkspaceRecovery(target, independentlyEncrypt(3, [regular, pensionRecord], pension.raw), password))
+        .rejects.toThrow(/missing original source/u);
+
+      sourceStorage.setItem(getGuidedFlowStorageKey(draftId), pension.raw);
+      const mixed = await backup();
+      sourceStorage.setItem(getGuidedFlowStorageKey(draftId), raw);
+      const mixedEnvelope = JSON.parse(await mixed.text());
+      expect(mixedEnvelope.version).toBe(3);
+      await expect(importWorkspaceRecovery(target, new Blob([JSON.stringify({ ...mixedEnvelope, version: 2 })]), password))
+        .rejects.toThrow(/incorrect|damaged/u);
+      const mixedReturn = await importWorkspaceRecovery(target, mixed, password);
+      expect(mixedReturn.documentCount).toBe(3);
+      for (const [documentId, expected] of [[attachmentId, filed], [pension.id, pension.bytes]] as const) {
+        expect(new Uint8Array(await needed(await getCachedWorkspaceDocumentFile(mixedReturn.workspaceId, documentId))
+          .arrayBuffer())).toEqual(expected);
+      }
+      await deleteLocalWorkspaceFiles(target, mixedReturn.workspaceId);
+    }
+
     const fresh = await prepareSavedPennsylvaniaW2PaperPacket(args);
     const reopened = await prepareSavedPennsylvaniaW2PaperPacket({ ...args, state: saveAndReopen(workspace.id, state) });
     for (const result of [fresh, reopened]) {
@@ -233,6 +407,7 @@ it.each(["self-host", "hosted"] as const)("replays the retained actual attachmen
     }
     const replaced = new File([Uint8Array.from(await filedCopy({ ln54ColA: "" }))], "Wrong replacement.pdf", { type: "application/pdf" });
     await expect(retainFiledDelawareReturn(state, cacheWorkspaceId, replaced)).rejects.toThrow(/match/u);
+    await expect(backup()).rejects.toThrow(/filed Delaware.*missing|attach your filed Delaware/iu);
     await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...args, state: saveAndReopen(workspace.id, state) }))
       .rejects.toThrow(/Add the actual filed 2025 Delaware/u);
     await retainFiledDelawareReturn(state, cacheWorkspaceId, originalFile);

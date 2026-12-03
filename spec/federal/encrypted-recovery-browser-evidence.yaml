@@ -5,7 +5,9 @@ reference: apps/web/src/lib/workspace-recovery.ts
 notes: |
   Evidence validation and cross-tab saved-record preservation. Keep AES-GCM
   and PBKDF2 unchanged. Version 1 covers the original workspace uploads.
-  Version 2 also covers the private, locally attached pension Copy B.
+  Version 2 covers the private pension Copy B. Version 3 authenticates custody of the supported
+  filed Delaware PIT-NON and retains any verified pension Copy B referenced by the same backup.
+  A version 2 pension recovery can carry Delaware facts awaiting their separately retained original.
   A random base64 ciphertext may contain a short plaintext-looking token by chance.
   The envelope has exactly eight canonical JSON fields: fixed public algorithm/version
   fields and three canonical base64 binary fields (salt16/iv12/ciphertext+tag).
@@ -115,3 +117,13 @@ lines:
   - line: "cross-tab-original-browser"
     formula: "After a second tab deletes a return, an already open W-2 review cannot reopen its original from the uploading tab's memory."
     testRef: "apps/web/tests/workspace-recovery.spec.ts::cannot reopen an original after another tab deletes the return"
+
+  - line: "authenticated private attachment deletion"
+    description: "Remove current workspace private originals on hosted delete and reset"
+    formula: |
+      After an authenticated workspace delete or reset is acknowledged, clear the exact
+      included pension Copy B and Delaware private cache key namespaces for that owner
+      and workspace. Delete can clear private originals even when the saved local mirror
+      is older than the deleted revision. Ordinary uploads keep their existing selection
+      policy. Preserve other owners and workspaces.
+    testRef: "tests/apps/web/hosted-workspace-revision.test.ts::removes only originals attached to the deleted authenticated snapshot (%s cache)"

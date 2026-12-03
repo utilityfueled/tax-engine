@@ -17,6 +17,12 @@ export interface WorkspaceDocumentFileUpload {
   file: File;
 }
 
+export const FILED_DELAWARE_RETURN_PREFIX = "pa-filed-delaware:";
+
+export function isFiledDelawareReturnDocumentId(id: string) {
+  return id.startsWith(FILED_DELAWARE_RETURN_PREFIX);
+}
+
 const DB_NAME = "tax-engine-workspace-document-cache";
 const STORE_NAME = "workspace-document-files";
 // Only keep files that could not be committed. A durable file must be read
@@ -170,8 +176,15 @@ async function getAliasedRecord(workspaceId: string, documentId: string) {
   return matches.length === 1 ? matches[0] ?? null : null;
 }
 
+const PENSION_COPY_B_PREFIX = "pension-copy-b:";
+
 export function pensionCopyBDocumentId(sha256: string) {
-  return `pension-copy-b:${sha256}`;
+  return PENSION_COPY_B_PREFIX + sha256;
+}
+
+function isPrivateFilingAttachmentId(documentId: string) {
+  const prefix = isFiledDelawareReturnDocumentId(documentId) ? FILED_DELAWARE_RETURN_PREFIX : PENSION_COPY_B_PREFIX;
+  return documentId.startsWith(prefix) && /^[a-f0-9]{64}$/u.test(documentId.slice(prefix.length));
 }
 
 export const MAX_PENSION_COPY_B_BYTES = 10_000_000;
@@ -308,9 +321,15 @@ export async function storePensionCopyB(workspaceId: string, digest: string, fil
 
 function selectedCacheKeys(
   records: Map<string, CachedWorkspaceDocumentFileRecord>, workspaceId: string, documentIds?: string[],
+  includePrivateFilingAttachments = false,
 ) {
   if (documentIds === undefined) return [...records.keys()];
   const selected = new Set<string>();
+  if (includePrivateFilingAttachments) {
+    for (const record of records.values()) {
+      if (isPrivateFilingAttachmentId(record.documentId)) selected.add(record.key);
+    }
+  }
   for (const documentId of documentIds) {
     if (isCanonicalHostedDocumentId(documentId)) {
       const matches = aliasMatches(records, workspaceId, documentId);
@@ -332,6 +351,7 @@ export async function deleteCachedWorkspaceDocumentFiles(
   workspaceId: string,
   documentIds?: string[],
   writeMetadata?: () => () => void,
+  options?: { includePrivateFilingAttachments: boolean },
 ) {
   const records = ownedMemoryRecords(workspaceId);
   const database = await openCacheDatabase();
@@ -364,7 +384,7 @@ export async function deleteCachedWorkspaceDocumentFiles(
             return;
           }
           try {
-            keys = selectedCacheKeys(records, workspaceId, documentIds);
+            keys = selectedCacheKeys(records, workspaceId, documentIds, options?.includePrivateFilingAttachments);
             for (const key of keys) store.delete(key);
             // The synchronous storage write can still abort this transaction.
             undoMetadata = writeMetadata?.();
@@ -379,7 +399,7 @@ export async function deleteCachedWorkspaceDocumentFiles(
     }
   } else {
     if (getIndexedDbFactory()) throw new Error("Document storage could not be opened. Please retry deletion.");
-    selected = selectedCacheKeys(records, workspaceId, documentIds);
+    selected = selectedCacheKeys(records, workspaceId, documentIds, options?.includePrivateFilingAttachments);
     writeMetadata?.();
   }
   // A failed/ambiguous durable transaction must not partially remove memory data.
