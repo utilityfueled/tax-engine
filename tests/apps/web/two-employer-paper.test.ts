@@ -29,6 +29,44 @@ function twoEmployers(year: 2025 | 2026) {
   return { state, draft: { ...base, sourceReference: "Cedar W-2", secondW2, twoEmployersConfirmed: true } };
 }
 
+it("reconciles the sole workplace plan against its employer after changing jobs", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = twoEmployers(year);
+    const payroll = state.sectionData["income-w2"];
+    assert.ok(payroll);
+    const planIndex = year === 2025 ? 0 : 1;
+    const contributing = payroll.entries[planIndex];
+    const other = payroll.entries[1 - planIndex];
+    Object.assign(contributing, { wages: "35000", federalWithheld: "2900", socialSecurityWages: "38000",
+      socialSecurityWithheld: "2356", medicareWages: "38000", medicareWithheld: "551", box12CodeD: "3000" });
+    Object.assign(other, { wages: "20000", federalWithheld: "1500", socialSecurityWages: "20000",
+      socialSecurityWithheld: "1240", medicareWages: "20000", medicareWithheld: "290" });
+    const plan = { plan: "traditional-non-simple-401k" as const, planSourceReference: "Annual workplace plan statement",
+      totalElectiveDeferrals: "3000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+    const withPlan = { ...draft, traditional401k: plan };
+    state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, withPlan);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("two-jobs-one-plan");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedTwoEmployerPaperPacket({ state: reopened, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03" });
+    expect(packet.lines).toMatchObject({ "1a": "55000", "16": year === 2025 ? "4475" : "4423",
+      "25a": "4400", "37": year === 2025 ? "75" : "23" });
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(printed1040Amount(front, "1a")).toBe("55000");
+    expect(printed1040Amount(back, "37")).toBe(year === 2025 ? "75" : "23");
+    for (const ref of [draft.sourceReference, draft.secondW2.sourceReference]) {
+      expect(() => confirmTwoEmployerPaperDraft(state, { ...draft, traditional401k: { ...plan, planSourceReference: ref } })).toThrow();
+    }
+    other.box12CodeD = "100";
+    expect(() => confirmTwoEmployerPaperDraft(state, withPlan)).toThrow();
+    other.box12CodeD = "0";
+    contributing.wages = "15000";
+    expect(() => confirmTwoEmployerPaperDraft(state, withPlan)).toThrow(/Form 8880/);
+  }
+});
+
 it("requires two individually identified originals for the single taxpayer", () => {
   const { state, draft } = twoEmployers(2025);
   const { paperStatutoryEmployee: _priorAnswer, ...legacySecond } = draft.secondW2;

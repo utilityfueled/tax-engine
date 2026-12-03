@@ -1,3 +1,4 @@
+import type Decimal from "decimal.js";
 import { JointDaycareFacts, OrdinaryDaycareFacts, DaycareReceipt, DaycareEmployeeBenefits, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
 import { EmployerHsaFacts, calculateEmployerHsa } from "./ordinary-employer-hsa.js";
 import { calculateOrdinaryEmployerPension, PensionEvidence, PensionStatement } from "./ordinary-employer-pension.js";
@@ -89,6 +90,7 @@ const twoW2Sources = sourcesSchema.omit({ w2: true }).extend({ w2s: z.tuple([two
 const employerOriginal = workpaperSchema.shape.originalW2.extend({ record: twoEmployerW2 });
 const twoW2Workpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
   originalW2s: z.tuple([employerOriginal, employerOriginal]),
+  traditional401k: Traditional401kWorkpaperSchema.optional(),
   onlyTwoOrdinaryW2sAndWithholdingConfirmed: z.literal(true),
 });
 
@@ -515,9 +517,7 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
     bankInterest: taxableInterest, earlyWithdrawalPenalty: penalty.gt(0) ? roundDollar(penalty) : undefined,
     traditionalDeferral: Boolean(originals.traditional401k),
   });
-  if (originals.traditional401k && !saverCreditRateAtIncome("single", d(form1040.lines["11b"]), originals.taxYear).isZero()) {
-    throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
-  }
+  if (originals.traditional401k) requireZeroSaverCreditRate(d(form1040.lines["11b"]), originals.taxYear);
   const adjustment = form1040.lines["10"];
   const schedule1 = penalty.gt(0) ? { lines: { "9": "0", "10": "0", "11": "0", "18": adjustment, "25": "0", "26": adjustment } } : undefined;
   return { ...form1040, schedule1 };
@@ -563,7 +563,19 @@ export function calculateTwoOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper
         d(w2.socialSecurityWithheld).gt(d(w2.socialSecurityWages).mul(employeeRate).toDecimalPlaces(2)))) {
     throw new Error("Review excess Social Security withholding before preparing this return.");
   }
-  return projectOrdinaryW2(sources, originals, observedThrough);
+  const plan = originals.traditional401k;
+  if (plan) {
+    const [firstPlan, secondPlan] = sources.w2s.map(w2 => ordinaryPlanPayrollFields.some(field => d(w2[field]).gt(0)));
+    if (firstPlan === secondPlan || originals.originalW2s.some(original => original.sourceReference === plan.planSourceReference)) {
+      throw new Error("Reconcile the annual plan statement separately from both W-2s and identify the one contributing employer.");
+    }
+    const employer = firstPlan ? 0 : 1;
+    const w2 = sources.w2s[employer];
+    verifyOrdinaryW2TraditionalDeferral(originals.taxYear, w2.wages, w2, originals.originalW2s[employer].sourceReference, plan);
+  }
+  const result = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: Boolean(plan) });
+  if (plan) requireZeroSaverCreditRate(d(result.lines["11b"]), originals.taxYear);
+  return result;
 }
 
 export function digestJointWageSources(raw: unknown) {
@@ -800,11 +812,15 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
   }
   if (traditional401k) {
     verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2, originalW2.sourceReference, traditional401k);
-    if (!saverCreditRateAtIncome("single", roundDollar(d(sources.w2.wages)), taxYear).isZero()) {
-      throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
-    }
+    requireZeroSaverCreditRate(roundDollar(d(sources.w2.wages)), taxYear);
   }
   return projectOrdinaryW2(sources, workpaper.data, observedThrough, { claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax });
+}
+
+function requireZeroSaverCreditRate(agi: Decimal, year: 2025 | 2026) {
+  if (!saverCreditRateAtIncome("single", agi, year).isZero()) {
+    throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
+  }
 }
 
 const employerPensionSources = sourcesSchema.extend({ pensionStatement: PensionStatement });

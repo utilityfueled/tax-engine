@@ -376,7 +376,10 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const { stateLocalSources: _stateLocalSources, ...federalW2 } = input.w2s[employerIndex ?? 0];
   const record = W2Schema.parse({ ...federalW2, accountHolder: joint ? federalW2.accountHolder : "primary" });
   const minimumTax = readSingleWageMinimumTax(state, originals.length, record.wages, draft.minimumTax);
-  const traditional401k = readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "", draft.traditional401k);
+  const otherEmployer = employerIndex !== undefined && !joint && !headOfHousehold &&
+    !ordinaryPlanPayrollFields.some(field => meaningful(record[field]));
+  const traditional401k = readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "",
+    otherEmployer ? undefined : draft.traditional401k);
   const eligibleCredit = Boolean(traditional401k) && hasGuidedSaverCreditPaperFacts(state);
   if (eligibleCredit && (!draft.saverCredit || draft.noOtherItemsExceptSaverCreditConfirmed !== true || input.eic?.primaryIsFullTimeStudent === true)) {
     throw new Error("Complete the retirement savings credit questions, including your student status and distribution records.");

@@ -120,8 +120,28 @@ async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (
       routingNumber: "021000021", accountNumber: "0007654", accountType: "checking" as const, confirmed: true as const} : undefined;
     return prepareSavedJointWagePacket({...input, ...careForms, refundElection, schedule8812Template: await readFile(`forms/blank/${year}/f1040s8.pdf`)});
   }
-  return {workspace, index, bytes, confirm, packet, attachment: {documentId, sha256: createHash("sha256").update(bytes).digest("hex")}};
+  return {state, facts, workspace, index, bytes, confirm, packet, attachment: {documentId, sha256: createHash("sha256").update(bytes).digest("hex")}};
 }
+
+it("prints the second employer's original Roth W-2 after reconciling the sole annual plan", async () => {
+  const source = await withCopyB(2026, "single", [["AA", "3000.00"]]);
+  try {
+    const jobs = source.state.sectionData["income-w2"]?.entries;
+    assert.ok(jobs);
+    Object.assign(jobs[0], { wages: "35000", federalWithheld: "3300", socialSecurityWages: "35000",
+      socialSecurityWithheld: "2170", medicareWages: "35000", medicareWithheld: "507.50" });
+    jobs[1].box12CodeAA = "3000";
+    source.facts.traditional401k = { plan: "non-simple-401k-with-designated-roth", planSourceReference: "Second employer annual plan record",
+      totalElectiveDeferrals: "3000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+    const verified = await source.confirm();
+    assert.ok(verified.attachment);
+    const packet = await source.packet(verified.attachment);
+    expect(packet.lines).toMatchObject({ "1a": "55000", "16": "4423", "25a": "4400", "37": "23" });
+    expectOriginalCopy(packet.employeeCopyBs[1], source.bytes);
+    jobs[1].box12CodeAA = "2999";
+    await expect(source.confirm()).rejects.toThrow(/Box 12 Code AA/);
+  } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
+});
 
 describe.each([2025, 2026] as const)("annual %i original", year => {
   describe.each(["single", "mfj", "hoh"] as const)("%s wage return", status => {

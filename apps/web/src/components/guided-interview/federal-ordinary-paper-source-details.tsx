@@ -150,6 +150,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const exception = draft.capitalDistributionException;
   const sources = readConfirmedGuidedFederalPaperSources(state);
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
+  const planEmployers = canConfirmSingleEmployeePlan(state, payroll.length)
+    ? payroll.filter(entry => ordinaryPlanPayrollFields.some(field => parseGuidedDisplayAmount(entry[field]).gt(0))) : [];
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && (sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 
   return (
@@ -285,8 +287,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           </div>
           {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
-          {((canConfirmSingleEmployeePlan(state, payroll.length) && ordinaryPlanPayrollFields.map(field => payroll[0]?.[field]).some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
-            <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
+          {two && planEmployers.length > 1 ? <p>Both W-2s report retirement contributions. Review both plan records and the combined annual limit before preparing the return.</p>
+            : (planEmployers.length > 0 || draft.traditional401k) &&
+              <Traditional401kPaperFields employerName={two ? planEmployers[0]?.employerName : undefined}
+                value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           {(hasGuidedDependentStudentFacts(state) || draft.dependentStudent) && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
           {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields retirement={retirement} value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}

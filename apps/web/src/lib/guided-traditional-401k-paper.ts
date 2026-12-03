@@ -19,8 +19,10 @@ export function isSingleWagePlanReturn(state: GuidedFlowState, wageCount: number
 }
 
 export function canConfirmSingleEmployeePlan(state: GuidedFlowState, wageCount: number) {
-  return isSingleWagePlanReturn(state, wageCount) ||
-    (wageCount === 1 && !state.segmentation.lifeEvents.length && hasGuidedBankInterestPaperFacts(state));
+  if (state.segmentation.filingStatus !== "single" || state.segmentation.lifeEvents.length) return false;
+  const types = state.segmentation.incomeTypes;
+  if (types.length === 1 && types[0] === "w2-wages") return wageCount === 1 || wageCount === 2;
+  return wageCount === 1 && hasGuidedBankInterestPaperFacts(state);
 }
 
 export function readTraditional401kPlan(state: GuidedFlowState, wageCount: number, payroll: OrdinaryPlanPayroll & { wages: string }, originalReference: string, draft?: GuidedTraditional401kDraft) {

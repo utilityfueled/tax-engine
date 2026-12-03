@@ -3,13 +3,14 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { d } from "@/utils/decimal";
+import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
   type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { expectedGuidedDaycareBox10 } from "./guided-daycare-employee-benefits";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
-import { checkOrdinaryEmployeeStatus, checkDependentCareBenefits, checkW2PayrollTaxes, checkWageOnlyAllocatedTips, matchesFederalW2Original } from "./verified-federal-w2-original";
+import { checkOrdinaryEmployeeStatus, checkDependentCareBenefits, checkPrintedPayrollCodes, checkW2PayrollTaxes, checkWageOnlyAllocatedTips, matchesFederalW2Original } from "./verified-federal-w2-original";
 import { isStartedW2 } from "./guided-w2-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
@@ -31,7 +32,10 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const { w2, ...commonSources } = first.sources;
   const sources = { ...commonSources, w2s: [w2, second.sources.w2] as const };
   const { originalW2, onlyOrdinaryWagesAndWithholdingConfirmed: _single, ...common } = first.workpaper;
+  const plan = first.paper.traditional401k ?? second.paper.traditional401k;
+  if (draft.traditional401k && !plan) throw new Error("Match the annual employer plan record to the W-2 showing the contribution.");
   const workpaper = { ...common, onlyTwoOrdinaryW2sAndWithholdingConfirmed: true as const,
+    ...(plan ? { traditional401k: plan } : {}),
     canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(sources), originalW2s: [originalW2, second.workpaper.originalW2] as const };
   return { sources, workpaper, paper: { ...identity, originalW2s } };
 }
@@ -83,9 +87,12 @@ async function verifyHouseholdOriginal(file: File, state: GuidedFlowState, origi
   checkOrdinaryEmployeeStatus(actual);
   checkWageOnlyAllocatedTips(actual);
   checkDependentCareBenefits(actual, expectedBenefits);
-  if (!actual.box12Entries || actual.box12Entries.some(row => row.code !== "DD" && d(row.amount).gt(0))) {
-    throw new Error("Review the reported Box 12 codes for this employee. This wage-only return supports informational Code DD. Retirement deferrals and Code W HSA contributions need additional review.");
+  const twoJobs = hasTwoEmployerPaperFacts(state);
+  if (!actual.box12Entries || actual.box12Entries.some(row => row.code !== "DD" && d(row.amount).gt(0) &&
+    !(twoJobs && ordinaryPlanPayrollFields.some(field => field === "box12Code" + row.code)))) {
+    throw new Error("Review the reported Box 12 codes for this employee. Code W HSA contributions require Form 8889 review.");
   }
+  if (twoJobs) checkPrintedPayrollCodes(actual, entry);
   checkW2PayrollTaxes(actual, entry);
 }
 

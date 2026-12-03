@@ -71,7 +71,7 @@ const additionalFormForCode = new Map([
   ["T", "Determine the taxable and excludable employer adoption benefits on Form 8839."],
 ]);
 
-function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
+export function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
   for (const entry of actual.box12Entries ?? []) {
     const required = additionalFormForCode.get(entry.code);
     if (required && parseGuidedCurrency(entry.amount).gt(0)) {

@@ -34,8 +34,8 @@ lines:
       Two different employers paid $15,000.25 and $20,000.25 and withheld
       $899.25 and $1,600.25, respectively. The combined wages round to
       $35,001 and total withholding to $2,500. The 2025 single-filer tax
-      table gives $2,075 and the full refund is $425. Under the provisional
-      2026 table the tax is $2,023 and the refund is $477. Carry the full
+      table gives $2,075 and the full refund is $425. Under the final
+      2026 Publication 1040 tax table the tax is $2,023 and the refund is $477. Carry the full
       overpayment to line 35a only when the taxpayer elects the matching
       direct deposit, with none applied to next year. On reopening, require
       a new election and match both originals to their own employer.
@@ -52,3 +52,17 @@ lines:
       require the corresponding payroll and tax review. Informational code DD alone and zero amounts
       do not require an additional schedule. Reference: https://www.irs.gov/instructions/i8889
     testRef: "tests/apps/web/household-w2-original-boxes.test.ts::requires HSA review for the employee's uploaded Code W before confirmation and on reopened paper"
+  - line: "1a, 11b, 16, 25a, 37 with one workplace plan"
+    description: "A single employee changed jobs and contributed to an ordinary retirement plan at only one employer"
+    formula: |
+      Check each employer's original and add both Box 1 amounts. The employee
+      identifies the single participating plan and its annual record. Match its
+      eligible payroll codes to that employer's original and regular annual
+      limit. Do not deduct the payroll deferral again. A second contributing
+      employer or a possible Form 8880 credit needs separate reconciliation.
+      With $20,000 and $35,000 taxable wages, $3,000 of traditional 401(k)
+      contributions at only one job and $4,400 total withholding, the final
+      tables show $4,475 tax and $75 due in 2025, or $4,423 tax and $23 due
+      in 2026. Use the worker's combined AGI for the retirement credit limit.
+    irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/publications/p525; https://www.irs.gov/forms-pubs/about-form-8880; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
+    testRef: "tests/apps/web/two-employer-paper.test.ts::reconciles the sole workplace plan against its employer after changing jobs"
