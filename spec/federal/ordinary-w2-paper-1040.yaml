@@ -10,6 +10,15 @@ notes: |
   2025 instructions and table for the positive control. The taxpayer must
   sign and date the printed return and attach the employee Copy B.
 lines:
+  - line: "Form 1040 mailing address"
+    description: "Find the mailing address for a reviewed annual paper return"
+    formula: |
+      For the 2025 control, link to the IRS Form 1040 mailing directory once the
+      original and return are reconciled. Select the taxpayer's state and the
+      column for whether a payment is enclosed. A balance due alone does not
+      determine the address. Keep the 2026 mailing step behind the annual hold.
+    irsReference: "https://www.irs.gov/filing/where-to-file-paper-tax-returns-with-or-without-a-payment"
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"
   - line: "2026 Form 1040 lines 12f, 13a and 13b"
     description: "Annual deduction fields on the final printed 2026 Form 1040"
     formula: "Print nonitemizer cash gifts at 12f, Schedule 1-A additional deductions at 13a, and the qualified business income deduction at 13b. Line 14 sums lines 12e, 12f, 13a and 13b."

@@ -23,9 +23,19 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     workspace.returnSummary.targetTaxYear = year;
     const render = () => renderToStaticMarkup(<OrdinaryW2FilingSummary state={loadGuidedFlowState(localStorage, workspace.id) ?? state} workspace={workspace} />);
     expect(render()).toContain("Confirm your W-2");
+    const directory = "https://www.irs.gov/filing/where-to-file-paper-tax-returns-with-or-without-a-payment";
+    expect(render()).not.toContain(directory);
     state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, ordinaryW2PaperFacts(year));
     expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
     const html = render();
+    const summary = new DOMParser().parseFromString(html, "text/html");
+    const mailingLink = summary.querySelector('a[rel~="noreferrer"]');
+    if (year === 2025) {
+      expect(mailingLink?.getAttribute("href")).toBe(directory);
+      expect(mailingLink?.parentElement?.textContent).toContain("whether you enclose a payment");
+    } else {
+      expect(html).not.toContain(directory);
+    }
     for (const amount of ["35000", "2000", ...(year === 2025 ? ["2075", "75"] : ["2023", "23"])]) {
       expect(html).toContain(`<dd>$${amount}</dd>`);
     }
