@@ -33,8 +33,9 @@ export function OhioW2PaperCopy(props: Props) {
   const { state, workspace } = props;
   const draft = state.federalOrdinaryPaperDraft;
   const entries = state.sectionData["income-w2"]?.entries ?? [];
-  const joint = state.segmentation.filingStatus === "mfj" && draft?.confirmation && draft.jointWages?.onlyWagesConfirmed === true
-    && (entries.length === 1 ? Boolean(draft.jointWages.noIncomeSpouse) : entries.length === 2 && Boolean(draft.secondW2));
+  const joint = state.segmentation.filingStatus === "mfj" && draft?.confirmation && (draft.jointWages?.onlyWagesConfirmed === true ||
+    (entries.length === 2 && draft.jointWages?.child?.ordinaryWagesAndChildCreditOnly === true && !draft.jointWages.secondChild))
+    && (entries.length === 1 ? Boolean(draft.jointWages?.noIncomeSpouse) : entries.length === 2 && Boolean(draft.secondW2));
   if (state.taxYear !== 2025 || workspace.returnSummary.targetTaxYear !== 2025 || state.segmentation.stateCode !== "OH"
     || (state.segmentation.filingStatus !== "single" && !joint)) return null;
   return <OhioPrivatePaperForm {...props} />;
@@ -114,6 +115,13 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       {state.segmentation.filingStatus === "mfj" && fields.slice(0, 4).map(([key, label]) => <label key={key}>{label}
         <input autoComplete="off" value={second[key] ?? ""} onChange={event => editSecond(key, event.target.value)} /></label>)}
       {secondFields.map(([key, label]) => <label key={key}>{label} <input autoComplete="off" value={second[key]} onChange={event => editSecond(key, event.target.value)} /></label>)}
+    </fieldset>}
+    {state.federalOrdinaryPaperDraft?.jointWages?.child?.ordinaryWagesAndChildCreditOnly && <fieldset disabled={pending}>
+      <legend>Ohio Schedule of Dependents</legend>
+      <p>Child’s middle initial on the Ohio schedule: {state.federalOrdinaryPaperDraft.jointWages.child.ohioMiddleInitial?.trim().toUpperCase() || "None"}.</p>
+      <label><input type="checkbox" checked={paper.dependentRecordConfirmed ?? false}
+        onChange={event => edit("dependentRecordConfirmed", event.target.checked)} /> I checked the child’s full name, middle initial or absence of one, SSN, date of birth and relationship
+        against the child’s records and our federal return. We have no other Ohio deductions or credits.</label>
     </fieldset>}
     <fieldset disabled={pending}>
       <legend>Mailing address and telephone for your Ohio return</legend>

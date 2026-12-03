@@ -27,7 +27,7 @@ if "--saved-interview" in sys.argv or "--joint" in sys.argv:
     for remaining in expected[1:]:
         remaining["TP_SSN1"] = "111223333"
 
-if "--joint" in sys.argv:
+if "--joint" in sys.argv and "--child" not in sys.argv:
     wages, owner = sys.argv[-2:]
     assert owner in ("primary", "spouse")
     assert wages in ("34250", "35000")
@@ -71,6 +71,31 @@ if "--joint" in sys.argv:
         page_indices[2:2] = [6, 7]
         expected[2:2] = [{"TP_SSN1": "111223333", "SchedC_L9": "40", "SchedC_L10": "40", "SchedC_L12": "0"},
                          {"TP_SSN1": "111223333", "SchedC_L40": "40"}]
+
+if "--child" in sys.argv:
+    statuses.update({"CHK_FILING_STATUS": "/2", "CHK_SP_RES": "/1"})
+    expected[0].update({"SP_FN": "CASEY", "SP_MI": "J", "SP_LN": "RIVER", "SP_SSN": "234567888",
+                        "L1": "75000", "L3": "75000", "L4_EXEMPT": "3", "L4": "6450", "L5": "68550", "L7": "68550"})
+    expected[1].update({"L7a": "68550", "L8A": "1511", "L8C": "1511", "L9": "151", "L10": "1360", "L13": "1360",
+                        "L14": "1700", "L17": "1700", "L19": "1700", "L23": "340", "L26": "340"})
+    expected[2].update({"SchedW_A": "1700", "SchedW_B_L1_PS": "P", "SchedW_B_L1_EIN": "907000621", "SchedW_B_L1_OHID": "07100421",
+                        "SchedW_B_L1_WAGE": "45000", "SchedW_B_L1_FITW": "3000", "SchedW_B_L1_OHWAGE": "45000", "SchedW_B_L1_OHIT": "1000",
+                        "SchedW_B_L2_PS": "S", "SchedW_B_L2_EIN": "907000622", "SchedW_B_L2_OHID": "07100422",
+                        "SchedW_B_L2_WAGE": "30000", "SchedW_B_L2_FITW": "1500", "SchedW_B_L2_OHWAGE": "30000", "SchedW_B_L2_OHIT": "700"})
+    page_indices[2:2] = [6, 7, 8, 9]
+    expected[2:2] = [
+        {"TP_SSN1": "111223333", "SchedC_L1": "1511", "SchedC_L9": "0", "SchedC_L11": "1511", "SchedC_L12_JFC": "10", "SchedC_L12": "151"},
+        {"TP_SSN1": "111223333", "SchedC_L36": "151", "SchedC_L37": "1360", "SchedC_L40": "151"},
+        {"TP_SSN1": "111223333", "SchedJ_L1_DEP_SSN": "345678910", "SchedJ_L1_DEP_DOB": "04-07-2017", "SchedJ_L1_DEP_RS": "DAUGHTER",
+         "SchedJ_L1_DEP_FN": "AVERY", "SchedJ_L1_DEP_MI": "Q", "SchedJ_L1_DEP_LN": "RIVER", "SchedJ_L2_DEP_SSN": ""},
+        {"TP_SSN1": "111223333", "SchedJ_L8_DEP_SSN": ""},
+    ]
+    signature_page = filled.pages[1].extract_text()
+    assert "Primary signature" in signature_page and "Spouse’s signature" in signature_page
+    statement = filled.pages[-1].extract_text().splitlines()
+    for name, ein, amount in [("JORDAN A EXAMPLE", "90-7000621", "45000.00"), ("CASEY J RIVER", "90-7000622", "30000.00")]:
+        index = statement.index(name)
+        assert ein in statement[index + 1] and statement[index + 2] == amount
 
 assert len(filled.pages) == len(page_indices) + int("--working" in sys.argv)
 for page, original, wanted in zip(filled.pages, [blank.pages[i] for i in page_indices], expected):

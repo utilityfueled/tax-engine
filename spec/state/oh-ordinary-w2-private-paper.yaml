@@ -109,3 +109,25 @@ lines:
       - "https://codes.ohio.gov/ohio-revised-code/section-5747.08"
       - "https://tax.ohio.gov/individual/resources/self-help-library/interest-calculator"
     testRef: "tests/apps/web/saved-ohio-two-earner-joint-paper.test.ts::prints the Ohio balance with interest through %s"
+  - line: "joint-two-wages-and-child"
+    description: "Identified full-year Ohio joint paper return with two wage earners and one federally claimed child"
+    formula: |
+      Require the ordinary 2025 federal joint two-W-2 family proof with one child and nonrefundable
+      federal child tax credit, no federal EIC and no care credit, both current wage originals,
+      two Ohio-resident spouse records, and a confirmed Ohio refund account with no further
+      credits or payments. Reconcile the actual dependent identity, birth date, precise federal
+      relationship and middle initial (including explicitly confirmed absence). The Ohio booklet
+      pp. 16–17 allows both spouses and the dependent claimed on the federal return. Its $75,000
+      joint example yields three exemptions of $2,150. Final 2025 IT 1040 line 4 is $6,450.
+      With $45,000 and $30,000 in cash wages, line 5 is $68,550, line 8c is $1,511 and the
+      statutory 10% joint credit is $151. Line 13 is $1,360. With $1,700 withheld, line 26
+      is $340. Include the official Schedule of Dependents in sequence, with identity and SSN,
+      no unused rows filled, both official schedule pages and the existing signed-return spaces,
+      both owners' withholding rows and the separate statement of qualifying earnings. The IRS
+      CTC remains on the federal return. State credit or tax-account complications require review.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+      - "https://tax.ohio.gov/individual/get-a-form"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+    testRef: "tests/apps/web/saved-ohio-two-earner-joint-paper.test.ts::prints the Ohio joint two-earner return and full dependent schedule"

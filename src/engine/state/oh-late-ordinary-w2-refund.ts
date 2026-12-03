@@ -12,7 +12,7 @@ export const OHIO_LATE_JOINT_W2_BALANCE = "ohio-2025-late-joint-w2-balance" as c
 /** Spec state/oh-ordinary-w2-private-paper.yaml#joint-two-earners-late-balance. */
 export function lateJointW2BalanceAccount(input: TaxYearInput, facts: OhioPaymentFacts): boolean {
   const payment = facts.remainingTaxPayment, timing = facts.currentTiming;
-  return input.w2s.length === 2 && hasOrdinaryOhioJointW2Sources(input) && timing.kind === "expected"
+  return !input.taxpayer.dependents.length && input.w2s.length === 2 && hasOrdinaryOhioJointW2Sources(input) && timing.kind === "expected"
     && payment.status === "expected_payment" && payment.noAssessmentAndFullElectronicPaymentConfirmed === true
     && timing.expectedDate === timing.asOfDate && payment.date === timing.expectedDate && payment.date > "2026-04-15" && payment.date <= "2026-12-31"
     && new Decimal(payment.amountAppliedToTax).gt(1) && new Decimal(payment.amountAppliedToTax).lte(500)

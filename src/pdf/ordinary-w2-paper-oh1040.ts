@@ -23,6 +23,7 @@ export interface OhioW2PaperDetails {
   street: string; apartment: string; city: string; state: string; zip: string; telephone: string; confirmed: boolean;
   /** Copy 2 boxes of the second through seventh W-2, in the return's W-2 order (Schedule of Withholding rows 2-7). */
   additionalCopies?: OhioW2PaperCopy[];
+  dependentRecordConfirmed?: boolean;
 }
 /** The employer and wage boxes of one more W-2 Copy 2; a joint return requires the other employee's original identity too. */
 export interface OhioW2PaperCopy {
@@ -34,7 +35,10 @@ const upper = (text: string) => text.trim().replace(/\s+/gu, " ").toUpperCase();
 const domesticStates = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
 
 type OhioPaperPerson = { firstName: string; middleInitial?: string; lastName: string; ssn: string };
-type JointOhioPaper = { primary: OhioPaperPerson; spouse: OhioPaperPerson; form1040Agi: string };
+type JointOhioPaper = {
+  primary: OhioPaperPerson; spouse: OhioPaperPerson; form1040Agi: string;
+  child?: { firstName: string; lastName: string; ssn: string; dateOfBirth: string; middleInitial: string; relationship?: string };
+};
 
 function matchesOhioPaperPerson(printed: OhioPaperPerson, person: TaxYearInput["taxpayer"]["primary"]) {
   const given = upper([printed.firstName, printed.middleInitial].filter(Boolean).join(" "));
@@ -54,11 +58,24 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     || !matchesOhioPaperPerson(joint.spouse, taxpayer.spouse))) {
     throw new Error("Confirm both spouses' federal identities, their original wage statements and both full-year Ohio residence records.");
   }
+  const child = joint?.child;
+  const dependent = taxpayer.dependents[0];
+  if (child || dependent || paper.dependentRecordConfirmed) {
+    if (!child || !dependent || taxpayer.dependents.length !== 1 || !twoEarners || !paper.dependentRecordConfirmed ||
+      typeof child.middleInitial !== "string" || !/^[A-Z]?$/u.test(upper(child.middleInitial)) ||
+      !(child.relationship === "Son" || child.relationship === "Daughter") || dependent.relationship !== "child" ||
+      upper(child.firstName) !== upper(dependent.firstName) || upper(child.lastName) !== upper(dependent.lastName) ||
+      child.dateOfBirth !== dependent.dateOfBirth || child.ssn.replaceAll("-", "") !== dependent.ssn.replaceAll("-", "") ||
+      [primary.ssn, taxpayer.spouse?.ssn].some(ssn => ssn?.replaceAll("-", "") === child.ssn.replaceAll("-", "")) ||
+      payments?.remainingTaxPayment.status !== "no_remaining_tax") {
+      throw new Error("Confirm the dependent’s name, middle initial, relationship, birth date and SSN against the joint federal return and child records.");
+    }
+  }
   const [w2] = input.w2s;
   const original = w2?.stateLocalSources;
   const copies = [paper, ...(paper.additionalCopies ?? [])];
   const balance = payments?.remainingTaxPayment.status === "expected_payment";
-  if (taxpayer.taxYear !== 2025 || (!joint && (taxpayer.filingStatus !== "single" || taxpayer.spouse)) || taxpayer.dependents.length
+  if (taxpayer.taxYear !== 2025 || (!joint && (taxpayer.filingStatus !== "single" || taxpayer.spouse))
     || !w2 || input.w2s.length !== copies.length || copies.length > 7 || input.w2s.some(item => (!joint && item.accountHolder !== "primary") || item.taxYear !== 2025 || !item.stateLocalSources)
     || (!joint && w2.accountHolder !== "primary") || w2.taxYear !== 2025 || !original
     || input.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== false || input.standardDeductionFacts.primaryDeathDate
@@ -160,6 +177,9 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   }
   if (joint && (!it.line1_federalAgi.eq(joint.form1040Agi) || (!twoEarners && !refundOk)))
     throw new Error("Check the settlement against the Ohio return and the income against the current joint Form 1040.");
+  if (child && (!refundOk || !it.line4_exemptions.eq(it.exemptionAmountPerPerson.times(3)))) {
+    throw new Error("Review the three Ohio exemptions and the refund on this family return.");
+  }
   const includeCredits = !credits.line40_totalNonrefundableCredits.isZero();
   const template = Uint8Array.from(args.template);
   if (bytesToHex(sha256(template)) !== ohio2025BundleHash) throw new Error("Unexpected final 2025 Ohio IT 1040 template revision.");
@@ -171,12 +191,19 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     ...(joint ? { SP_FN: upper(joint.spouse.firstName), SP_MI: upper(joint.spouse.middleInitial ?? ""),
       SP_LN: upper(joint.spouse.lastName), SP_SSN: joint.spouse.ssn.replaceAll("-", "") } : {}),
     ADDRESS1: upper(paper.street), ADDRESS2: upper(paper.apartment), CITY: upper(paper.city), STATE: upper(paper.state),
-    ZIP: paper.zip, PHONE_NUM: phone, SD_NUM: header.schoolDistrictNumber, COUNTY: header.ohioCounty, L4_EXEMPT: joint ? "2" : "1",
+    ZIP: paper.zip, PHONE_NUM: phone, SD_NUM: header.schoolDistrictNumber, COUNTY: header.ohioCounty, L4_EXEMPT: String(1 + Number(Boolean(joint)) + taxpayer.dependents.length),
     L7a: it.line7_taxableNonbusinessIncome.toFixed(0), SchedW_A: it.line14_ohioWithholding.toFixed(0), SchedW_B_L1_PS: w2.accountHolder === "spouse" ? "S" : "P",
     SchedW_B_L1_EIN: ein, SchedW_B_L1_OHID: paper.ohioEmployerID.slice(0, 8), SchedW_B_L1_WAGE: roundDollar(d(w2.wages)).toFixed(0),
     SchedW_B_L1_FITW: roundDollar(d(w2.federalWithheld)).toFixed(0), SchedW_B_L1_OHWAGE: roundDollar(d(row.wages)).toFixed(0),
     SchedW_B_L1_OHIT: roundDollar(d(row.withheld)).toFixed(0),
   };
+  if (child) {
+    const [year, month, day] = child.dateOfBirth.split("-");
+    Object.assign(values, {
+      SchedJ_L1_DEP_FN: upper(child.firstName), SchedJ_L1_DEP_MI: upper(child.middleInitial), SchedJ_L1_DEP_LN: upper(child.lastName),
+      SchedJ_L1_DEP_RS: upper(child.relationship ?? ""), SchedJ_L1_DEP_DOB: [month, day, year].join("-"), SchedJ_L1_DEP_SSN: child.ssn.replaceAll("-", ""),
+    });
+  }
   for (const [index, copy] of copies.entries()) {
     const item = input.w2s[index], copyRow = rows[index];
     if (index === 0 || !item || !copyRow) continue;
@@ -208,7 +235,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   selectOhioStatus(bundle, "CHK_PRIM_RES", "1");
   await flattenOhioTemplate(bundle, true);
   const packet = await PDFDocument.create();
-  const pages = includeCredits ? [0, 1, 6, 7, 10, 11] : [0, 1, 10, 11];
+  const pages = [0, 1, ...(includeCredits ? [6, 7] : []), ...(child ? [8, 9] : []), 10, 11];
   for (const page of await packet.copyPages(bundle, pages)) packet.addPage(page);
   if (joint && jointCredit.gt(0)) {
     // Ohio 2025 booklet p. 29 requires a separate statement listing qualifying income for each spouse.

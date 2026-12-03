@@ -6,9 +6,9 @@ import { RefundableFields } from "./refundable-child-paper-fields";
 import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, primaryName, spouseName, bankInterest = false, onChange }: {
+export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, ohio2025, primaryName, spouseName, bankInterest = false, onChange }: {
   planEmployers?: ReadonlyArray<Pick<W2EntryData, "accountHolder" | "employerName">>;
-  oneW2?: boolean; primaryName?: string; spouseName?: string;
+  ohio2025?: boolean; oneW2?: boolean; primaryName?: string; spouseName?: string;
   bankInterest?: boolean; value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
@@ -122,6 +122,8 @@ export function JointWagePaperFields({ value, year, childrenNames, planEmployers
         : <button type="button" onClick={() => edit({ daycare: {}, onlyWagesConfirmed: undefined,
             child: { ...child, ordinaryWagesAndChildCreditOnly: undefined } })}>Add daycare payment records</button>)}
       {facts.daycare && <DaycarePaperFields receipt={facts.daycare} joint onChange={daycare => edit({ daycare })} />}
+      {ohio2025 && !oneW2 && !facts.daycare && <TextFact label="Child’s middle initial for the Ohio Schedule of Dependents, if any"
+        value={child.ohioMiddleInitial ?? ""} onChange={ohioMiddleInitial => updateChild({ ohioMiddleInitial })} />}
       <ChildPaperFields child={child} updateChild={updateChild} joint refundable={Boolean(facts.daycare || facts.refundableChild)} />
       {facts.refundableChild && <RefundableFields joint year={year} facts={facts.refundableChild}
         update={patch => edit({refundableChild:{...facts.refundableChild,...patch}})} />}

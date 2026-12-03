@@ -15,6 +15,7 @@ import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { isStartedW2 } from "./guided-w2-facts";
 
 export interface JointChildDraft {
+  ohioMiddleInitial?: string;
   sourceReference?: string; relationship?: "" | "Son" | "Daughter";
   sharedUsHomeConfirmed?: boolean | null; dependencyTestsConfirmed?: boolean | null;
   noForm8862Required?: boolean | null; fullTimeStudent?: boolean | null; permanentlyDisabled?: boolean | null;

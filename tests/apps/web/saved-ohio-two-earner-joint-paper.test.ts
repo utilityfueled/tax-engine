@@ -19,7 +19,7 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { saveAndReopen } from "./pa-private-paper-sources";
 
-function workingCouple(secondWages = "15000", due = false, firstWages = "20000", late?: { date: string; confirmed?: boolean; principal?: string; paymentDate?: string; asOfDate?: string }) {
+function workingCouple(secondWages = "15000", due = false, firstWages = "20000", late?: { date: string; confirmed?: boolean; principal?: string; paymentDate?: string; asOfDate?: string }, withChild = false) {
   const single = ohioPrivateTwoW2Guided();
   const { state, draft } = jointWageInterview(2025);
   state.segmentation.stateCode = "OH";
@@ -27,6 +27,17 @@ function workingCouple(secondWages = "15000", due = false, firstWages = "20000",
   const personal = required(state.sectionData["personal-info"]);
   Object.assign(personal, { addressLine1: singlePersonal.addressLine1, addressLine2: "", state: "OH", city: singlePersonal.city,
     zip: singlePersonal.zip, stateResidency: "full-year" });
+  const familyDraft = withChild ? { ...draft, jointWages: { ...draft.jointWages, onlyWagesConfirmed: false,
+    child: { ohioMiddleInitial: "Q", sourceReference: "Birth and school records", relationship: "Daughter" as const, sharedUsHomeConfirmed: true,
+      dependencyTestsConfirmed: true, noForm8862Required: true, fullTimeStudent: true, permanentlyDisabled: false, ordinaryWagesAndChildCreditOnly: true } } } : draft;
+  if (withChild) {
+    personal.dependentCount = "1";
+    personal.dependentCountConfirmedForYear = undefined;
+    personal.employmentValidSsnIssuedByDueDate = true;
+    personal.childTaxCredit = { bonaFidePuertoRicoResident: false, puertoRicoExcludedIncome: "0", form4563ExcludedIncome: "0" };
+    personal.dependents = [{ firstName: "Avery", lastName: "River", ssn: "345-67-8910", dateOfBirth: "2017-04-07",
+      monthsLivedWithYou: "12", relationship: "child", qualifiesForCTC: true, ctcSsnEligible: true, qualifiesForEIC: true, qualifiesForODC: false }];
+  }
   const entered = required(single.sectionData["income-w2"]);
   state.sectionData["income-w2"] = entered;
   const [first, second] = [required(entered.entries[0]), required(entered.entries[1])];
@@ -38,6 +49,10 @@ function workingCouple(secondWages = "15000", due = false, firstWages = "20000",
     owner.medicareWithheld = new Decimal(wages).times(".0145").toFixed(2);
   }
   if (new Decimal(secondWages).lt(second.federalWithheld)) second.federalWithheld = "50";
+  if (withChild) {
+    first.stateWithheld = "1000"; second.stateWithheld = "700";
+    first.federalWithheld = "3000"; second.federalWithheld = "1500";
+  }
   if (due) { first.stateWithheld = "188"; second.stateWithheld = "100"; }
   for (const [i, item] of [first, second].entries()) {
     const source = required(item.stateLocalSources);
@@ -65,7 +80,7 @@ function workingCouple(secondWages = "15000", due = false, firstWages = "20000",
   const ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(input, { ...enteredOhioHeaderDraft(),
     owner: { accountHolder: "primary", originalTaxpayer: { firstName, lastName, ssn, dateOfBirth: required(dateOfBirth) } } }, ohioResidency, ohioPayments);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "", ohioResidency, ohioPayments, ohioReturnHeaderSources };
-  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft);
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, familyDraft);
   const copies = [first, second].map((entry, i) => {
     const person = i ? draft.secondW2 : draft;
     return { firstName: person.employeeFirstName, middleInitial: person.employeeMiddleInitial, lastName: person.employeeLastName, ssn: person.employeeSsn,
@@ -127,4 +142,24 @@ it("requires a current unassessed balance and payment of the entire tax on the f
   workspace.returnSummary.targetTaxYear = 2025;
   await expect(prepareSavedOhioW2PaperPacket({ state: saveAndReopen(workspace.id, family.state), workspace,
     cacheWorkspaceId: null, paper: family.paper, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), observedThrough: family.today })).rejects.toThrow(/remaining Ohio tax|amount|payment/);
+});
+
+it("prints the Ohio joint two-earner return and full dependent schedule", async () => {
+  const { state, paper, today } = workingCouple("30000", false, "45000", undefined, true);
+  const workspace = createWorkspaceRecord("oh-parents");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const args = { state: saveAndReopen(workspace.id, state), workspace, cacheWorkspaceId: null, paper: {
+    ...paper, dependentRecordConfirmed: true,
+  }, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), observedThrough: today };
+  const result = await prepareSavedOhioW2PaperPacket(args);
+  expect([result.pageCount, result.refund, result.amountDue]).toEqual([9, "340", "0"]);
+  execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-private-w2-cells.py",
+    "forms/blank/2025/oh-it1040-bundle.pdf", "--child", "--working", "--joint", "75000", "primary"], { input: result.packet });
+  await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...args.paper, dependentRecordConfirmed: false } })).rejects.toThrow(/child|dependent/i);
+  const stale = structuredClone(args.state);
+  const draft = required(stale.federalOrdinaryPaperDraft);
+  required(required(draft.jointWages).child).ohioMiddleInitial = "AB";
+  await expect(prepareSavedOhioW2PaperPacket({ ...args, state: stale })).rejects.toThrow();
+  stale.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(stale, draft);
+  await expect(prepareSavedOhioW2PaperPacket({ ...args, state: stale })).rejects.toThrow(/child|dependent/i);
 });

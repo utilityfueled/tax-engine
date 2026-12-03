@@ -1,4 +1,6 @@
 import Decimal from "decimal.js";
+import { isActualDate } from "@/utils/civil-date.js";
+import { sumStrings } from "@/utils/decimal.js";
 import type { Form1099Int, TaxYearInput } from "./inputs.js";
 import { OrdinaryBankInterestSchema } from "./ordinary-bank-interest.js";
 
@@ -42,7 +44,14 @@ function ordinaryOhioWageSources(input: TaxYearInput, joint: boolean): boolean {
     || !standardDeductionFacts || standardDeductionFacts.primaryCanBeClaimedAsDependent !== false
     || !Object.values(standardDeductionFacts).every(value => value === false || value == null)) return false;
 
-  if (taxpayer.dependents.length || !w2s.length || w2s.length > (joint ? 2 : 1) || w2s.some(w2 => w2.taxYear !== 2025)) return false;
+  if (taxpayer.dependents.length) {
+    const [child] = taxpayer.dependents;
+    if (!joint || taxpayer.dependents.length !== 1 || w2s.length !== 2 || !child || child.relationship !== "child" ||
+      !isActualDate(child.dateOfBirth) || child.dateOfBirth <= "2008-12-31" || child.dateOfBirth > "2025-12-31" ||
+      !child.qualifiesForCTC || !child.ctcSsnEligible || child.qualifiesForODC || !child.qualifiesForEIC ||
+      child.monthsLivedWithYou <= 6 || sumStrings(...w2s.map(w2 => w2.wages)).lt("57554")) return false;
+  }
+  if (!w2s.length || w2s.length > (joint ? 2 : 1) || w2s.some(w2 => w2.taxYear !== 2025)) return false;
   if (joint) {
     const owners = w2s.map(w2 => w2.accountHolder);
     if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "married_filing_jointly" || !taxpayer.spouse || form1099Int.length
