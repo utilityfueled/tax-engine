@@ -12,7 +12,9 @@ import { enteredOhioHeaderDraft } from "./oh-return-header-sources";
 import { confirmCurrentOhioWorkspaceOriginals } from "./oh-workspace-actual-originals";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../guided-interview/ordinary-w2-paper";
 
-export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: string }, withholding = "600") {
+import { add2025OvertimeStatement } from "./ordinary-qualified-overtime";
+
+export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: string }, withholding = "600", overtimePremium?: string) {
   const state = ordinaryW2Interview(2025);
   state.segmentation.stateCode = "OH";
   const actual = ohioOrdinaryResidentOneW2Fixture(withholding);
@@ -26,6 +28,7 @@ export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: 
     medicareWages: "35000", medicareWithheld: "507.50", employerName: original.employer.name, employerEin: original.employer.ein,
     localWages: "0", localTaxWithheld: "0", localityName: "" });
   for (const key of [...W2_SOURCE_BOX12_FIELDS, "allocatedTips"] as const) entry[key] = required(original[key]);
+  const overtimePayroll = overtimePremium ? add2025OvertimeStatement(state, overtimePremium) : undefined;
   entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), 0, original.stateLocalSources);
   state.sectionData["state-return"] = { stateEstimatedPayments: [], additionalStateWithholding: "" };
   confirmCurrentOhioWorkspaceOriginals(state);
@@ -39,6 +42,8 @@ export function ohioPrivateW2Guided(planned?: { asOfDate: string; expectedDate: 
   const header = { ...enteredOhioHeaderDraft(), owner: { accountHolder: "primary" as const,
     originalTaxpayer: { firstName, lastName, ssn, dateOfBirth: required(dateOfBirth) } } };
   data.ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(federal, header, data.ohioResidency, data.ohioPayments);
-  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, ordinaryW2PaperFacts(2025));
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...ordinaryW2PaperFacts(2025),
+    ...(overtimePayroll ? { ordinaryReturnConfirmed: null, overtimePayroll } : {}),
+  });
   return state;
 }

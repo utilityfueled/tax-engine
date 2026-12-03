@@ -32,7 +32,7 @@ export interface OhioW2PaperCopy {
 const upper = (text: string) => text.trim().replace(/\s+/gu, " ").toUpperCase();
 const domesticStates = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" "));
 
-export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; bankForm1040Agi?: string }) {
+export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; template: Uint8Array; paper: OhioW2PaperDetails; bankForm1040Agi?: string; overtimeForm1040Agi?: string }) {
   const { input, paper } = args;
   const { taxpayer, ohioPayments: payments, ohioResidency: residence } = input;
   const { primary } = taxpayer;
@@ -100,6 +100,11 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     income = income.plus(bank.interestIncome);
   }
   const it = ohio.it1040, credits = ohio.scheduleOfCredits;
+  if ((input.schedule1A?.overtime?.length || args.overtimeForm1040Agi !== undefined) &&
+    (!input.schedule1A?.overtime?.length || input.w2s.length !== 1 || input.form1099Int.length || !args.overtimeForm1040Agi ||
+      !it.line1_federalAgi.eq(args.overtimeForm1040Agi))) {
+    throw new Error("Match the Ohio resident's wages and overtime to the AGI on the confirmed federal return.");
+  }
   const totalWithheld = rows.reduce((sum, item) => sum.plus(roundDollar(d(item?.withheld ?? "0"))), d(0));
   // Spec #exemption-credit: the only admitted credit is Schedule of Credits line 9 (line 10 = line 9; lines 36, 38, 39 zero).
   const exemptionCreditOnly = credits.line10_totalFirstBatch.eq(credits.line9_exemptionCredit) && credits.line36_totalSecondBatch.isZero()

@@ -20,7 +20,7 @@ import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { completeHsaSources } from "../../guided-interview/complete-facts";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
-import { emptySchedule1AData } from "@/lib/guided-schedule-1-a-facts";
+import { add2025OvertimeStatement } from "../../fixtures/ordinary-qualified-overtime";
 import { prepareSavedOvertimePaperPacket } from "@/lib/saved-overtime-paper-packet";
 import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 
@@ -79,17 +79,7 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   if (variant.ficaExempt) Object.assign(entry, { socialSecurityWages: "0", socialSecurityWithheld: "0", medicareWages: "0", medicareWithheld: "0" });
   if (variant.local) Object.assign(entry, { localWages: variant.local.wages, localTaxWithheld: variant.local.withheld, localityName: variant.local.name });
   for (const key of W2_SOURCE_BOX12_FIELDS) entry[key] = "0";
-  if (variant.overtimePremium) {
-    state.segmentation.lifeEvents = ["additional-deductions"];
-    person.employmentValidSsnIssuedByDueDate = true;
-    state.sectionData["additional-deductions"] = { schedule1A: {
-      ...emptySchedule1AData, sourceTaxYear: "2025", sourceFactsConfirmed: true, allSourcesIncluded: true,
-      sourceReference: "Annual payroll record", excludedPuertoRicoIncome: "0", form4563Exclusion: "0",
-      employeeTips: [], businessTips: [], vehicleLoans: [], seniorOwners: [],
-      overtime: [{ owner: "primary", compensationSourceId: "formW2:0", qualifiedPremium: variant.overtimePremium,
-        compensationExcludedFromWages: "0", requiredByFlsa: true, reportingSourceReference: "Employer premium statement" }],
-    } };
-  }
+  const overtimePayroll = variant.overtimePremium ? add2025OvertimeStatement(state, variant.overtimePremium) : undefined;
   if (variant.hsa) {
     entry.box12CodeW = variant.hsa;
     state.segmentation.lifeEvents = ["hsa-contributions"];
@@ -131,10 +121,7 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
     ...(variant.hsa ? { ordinaryReturnConfirmed: null, hsaReturnConfirmed: true } : {}),
-    ...(variant.overtimePremium ? { ordinaryReturnConfirmed: null, overtimePayroll: {
-      sourceTaxYear: "2025", statementDate: "2025-12-31", employerEin: entry.employerEin, employeeSsn: person.ssn,
-      qualifiedPremium: variant.overtimePremium, employerItemizedPremiumConfirmed: true, noOtherItemsExceptOvertimeConfirmed: true,
-    } } : {}),
+    ...(overtimePayroll ? { ordinaryReturnConfirmed: null, overtimePayroll } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   const wires = new Map<string, string>();
   const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),

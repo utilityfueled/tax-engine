@@ -9,6 +9,16 @@ notes: |
   A paper refund is sent to the mailing address on IT 1040. No bank details.
   Keep statewide public filing and all 2026 release gates closed.
 lines:
+  - line: "resident-overtime"
+    description: "One employee with ordinary wages and the federal qualified overtime deduction"
+    formula: |
+      The 2025 IT 1040 instructions for line 1 start with federal Form 1040 line 11a.
+      The Schedule 1-A qualified overtime deduction appears on federal line 13b,
+      after AGI. Retain the full wages including the premium on Ohio line 1 and
+      Schedule W. Using $35,000 wages, $1,000 of substantiated federal premium
+      and $600 withheld gives $35,000 Ohio AGI, $522 liability and a $78 refund.
+      Reconcile the year, sources and actual federal line 11a after reopening.
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::uses the full federal AGI for an Ohio worker with qualified overtime"
   - line: "IT1040-1-7"
     description: Confirm the single primary Ohio resident, actual county, non-taxing school district and one exemption.
     formula: Federal AGI plus additions less deductions is Ohio AGI. One exemption reduces Ohio income tax base. No business income. For wages 35000, additions and deductions 0, exemption 2400, lines 5 and 7 are 32600.
