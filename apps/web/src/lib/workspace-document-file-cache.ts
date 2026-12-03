@@ -170,6 +170,12 @@ async function getAliasedRecord(workspaceId: string, documentId: string) {
   return matches.length === 1 ? matches[0] ?? null : null;
 }
 
+export function pensionCopyBDocumentId(sha256: string) {
+  return `pension-copy-b:${sha256}`;
+}
+
+export const MAX_PENSION_COPY_B_BYTES = 10_000_000;
+
 export async function cacheWorkspaceDocumentFiles(
   workspaceId: string,
   uploads: WorkspaceDocumentFileUpload[],
@@ -269,6 +275,15 @@ export function storeNewWorkspaceDocumentFiles(workspaceId: string, uploads: Wor
 /** Recovery must not report success after falling back to an in-memory cache. */
 export function restoreWorkspaceDocumentFiles(workspaceId: string, uploads: WorkspaceDocumentFileUpload[]) {
   return writeDurableWorkspaceDocumentFiles(workspaceId, uploads, "restore");
+}
+
+/** Keep a matched Copy B at its content-derived key, including on reattachment. */
+export async function storePensionCopyB(workspaceId: string, digest: string, file: File) {
+  try {
+    await writeDurableWorkspaceDocumentFiles(workspaceId, [{ documentId: pensionCopyBDocumentId(digest), file }], "restore");
+  } catch (error) {
+    throw new Error("Could not save the original pension Copy B in this browser. Keep your file and try again.", { cause: error });
+  }
 }
 
 function selectedCacheKeys(

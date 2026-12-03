@@ -31,10 +31,10 @@ export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requi
     const attempt = ++request.current;
     try {
       const { inspectEmployerPensionCopyB } = await import("@/lib/ordinary-pension-copy-b");
-      const { cacheWorkspaceDocumentFiles } = await import("@/lib/workspace-document-file-cache");
+      const { storePensionCopyB } = await import("@/lib/workspace-document-file-cache");
       const copyBSha256 = await inspectEmployerPensionCopyB(file,state,value);
       if (attempt !== request.current) return;
-      await cacheWorkspaceDocumentFiles(cacheId,[{file,documentId:"pension-copy-b:"+copyBSha256}]);
+      await storePensionCopyB(cacheId, copyBSha256, file);
       if (attempt === request.current) edit({copyBSha256,copyBDelivery:"local-copy-b"});
     } catch (failure) {
       if (attempt === request.current) { edit({copyBSha256:undefined}); setError(failure instanceof Error ? failure.message : "Review the original pension Copy B."); }

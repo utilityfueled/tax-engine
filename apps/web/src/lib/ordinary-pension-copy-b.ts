@@ -4,7 +4,7 @@ import { d } from "@/utils/decimal";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import type { GuidedEmployerPension } from "./guided-employer-pension";
 import { loadPdfJs } from "./uploaded-document-detection";
-import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
+import { getCachedWorkspaceDocumentFile, MAX_PENSION_COPY_B_BYTES, pensionCopyBDocumentId } from "./workspace-document-file-cache";
 
 const mismatch = "The completed, one-page payer Copy B must match the year, payer, recipient, account, distribution code, amounts and withholding you entered. For a different printed layout, use the separately held paper original.";
 type Rect = readonly [number, number, number, number];
@@ -46,7 +46,7 @@ export function reconcileRetirementOriginalBoxes(year: 2025 | 2026, text: (rect:
 export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowState, proof: GuidedEmployerPension) {
   const year = state.taxYear, row = state.sectionData["income-retirement"]?.entries[0];
   const ssn = state.sectionData["personal-info"]?.ssn?.replace(/\D/gu, "");
-  if ((year !== 2025 && year !== 2026) || !row || !proof.recipientName || !proof.recipientTinLast4 || !ssn || !file.size || file.size > 10_000_000) throw new Error(mismatch);
+  if ((year !== 2025 && year !== 2026) || !row || !proof.recipientName || !proof.recipientTinLast4 || !ssn || !file.size || file.size > MAX_PENSION_COPY_B_BYTES) throw new Error(mismatch);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const hash = bytesToHex(sha256(bytes));
   const pdfjs = await loadPdfJs();
@@ -129,7 +129,7 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
 
 export async function readConfirmedPensionCopyB(state:GuidedFlowState, proof:GuidedEmployerPension, workspaceId:string|null) {
   if (proof.copyBDelivery !== "local-copy-b") return undefined;
-  const file = workspaceId && proof.copyBSha256 && await getCachedWorkspaceDocumentFile(workspaceId,"pension-copy-b:"+proof.copyBSha256);
+  const file = workspaceId && proof.copyBSha256 && await getCachedWorkspaceDocumentFile(workspaceId, pensionCopyBDocumentId(proof.copyBSha256));
   if (!file || await inspectEmployerPensionCopyB(file,state,proof) !== proof.copyBSha256) throw new Error(mismatch);
   return new Uint8Array(await file.arrayBuffer());
 }

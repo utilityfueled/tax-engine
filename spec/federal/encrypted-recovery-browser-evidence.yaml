@@ -3,8 +3,9 @@ schedule: Local recovery test infrastructure
 taxYear: 2026
 reference: apps/web/src/lib/workspace-recovery.ts
 notes: |
-  Evidence validation and cross-tab saved-record preservation. No change to
-  production AES-GCM/PBKDF2 or the backup format.
+  Evidence validation and cross-tab saved-record preservation. Keep AES-GCM
+  and PBKDF2 unchanged. Version 1 covers the original workspace uploads.
+  Version 2 also covers the private, locally attached pension Copy B.
   A random base64 ciphertext may contain a short plaintext-looking token by chance.
   The envelope has exactly eight canonical JSON fields: fixed public algorithm/version
   fields and three canonical base64 binary fields (salt16/iv12/ciphertext+tag).
@@ -16,6 +17,16 @@ notes: |
   passwords, PDF bytes, and prohibited destinations. Synchronous assertions
   preserve those checks within the original browser deadline.
 lines:
+  - line: "recover-pension-copy-b"
+    formula: "For a saved local Copy B reference in the wage-pension or single-retiree interview, include the private file in version 2 using the confirmed SHA-256 as its identity. Keep the existing one-to-ten-million-byte file size limit. Preserve the ordinary uploaded original and saved guided answers. Restore to a fresh local return without publishing a new document row for the private PDF. Authenticate the declared archive version. Reject missing or different bytes in a new backup and never fabricate a missing original when restoring a version 1 archive."
+    testRef: "tests/apps/web/workspace-recovery.test.ts::restores an exact private pension Copy B from %s"
+    testRefs:
+      - "tests/apps/web/workspace-recovery.test.ts::rejects a complete backup when the attached pension Copy B is missing or different"
+      - "tests/apps/web/encrypted-recovery-review.test.ts::reopens a version 1 backup without fabricating a pension original"
+      - "tests/apps/web/workspace-recovery.test.ts::keeps 500 ordinary uploads available when adding a private pension Copy B"
+  - line: "durable-pension-copy-b"
+    formula: "Only mark a matched private pension original as attached after durable browser storage commits it. An unavailable store cannot create a memory-only matched original."
+    testRef: "tests/apps/web/workspace-document-file-cache.test.ts::holds a private pension original when durable storage is unavailable"
   - line: "stale-guided-editor"
     description: "Reject edits from a guided tab after a local return is deleted or reset"
     formula: "Check the current browser return before saving guided facts, guided-mode preference or the guided projection. Reject missing or reset sources before writing and merge a valid projection into the currently saved documents. Do not recreate a removed return or revive its removed facts."

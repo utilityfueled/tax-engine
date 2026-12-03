@@ -4,9 +4,18 @@ import {
   getCachedWorkspaceDocumentFile,
   hasCachedWorkspaceDocumentFile,
   deleteCachedWorkspaceDocumentFiles,
+  pensionCopyBDocumentId,
+  storePensionCopyB,
 } from "../../../apps/web/src/lib/workspace-document-file-cache";
 
 describe("workspace document file cache", () => {
+  it("holds a private pension original when durable storage is unavailable", async () => {
+    const file = new File(["fictional pension source"], "pension.pdf", { type: "application/pdf" });
+    const digest = "b".repeat(64);
+    await expect(storePensionCopyB("pension-durable-test", digest, file)).rejects.toThrow(/could not save.*Copy B/i);
+    await expect(getCachedWorkspaceDocumentFile("pension-durable-test", pensionCopyBDocumentId(digest))).resolves.toBeNull();
+  });
+
   it("stores and retrieves cached files by workspace and document id", async () => {
     const file = new File(["hello world"], "invoice.pdf", { type: "application/pdf" });
 

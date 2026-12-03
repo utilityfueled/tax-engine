@@ -11,12 +11,12 @@ const workspace = { id: 'fictional', documents: [{ id: 'source-1', name: 'fictio
 const guidedFlowRaw = JSON.stringify({ ...initialFlowState, sectionData: { 'personal-info': { firstName: 'A', ssn: '900-70-0311' } } });
 const expected = { workspace, guidedFlowRaw, guidedMode: null, files: [{ documentId: 'source-1', fileName: 'fictional.pdf', type: 'application/pdf', lastModified: 123456, bytes: source }] };
 const payload = () => ({ schemaVersion: 1, createdAt: '2026-11-06T00:00:00.000Z', workspace, guidedFlowRaw, guidedMode: null, files: [{ documentId: 'source-1', name: 'fictional.pdf', type: 'application/pdf', lastModified: 123456, size: source.length, sha256: createHash('sha256').update(source).digest('hex'), base64: source.toString('base64') }] });
-function encrypt(clear: unknown = payload(), aad = 'tax-engine-encrypted-recovery:1') {
+function encrypt(clear: unknown = payload(), aad = 'tax-engine-encrypted-recovery:1', version: 1 | 2 = 1) {
   const salt = Buffer.alloc(16, 17), iv = Buffer.alloc(12, 33);
   const cipher = createCipheriv('aes-256-gcm', pbkdf2Sync(password, salt, 600000, 32, 'sha256'), iv);
   cipher.setAAD(Buffer.from(aad));
   const encrypted = Buffer.concat([cipher.update(JSON.stringify(clear)), cipher.final(), cipher.getAuthTag()]);
-  return JSON.stringify({ format: 'tax-engine-encrypted-recovery', version: 1, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iterations: 600000, salt: salt.toString('base64'), iv: iv.toString('base64'), ciphertext: encrypted.toString('base64') });
+  return JSON.stringify({ format: 'tax-engine-encrypted-recovery', version, cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iterations: 600000, salt: salt.toString('base64'), iv: iv.toString('base64'), ciphertext: encrypted.toString('base64') });
 }
 function rejected(archive: string, candidatePassword = password, originals = expected) {
   let message = '';
@@ -25,6 +25,28 @@ function rejected(archive: string, candidatePassword = password, originals = exp
 }
 
 describe('spec encrypted-recovery-browser-evidence', () => {
+  it('reopens a version 1 backup without fabricating a pension original', async () => {
+    const sha256 = createHash('sha256').update('Unknown to a version 1 archive').digest('hex');
+    const retained = JSON.stringify({ ...JSON.parse(guidedFlowRaw), federalOrdinaryPaperDraft: {
+      seniorRetiree: { pension: { copyBDelivery: 'local-copy-b', copyBSha256: sha256 } },
+    } });
+    const data = new Map<string, string>();
+    const local = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); },
+      removeItem: (key: string) => { data.delete(key); }, clear: () => data.clear(), key: () => null, get length() { return data.size; } };
+    const restored: string[] = [];
+    const documents = { read: async () => null, write: async (_id: string, uploads: Array<{ documentId: string }>) => {
+      restored.push(...uploads.map(item => item.documentId));
+    }, remove: async () => {} };
+    const archive = new Blob([encrypt({ ...payload(), guidedFlowRaw: retained })]);
+    const imported = await importWorkspaceRecovery(local, archive, password, { documents });
+    expect(imported.documentCount).toBe(1);
+    expect(restored).toEqual(['source-1']);
+    expect(local.getItem(getGuidedFlowStorageKey(imported.workspaceId))).toBe(retained);
+    const incomplete = new Blob([encrypt({ ...payload(), schemaVersion: 2, guidedFlowRaw: retained }, 'tax-engine-encrypted-recovery:2', 2)]);
+    await expect(importWorkspaceRecovery(local, incomplete, password, { documents })).rejects.toThrow(/missing original source files/i);
+    expect(restored).toEqual(['source-1']);
+  });
+
   it('uses the recorded upload time only for a legacy file without modification time', () => {
     const uploadedAt = '2026-11-13T14:30:00.000Z';
     expect(expectedRecoveryFileTimestamp(undefined, uploadedAt)).toBe(1794580200000);

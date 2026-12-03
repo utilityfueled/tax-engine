@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+import { createHash } from "node:crypto";
+import { assertEncryptedRecoveryOriginals } from "../../../apps/web/tests/helpers/encrypted-recovery-review";
 import { exportWorkspaceRecovery, importWorkspaceRecovery, type RecoveryDocumentStore } from "../../../apps/web/src/lib/workspace-recovery";
 import { deleteWorkspace, ensureWorkspace, getWorkspace, ingestFiles, listWorkspaces, WORKSPACE_STORAGE_KEY } from "../../../apps/web/src/lib/workspace-storage";
 import { getGuidedFlowStorageKey, initialFlowState, loadGuidedFlowState, saveGuidedFlowState, startInterview } from "../../../apps/web/src/lib/guided-interview-flow";
@@ -43,6 +45,85 @@ function requireStoredReturns(local: Storage) {
 }
 
 describe("full-fidelity encrypted local recovery", () => {
+  it.each(["wages and pension", "pension and Social Security"] as const)("restores an exact private pension Copy B from %s", async cohort => {
+    const f = fixture();
+    const bytes = Buffer.from("%PDF-fictional private pension Copy B source bytes");
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const documentId = `pension-copy-b:${sha256}`;
+    const pension = { copyBDelivery: "local-copy-b", copyBSha256: sha256 };
+    const copy = new File([bytes], "private-employer-copy-b.pdf", { type: "application/pdf", lastModified: 98765 });
+    const senior = cohort === "pension and Social Security";
+    const draftId = senior ? { storageKey: "private-hosted-retiree" } : "original";
+    const cacheId = senior ? "private-hosted-cache" : "original";
+    const ordinary = JSON.parse(f.local.getItem(getGuidedFlowStorageKey("original"))!);
+    const raw = JSON.stringify({ ...ordinary, federalOrdinaryPaperDraft: senior ? { seniorRetiree: { pension } } : { pension } });
+    f.local.setItem(getGuidedFlowStorageKey(draftId), raw);
+    f.files.set(`${cacheId}/${f.workspace.documents[0].id}`, f.file);
+    f.files.set(`${cacheId}/${documentId}`, copy);
+    f.files.set(`${cacheId}/unused-pension-copy`, copy);
+    const archive = await exportWorkspaceRecovery(f.local, "original", password, { documents: f.documents,
+      hostedSnapshot: senior ? { workspace: f.workspace, draftId, guidedMode: "true", documentCacheWorkspaceId: cacheId } : undefined });
+    const ciphertext = await archive.text();
+    expect(JSON.parse(ciphertext).version).toBe(2);
+    expect(ciphertext).not.toContain(copy.name);
+    expect(ciphertext).not.toContain(documentId);
+    const savedWorkspace = senior ? f.workspace : requireStoredReturns(f.local).workspaces.original;
+    expect(assertEncryptedRecoveryOriginals(ciphertext, password, {
+      version: 2, workspace: savedWorkspace, guidedFlowRaw: raw, guidedMode: senior ? "true" : "false", files: [
+        { documentId: f.workspace.documents[0].id, fileName: f.file.name, type: f.file.type,
+          lastModified: f.file.lastModified, bytes: Buffer.from(await f.file.arrayBuffer()) },
+        { documentId, fileName: copy.name, type: copy.type, lastModified: copy.lastModified, bytes },
+      ],
+    }).files).toBe(2);
+    const target = storage();
+    const restored = await importWorkspaceRecovery(target, archive, password, { documents: f.documents });
+    expect(restored.documentCount).toBe(2);
+    expect(getWorkspace(target, restored.workspaceId)?.documents).toHaveLength(1);
+    expect(target.getItem(getGuidedFlowStorageKey(restored.workspaceId))).toBe(raw);
+    const restoredCopy = f.files.get(`${restored.workspaceId}/${documentId}`);
+    expect(restoredCopy?.name).toBe(copy.name);
+    expect(restoredCopy?.lastModified).toBe(98765);
+    expect(Buffer.from(await restoredCopy!.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("rejects a complete backup when the attached pension Copy B is missing or different", async () => {
+    const f = fixture();
+    const key = getGuidedFlowStorageKey("original");
+    const copyBSha256 = createHash("sha256").update("Actual pension original").digest("hex");
+    const proof = { copyBDelivery: "local-copy-b", copyBSha256 };
+    const initial = JSON.parse(f.local.getItem(key)!);
+    const backup = () => exportWorkspaceRecovery(f.local, "original", password, { documents: f.documents });
+    f.local.setItem(key, JSON.stringify({ ...initial, federalOrdinaryPaperDraft: { pension: { copyBDelivery: "local-copy-b" } } }));
+    await expect(backup()).rejects.toThrow(/original pension Copy B.*missing/i);
+    f.local.setItem(key, JSON.stringify({ ...initial, federalOrdinaryPaperDraft: { pension: proof } }));
+    await expect(backup()).rejects.toThrow(/original pension Copy B.*missing/i);
+    f.files.set(`original/pension-copy-b:${copyBSha256}`, new File(["Different pension original"], "copy-b.pdf"));
+    await expect(backup()).rejects.toThrow(/pension Copy B.*does not match/i);
+  });
+
+  it("keeps 500 ordinary uploads available when adding a private pension Copy B", async () => {
+    const f = fixture();
+    const saved = requireStoredReturns(f.local);
+    saved.workspaces.original.documents = Array.from({ length: 500 }, (_, index) => {
+      const id = `ordinary-source-${index}`;
+      const name = `${id}.pdf`;
+      f.files.set(`original/${id}`, new File([f.file], name, { type: f.file.type, lastModified: f.file.lastModified }));
+      return { ...f.workspace.documents[0], id, name };
+    });
+    f.local.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved));
+    const key = getGuidedFlowStorageKey("original");
+    const bytes = Buffer.from("%PDF-fictional pension Copy B at the ordinary document limit");
+    const copyBSha256 = createHash("sha256").update(bytes).digest("hex");
+    const pension = { copyBDelivery: "local-copy-b", copyBSha256 };
+    f.local.setItem(key, JSON.stringify({ ...JSON.parse(f.local.getItem(key)!), federalOrdinaryPaperDraft: { pension } }));
+    f.files.set(`original/pension-copy-b:${copyBSha256}`, new File([bytes], "copy-b.pdf"));
+    const archive = await exportWorkspaceRecovery(f.local, "original", password, { documents: f.documents });
+    const target = storage();
+    const restored = await importWorkspaceRecovery(target, archive, password, { documents: f.documents });
+    expect(restored.documentCount).toBe(501);
+    expect(getWorkspace(target, restored.workspaceId)?.documents).toHaveLength(500);
+  });
+
   it("round trips exact facts, unknowns, source bytes, dates and explicit year into a separate local return", async () => {
     const f = fixture();
     ensureWorkspace(f.local, "unrelated");

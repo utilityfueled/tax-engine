@@ -6,39 +6,43 @@ import { WORKSPACE_STORAGE_KEY, hydrateWorkspaceRecord, invalidateWorkspaceStora
 import { getLocalRecoveryStorageKey } from "./workspace-local-recovery";
 import {
   deleteCachedWorkspaceDocumentFiles, getCachedWorkspaceDocumentFile,
-  restoreWorkspaceDocumentFiles, type WorkspaceDocumentFileUpload,
+  MAX_PENSION_COPY_B_BYTES, pensionCopyBDocumentId, restoreWorkspaceDocumentFiles, type WorkspaceDocumentFileUpload,
 } from "./workspace-document-file-cache";
 
 const FORMAT = "tax-engine-encrypted-recovery";
 const ITERATIONS = 600_000;
 const MAX_BYTES = 64 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 96 * 1024 * 1024;
+const MAX_WORKSPACE_DOCUMENTS = 500;
 const utf8 = new TextEncoder();
 const identifier = z.string().min(1).max(512).refine((v) => !["__proto__", "constructor", "prototype"].includes(v));
 const object = z.record(z.string(), z.unknown());
+const digestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
+const archiveVersion = z.union([z.literal(1), z.literal(2)]);
 const documentSchema = z.object({
   id: identifier, name: z.string().min(1).max(1024), size: z.number().int().nonnegative(),
   uploadedAt: z.string(), kind: z.string(),
 }).passthrough();
 const workspaceSchema = z.object({
-  id: identifier, documents: z.array(documentSchema).max(500),
+  id: identifier, documents: z.array(documentSchema).max(MAX_WORKSPACE_DOCUMENTS),
   seededReturn: object, returnSummary: object, auditTrail: z.array(object),
   structuredFacts: z.array(object), checklist: z.array(object), summary: object,
 }).passthrough();
 const localWorkspaceSchema = workspaceSchema.partial({ returnSummary: true, auditTrail: true, structuredFacts: true });
 const payloadSchema = z.object({
-  schemaVersion: z.literal(1), createdAt: z.iso.datetime(),
+  schemaVersion: archiveVersion, createdAt: z.iso.datetime(),
   workspace: workspaceSchema,
   guidedFlowRaw: z.string().max(8 * 1024 * 1024).nullable(),
   guidedMode: z.enum(["true", "false"]).nullable(),
   files: z.array(z.object({
     documentId: identifier, name: z.string().min(1).max(1024), type: z.string().max(200),
     lastModified: z.number().int().nonnegative(), size: z.number().int().nonnegative().max(MAX_BYTES),
-    sha256: z.string().regex(/^[a-f0-9]{64}$/u), base64: z.string().max(MAX_ARCHIVE_BYTES),
-  }).strict()).max(500),
-}).strict();
+    sha256: digestSchema, base64: z.string().max(MAX_ARCHIVE_BYTES),
+  }).strict()).max(MAX_WORKSPACE_DOCUMENTS + 2),
+}).strict().refine(payload => payload.schemaVersion === 2 || payload.files.length <= MAX_WORKSPACE_DOCUMENTS,
+  { path: ["files"], message: "Recovery contains too many version 1 source files." });
 const envelopeSchema = z.object({
-  format: z.literal(FORMAT), version: z.literal(1),
+  format: z.literal(FORMAT), version: archiveVersion,
   cipher: z.literal("AES-256-GCM"), kdf: z.literal("PBKDF2-SHA256"),
   iterations: z.literal(ITERATIONS), salt: z.string().length(24), iv: z.string().length(16),
   ciphertext: z.string().min(24).max(MAX_ARCHIVE_BYTES),
@@ -116,6 +120,19 @@ function parseGuided(raw: string | null) {
     currentSectionIndex: z.number().int().nonnegative(), taxYear: z.number().int().nullable().optional(),
   }).passthrough().parse(JSON.parse(raw));
 }
+function pensionCopies(guided: ReturnType<typeof parseGuided>) {
+  const draft = object.safeParse(guided?.federalOrdinaryPaperDraft).data;
+  const seniorRetiree = object.safeParse(draft?.seniorRetiree).data;
+  const copies = new Map<string, string>();
+  for (const source of [draft?.pension, seniorRetiree?.pension]) {
+    const pension = object.safeParse(source).data;
+    if (pension?.copyBDelivery !== "local-copy-b") continue;
+    const digest = digestSchema.safeParse(pension.copyBSha256).data;
+    if (!digest) throw new Error("The original pension Copy B is missing a verified file. Attach it before making or restoring a complete backup.");
+    copies.set(pensionCopyBDocumentId(digest), digest);
+  }
+  return copies;
+}
 function guidedModeKey(id: string) { return `tax-engine:guided-mode:${id}`; }
 
 export async function exportWorkspaceRecovery(
@@ -150,23 +167,35 @@ export async function exportWorkspaceRecovery(
   const documents = options.documents ?? browserDocuments;
   const files: z.infer<typeof payloadSchema>["files"] = [];
   const seen = new Set<string>();
+  const privateCopies = pensionCopies(guided);
+  const version = privateCopies.size > 0 ? 2 : 1;
   let total = 0;
-  for (const document of workspace.documents) {
-    if (seen.has(document.id)) throw new Error("Duplicate document identity prevents a complete backup.");
-    seen.add(document.id);
-    // Guided records describe answers. They are not uploaded original files.
-    if (document.id.startsWith("guided:")) continue;
-    const file = await documents.read(hosted?.documentCacheWorkspaceId ?? workspaceId, document.id);
+  async function addFile(documentId: string, name: string, size?: number, copyDigest?: string) {
+    const file = await documents.read(hosted?.documentCacheWorkspaceId ?? workspaceId, documentId);
     aborted(options.signal);
-    if (!file) throw new Error(`Original file is missing: ${document.name}. Reattach it before making a complete backup.`);
-    if (file.size !== document.size) throw new Error(`Original file size does not match: ${document.name}.`);
+    if (!file) {
+      if (copyDigest) throw new Error("The original pension Copy B is missing. Reattach it before making a complete backup.");
+      throw new Error(`Original file is missing: ${name}. Reattach it before making a complete backup.`);
+    }
+    if (size !== undefined && file.size !== size) throw new Error(`Original file size does not match: ${name}.`);
+    if (copyDigest && (!file.size || file.size > MAX_PENSION_COPY_B_BYTES)) throw new Error("The original pension Copy B exceeds the allowed file size or is empty.");
     total += file.size;
     if (total > MAX_BYTES) throw new Error("This return exceeds the 64 MiB recovery limit.");
     const bytes = new Uint8Array(await file.arrayBuffer());
-    files.push({ documentId: document.id, name: file.name, type: file.type,
-      lastModified: file.lastModified, size: file.size, sha256: await hash(bytes), base64: encode(bytes) });
+    const sha256 = await hash(bytes);
+    if (copyDigest && sha256 !== copyDigest) throw new Error("The original pension Copy B does not match the saved source. Reattach it before making a complete backup.");
+    files.push({ documentId, name: file.name, type: file.type, lastModified: file.lastModified,
+      size: file.size, sha256, base64: encode(bytes) });
   }
-  const payload = payloadSchema.parse({ schemaVersion: 1, createdAt: new Date().toISOString(),
+  for (const document of workspace.documents) {
+    if (seen.has(document.id) || privateCopies.has(document.id)) throw new Error("Duplicate document identity prevents a complete backup.");
+    seen.add(document.id);
+    // Guided records describe answers. They are not uploaded original files.
+    if (document.id.startsWith("guided:")) continue;
+    await addFile(document.id, document.name, document.size);
+  }
+  for (const [documentId, copyDigest] of privateCopies) await addFile(documentId, "pension Copy B", undefined, copyDigest);
+  const payload = payloadSchema.parse({ schemaVersion: version, createdAt: new Date().toISOString(),
     workspace, guidedFlowRaw, guidedMode, files });
   const plaintext = utf8.encode(JSON.stringify(payload));
   if (plaintext.byteLength > MAX_BYTES) throw new Error("This return exceeds the 64 MiB recovery limit.");
@@ -175,9 +204,9 @@ export async function exportWorkspaceRecovery(
   const cryptoKey = await key(password, salt);
   aborted(options.signal);
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv,
-    additionalData: utf8.encode(`${FORMAT}:1`) }, cryptoKey, plaintext);
+    additionalData: utf8.encode(`${FORMAT}:${version}`) }, cryptoKey, plaintext);
   aborted(options.signal);
-  return new Blob([JSON.stringify({ format: FORMAT, version: 1, cipher: "AES-256-GCM",
+  return new Blob([JSON.stringify({ format: FORMAT, version, cipher: "AES-256-GCM",
     kdf: "PBKDF2-SHA256", iterations: ITERATIONS, salt: encode(salt), iv: encode(iv),
     ciphertext: encode(new Uint8Array(ciphertext)) })], { type: "application/json" });
 }
@@ -197,32 +226,40 @@ export async function importWorkspaceRecovery(
   let plaintext: ArrayBuffer;
   try {
     plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv,
-      additionalData: utf8.encode(`${FORMAT}:1`) }, cryptoKey, decode(envelope.ciphertext));
+      additionalData: utf8.encode(`${FORMAT}:${envelope.version}`) }, cryptoKey, decode(envelope.ciphertext));
   } catch {
     throw new Error("The backup password is incorrect or the recovery file has been damaged.");
   }
   if (plaintext.byteLength > MAX_BYTES) throw new Error("Recovery contents exceed the 64 MiB limit.");
   const payload = payloadSchema.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plaintext)));
-  parseGuided(payload.guidedFlowRaw);
+  if (payload.schemaVersion !== envelope.version) throw new Error("Recovery file versions do not match.");
+  const guided = parseGuided(payload.guidedFlowRaw);
+  const privateCopies = envelope.version === 2 ? pensionCopies(guided) : new Map<string, string>();
+  if (envelope.version === 2 && !privateCopies.size) throw new Error("Recovery does not identify an original pension Copy B.");
   const expected = new Map(payload.workspace.documents.filter((document) => !document.id.startsWith("guided:"))
     .map((document) => [document.id, document]));
-  if (new Set(payload.workspace.documents.map((document) => document.id)).size !== payload.workspace.documents.length) {
+  if (new Set(payload.workspace.documents.map((document) => document.id)).size !== payload.workspace.documents.length ||
+      payload.workspace.documents.some(document => privateCopies.has(document.id))) {
     throw new Error("Recovery contains duplicate document identities.");
   }
   const uploads: WorkspaceDocumentFileUpload[] = [];
   for (const saved of payload.files) {
     const document = expected.get(saved.documentId);
-    if (!document) throw new Error("Recovery has unexpected or duplicate source files.");
+    const copyDigest = privateCopies.get(saved.documentId);
+    if (!document && !copyDigest) throw new Error("Recovery has unexpected or duplicate source files.");
+    if (copyDigest && (!saved.size || saved.size > MAX_PENSION_COPY_B_BYTES)) throw new Error("Recovery contains an invalid pension Copy B file size.");
     const bytes = decode(saved.base64);
-    if (bytes.byteLength !== saved.size || document.size !== saved.size || await hash(bytes) !== saved.sha256) {
+    if (bytes.byteLength !== saved.size || (document && document.size !== saved.size) ||
+        (copyDigest && copyDigest !== saved.sha256) || await hash(bytes) !== saved.sha256) {
       throw new Error("Recovery source-file integrity check failed.");
     }
-    uploads.push({ documentId: saved.documentId, uploadedAt: document.uploadedAt,
+    uploads.push({ documentId: saved.documentId, uploadedAt: document?.uploadedAt ?? payload.createdAt,
       file: new File([bytes], saved.name, { type: saved.type, lastModified: saved.lastModified }) });
     expected.delete(saved.documentId);
+    privateCopies.delete(saved.documentId);
     aborted(options.signal);
   }
-  if (expected.size > 0) throw new Error("Recovery is missing original source files.");
+  if (expected.size > 0 || privateCopies.size > 0) throw new Error("Recovery is missing original source files.");
   const documents = options.documents ?? browserDocuments;
   const workspaceId = crypto.randomUUID();
   const flowKey = getGuidedFlowStorageKey(workspaceId), modeKey = guidedModeKey(workspaceId);
