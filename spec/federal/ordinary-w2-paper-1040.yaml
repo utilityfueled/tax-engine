@@ -83,6 +83,18 @@ lines:
       Show the tax table revision and outstanding filing qualification.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"
+  - line: "paper return assembly after preparing the federal forms"
+    description: "List the generated schedules and forms in the IRS attachment sequence."
+    formula: >-
+      On a 2025 return, place the generated schedules and forms behind the
+      signed 1040 in the attachment sequence printed on each official blank.
+      Keep original employee and payer Copies B, payment vouchers and personal
+      worksheets out of that numbered list. For a 2026 rehearsal, identify
+      draft downloads and retain the annual filing hold.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf#page=67"
+    testRef: "tests/apps/web/federal-paper-attachments.test.ts::lists only generated attachments in the sequence printed on the 2025 IRS forms"
+    testRefs:
+      - "tests/apps/web/federal-paper-attachments.test.ts::checks the assembly sequence against each supported official 2025 blank"
   - line: "annual-printed-monetary-rows"
     description: "Match every supported Form 1040 amount to the printed line beside its actual widget"
     formula: >-

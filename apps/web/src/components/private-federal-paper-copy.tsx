@@ -18,6 +18,7 @@ import {prepareGuidedFederalSocialSecurityReturn} from "@/lib/guided-federal-ord
 import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { federalPaperAttachments } from "@/lib/federal-paper-attachments";
 import { useEffect, useId, useState } from "react";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
@@ -138,6 +139,7 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
   const year = confirmed.paper.taxYear;
   const separate = one?.paper.originalW2.copyBDelivery === "separate-paper";
   const current = copy?.state === state && copy.workspace === workspace && copy.cacheWorkspaceId === cacheWorkspaceId ? copy : null;
+  const attachments = current ? federalPaperAttachments(current, year) : [];
 
   let refundAmount: string | undefined;
   try {
@@ -294,25 +296,6 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     {error && <p role="alert">{error}</p>}
     {current && <ul>
       <li><Download bytes={current.form1040} name={`form-1040-${year}.pdf`} label="Download Form 1040" /></li>
-      {current.benefitsWorksheet && <li><Download bytes={current.benefitsWorksheet} name={`benefits-worksheet-${year}.pdf`} label="Download Social Security Benefits Worksheet for your records" /></li>}
-      {current.dividendWorksheet && <li><Download bytes={current.dividendWorksheet} name={`qualified-dividends-worksheet-${year}.pdf`} label="Download Qualified Dividends and Capital Gain Tax Worksheet for your records" /></li>}
-      {current.scheduleA && <li><Download bytes={current.scheduleA} name={`schedule-a-${year}.pdf`} label="Download Schedule A" />{year === 2026 ? " · IRS draft. Do not file." : " · Attach to Form 1040."}</li>}
-      {current.scheduleD && <li><Download bytes={current.scheduleD} name={year === 2025 ? "schedule-d-2025.pdf" : "schedule-d-draft-2026.pdf"} label={year === 2025 ? "Download Schedule D" : "Download draft Schedule D"} />{year === 2025 ? " · Attach to Form 1040." : " · IRS draft. Do not file."}</li>}
-      {current.scheduleB && <li><Download bytes={current.scheduleB} name={`schedule-b-${year}.pdf`} label="Download Schedule B" /> · Attach to Form 1040.</li>}
-      {current.schedule1A && <li><Download bytes={current.schedule1A} name={`schedule-1a-${year}.pdf`} label="Download Schedule 1-A" /></li>}
-      {current.form2441 && <li><Download bytes={current.form2441} name={`form-2441${year === 2026 ? "-draft" : ""}-${year}.pdf`} label={year === 2026 ? "Download draft Form 2441" : "Download Form 2441"} /></li>}
-      {current.schedule3A && <li><Download bytes={current.schedule3A} name={`schedule-3a-draft-${year}.pdf`} label="Download draft Schedule 3-A" /></li>}
-      {current.schedule3 && <li><Download bytes={current.schedule3} name={`schedule-3-${year}.pdf`} label="Download Schedule 3" /></li>}
-      {current.schedule2 && <li><Download bytes={current.schedule2} name={`schedule-2-${year}.pdf`} label="Download Schedule 2" /></li>}
-      {current.scheduleC && <li><Download bytes={current.scheduleC} name={`schedule-c-${year}.pdf`} label="Download Schedule C" /></li>}
-      {current.scheduleSE && <li><Download bytes={current.scheduleSE} name={`schedule-se-${year}.pdf`} label="Download Schedule SE" /></li>}
-      {current.form8995 && <li><Download bytes={current.form8995} name={`form-8995-${year}.pdf`} label={year===2025?"Download Form 8995":"Download draft Form 8995"} /></li>}
-      {current.form8889 && <li><Download bytes={current.form8889} name={`form-8889-${year}.pdf`} label="Download Form 8889" /></li>}
-      {current.form8880 && <li><Download bytes={current.form8880} name={`form-8880-${year}.pdf`} label="Download Form 8880" /></li>}
-      {current.creditLimitWorksheet && <li><Download bytes={current.creditLimitWorksheet} name={`credit-limit-worksheet-${year}.pdf`} label="Download credit limit worksheet for your records" /></li>}
-      {current.scheduleEic && <li><Download bytes={current.scheduleEic} name={`schedule-eic-${year}.pdf`} label="Download Schedule EIC" /></li>}
-      {current.schedule8812 && <li><Download bytes={current.schedule8812} name={`schedule-8812-${year}.pdf`} label="Download Schedule 8812" /></li>}
-      {current.schedule1 && <li><Download bytes={current.schedule1} name={`schedule-1-${year}.pdf`} label="Download Schedule 1" /></li>}
       {current.pensionCopyB ? <li><Download bytes={current.pensionCopyB} name={`form-1099-r-copy-b-${year}.pdf`} label="Download original Form 1099-R Copy B" /></li>
       : current.pensionCopyBDelivery === "separate-paper" && <li>Attach the payer’s original Form 1099-R Copy B showing federal tax withheld.</li>}
       {current.employeeCopyBs && two ? two.paper.originalW2s.map((original, index) => {
@@ -322,6 +305,18 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
           : <>Attach the separate W-2 Copy B from {original.employerName}.</>}</li>;
       }) : current.employeeCopyB ? <li><Download bytes={current.employeeCopyB} name={`w2-copy-b-${year}.pdf`} label="Download original W-2 Copy B" /></li>
         : <li>Attach your separately confirmed paper W-2 Copy B.</li>}
+    </ul>}
+    {attachments.length > 0 && <>
+      <p>{year === 2025 ? "Attach these forms behind the signed Form 1040 in this order." : "Supporting forms for this 2026 rehearsal"}</p>
+      <ol aria-label="Federal schedules and forms">
+        {attachments.map(({ bytes, name, label, draft }) => <li key={name}><Download bytes={bytes} name={name} label={label} />
+          {draft && " · IRS draft. Do not file."}</li>)}
+      </ol>
+    </>}
+    {current && (current.benefitsWorksheet || current.dividendWorksheet || current.creditLimitWorksheet) && <ul aria-label="Worksheets for your records">
+      {current.benefitsWorksheet && <li><Download bytes={current.benefitsWorksheet} name={`benefits-worksheet-${year}.pdf`} label="Download Social Security Benefits Worksheet for your records" /></li>}
+      {current.dividendWorksheet && <li><Download bytes={current.dividendWorksheet} name={`qualified-dividends-worksheet-${year}.pdf`} label="Download Qualified Dividends and Capital Gain Tax Worksheet for your records" /></li>}
+      {current.creditLimitWorksheet && <li><Download bytes={current.creditLimitWorksheet} name={`credit-limit-worksheet-${year}.pdf`} label="Download credit limit worksheet for your records" /></li>}
     </ul>}
     {current?.refundElection && year===2025 && state.segmentation.stateCode==="PA" && two && "refundableChild" in two.sources &&
       <PAJointFamilyPaperCopy state={state} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId} refundElection={current.refundElection} />}
