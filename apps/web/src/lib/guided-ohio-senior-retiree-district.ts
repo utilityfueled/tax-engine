@@ -11,6 +11,7 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
+import type { OhioSeniorRetireeIncomeTaxDraft } from "./guided-ohio-senior-retiree-income-tax";
 import { buildGuidedOhioResidencyFacts } from "./guided-ohio-residency-facts";
 import { readConfirmedSingleSeniorRetiree, readConfirmedSingleSeniorRetireeOriginals } from "./guided-single-senior-retiree";
 
@@ -22,6 +23,7 @@ export interface OhioSeniorRetireeDistrictDraft {
   sourceReference: string;
   domicileAddressConfirmed: boolean | null;
   confirmation?: string;
+  incomeTax?: OhioSeniorRetireeIncomeTaxDraft;
 }
 
 const finderEvidence = z.object({

@@ -9,6 +9,7 @@ import {
   type OhioSeniorRetireeDistrictDraft,
 } from "@/lib/guided-ohio-senior-retiree-district";
 import { BooleanFact, TextFact } from "./fact-fields";
+import { OhioSeniorRetireeIncomeTaxDetails } from "./ohio-senior-retiree-income-tax-details";
 
 const emptyDraft: OhioSeniorRetireeDistrictDraft = {
   districtCode: "", districtName: "", county: "", lookupDate: "", sourceReference: "", domicileAddressConfirmed: null,
@@ -64,6 +65,8 @@ export function OhioSeniorRetireeDistrictDetails({ state, workspace, cacheWorksp
     <button type="button" className="utility-button" disabled={busy} onClick={() => void confirm()}>Confirm Ohio retiree district</button>
     {error && <p role="alert">{error}</p>}
     {confirmed && <p role="status">{confirmed.districtName} ({confirmed.districtCode}) confirmed. School district earned-income base: ${confirmed.earnedIncomeBase}.</p>}
+    {confirmed && <OhioSeniorRetireeIncomeTaxDetails state={state} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId}
+      onChange={incomeTax => onChange({ ...draft, incomeTax })} />}
     <p>Ohio filing copy and payment totals remain unavailable for this return.</p>
   </section>;
 }

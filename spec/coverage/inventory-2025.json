@@ -21634,6 +21634,25 @@
       ]
     },
     {
+      "key": "state/oh-ordinary-senior-retiree-calculation",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf",
+      "specPath": "spec/state/oh-ordinary-senior-retiree-calculation.yaml",
+      "enginePath": "src/engine/state/oh-ordinary-senior-retiree-calculation.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/oh-ordinary-w2-private-paper",
       "jurisdiction": "state",
       "taxYear": 2025,

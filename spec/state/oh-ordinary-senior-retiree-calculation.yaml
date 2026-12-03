@@ -1,0 +1,32 @@
+form: "OH ordinary senior retiree income tax calculation"
+fullName: "2025 Ohio IT 1040 lines 1 through 10 for a single full-year resident with one periodic employer pension and Social Security"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+notes: |
+  Final Ohio 2025 IT 1040/SD 100 booklet, revision 01/26, SHA-256
+  931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e.
+  Printed pages 5, 16–18, 20, 25–26, 28–29, 40–41, 44, and 56.
+  This guided calculation expects the confirmed 2025 single senior federal original pair
+  (a fully taxable periodic Code 7 employer 1099-R and one SSA-1099) and a separately
+  confirmed full-year Ohio earned-income school district. The district has
+  zero earned income. Exclude state payment, refund, balance due, and filing eligibility
+  from this calculation. The 2025 Ohio income tax neutral case is no Ohio additions or
+  deductions except the taxable SSA transfer and, where eligible, actual unreimbursed
+  Medicare premiums on this SSA-1099, without other eligible medical amounts.
+lines:
+  - line: "federal-transfer-ohio-tax"
+    description: "Transfer reported federal amounts, compute exemptions, Ohio tax and supported nonrefundable credits"
+    formula: "IT 1040 L1 = federal Form 1040 L11a = taxable pension L5b + taxable SSA L6b. Schedule of Adjustments L16 = L6b, L44 = eligible medical deduction, L47 sums these and transfers to IT 1040 L2b. No additions in this method. IT 1040 L3 = L1 - L2b, also MAGI with zero business deduction. One personal exemption at Ohio MAGI rates (including $2,400 through $40,000), L5 and L7 = max(0, L3 - L4). L8a and L8c = zero through $26,050, else round(342 + 0.0275 × excess) through $100,000. Credits L2 uses full qualified taxable pension under Table 2 and MAGI less exemptions under $100,000 with no prior lump-sum retirement credit. L4 uses actual age 65 or older at year end, same income limit, no prior lump-sum distribution credit. L9 = $20 where MAGI less exemptions under $30,000. Credits L40 is the sum of the qualifying credits. IT 1040 L9 = Schedule of Credits L40; L10 = max(0, L8c - L9). $31,000 pension/$9,600 taxable SSA/$40,600 federal AGI, $2,220 qualifying premiums: Ohio AGI 31,000, exemption 2,400, taxable 28,600, before credits 412, credit 270 (200 + 50 + 20), after credits 142."
+    testRef: "tests/engine/state/oh-ordinary-senior-retiree-calculation.test.ts::transfers the reported federal lines and computes Ohio tax through line 10"
+  - line: "only-unreimbursed-ssa-medicare"
+    description: "Deduct only the explicitly confirmed unreimbursed SSA-stated Medicare premiums above the federal-AGI threshold"
+    formula: "Page 41 worksheet line 3 is this source’s only expense, the actual unreimbursed Medicare premiums paid while eligible, without amounts already deducted or excluded from federal AGI. Ohio Schedule of Adjustments L44 = round(max(0, premiums - 7.5% × federal L11a)). $4,000 against $40,600 AGI yields $955; L47 $10,555, IT 1040 L3 $30,045, L8c $386, L10 $116."
+    testRef: "tests/engine/state/oh-ordinary-senior-retiree-calculation.test.ts::uses the unreimbursed Medicare threshold on federal AGI"
+  - line: "unknown-and-neighboring-facts-held"
+    description: "Hold unknowns, prior lump-sum elections, mismatched reported lines, extra medical/credit facts and other years"
+    formula: "Confirm periodic pension received on account of retirement and included in Ohio AGI, no prior Ohio lump-sum retirement or distribution credit, no other Ohio income adjustments or credits and only stated unreimbursed Medicare premiums. This method requires a birth on or before 1960-12-31 and 2025 reported whole-dollar lines, bound to the same pension and SSA originals as the saved federal return. Missing or outside-scope facts do not produce an Ohio tax amount. The 2026 form and identified private or public filing paths remain gated."
+    testRef: "tests/engine/state/oh-ordinary-senior-retiree-calculation.test.ts::holds unknown or incompatible current source facts"
+  - line: "saved-ohio-tax-calculation"
+    description: "Save and reopen through the ordinary state interview using the verified federal and district records"
+    formula: "Separate current annual Ohio facts save a confirmation keyed to the district and federal source identities. Reopen with Ohio tax through line 10; stale originals or inputs hold the amount. This route does not build a canonical Ohio tax/payment packet or display a balance."
+    testRef: "tests/apps/web/oh-senior-retiree-district.test.ts::saves and reopens current Ohio income tax without creating payments or a filing packet"

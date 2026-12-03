@@ -5,16 +5,23 @@ import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { parseGuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
 import { confirmGuidedOhioResidencyFacts } from "@/lib/guided-ohio-residency-facts";
 import { confirmOhioSeniorRetireeDistrict, readOhioSeniorRetireeDistrict } from "@/lib/guided-ohio-senior-retiree-district";
+import {
+  confirmOhioSeniorRetireeIncomeTax, readOhioSeniorRetireeIncomeTax,
+} from "@/lib/guided-ohio-senior-retiree-income-tax";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { guidedOhioCohort } from "../../fixtures/guided-oh-sd-100-district-register";
 import { required } from "../../fixtures/guided-oh-school-district-complete";
 import { retireeFixture } from "../../fixtures/oh-sd-100-non-wage-income";
 import { completeSocialSecuritySource, completeSocialSecurityTreatment } from "../../guided-interview/complete-facts";
 
-const federal = vi.hoisted(() => ({
-  read: vi.fn().mockReturnValue({ confirmation: "fictional-current-federal-proof" }),
-  originals: vi.fn().mockResolvedValue({ confirmation: "fictional-current-federal-proof" }),
-}));
+const federal = vi.hoisted(() => {
+  const proof = {
+    confirmation: "fictional-current-federal-proof",
+    sources: { taxpayer: { primary: { dateOfBirth: "1956-01-15" } }, retirement: { evidence: { medicarePremiums: "2220" } } },
+    result: { form1040: { lines: { "5b": "31000", "6b": "9600", "11a": "40600" } } },
+  };
+  return { read: vi.fn().mockReturnValue(proof), originals: vi.fn().mockResolvedValue(proof) };
+});
 vi.mock("@/lib/guided-single-senior-retiree", () => ({
   readConfirmedSingleSeniorRetiree: federal.read,
   readConfirmedSingleSeniorRetireeOriginals: federal.originals,
@@ -93,4 +100,53 @@ it("does not confirm without the cached originals", async () => {
   const { state } = returnWithDomicile();
   federal.originals.mockRejectedValueOnce(new Error("Restore both original retirement statements in this browser."));
   await expect(confirmOhioSeniorRetireeDistrict(state, workspace, null, draft)).rejects.toThrow(/Restore both/);
+});
+
+const ohioCreditFacts = {
+  pensionOnAccountOfRetirement: true,
+  priorLumpSumRetirementCredit: false,
+  priorLumpSumDistributionCredit: false,
+  otherOhioAdjustmentsOrCredits: false,
+  onlyUnreimbursedSsaMedicare: true,
+};
+
+/** Spec: state/oh-ordinary-senior-retiree-calculation.yaml. */
+it("saves and reopens current Ohio income tax without creating payments or a filing packet", async () => {
+  const { state, data } = returnWithDomicile();
+  const confirmed = await confirmOhioSeniorRetireeDistrict(state, workspace, "private-cache", draft);
+  const withDistrict = updateSectionData(state, "state-return", { ...data, ohioSeniorRetireeDistrict: confirmed });
+  const incomeTax = await confirmOhioSeniorRetireeIncomeTax(withDistrict, workspace, "private-cache", ohioCreditFacts);
+  const updated = updateSectionData(withDistrict, "state-return", {
+    ...data, ohioSeniorRetireeDistrict: { ...confirmed, incomeTax },
+  });
+  const reopened = required(parseGuidedFlowState(JSON.stringify(updated)));
+  const result = await readOhioSeniorRetireeIncomeTax(reopened, workspace, "private-cache");
+  expect(result?.lines.taxAfterCredits.toFixed()).toBe("142");
+  expect(federal.originals).toHaveBeenCalledWith(reopened, workspace, "private-cache");
+  expect(reopened.sectionData["state-return"]?.ohioPayments).toBeUndefined();
+  expect(reopened.sectionData["state-return"]?.ohioSchoolDistrict).toBeUndefined();
+  expect(reopened.sectionData["state-return"]?.ohioReturnHeaderSources).toBeUndefined();
+  expect(buildTaxInputFromGuidedData(reopened)).toEqual(buildTaxInputFromGuidedData(state));
+
+  federal.originals.mockRejectedValueOnce(new Error("Restore both original retirement statements in this browser."));
+  expect(await readOhioSeniorRetireeIncomeTax(reopened, workspace, null)).toBeNull();
+  const saved = required(reopened.sectionData["state-return"]?.ohioSeniorRetireeDistrict);
+  required(saved.incomeTax).priorLumpSumDistributionCredit = true;
+  expect(await readOhioSeniorRetireeIncomeTax(reopened, workspace, "private-cache")).toBeNull();
+  saved.incomeTax = incomeTax;
+  saved.sourceReference = "Changed district evidence";
+  expect(await readOhioSeniorRetireeIncomeTax(reopened, workspace, "private-cache")).toBeNull();
+});
+
+it("requires current annual answers and readable originals for Ohio income tax", async () => {
+  const { state, data } = returnWithDomicile();
+  const confirmed = await confirmOhioSeniorRetireeDistrict(state, workspace, "private-cache", draft);
+  const withDistrict = updateSectionData(state, "state-return", { ...data, ohioSeniorRetireeDistrict: confirmed });
+  await expect(confirmOhioSeniorRetireeIncomeTax(withDistrict, workspace, "private-cache", {
+    ...ohioCreditFacts, onlyUnreimbursedSsaMedicare: null,
+  })).rejects.toThrow();
+
+  federal.originals.mockRejectedValueOnce(new Error("Restore both original retirement statements in this browser."));
+  await expect(confirmOhioSeniorRetireeIncomeTax(withDistrict, workspace, null, ohioCreditFacts)).rejects.toThrow(/Restore both/);
+  await expect(confirmOhioSeniorRetireeIncomeTax(state, workspace, "private-cache", ohioCreditFacts)).rejects.toThrow(/school district/);
 });
