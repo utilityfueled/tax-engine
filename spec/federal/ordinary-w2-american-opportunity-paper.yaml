@@ -1,0 +1,18 @@
+form: "Form 1040, Form 8863, Schedule 3 and applicable 2026 Schedule 3-A"
+taxYear: 2026
+description: "One independent wage earner claiming the American Opportunity Tax Credit for their own first degree, using one school 1098-T, the dated tuition ledger and own prior claim and enrollment records."
+irsReference: "2025 Instructions for Form 8863 and Publication 970, chapter 2. Final 2026 Form 8863 and 1040; annual instructions pending. A refundable 2026 claim also needs the final Schedule 3-A."
+irs_instructions:
+  - https://www.irs.gov/instructions/i8863
+  - https://www.irs.gov/publications/p970
+  - https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
+  - https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf
+lines:
+  - line: "Form 8863 Part III lines 20 through 30"
+    formula: "Reconcile actual annual 1098-T and a tuition-only ledger at source cents, after aid, refunds and other benefits. Confirm eligible school EIN and timely student/claimant identity, fewer than four prior claim years, first four years incomplete at start of year, eligible half-time degree enrollment and no felony drug conviction. An unresolved prior disallowance or required Form 8862 holds this cohort. Line 27 is the rounded net capped at $4,000. Lines 28 and 29 use 25% of the excess over $2,000. Line 30 includes the first $2,000 at 100%."
+    testRef: "tests/apps/web/ordinary-american-opportunity-paper.test.ts::prints the earned refundable and limited nonrefundable AOTC for %i"
+  - line: "Form 8863 lines 1 through 9 and 19; Schedule 3 lines 3 and 8; 1040 lines 20, 29, 32 and 33"
+    formula: "Carry line 30 to Part I. Apply the $80,000 to $90,000 single MAGI phaseout to wages, using at least three decimal places. At age 24 or older, 40% of line 7 is refundable. For a single claimant under 24, use their birth date and actual support, wages, parent alive status and full-time enrollment. When the restriction applies, check line 7, skip line 8 and include all line 7 on line 9. Otherwise line 8 goes to 1040 line 29, and line 9 is line 7 less line 8. Worksheet caps the nonrefundable part by actual tax and carries to 8863 line 19, Schedule 3 and 1040 line 20. A positive 2026 line 29 requires draft Schedule 3-A: no paid public benefit needs no election, otherwise use actual original-return, election and citizenship records. Keep the draft status visible and public filing closed."
+    testRef: "tests/apps/web/ordinary-american-opportunity-paper.test.ts::prints the earned refundable and limited nonrefundable AOTC for %i"
+    testRefs:
+      - "tests/apps/web/ordinary-american-opportunity-paper.test.ts::applies the under-24 support restriction one cent above twice actual earned income in %i"

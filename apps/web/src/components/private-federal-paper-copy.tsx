@@ -1,8 +1,8 @@
 "use client";
 
-import { hasGuidedLlc } from "@/lib/guided-llc-paper";
-import { prepareGuidedLlcReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryLlcReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
+import { prepareGuidedEducationReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryEducationReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import {PAJointFamilyPaperCopy} from "./pa-joint-family-paper-copy";
 import type { PaperInstrument, WageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -142,7 +142,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
-  const tuition = hasGuidedLlc(state);
+  const tuition = hasGuidedEducationPaper(state);
   const business = hasGuidedSideBusinessPaperFacts(state);
   const loan = hasGuidedStudentLoanPaperFacts(state);
   const teacher = hasGuidedEducatorPaperFacts(state);
@@ -152,7 +152,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const government = hasGuidedUnemploymentPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
-  const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : tuition ? prepareGuidedLlcReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+  const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper, dividend || government))) return null;
   const year = confirmed.paper.taxYear;
@@ -165,7 +165,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
     const result = hsa ? calculateOrdinaryW2WithEmployerHsa(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : homeowner ? calculateOrdinaryW2WithHomeowner(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : retirement ? calculateOrdinaryW2WithRetirementBenefits(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : overtime ? calculateOrdinaryW2WithOvertime(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : childlessEic ? calculateOrdinaryW2WithChildlessEic(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
-      : tuition ? calculateOrdinaryLlcReturn(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : tuition ? calculateOrdinaryEducationReturn(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : saver ? calculateOrdinaryW2Form1040WithSaverCredit(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : business ? calculateOrdinaryW2WithSideBusiness(confirmed.sources,confirmed.workpaper,currentLocalCivilDate()).form1040
       : loan ? calculateOrdinaryW2WithStudentLoan(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
@@ -246,9 +246,12 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
         const packet = await prepareSavedChildlessEicPaperPacket({ ...input, schedule3ATemplate, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (tuition) {
-        const { prepareSavedLlcPacket } = await import("@/lib/saved-llc-paper-packet");
+        const { prepareSavedEducationPacket } = await import("@/lib/saved-llc-paper-packet");
         const [schedule3Template, form8863Template] = await Promise.all([loadAnnualBlank(year, "f1040s3"), loadAnnualBlank(year, "f8863")]);
-        const packet = await prepareSavedLlcPacket({ ...input, schedule3Template, form8863Template, refundElection, cacheWorkspaceId });
+        const education=prepareGuidedEducationReturn(state);
+        const needsSchedule3A=year===2026 && education && calculateOrdinaryEducationReturn(education.sources,education.workpaper,input.observedThrough).schedule3A;
+        const schedule3ATemplate=needsSchedule3A ? await loadAnnualBlank(year,"f1040s3a-draft") : undefined;
+        const packet = await prepareSavedEducationPacket({ ...input, schedule3ATemplate, schedule3Template, form8863Template, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (saver) {
         const { prepareSavedSaverCreditPaperPacket } = await import("@/lib/saved-saver-credit-paper-packet");

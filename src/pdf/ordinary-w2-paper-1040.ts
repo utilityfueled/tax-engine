@@ -1,5 +1,5 @@
 import { renderLlcAttachments } from "./ordinary-llc-paper.js";
-import { calculateOrdinaryLlcReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateOrdinaryEducationReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { SCHEDULE_D_FIELDS } from "./mappings/schedule-d-fields.js";
 import { renderDaycareAttachments } from "./ordinary-family-daycare.js";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -190,13 +190,12 @@ async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanc
     for (const [line, field] of Object.entries(cells)) {
       const amount = result.lines[line as keyof typeof result.lines];
       if (line === "32b") {
-        const eic = result.lines["27a"];
-        if (!eic || !d(eic).gt(0)) continue;
-        if (amount === undefined) throw new Error("Missing Form 1040 line 32b for positive earned income credit.");
+        if (![result.lines["27a"], result.lines["29"]].some(value => d(value).gt(0))) continue;
+        if (amount === undefined) throw new Error("Missing Form 1040 line 32b for a refundable credit.");
       }
       if (amount === undefined) continue;
       if (line === "23" && (!amount || amount === "0")) continue;
-      if (["25b", "27a", "28"].includes(line) && (!amount || !d(amount).gt(0))) continue;
+      if (["25b", "27a", "28", "29"].includes(line) && (!amount || !d(amount).gt(0))) continue;
       write(ordinary1040WidgetName(page, field), amount.startsWith("-") ? `(${amount.slice(1)})` : amount);
     }
   }
@@ -631,16 +630,22 @@ export async function prepareEmployerHsaPacket(input: WagePaperFormInput & { hsa
   return { ...federal, form8889, schedule1, employeeCopyB };
 }
 
-export async function prepareOrdinaryLlcPacket(input: WagePaperFormInput & {
-  schedule3Template: Uint8Array; form8863Template: Uint8Array; copyB?: Uint8Array;
+export async function prepareOrdinaryEducationPacket(input: WagePaperFormInput & {
+  schedule3Template: Uint8Array; form8863Template: Uint8Array; schedule3ATemplate?: Uint8Array; copyB?: Uint8Array;
 }) {
   const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
   const checked = checkPaperForm(input, paper);
-  const result = calculateOrdinaryLlcReturn(input.sources, input.workpaper, input.observedThrough);
-  const [return1040, attachments, employeeCopyB] = await Promise.all([
+  const result = calculateOrdinaryEducationReturn(input.sources, input.workpaper, input.observedThrough);
+  const [return1040, attachments, employeeCopyB, schedule3A] = await Promise.all([
     renderPaperForm(checked, result.form1040, input.refundElection),
     renderLlcAttachments(result, input.schedule3Template, input.form8863Template),
     originalAttachment(paper.originalW2, input.copyB),
+    result.schedule3A ? renderOrdinaryChildlessEicSchedule3A(input.schedule3ATemplate, result.tuition.name, paper.ssn, result.schedule3A) : undefined,
   ]);
-  return { ...return1040, ...attachments, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+  return { ...return1040, ...attachments, employeeCopyB, schedule3A, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+export async function prepareOrdinaryLlcPacket(input: Parameters<typeof prepareOrdinaryEducationPacket>[0]) {
+  z.object({ tuition: z.object({ degree: z.undefined().optional() }) }).parse(input.sources);
+  return prepareOrdinaryEducationPacket(input);
 }

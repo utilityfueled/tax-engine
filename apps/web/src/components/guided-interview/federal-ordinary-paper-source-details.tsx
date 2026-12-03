@@ -1,5 +1,5 @@
 "use client";
-import { hasGuidedLlc } from "@/lib/guided-llc-paper";
+import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
 import { governmentPaperDocuments } from "@/lib/federal-government-paper-original";
@@ -380,7 +380,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
               <BooleanFact label="I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments."
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
-            </> : hasGuidedLlc(state) ? <OrdinaryLlcPaperFields value={draft.tuition} onChange={tuition=>edit({tuition})}/> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
+            </> : hasGuidedEducationPaper(state) ? <OrdinaryLlcPaperFields degree={hasGuidedAotc(state)} year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:hasGuidedAotc(state)?"american-opportunity":undefined}})}/> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
             : <><BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />

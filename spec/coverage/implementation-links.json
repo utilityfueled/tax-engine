@@ -217,6 +217,16 @@
       "note": "One or two confirmed domestic interest payers above $1,500 in total with annual Part III answers."
     },
     {
+      "key": "federal/ordinary-w2-american-opportunity-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-llc-paper.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-american-opportunity-paper.test.ts::prints the earned refundable and limited nonrefundable AOTC for %i",
+        "tests/apps/web/ordinary-american-opportunity-paper.test.ts::applies the under-24 support restriction one cent above twice actual earned income in %i"
+      ],
+      "note": "One independent first-degree student and one W-2. Includes the student support test, Form 8863, Schedule 3 and the 2026 draft Schedule 3-A where applicable."
+    },
+    {
       "key": "federal/ordinary-w2-lifetime-learning-paper",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-llc-paper.ts",

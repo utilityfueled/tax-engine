@@ -1,6 +1,6 @@
-import { hasGuidedLlc, readGuidedLlc } from "./guided-llc-paper";
+import { hasGuidedEducationPaper, readGuidedEducationPaper } from "./guided-llc-paper";
 import type { TuitionDraft } from "@/models/ordinary-lifetime-learning";
-import { calculateOrdinaryLlcReturn, digestOrdinaryLlcSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { calculateOrdinaryEducationReturn, digestOrdinaryLlcSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { isCanonicalHostedDocumentId } from "./hosted-document-identity";
 import { EmployerHsaFacts, type PersonalHsaDepositDraft } from "@/engine/forms/ordinary-employer-hsa";
 import { calculateOrdinaryW2WithEmployerHsa, digestOrdinaryEmployerHsaSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -296,11 +296,11 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Review one original same-year W-2, including the federal boxes and any detected values, in W-2 Income.");
   }
   const input = buildTaxInputFromGuidedData(state);
-  const tuition = hasGuidedLlc(state) ? readGuidedLlc(state, draft.tuition) : undefined;
+  const tuition = hasGuidedEducationPaper(state) ? readGuidedEducationPaper(state, draft.tuition) : undefined;
   if ((draft.tuition && !tuition) || (tuition && (!input?.educationExpenses || joint || headOfHousehold || employerIndex !== undefined ||
       Object.entries(input).some(([key, value]) => key !== "educationExpenses" && !ordinaryInputKeys.has(key) && meaningful(value)) ||
       seniorClaim || studentClaim || draft.traditional401k || draft.minimumTax || draft.childlessEic || draft.saverCredit))) {
-    throw new Error("Confirm one W-2 and the Lifetime Learning Credit as the only additional federal item.");
+    throw new Error("Confirm one W-2 and the education credit as the only additional federal item.");
   }
   const pension = hasGuidedEmployerPension(state) ? readGuidedEmployerPension(state, draft.pension, input?.form1099R) : undefined;
   if ((draft.pension && !pension) || (pension && (employerIndex !== undefined || seniorClaim || studentClaim || draft.minimumTax || draft.traditional401k || draft.saverCredit || draft.childlessEic || draft.overtimePayroll))) {
@@ -557,7 +557,7 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
   }
   if (sources.tuition) {
     const candidate = llcInputs(state, sources, sources.tuition);
-    calculateOrdinaryLlcReturn(candidate.sources, candidate.workpaper, currentLocalCivilDate());
+    calculateOrdinaryEducationReturn(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   } else if (sources.employerHsa) {
     const candidate = employerHsaInputs(state,sources,sources.employerHsa);
     calculateOrdinaryW2WithEmployerHsa(candidate.sources,candidate.workpaper,currentLocalCivilDate());
@@ -632,7 +632,7 @@ export function readConfirmedGuidedFederalPaperSources(state: GuidedFlowState | 
 }
 
 function hasAdditionalFederalPaperFacts(state: GuidedFlowState) {
-  return hasGuidedLlc(state) || hasGuidedEmployerHsa(state) || hasGuidedEmployerPension(state) || hasGuidedHomeowner(state) || hasGuidedOrdinaryCashGift(state) || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedCoveredStockSale(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state);
+  return hasGuidedEducationPaper(state) || hasGuidedEmployerHsa(state) || hasGuidedEmployerPension(state) || hasGuidedHomeowner(state) || hasGuidedOrdinaryCashGift(state) || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedCoveredStockSale(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state);
 }
 
 export function canChoosePrivatePrimaryIpPin(state: GuidedFlowState): boolean {
@@ -1033,11 +1033,12 @@ function llcInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSour
   const original = payrollInputs(state, paper);
   const { noOtherTaxDeductionsCreditsOrPaymentsConfirmed: _other, ...work } = original.workpaper;
   const sources = { ...original.sources, tuition };
-  return { paper, sources, workpaper: { ...work, noOtherItemsExceptLlcConfirmed: true as const,
+  const {americanOpportunity:_americanOpportunity,...otherCoveredCredits}=work.coveredCredits;
+  return { paper, sources, workpaper: { ...work, ...(tuition.degree ? {noOtherItemsExceptAotcConfirmed:true as const,coveredCredits:otherCoveredCredits} : {noOtherItemsExceptLlcConfirmed: true as const}),
     canonicalInputSha256: digestOrdinaryLlcSources(sources) } };
 }
 
-export function prepareGuidedLlcReturn(state: GuidedFlowState) {
+export function prepareGuidedEducationReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
   return paper?.tuition ? llcInputs(state, paper, paper.tuition) : null;
 }
@@ -1066,4 +1067,10 @@ export async function inspectSelectedGovernmentOriginal(state: GuidedFlowState, 
   }
   const paper = collect(state, { ...draft, governmentCopyDocumentId: undefined, governmentAttachment: undefined });
   return (await readGovernmentOriginal(cache, id, governmentOriginalFacts(paper))).attachment;
+}
+
+/** Lifetime Learning-only entry point used by existing callers. */
+export function prepareGuidedLlcReturn(state: GuidedFlowState) {
+  const confirmed=prepareGuidedEducationReturn(state);
+  return confirmed?.paper.tuition?.degree ? null : confirmed;
 }

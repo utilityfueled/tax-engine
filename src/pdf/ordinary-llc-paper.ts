@@ -1,7 +1,7 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import type { calculateOrdinaryLlcReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import type { calculateOrdinaryEducationReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { SCHEDULE_3_2025_FIELDS as scheduleFields } from "./mappings/saver-credit-fields.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import { removeTrustedTemplateLegacyFormData } from "./trusted-review-template-cleanup.js";
@@ -18,7 +18,7 @@ async function open(bytes: Uint8Array, expected: string) {
   return doc;
 }
 
-export async function renderLlcAttachments(result: ReturnType<typeof calculateOrdinaryLlcReturn>,
+export async function renderLlcAttachments(result: ReturnType<typeof calculateOrdinaryEducationReturn>,
   scheduleTemplate: Uint8Array, educationTemplate: Uint8Array) {
   const { tuition, form8863: credit, form1040 } = result;
   const { name, studentId: ssn, taxYear: year } = tuition;
@@ -49,9 +49,25 @@ export async function renderLlcAttachments(result: ReturnType<typeof calculateOr
   check(school + "c2_1[0]");
   check(school + "c2_2[" + (tuition.prior1098TBox7 ? 0 : 1) + "]");
   check(page2 + "c2_5[" + (tuition.records.priorAotcFourYears ? 0 : 1) + "]");
-  if (!tuition.records.priorAotcFourYears) check(page2 + "c2_6[1]");
+  const degree=tuition.degree;
+  if (!tuition.records.priorAotcFourYears) check(page2 + (degree ? "c2_6[0]" : "c2_6[1]"));
+  if (degree) {
+    check(page2 + "c2_7[1]");
+    check(page2 + "c2_8[1]");
+    if (!credit.refundableAocEligible) check(page1 + "c1_1[0]");
+  }
   for (const row of credit.lines) {
     const line = Number(row.line);
+    if (degree) {
+      if (line >= 1 && line <= 5) write(page1 + "f1_" + (line + 4) + "[0]",row.value.toFixed());
+      if (line === 6) {
+        const [integer,fraction]=row.value.toFixed(Math.max(3,row.value.decimalPlaces())).split(".");
+        write(page1+"f1_10[0]",integer);write(page1+"f1_11[0]",fraction);
+      }
+      if (line === 7 || line === 9 || (line === 8 && credit.refundableAocEligible)) write(page1+"f1_"+(line+5)+"[0]",row.value.toFixed());
+      if (line >= 27 && line <= 30) write(page2+"f2_"+(line+4)+"[0]",row.value.toFixed());
+      if ((line >= 11 && line <= 17) || line === 31) continue;
+    }
     if (line === 31) write(page2 + "f2_35[0]", row.value.toFixed());
     if (line >= 10 && line <= 16) write(page1 + "f1_" + (line + 5) + "[0]", row.value.toFixed());
     if (line === 17) {
@@ -71,7 +87,7 @@ export async function renderLlcAttachments(result: ReturnType<typeof calculateOr
   if (year === 2026) draw("Final 2026 Form 8863. Annual Form 8863 instructions pending.",40,681);
   const tax = form1040.lines["18"]!;
   const rows = [["Lifetime Learning Credit after income phaseout",credit.llcAfterPhaseOut.toFixed()],
-    ["Nonrefundable American Opportunity Credit","0"],["Total education credits before tax limit",credit.nonrefundableBeforeLimit.toFixed()],
+    ["Nonrefundable American Opportunity Credit",credit.aocNonrefundable.toFixed()],["Total education credits before tax limit",credit.nonrefundableBeforeLimit.toFixed()],
     ["Tax before credits on Form 1040, line 18",tax],["Earlier Schedule 3 credits","0"],
     ["Tax available for education credits",tax],["Allowed credit on Form 8863, line 19",credit.totalNonrefundable.toFixed()]];
   rows.forEach(([label,value], i) => {

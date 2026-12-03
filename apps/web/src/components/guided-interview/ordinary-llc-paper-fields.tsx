@@ -15,15 +15,20 @@ const entries = [
   ["otherBenefitExpenses","Tuition used for another deduction, credit or tax-free distribution"],
   ["paymentDate","Date you paid the tuition"],["termStart","First day of the academic period"],
 ] as const;
-export function OrdinaryLlcPaperFields({value={},onChange}:{value?:TuitionDraft;onChange:(next:TuitionDraft)=>void}) {
-  return <fieldset><legend>Lifetime Learning Credit records</legend>
+export function OrdinaryLlcPaperFields({value={},onChange,degree,year}:{degree?:boolean;year?:number|null;value?:TuitionDraft;onChange:(next:TuitionDraft)=>void}) {
+  return <fieldset><legend>{degree ? "American Opportunity Credit records" : "Lifetime Learning Credit records"}</legend>
     {entries.map(([key,label]) => <TextFact key={key} label={label} value={value[key] ?? ""} type={key === "paymentDate" || key === "termStart" ? "date" : "text"}
       onChange={answer=>onChange({...value,[key]:answer,recordsConfirmed:undefined})}/>)}
     <BooleanFact label="Was the American Opportunity Credit already claimed for you in four prior tax years?" value={value.priorAotcFourYears}
       onChange={answer=>onChange({...value,priorAotcFourYears:answer ?? undefined,halfTimeCredentialProgram:undefined,recordsConfirmed:undefined})}/>
     {value.priorAotcFourYears === false && <BooleanFact label="Were you enrolled at least half-time in a degree or credential program for an eligible academic period?"
       value={value.halfTimeCredentialProgram} onChange={answer=>onChange({...value,halfTimeCredentialProgram:answer ?? undefined,recordsConfirmed:undefined})}/>}
-    <BooleanFact label="I matched the student, domestic school, payment and assistance records for one eligible course. My statement has no prior-year adjustments or insurance reimbursement. This W-2 is my only income and withholding. The Lifetime Learning Credit is my only other federal tax item."
+    {degree && year === 2026 && <fieldset><legend>Draft Schedule 3-A benefit questions</legend>
+      <p>Complete these for an original return if your refundable credit exceeds the tax after other credits and you choose to receive the benefit.</p>
+      {([["originalReturn","Are you preparing an original return?"],["receiveBenefit","Do you choose to receive the federal public benefit?"],["usCitizen","Are you a U.S. citizen?"]] as const)
+        .map(([key,label])=><BooleanFact key={key} label={label} value={value[key]} onChange={answer=>onChange({...value,[key]:answer??undefined,recordsConfirmed:undefined})}/>)}
+    </fieldset>}
+    <BooleanFact label={degree ? "I matched the original 1098-T, school enrollment, tuition, assistance and prior credit records for my first degree. My W-2 covers all earned income. I have no prior-year school adjustments, insurance reimbursement, other income or federal tax items besides this credit and withholding." : "I matched the student, domestic school, payment and assistance records for one eligible course. My statement has no prior-year adjustments or insurance reimbursement. This W-2 is my only income and withholding. The Lifetime Learning Credit is my only other federal tax item."}
       value={value.recordsConfirmed} onChange={answer=>onChange({...value,recordsConfirmed:answer ?? undefined})}/>
   </fieldset>;
 }
