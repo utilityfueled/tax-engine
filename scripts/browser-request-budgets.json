@@ -960,7 +960,7 @@
     "src/engine/forms/foreign-tax-ordinary-sources.ts": "bda671f39375ec36c1754aa50fc3c3fdadf7bef381ce3b3fbc2514ba5a203501",
     "src/engine/forms/foreign-tax-state-allocation.ts": "6c4c49f189091cae54fcf893e4a89eb2dd5e8be107f286e4cf5b38ce1db29b9f",
     "src/engine/forms/form-1040-ordinary-reported-wages.ts": "7feb49420585a8eb4ab16770476cdf1d6d43273c0d7da97f43de87ce2d7c99cd",
-    "src/engine/forms/form-1040-ordinary-w2-candidate.ts": "74dcbb4578c5467e4df4ce5c8bccd75513984dbc1f8d76c365b2d43f8bf2a3f4",
+    "src/engine/forms/form-1040-ordinary-w2-candidate.ts": "47bbebc3d032d616214490ae606fb2b84e06d0bde2376612c87a81a95c71433c",
     "src/engine/forms/form-1040-v.ts": "5fa09fa6cf46c3f50cb53ff40817c4b9da0c065e1c966246dcb5e9d208604b6a",
     "src/engine/forms/form-1062-schedule-a.ts": "69bf6e0770d2686523977d3664649063bc62c0292cff241d599bb6d1af141f89",
     "src/engine/forms/form-1062.ts": "33cac0b7c3f5db36101f0e4d92098fe6d53f8aac91fc1008a8757987decd48c5",

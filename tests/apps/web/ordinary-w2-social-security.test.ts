@@ -9,7 +9,7 @@ import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-104
 import {prepareSavedSocialSecurityPacket} from "@/lib/saved-social-security-paper";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
 import {parseGuidedFlowState} from "@/lib/guided-interview-flow";
-import {printedRows} from "../../pdf/printed-page-text";
+import {printed1040Amount,printedRows} from "../../pdf/printed-page-text";
 
 function benefitReturn(year:2025|2026, senior=true, zeroTaxable=false) {
   const state = ordinaryW2Interview(year);
@@ -69,7 +69,7 @@ it("holds changed or ineligible originals and uses taxable benefits in the senio
   }
   state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
   for(const patch of [{recipient:"Different Taxpayer"},{beneficiaryRole:"other"},{sourceTaxYear:"2024"},{priorYearBenefits:true},
-    {sourceFactsConfirmed:false},{benefitsPaid:"15000"},{sourceType:"rrb-1099"},{benefitsRepaid:"21000",netBenefits:"-1000"}]) {
+    {sourceFactsConfirmed:false},{benefitsPaid:"15000"},{federalWithheld:""},{sourceType:"rrb-1099"},{benefitsRepaid:"21000",netBenefits:"-1000"}]) {
     const changed=structuredClone(state);
     const source=changed.sectionData["income-social-security"]?.entries?.[0];
     assert.ok(source);
@@ -87,18 +87,47 @@ it("holds changed or ineligible originals and uses taxable benefits in the senio
   expect(result.form1040.lines).toMatchObject({"6b":"17000","11b":"87000","13b":"5280"});
 });
 
-it("preserves source cents until transfer across the taxable benefits threshold", () => {
-  const {state,draft}=benefitReturn(2025,false,true);
+it.each([2025,2026] as const)("uses the reported whole-dollar amounts on the saved %s benefits worksheet and return", async (year) => {
+  const {state,draft}=benefitReturn(year,false,true);
   const w2=state.sectionData["income-w2"]?.entries[0],ssa=state.sectionData["income-social-security"]?.entries?.[0];
   assert.ok(w2 && ssa);
   Object.assign(w2,{wages:"20000.49",socialSecurityWages:"20000.49",medicareWages:"20000.49",socialSecurityWithheld:"1240.03",medicareWithheld:"290.01"});
   Object.assign(ssa,{benefitsPaid:"10001.49",netBenefits:"10001.49"});
   state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
-  const input=prepareGuidedFederalSocialSecurityReturn(state);
+  const restored=parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(restored);
+  const input=prepareGuidedFederalSocialSecurityReturn(restored);
   assert.ok(input);
+  expect(input.sources.w2.wages).toBe("20000.49");
+  expect(input.sources.retirementStatement.netBenefits).toBe("10001.49");
   const result=calculateOrdinaryW2WithRetirementBenefits(input.sources,input.workpaper,"2026-12-02");
-  expect(result.worksheet.taxableBenefits.toFixed()).toBe("0.6175");
-  expect(result.form1040.lines).toMatchObject({"1z":"20000","6a":"10001","6b":"1","11b":"20001"});
+  expect(result.worksheet.line1.toFixed()).toBe("10001");
+  expect(result.worksheet.line3.toFixed()).toBe("20000");
+  expect(result.worksheet.taxableBenefits.toFixed()).toBe("0.25");
+  expect(result.form1040.lines).toMatchObject({"1z":"20000","6a":"10001","6b":"0","11b":"20000"});
+  expect(result.form1040.authority.annualInstructions).toBe(year===2025?"final":"awaiting-final");
+
+  const workspace=createWorkspaceRecord("retirement");
+  workspace.returnSummary.targetTaxYear=year;
+  const packet=await prepareSavedSocialSecurityPacket({state:restored,workspace,cacheWorkspaceId:null,
+    template:await readFile(`forms/blank/${year}/f1040.pdf`),observedThrough:"2026-12-02"});
+  const [front,back]=await printedRows(packet.form1040,[1,2]);
+  expect(printed1040Amount(front,"1z")).toBe("20000");
+  expect(front.some(item=>item.str.trim()==="10001" && item.transform[4]>=252 && item.transform[4]<324 &&
+    item.transform[5]>=126 && item.transform[5]<138)).toBe(true);
+  expect(printed1040Amount(front,"6b")).toBe("0");
+  expect(printed1040Amount(back,"11b")).toBe("20000");
+  const [worksheet]=await printedRows(packet.benefitsWorksheet,[1]);
+  for(const [number,amount] of [["1","10001"],["3","20000"],["18","0.25"]]){
+    const row=worksheet.find(item=>item.str===number && item.transform[4]===40);
+    assert.ok(row);
+    expect(worksheet.find(item=>item.transform[4]>500 && item.transform[5]===row.transform[5])?.str).toBe(amount);
+  }
+
+  const changed=restored.sectionData["income-social-security"]?.entries?.[0];
+  assert.ok(changed);
+  Object.assign(changed,{benefitsPaid:"10001.40",netBenefits:"10001.40"});
+  expect(prepareGuidedFederalSocialSecurityReturn(restored)).toBeNull();
 });
 
 it("checks the optional uploaded SSA statement against the saved return on reopening", async () => {

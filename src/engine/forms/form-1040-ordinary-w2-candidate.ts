@@ -954,14 +954,17 @@ export function digestOrdinaryRetirementSources(raw:unknown) {
 export function calculateOrdinaryW2WithRetirementBenefits(raw:unknown, original:unknown, observedThrough:string) {
   const sources = retirementSources.parse(raw), work = retirementOriginals.parse(original);
   const statement = sources.retirementStatement;
-  const worksheet = reconcileRetirementBenefits(sources.taxpayer,sources.w2.wages,statement,work.retirementEvidence,work.originalW2.sourceReference);
+  const reportedWages = roundDollar(d(sources.w2.wages));
+  const worksheet = reconcileRetirementBenefits(
+    sources.taxpayer, reportedWages.toFixed(), statement, work.retirementEvidence, work.originalW2.sourceReference, true,
+  );
   if (Boolean(work.seniorEvidence) !== Boolean(sources.seniorWorksheet)) throw new Error("Reconcile the senior deduction and identity records.");
   const taxableBenefits = roundDollar(worksheet.taxableBenefits);
   const senior = work.seniorEvidence && sources.seniorWorksheet ? calculateOrdinarySeniorDeduction({
     taxpayer:sources.taxpayer, standardDeductionFacts:sources.standardDeductionFacts, w2s:[sources.w2], schedule1A:sources.seniorWorksheet,
   }, work.seniorEvidence,work.originalW2.sourceReference,taxableBenefits) : undefined;
   const form1040 = projectOrdinaryW2(sources,work,observedThrough,{senior:senior?.allowed,retirement:{
-    total:roundDollar(worksheet.line1),taxable:taxableBenefits,withheld:d(statement.federalWithheld)}});
+    total:worksheet.line1,taxable:taxableBenefits,withheld:d(statement.federalWithheld)}});
   return {form1040, worksheet, senior};
 }
 
