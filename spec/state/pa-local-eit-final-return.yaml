@@ -51,7 +51,9 @@ notes: |
   worksheet disallows Col1 local wages (Box 16 or 18) x (nonresident - resident). Line 12:
   "You may use any wage tax paid to Philadelphia as a credit toward your local earned income
   tax liability... No refunds or credits will be allowed for any overpayment made to
-  Philadelphia"; "Credit cannot exceed local tax liability" (Keystone). Rounding: "ROUND OFF
+  Philadelphia"; "Credit cannot exceed local tax liability" (Keystone); "the same items of
+  income must be subject to both your local earned income tax and the out-of state tax"
+  (DCED line 12 rule 3), so the credit is limited to Philadelphia Box 18 wages x resident rate. Rounding: "ROUND OFF
   CENTS to the nearest whole dollar" (DCED A.7). Line 14: an overpayment of more than $1.00
   (DCED) / $2 or more (Keystone) is refunded or credited; in whole dollars both mean >= 2.
   Line 16: under $1.00 enter zero. Part-year: "File one local earned income tax return for
@@ -85,6 +87,10 @@ lines:
     description: "Cheltenham resident working in Philadelphia; Philadelphia wage tax row 2061"
     formula: "line1=60000; line9=900; line10=0 (no Act 32 row); line12=min(2061,900)=900; line13=900; line14=0; line16=0; the 1161 Philadelphia excess is not refunded"
     testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local Philadelphia wage tax credit is limited to the resident liability"
+  - line: "philadelphia-same-items"
+    description: "The Philadelphia credit covers only the tax on wages Philadelphia taxed (pre-merge finding D2)"
+    formula: "CLGS-32-1 (04/2024) instructions p.2, Line 12 general rules: '(2) ... wage taxes paid to Philadelphia may be taken directly against your local earned income tax liability. (3) In calculating your credit for income taxes paid to another state or to a political subdivision, note that the same items of income must be subject to both your local earned income tax and the out-of state tax. (4) No credit ... may exceed your total local earned income tax liability.' p.3: 'No refunds or credits will be allowed for any overpayment made to Philadelphia.' Line 12 = least of whole(Philadelphia tax paid x months/12), whole(Philadelphia Box 18 wages x months/12 x resident rate) and line 9, per column. Cheltenham 1.5%: Philadelphia job 30,000 / 1,122 plus Cheltenham job 30,000 / 0 -> L9 900, L12 450, due 450 (was L12 900, due 0); all-Philadelphia 60,000 / 2,061 -> L12 900 (unchanged); Box 16 60,000 with Philadelphia Box 18 40,000 / 1,372 -> L12 600, due 300; Philadelphia 30,000 / 1,122 plus Act 32 30,000 / 450 -> L10 450, L12 450, nothing due; Act 32 over-withheld 600 -> L12 450, refund 150 (Act 32 withholding only); Abington (1%) Jan-Jun then Cheltenham with Box 18 40,000 / 1,372 -> Abington L9 300, L12 200, due 100; Cheltenham L9 450, L12 300, due 150; spouse Box 16 40,000 with Philadelphia 30,000 / 1,029 -> spouse L12 450, due 150, taxpayer unchanged. Holds by W-2: a Philadelphia row with Act 32 withholding on the same W-2 (ordering), Philadelphia Box 18 wages above that W-2's PA Box 16, Philadelphia tax with no Box 18 wages. The out-of-state credit is not admitted (another state's wage row and an unconfirmed no-out-of-state scope both hold)."
+    testRef: "tests/engine/state/pa-local-eit-philadelphia-same-items.test.ts::PA local limits the Philadelphia credit to the Philadelphia wages times the resident rate"
   - line: "multiple-employers"
     description: "Harrisburg resident, two employers, Box16 differs from Box18, an LST row"
     formula: "W2 A Box16 40000, Box18 40000, Box19 800 (Harrisburg); W2 B Box16 20000, Box18 19500, Box19 390 (Lower Paxton), LST row 52. line1=60000 (Box16); line9=1200; line10=800+390=1190 (LST excluded, both nonresident rates 1% < 2%); line16=10"
@@ -99,7 +105,7 @@ lines:
     testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local estimated payments and credit election follow the actual account"
   - line: "rejections"
     description: "Unsupported or contradictory facts reject explicitly"
-    formula: "Philadelphia residence, unknown PSD, two moves in one calendar month, calendar gap, unclassified or duplicate local row, Act 32 row without a registered work PSD or naming another location, wage rows for another state, spouse owner, unconfirmed income scope, late return, an original changed after confirmation, earned income at or below a register low-income exemption, Philadelphia credit on a part-year return"
+    formula: "Philadelphia residence, unknown PSD, two moves in one calendar month, calendar gap, unclassified or duplicate local row, Act 32 row without a registered work PSD or naming another location, wage rows for another state, spouse owner, unconfirmed income scope, late return, an original changed after confirmation, earned income at or below a register low-income exemption (a part-year Philadelphia credit is now prorated, see philadelphia-same-items)"
     testRef: "tests/engine/state/pa-local-eit-final-return.test.ts::PA local final return rejects %s"
   - line: "review-pdf"
     description: "One identified review page per municipality return"
@@ -198,6 +204,10 @@ lines:
     description: "The review page continues the line 10 worksheet onto further pages instead of drawing rows below the footer (inspector finding: rows past about the 12th were printed under FOR REVIEW ONLY - NOT FOR FILING and off the page)"
     formula: "Every W-2 local row and its worksheet line print above a 40-point bottom margin (the review footer band is y 3-18); a row and its worksheet line stay together; each continuation page starts with '<year> PA local EIT review - <municipality> (PSD <code>) continued, page N' and 'Line 10 worksheet and W-2 local rows (Boxes 18-20) (continued)', and carries the footer. Spouse rows print with a 'Spouse' prefix. Cheltenham (1.5%) resident, Abington 460101 work site, nothing disallowed: 30 W-2s of Box 16 2,000 / Box 19 30.00 -> L1 60000, L10 900 (30 x 30); 12 W-2s of 5,000 / 75.00 -> L1 60000, L10 900 (12 x 75); married, 14 taxpayer and 10 spouse W-2s of 2,000 / 30.00 -> taxpayer L10 420, spouse L10 300. The allowed amounts printed across the pages sum to each column's line 10."
     testRef: "tests/pdf/pa-local-eit-review-overflow.test.ts::PA local review prints all 30 worksheet rows above the footer on continuation pages"
+  - line: "review-pdf-wrap"
+    description: "Every review line ends inside the page (pre-merge finding P-1: a long spouse name pushed the spouse line past the 612-point edge)"
+    formula: "Text wraps at word spaces to the 36-point right margin (x <= 576); a word wider than the line breaks by characters; amounts are right-aligned to their column edge (taxpayer 490 and spouse 576 when married, 576 otherwise). Long fictional names Maximiliana-Evangelina Featherstonehaugh-Cholmondeley and spouse Alexandria Montgomery-Whitfield, and the 2025 register rows with the longest municipality, school district, tax collection district and collector names, print with every text run ending at or before 576."
+    testRef: "tests/pdf/pa-local-eit-review-overflow.test.ts::PA local review wraps long taxpayer and spouse names inside the page"
   - line: "guided-payments"
     description: "Guided PA local section collects quarterly estimated payments and prior-year credit (CLGS-32-1 line 11), unknown kept distinct from zero"
     formula: "LTEA 502(c)(2)(i) quarterly estimates (April 15, July 15, October 15, January 15) and the prior-year credit (prior CLGS-32-1 line 15) are entered per payment: municipality (a residence PSD), date, amount, confirmation or check number; credit: municipality, amount, source. The 'any payments' question has no default: unanswered holds ('unknown is not none'); 'none' with rows holds; 'some' without rows holds; a blank amount holds (never zero); zero or negative holds. A draft saved before this question is 'none' only if it confirmed no payments and lists none. Cheltenham Box 16 30,000 / Box 19 475 with a 100 estimate and a 25 credit: line 11 125, line 13 600, refund 150."

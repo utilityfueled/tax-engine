@@ -32,6 +32,18 @@ const examples = [
     nonbusinessTax: '2658', businessTax: '4500', tax: '7158', withholding: '15000', refund: '7842' },
 ] as const;
 
+it.each([
+  // Tax 872 (the under-the-cap example). Ohio withholding 871.60 prints 872 on line 14, so there is no balance due and the refund
+  // is 0; 871.40 prints 871, one dollar short, which needs the unpublished 2026 balance-due method and holds.
+  ['871.60', '872'],
+  ['871.40', undefined],
+] as const)('compares Ohio withholding %s to the tax the way line 14 prints it', (withheld, printed) => {
+  const packet = ohio2026ResidentBusinessFixture({ ...residentBusinessShapes['under the cap'], withheld });
+  if (!printed) { expect(() => run(packet)).toThrow('a 2026 balance due needs the IT/SD 2210 estimated-payment method'); return; }
+  const r = run(packet);
+  expect([r.incomeTax.toFixed(), r.withholding.toFixed(), r.refund.toFixed(), r.amountDue.toFixed()]).toEqual(['872', printed, '0', '0']);
+});
+
 it.each(examples)('drafts the full-year resident W-2 and Schedule C example $label', expected => {
   const packet = ohio2026ResidentBusinessFixture(residentBusinessShapes[expected.label]);
   const r = run(packet);

@@ -29,6 +29,7 @@ import { julyNativeFixture } from "../../fixtures/oh-business-part-year-header";
 import { ohioPrivateMoverGuided, paperMoverIntoOhio } from "../../fixtures/oh-private-mover-guided";
 import { enteredOhio2026SchoolDraft, ohio2026NativeOriginalFixture } from "../../fixtures/guided-oh-2026-school-native";
 import { mountGuidedPanel } from "./guided-panel-dom";
+import { OhioCurrencyField } from "@/components/guided-interview/ohio-currency-field";
 
 const scrollTo = HTMLElement.prototype.scrollTo;
 beforeEach(() => { HTMLElement.prototype.scrollTo = () => {}; });
@@ -173,4 +174,29 @@ it("OH 2026 school source panel keeps the confirmed settlement amounts and its c
   const confirmed = confirmGuidedOhio2026SchoolSource(f.baseInput, captureGuidedOhio2026SchoolOriginals(f.baseInput, enteredOhio2026SchoolDraft()));
   await tabThroughAmounts(confirmed, (data, onChange) =>
     <Ohio2026SchoolSourceDetails originalInput={f.baseInput} data={data} onChange={next => { if (next) onChange(next); }} />);
+});
+
+// Independent reviewer D2 (applied by the PA lane): once confirmed, only a change between two valid groupings of the same
+// amount is dropped. A pasted invalid "1,0000" is corrected by typing "10000"; before confirmation every change is saved.
+it("OH currency field saves a correction of an invalid grouping and drops only a regroup of a valid confirmed amount", async () => {
+  const writes: string[] = [];
+  function Field({ initial, confirmed }: { initial: string; confirmed: boolean }) {
+    const [value, setValue] = useState(initial);
+    return <OhioCurrencyField label="Amount" confirmed={confirmed} value={value} onChange={next => { writes.push(next); setValue(next); }} />;
+  }
+  for (const [confirmed, initial, typed, expected] of [
+    [true, "1,0000", "10000", ["10000"]],
+    [true, "60000.25", "60,000.25", []],
+    [true, "1,000", "1,000,", ["1,000,"]],
+    [false, "60000.25", "60,000.25", ["60,000.25"]],
+  ] as const) {
+    writes.length = 0;
+    const panel = await mountGuidedPanel(<Field initial={initial} confirmed={confirmed} />);
+    try {
+      await panel.change("Amount", typed);
+      expect(writes, `${String(confirmed)} ${initial} -> ${typed}`).toEqual(expected);
+    } finally {
+      await panel.dispose();
+    }
+  }
 });

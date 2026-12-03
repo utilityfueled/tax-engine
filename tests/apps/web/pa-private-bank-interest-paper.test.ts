@@ -20,7 +20,7 @@ import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-intervie
 import { paMoverNonresidentFixture } from "../../fixtures/pa-ordinary-movers-nonresidents";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
 import { printedRows } from "../../pdf/printed-page-text";
-import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, type FictionalW2 } from "./pa-private-paper-sources";
+import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, atOneInstant, withUnfinishedLocalEITDraft, type FictionalW2 } from "./pa-private-paper-sources";
 
 type Shape = "resident" | "mover";
 const reading = { street: "418 Fictional Penn St", city: "Reading", state: "PA", zip: "19601" };
@@ -249,6 +249,21 @@ it("prints a resident's U.S. Treasury interest on PA Schedule A Line 7 and keeps
   printsTreasury(treasuryCases.withBankInterest));
 it("prints a resident's Box 3 only Treasury interest on PA Schedule A with PA-40 Line 2 blank", () =>
   printsTreasury(treasuryCases.box3Only));
+
+// Spec: state/pa-ordinary-w2-private-paper.yaml#paper-ignores-local-eit-draft. An unfinished local EIT draft leaves the packet unchanged.
+it("prints the identical bank interest and Schedule A packet with an unfinished local EIT draft", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const c = treasuryCases.withBankInterest;
+  const prepared = await preparedInterest("resident", c.interest, { box3: c.box3, due: c.due });
+  try {
+    const [none, unfinished] = await atOneInstant(async () => [await prepareSavedPennsylvaniaW2PaperPacket(prepared),
+      await prepareSavedPennsylvaniaW2PaperPacket(withUnfinishedLocalEITDraft(prepared))]);
+    expect(none.scheduleA).toEqual(c.scheduleA);
+    expect(unfinished).toEqual(none);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
 
 // A part-year mover's Box 3 would need its own allocation between Schedule A Lines 7 and 8, so it holds by name.
 it("holds a part-year mover's U.S. Treasury interest with the PA Schedule A Line 7 message", async () => {

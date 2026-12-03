@@ -19,7 +19,7 @@ import {
 } from "@/models/constants.js";
 import type { CalculatedLine } from "@/models/outputs.js";
 import { AuditTrail } from "@/utils/audit.js";
-import { d, min, sum, zeroFloor } from "@/utils/decimal.js";
+import { d, min, roundDollar, sum, zeroFloor } from "@/utils/decimal.js";
 export const OH_SCHEDULE_OF_ADJUSTMENTS_CONSTANTS: Record<
   number,
   OhioScheduleOfAdjustmentsYearConstants
@@ -448,12 +448,16 @@ export function calculateOhioScheduleOfAdjustments(
   }
 
   const audit = new AuditTrail();
+  // Spec: state/oh-whole-dollar-thresholds.yaml#adjustments-whole-dollars. The 2025 Schedule of Adjustments prints "Use whole
+  // dollars only" and booklet p.5 says "Round all figures to the nearest dollar": each 2025 line is one figure, rounded half up,
+  // and lines 14 and 47 add the rounded lines, so IT 1040 lines 2a, 2b and 3 and MAGI are whole dollars for every band.
+  const whole = (value: Decimal): Decimal => input.taxYear === 2025 ? roundDollar(value) : value;
 
   // =========================================================================
   // ADDITIONS (lines 1–14)
   // =========================================================================
 
-  const line1 = d(input.nonOhioStateLocalInterest);
+  const line1 = whole(d(input.nonOhioStateLocalInterest));
   audit.record(
     "OH-SCHEDULE-ADJ", "1",
     "Non-Ohio state/local government interest and dividends",
@@ -461,7 +465,7 @@ export function calculateOhioScheduleOfAdjustments(
     "Interest from other states' municipal bonds included in federal AGI"
   );
 
-  const line2 = d(input.employeeBenefitPlanDistributions);
+  const line2 = whole(d(input.employeeBenefitPlanDistributions));
   audit.record(
     "OH-SCHEDULE-ADJ", "2",
     "Employee benefit plan distributions",
@@ -469,7 +473,7 @@ export function calculateOhioScheduleOfAdjustments(
     "Pass-through input"
   );
 
-  const line3 = d(input.lumpSumCreditsFromPriorYear);
+  const line3 = whole(d(input.lumpSumCreditsFromPriorYear));
   audit.record(
     "OH-SCHEDULE-ADJ", "3",
     "Lump sum credits from prior year",
@@ -477,7 +481,7 @@ export function calculateOhioScheduleOfAdjustments(
     "Pass-through input"
   );
 
-  const line4 = d(input.depreciationAddBack);
+  const line4 = whole(d(input.depreciationAddBack));
   audit.record(
     "OH-SCHEDULE-ADJ", "4",
     "Section 168(k) depreciation add-back",
@@ -485,7 +489,7 @@ export function calculateOhioScheduleOfAdjustments(
     "5/6 of federal bonus depreciation in year 1"
   );
 
-  const line5 = d(input.pteAddBack);
+  const line5 = whole(d(input.pteAddBack));
   audit.record(
     "OH-SCHEDULE-ADJ", "5",
     "Pass-through entity add-back",
@@ -494,7 +498,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   const medicalSavingsAccountWorksheet = computeMedicalSavingsAccountWorksheet(input, constants);
-  const line6MedicalSavingsAccountAddBack = medicalSavingsAccountWorksheet.addBack;
+  const line6MedicalSavingsAccountAddBack = whole(medicalSavingsAccountWorksheet.addBack);
   audit.record(
     "OH-SCHEDULE-ADJ", "6",
     "Medical savings account nonmedical withdrawals",
@@ -509,7 +513,7 @@ export function calculateOhioScheduleOfAdjustments(
     }
   );
 
-  const line6to13 = d(input.otherAdditions);
+  const line6to13 = whole(d(input.otherAdditions));
   audit.record(
     "OH-SCHEDULE-ADJ", "7-13",
     "Other additions",
@@ -536,7 +540,7 @@ export function calculateOhioScheduleOfAdjustments(
   // =========================================================================
 
   // Line 15 — Business income deduction
-  const qualifyingBusinessIncome = d(input.qualifyingBusinessIncome);
+  const qualifyingBusinessIncome = whole(d(input.qualifyingBusinessIncome));
   const { deduction: bizDeduction, taxableExcess: taxableBizIncome } =
     computeBusinessIncomeDeduction(qualifyingBusinessIncome, input.filingStatus, constants);
   const line15 = bizDeduction;
@@ -562,11 +566,11 @@ export function calculateOhioScheduleOfAdjustments(
       entry.contributionDate !== undefined &&
       isIsoDateInWindow(entry.contributionDate, pregnancyContributionWindow),
   );
-  const line25 = computeCappedAggregateByKey(
+  const line25 = whole(computeCappedAggregateByKey(
     qualifyingPregnancyContributions,
     (entry) => entry.contributorId,
     new Decimal(750),
-  );
+  ));
   audit.record(
     "OH-SCHEDULE-ADJ", "25",
     "Contributions to a pregnancy resource center",
@@ -582,7 +586,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 26 — Federal interest exempt from Ohio
-  const line16 = d(input.federalInterestExemptFromOhio);
+  const line16 = whole(d(input.federalInterestExemptFromOhio));
   audit.record(
     "OH-SCHEDULE-ADJ", "26",
     "Federal interest and dividends exempt from Ohio",
@@ -591,7 +595,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 27 — Social Security deduction
-  const line17 = d(input.taxableSocialSecurity);
+  const line17 = whole(d(input.taxableSocialSecurity));
   audit.record(
     "OH-SCHEDULE-ADJ", "27",
     "Taxable Social Security benefits deduction",
@@ -600,7 +604,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 28 — State/municipal tax refund deduction
-  const line18 = d(input.stateMunicipalTaxRefunds);
+  const line18 = whole(d(input.stateMunicipalTaxRefunds));
   audit.record(
     "OH-SCHEDULE-ADJ", "28",
     "State/municipal income tax refund deduction",
@@ -609,7 +613,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 32 — Military pay
-  const line19 = d(input.militaryPayOutsideOhio);
+  const line19 = whole(d(input.militaryPayOutsideOhio));
   audit.record(
     "OH-SCHEDULE-ADJ", "32",
     "Military pay for active duty outside Ohio",
@@ -618,11 +622,11 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 20 — STABLE contributions
-  const line20Stable = computePerBeneficiaryDeduction(
+  const line20Stable = whole(computePerBeneficiaryDeduction(
     input.stableContributions,
     input.stableCarryforwards,
     constants.stableMaxPerBeneficiary,
-  );
+  ));
   audit.record(
     "OH-SCHEDULE-ADJ", "20",
     "STABLE contributions deduction",
@@ -636,7 +640,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 34 — Uniformed services retirement
-  const line20 = d(input.uniformedServicesRetirement);
+  const line20 = whole(d(input.uniformedServicesRetirement));
   audit.record(
     "OH-SCHEDULE-ADJ", "34",
     "Uniformed services retirement income",
@@ -645,7 +649,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Lines 42-43 — Disability and survivorship
-  const line21 = d(input.disabilitySurvivorshipBenefits);
+  const line21 = whole(d(input.disabilitySurvivorshipBenefits));
   audit.record(
     "OH-SCHEDULE-ADJ", "42-43",
     "Disability and survivorship benefits",
@@ -654,11 +658,11 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 37 — Ohio 529 contributions
-  const line22 = computePerBeneficiaryDeduction(
+  const line22 = whole(computePerBeneficiaryDeduction(
     input.ohio529Contributions,
     input.ohio529Carryforwards,
     constants.ohio529MaxPerBeneficiary,
-  );
+  ));
   audit.record(
     "OH-SCHEDULE-ADJ", "37",
     "Ohio 529 plan contributions deduction",
@@ -671,11 +675,11 @@ export function calculateOhioScheduleOfAdjustments(
     }
   );
 
-  const line24 = computeCappedAggregateByKey(
+  const line24 = whole(computeCappedAggregateByKey(
     input.homebuyerPlusAccounts,
     (entry) => `${entry.contributorId}::${entry.accountId}`,
     constants.homebuyerPlusMaxPerAccount,
-  );
+  ));
   audit.record(
     "OH-SCHEDULE-ADJ", "24",
     "Ohio Homebuyer Plus accounts",
@@ -687,9 +691,9 @@ export function calculateOhioScheduleOfAdjustments(
     }
   );
 
-  const line38 = computeCollegeGrantRoomAndBoardDeduction(
+  const line38 = whole(computeCollegeGrantRoomAndBoardDeduction(
     input.collegeGrantRoomAndBoardEntries,
-  );
+  ));
   audit.record(
     "OH-SCHEDULE-ADJ",
     input.taxYear === 2024 ? "37" : "38",
@@ -702,11 +706,11 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Official 2025 Line 39 — Ohio educator expenses
-  const line39 = computeCappedAggregateByKey(
+  const line39 = whole(computeCappedAggregateByKey(
     input.ohioEducatorExpenses,
     (entry) => entry.educatorId,
     new Decimal(300),
-  );
+  ));
   audit.record(
     "OH-SCHEDULE-ADJ", "39",
     "Ohio educator expenses",
@@ -718,7 +722,7 @@ export function calculateOhioScheduleOfAdjustments(
     }
   );
 
-  const line40 = d(input.ruralPracticeIncentiveRepayments);
+  const line40 = whole(d(input.ruralPracticeIncentiveRepayments));
   audit.record(
     "OH-SCHEDULE-ADJ",
     input.taxYear === 2024 ? "39" : "40",
@@ -727,7 +731,7 @@ export function calculateOhioScheduleOfAdjustments(
     "ODHE rural practice incentive loan repayments included in federal AGI",
   );
 
-  const line41 = d(input.adoptedStudentGrantPayments);
+  const line41 = whole(d(input.adoptedStudentGrantPayments));
   audit.record(
     "OH-SCHEDULE-ADJ",
     input.taxYear === 2024 ? "40" : "41",
@@ -736,11 +740,11 @@ export function calculateOhioScheduleOfAdjustments(
     "ODHE grant payments for adopted students included in federal AGI",
   );
 
-  const line45or46 = computeCappedAggregateByKey(
+  const line45or46 = whole(computeCappedAggregateByKey(
     input.qualifiedOrganDonorExpenses,
     (entry) => entry.donorId,
     new Decimal(10000),
-  );
+  ));
   const qualifiedOrganDonorLine = input.taxYear === 2024 ? "45" : "46";
   audit.record(
     "OH-SCHEDULE-ADJ",
@@ -757,7 +761,7 @@ export function calculateOhioScheduleOfAdjustments(
   const medicalHealthCareWorksheet = computeMedicalHealthCareExpensesWorksheet(
     input,
   );
-  const line43or44 = medicalHealthCareWorksheet.deduction;
+  const line43or44 = whole(medicalHealthCareWorksheet.deduction);
   const medicalHealthCareDeductionLine = input.taxYear === 2024 ? "43" : "44";
   audit.record(
     "OH-SCHEDULE-ADJ",
@@ -776,7 +780,7 @@ export function calculateOhioScheduleOfAdjustments(
     },
   );
 
-  const line45 = medicalSavingsAccountWorksheet.deduction;
+  const line45 = whole(medicalSavingsAccountWorksheet.deduction);
   const medicalSavingsAccountDeductionLine = input.taxYear === 2024 ? "44" : "45";
   audit.record(
     "OH-SCHEDULE-ADJ", medicalSavingsAccountDeductionLine,
@@ -794,7 +798,7 @@ export function calculateOhioScheduleOfAdjustments(
   );
 
   // Remaining uncommon deductions — aggregated pass-through
-  const line23to35 = d(input.otherDeductions);
+  const line23to35 = whole(d(input.otherDeductions));
   audit.record(
     "OH-SCHEDULE-ADJ", "23,29-31,33,35-36",
     "Other deductions",
@@ -802,7 +806,7 @@ export function calculateOhioScheduleOfAdjustments(
     "Sum of other uncommon deductions"
   );
 
-  const line14Reciprocity = d(input.reciprocityWages);
+  const line14Reciprocity = whole(d(input.reciprocityWages));
   if (line14Reciprocity.isNegative() || !line14Reciprocity.isFinite() || (input.taxYear !== 2025 && !line14Reciprocity.isZero())) {
     throw new Error('Ohio official2025 reciprocity wage deduction requires a nonnegative current-year amount');
   }

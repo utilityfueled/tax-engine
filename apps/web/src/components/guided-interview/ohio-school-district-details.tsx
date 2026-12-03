@@ -6,6 +6,17 @@ import type {OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
 import type {OhioPaymentDraft} from '@/lib/guided-ohio-payment-facts';
 import {emptyOhioSchoolDistrictDraft,emptySchoolPeriod,emptySchoolW2,emptySchoolLocalRow,emptySchoolReceipt,emptySchoolPartYearWages,emptySchoolPartYearHome,emptySchoolPartYearPayroll,emptySchoolPartYearState,emptySchoolInOhioMove,emptySchoolPayCheck,emptySchoolSpouse,normalizeSchoolCurrency,confirmGuidedOhioSchoolDistrictFacts,buildGuidedOhioSchoolDistrictFacts,type OhioSchoolDistrictDraft} from '@/lib/guided-ohio-school-district-facts';
 import {BooleanFact,TextFact} from './fact-fields';
+import {ohio2025DistrictCounties} from '@/engine/state/oh-sd-100-district-register';
+
+/** Spec #county-blank-note: a blank county for a district the 2025 table lists in two or more counties prints a blank SD 100 box. */
+function countyNote(d:OhioSchoolDistrictDraft){
+ if(d.residence.county?.countyName?.trim())return null;
+ const codes=[...new Set([d.residence.lookup.districtCode,...d.residence.periods.map(p=>p.districtCode)].map(code=>String(code??'').trim()).filter(Boolean))];
+ const spanning=codes.map(code=>[code,ohio2025DistrictCounties(code)??[]] as const).find(([,counties])=>counties.length>1);
+ if(!spanning)return null;
+ const [code,counties]=spanning,names=counties.map(c=>c.charAt(0)+c.slice(1).toLowerCase());
+ return <p className="guided-hint" role="note">School district {code} lies in {names.join(' and ')} counties. Enter the county you lived in for most of the year; left blank, the SD 100 county box prints blank and the county must be entered before filing.</p>;
+}
 import {CurrencyField} from './currency-field';
 import {editOhioSourceDraft,type OhioSourceDraftPath as Path} from './ohio-source-draft-edit';
 function read(value:unknown,path:Path):unknown{let v=value;for(const key of path){if(!v||typeof v!=='object')return undefined;v=Reflect.get(v,key);}return v;}
@@ -39,7 +50,7 @@ export function OhioSchoolDistrictDetails({data,onChange,originalInput,ohioResid
  <button type="button" onClick={()=>edit(['residence','periods'],[...d.residence.periods,emptySchoolPeriod()])}>Add actual school residence period</button>
  <div className="grid gap-3 md:grid-cols-2">{text('School Finder record reference',['residence','lookup','sourceReference'])}{text('School Finder record year',['residence','lookup','taxYear'])}{text('School Finder lookup date',['residence','lookup','lookupDate'],'date')}{text('School Finder district code',['residence','lookup','districtCode'])}{text('School Finder district name',['residence','lookup','districtName'])}</div>{sourceAddress('School Finder original address',['residence','lookup','originalAddress'])}{bool('Actual Finder record matches the stated address and year',['residence','lookup','officialResultMatchedConfirmed'])}
  {/* Spec #guided-new-controls: SD 100 page 1 county, "the county in which you lived during the majority of the tax year"; blank leaves the box blank. */}
- <div className="grid gap-3 md:grid-cols-2">{text('School county lived in most of the year',['residence','county','countyName'])}{text('School county source reference',['residence','county','sourceReference'])}</div></fieldset>
+ <div className="grid gap-3 md:grid-cols-2">{text('School county lived in most of the year',['residence','county','countyName'])}{text('School county source reference',['residence','county','sourceReference'])}</div>{countyNote(d)}</fieldset>
  {!d.inOhioMove?<button type="button" onClick={()=>edit(['inOhioMove'],emptySchoolInOhioMove())}>Add actual earlier Ohio home (moved between Ohio school districts)</button>:<fieldset><legend>Earlier Ohio home and wages by district</legend>
  <p>Enter the earlier home with its own Finder record. Dated pay records identify the wages received in each district; use residency proration only when they are unavailable.</p>
  {choice('Move wage method',['inOhioMove','method'],[['specific_payroll','Dated pay records (specific identification)'],['residency_factor_proration','Residency-factor proration (pay records unavailable)']])}{text('Move method source reference',['inOhioMove','sourceReference'])}

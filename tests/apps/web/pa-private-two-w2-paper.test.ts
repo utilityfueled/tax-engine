@@ -19,7 +19,7 @@ import { paMoverNonresidentFixture } from "../../fixtures/pa-ordinary-movers-non
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
 import { completeInterestSource } from "../../guided-interview/complete-facts";
 import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
-import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, type FictionalW2 } from "./pa-private-paper-sources";
+import { blankTemplate, drawOriginalW2, enterGuidedW2, needed, page1Line, page2Line, paperPrint, printedAt, saveAndReopen, atOneInstant, withUnfinishedLocalEITDraft, type FictionalW2 } from "./pa-private-paper-sources";
 
 type Shape = "resident" | "mover" | "commuter";
 
@@ -194,6 +194,21 @@ it.each(["resident", "mover", "commuter"] as const)("prints the %s two W-2 PA-40
     expect(text).toContain("EXAMPLE, JORDAN A");
     expect(text).toContain("111-22-3333");
     expect(Object.keys(QUALIFIED_FILING_SCENARIOS)).toHaveLength(0);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Spec: state/pa-ordinary-w2-private-paper.yaml#paper-ignores-local-eit-draft. An unfinished local EIT draft leaves the packet unchanged.
+// Independent reviewer D3: the Scranton resident (1a 57420, 12 1763, 13 1762) with an unfinished local draft.
+it("prints the identical resident two W-2 packet with an unfinished local EIT draft", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedTwoW2("resident", { remaining: "1" });
+  try {
+    const [none, unfinished] = await atOneInstant(async () => [await prepareSavedPennsylvaniaW2PaperPacket(prepared),
+      await prepareSavedPennsylvaniaW2PaperPacket(withUnfinishedLocalEITDraft(prepared))]);
+    expect(none.lines).toMatchObject({ "1a": "57420", "12": "1763", "13": "1762" });
+    expect(unfinished).toEqual(none);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }

@@ -41,6 +41,7 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { guidedPAOrdinaryPanelFixture, required } from "../../fixtures/guided-pa-ordinary-panels";
 import { pa2026OrdinaryDraftFixture } from "../../fixtures/pa-2026-ordinary-draft.js";
 import { mountGuidedPanel } from "./guided-panel-dom";
+import { CurrencyField as SourceCurrencyField } from "@/components/guided-interview/source-currency-field";
 
 /** A stateful parent that records every write the panel makes. */
 function harness<T>(initial: T, render: (data: T, onChange: (next: T) => void) => ReactNode) {
@@ -177,4 +178,30 @@ it("PA royalty filed originals panel keeps confirmed filed federal amounts when 
     filedFederalAGI: "52000.00", filedFederalRoyaltyNet: "4000.00", filedMichiganSourceIncome: "4000.00" } };
   await tabThroughAmounts(draft, (data, onChange) =>
     <PARoyaltyFiledOriginalsDetails data={data} input={null} onChange={patch => onChange({ ...data, ...patch })} />);
+});
+
+// Independent reviewer D2: only a change between two valid groupings of the same amount is not an edit. A pasted invalid
+// "1,0000" (aria-invalid) must be correctable by typing "10000", and typing through an invalid intermediate passes through.
+it("PA source currency field saves a correction of an invalid grouping and drops only a regroup of a valid amount", async () => {
+  const writes: string[] = [];
+  function Field({ initial }: { initial: string }) {
+    const [value, setValue] = useState(initial);
+    return <SourceCurrencyField label="Amount" value={value} onChange={next => { writes.push(next); setValue(next); }} />;
+  }
+  for (const [initial, typed, expected] of [
+    ["1,0000", "10000", ["10000"]],
+    ["60000.25", "60,000.25", []],
+    ["60,000.25", "60000.25", []],
+    ["1,000", "1,000,", ["1,000,"]],
+    ["1000", "1001", ["1001"]],
+  ] as const) {
+    writes.length = 0;
+    const panel = await mountGuidedPanel(<Field initial={initial} />);
+    try {
+      await panel.change("Amount", typed);
+      expect(writes, `${initial} -> ${typed}`).toEqual(expected);
+    } finally {
+      await panel.dispose();
+    }
+  }
 });

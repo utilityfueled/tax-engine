@@ -10,6 +10,8 @@ import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedEmployerHsaReturn,
 import { confirmGuidedPAOrdinaryReturnFacts } from "@/lib/guided-pa-ordinary-return-facts";
 import { confirmGuidedPAOrdinaryReturnCompletionSources } from "@/lib/guided-pa-ordinary-return-completion";
 import { confirmGuidedPAResidencySources } from "@/lib/guided-pa-residency-facts";
+import { confirmGuidedPALocalEITSources, emptyGuidedPALocalEITDraft, guidedPALocalEITRowsFromW2s } from "@/lib/guided-pa-local-eit-sources";
+import { buildGuidedStateOriginals } from "@/lib/guided-state-engine-inputs";
 import { confirmGuidedW2StateLocalSources } from "@/lib/guided-w2-state-local-facts";
 import { W2_SOURCE_BOX12_FIELDS } from "@/lib/guided-w2-facts";
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
@@ -23,6 +25,7 @@ import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
 import { add2025OvertimeStatement } from "../../fixtures/ordinary-qualified-overtime";
 import { prepareSavedOvertimePaperPacket } from "@/lib/saved-overtime-paper-packet";
 import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
+import { atOneInstant } from "./pa-private-paper-sources";
 
 const stateId = "00000001";
 const documentName = "Fictional-original-2025-W-2.pdf";
@@ -255,6 +258,37 @@ it.each([
     const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
     expect(packet.lines).toMatchObject({ "1a": "35000", "9": "35000", "12": "1075", "13": "1075", "24": "1075", "28": "0", "29": "0" });
     expect(packet.wageStatements).toEqual([prepared.contents]);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+// Spec: state/pa-ordinary-w2-private-paper.yaml#paper-ignores-local-eit-draft. The PA-40 never reads the local records
+// (pa-local-eit-final-return.yaml#guided-interview), so the Harrisburg W-2's PA-40 packet (1a 35000, 12 1075, 13 1075, 28 0)
+// is byte-identical with no local draft, an unfinished one (only a source reference) and a confirmed Harrisburg City
+// (220401, 2%) return: Box 18 35,000.00 x 2% = 700.00 = Box 19.
+it("prints the identical PA-40 packet with no, an unfinished or a confirmed local EIT draft", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-local-draft", "1074.50", false, { local: { wages: "35000.00", withheld: "700.00", name: "220401" } });
+  try {
+    const stateData = needed(prepared.state.sectionData["state-return"]);
+    const withLocal = (paLocalEITSources: unknown) => ({ ...prepared, state: { ...prepared.state,
+      sectionData: { ...prepared.state.sectionData, "state-return": { ...stateData, paLocalEITSources } } } } as typeof prepared);
+    const unfinished = { ...emptyGuidedPALocalEITDraft(2025), sourceReference: "Fictional local records" };
+    const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(prepared.state))), prepared.state);
+    const draft = emptyGuidedPALocalEITDraft(2025);
+    Object.assign(draft, { sourceReference: "Fictional complete local records", overpaymentDisposition: "refund", timing: { kind: "expected", date: "2026-04-15" } });
+    draft.residence = { sourceReference: "Fictional residence calendar", periods: [{ from: "2025-01-01", through: "2025-12-31", psdCode: "220401",
+      municipalityName: "HARRISBURG CITY", addressSourceReference: "Fictional lease" }] };
+    draft.income = { sourceReference: "Fictional income scope", ordinaryW2CompensationOnlyConfirmed: true, noUnreimbursedEmployeeExpensesConfirmed: true,
+      noOtherEarnedIncomeConfirmed: true, noNetProfitsOrLossesConfirmed: true, noOutOfStateOrAct172CreditConfirmed: true };
+    draft.w2LocalRows = guidedPALocalEITRowsFromW2s(input).map(row => ({ ...row, classification: "act32_eit", workPsdCode: "220401", sourceReference: "Fictional work-site letter" }));
+    draft.payments = { sourceReference: "Fictional collector account", allPaymentsIncludedConfirmed: true, estimatedPayments: [], priorYearCredits: [] };
+    const confirmed = confirmGuidedPALocalEITSources(input, draft);
+    const [none, ...withDrafts] = await atOneInstant(async () => [await prepareSavedPennsylvaniaW2PaperPacket(prepared),
+      await prepareSavedPennsylvaniaW2PaperPacket(withLocal(unfinished)), await prepareSavedPennsylvaniaW2PaperPacket(withLocal(confirmed))]);
+    expect(none?.lines).toMatchObject({ "1a": "35000", "12": "1075", "13": "1075", "28": "0" });
+    for (const packet of withDrafts) expect(packet).toEqual(none);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }

@@ -1,0 +1,88 @@
+form: "Ohio 2025 whole-dollar table bands and caps"
+fullName: "2025 Ohio Schedule of Credits and Schedule of Adjustments read every table band, cap and threshold from whole-dollar figures"
+taxYear: 2025
+reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+sources:
+  - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+  - "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf"
+  - "forms/blank/2025/oh-it1040-bundle.pdf (Schedule of Adjustments page 1, Schedule of Business Income page 1 and Schedule of Credits page 1)"
+notes: |
+  Retrieved 2026-12-02; booklet SHA-256 931b21e7484ba96e561cf2346d8a7d2a8005bd990724b5903c9a90acede5f50e (the same pin as
+  state/oh-cents-source-rounding.yaml). Booklet printed page 5: "Round all figures to the nearest dollar." The official 2025
+  Schedule of Adjustments, Schedule of Business Income and Schedule of Credits each print "Use whole dollars only."
+  Schedule of Credits line 2 (printed page 28): "Use Table 2 on page 44 to determine your credit based on your and your
+  spouse's (if filing jointly) total eligible retirement income." Table 2 (printed page 44), retirement income included in Ohio
+  adjusted gross income: "0 - $500" 0; "$501 - $1,500" $25; "$1,501 - $3,000" $50; "$3,001 - $5,000" $80; "$5,001 - $8,000"
+  $130; "$8,001 or more" $200. The bands are whole dollars, so an amount between $8,000 and $8,001 has no band until rounded.
+  Several 1099-Rs: the booklet does not say whether each is rounded before they are added. The IRS 2025 Form 1040 instructions
+  ("Rounding Off to Whole Dollars") say to include cents when adding two or more amounts and round off only the total, and the
+  federal engine prints line 5b that way. The Ohio total eligible retirement income is therefore the cents sum of the eligible
+  1099-R taxable amounts rounded once, less the whole-dollar Schedule of Adjustments line 34 deduction, so a pension-only return
+  uses exactly the printed federal line 5b.
+  Lump Sum Retirement Credit Worksheet (printed page 43): line 3 "Divide line 1 by line 2", line 4 "Using Table 2 ... based on
+  the amount on line 3"; the instructions single out line 9 with "Do not round", so lines 1 and 3 follow the p.5 rule.
+  The other thresholds compare MAGI or MAGI less exemptions (exemption table p.17 "$40,000 or less", "$40,001 - $80,000";
+  exemption credit p.29 "less than $30,000"; retirement, senior and lump sum credits p.28 "less than $100,000"; joint filing
+  credit p.29 bands "$25,001 - $50,000", "$50,001 - $75,000", "$75,001 - $749,999" and "at least $500 of qualifying income").
+  IT 1040 line 1 is already the rounded federal AGI (state/oh-cents-source-rounding.yaml#every-path); the remaining source of
+  cents was the Schedule of Adjustments, whose lines (for example line 16 taxable Social Security, from federal line 6b) were
+  carried with cents into lines 2b, 3 and MAGI. Each 2025 Schedule of Adjustments line is now one rounded figure and lines 14 and
+  47 add the rounded lines, the rule state/oh-cents-source-rounding.yaml applies to the Schedule of Withholding rows.
+  Expected values were derived by hand before reading engine output.
+lines:
+  - line: "retirement-income"
+    description: "Reviewer D1: the retirement income credit tier is read from whole-dollar retirement income"
+    formula: |
+      Single full-year Columbus resident born 1958-03-14; W-2 40,000.00 (Ohio 40,000 / 600); code 7 pension 8,000.40 (Ohio
+      withheld 100.00). AGI 48,000.40 -> line 1 48,000; MAGI 48,000 -> exemption 2,150; line 5 45,850; tax 342 + .0275 x 19,800
+      = 886.5 -> 887. Retirement income 8,000.40 -> 8,000 -> Table 2 $130 (was 200); senior credit 50; Schedule of Credits line
+      40 180; line 10 707; withholding 600 + 100 = 700; balance due 7 (was a 63 refund). Exactly 8,000.00 gives the same
+      return. The official review prints 707 and 180 and not 637.
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH reviewer D1: a pension of 8,000.40 is 8,000 on Table 2 (130, not 200) and the review prints line 10 707 with 7 due"
+  - line: "retirement-band-edges"
+    description: "Every Table 2 band edge with .40 and .60 cents"
+    formula: |
+      500.40 -> 500: 0; 500.60 -> 501: 25; 1,500.40 -> 1,500: 25; 1,500.60 -> 1,501: 50; 3,000.40 -> 3,000: 50; 3,000.60 ->
+      3,001: 80; 5,000.40 -> 5,000: 80; 5,000.60 -> 5,001: 130; 8,000.40 -> 8,000: 130; 8,000.60 -> 8,001: 200. Federal line 5b
+      keeps the cents source amount and prints it rounded once.
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 retirement income credit reads a pension of %s at the whole-dollar Table 2 band (%s)"
+  - line: "retirement-two-pensions"
+    description: "Two pensions are added with cents and rounded once, like federal line 5b"
+    formula: |
+      4,000.40 + 4,000.40 = 8,000.80 -> 8,001: $200 (rounding each first would give 8,000: $130). 2,499.50 + 2,500.50 = 5,000.00:
+      $80 (rounding each first would give 2,500 + 2,501 = 5,001: $130). Federal line 5b rounds the same totals: 8,001 and 5,000.
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 retirement income from two pensions %j sums the cents and rounds once (%s, credit %s)"
+  - line: "adjustments-whole-dollars"
+    description: "Each 2025 Schedule of Adjustments line is a whole-dollar figure; line 16 Social Security and the exemption bands"
+    formula: |
+      Line 1 50,000 and taxable Social Security 9,999.60: line 16 10,000, line 47 10,000, MAGI 40,000 -> exemption 2,400
+      (unrounded MAGI 40,000.40 took 2,150). Line 1 90,000 and 9,999.60: MAGI 80,000 -> 2,150 (unrounded took 1,900). Line 1
+      50,000 and 10,000.40: line 16 10,000, MAGI 40,000 -> 2,400.
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 Social Security deduction is a whole-dollar line and the exemption reads whole-dollar MAGI: %s"
+  - line: "exemption-credit"
+    description: "Exemption credit test, MAGI less exemptions under 30,000"
+    formula: "Line 1 42,400 and Social Security 10,000.40: MAGI 32,400, less 2,400 = 30,000, which is not under 30,000: line 9 0 (unrounded 29,999.60 allowed $20)."
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 exemption credit tests whole-dollar MAGI less exemptions against 30,000"
+  - line: "senior-retirement-limit"
+    description: "Senior citizen and retirement income credit eligibility, MAGI less exemptions under 100,000"
+    formula: "Senior single, line 1 111,900, Social Security 10,000.40, retirement income 9,000: MAGI 101,900, exemption 1,900, 100,000 is not under 100,000: lines 2 and 4 are 0 (unrounded 99,999.60 allowed 200 and 50)."
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 senior and retirement credits test whole-dollar MAGI less exemptions against 100,000"
+  - line: "joint-filing-band"
+    description: "Joint filing credit percentage band from whole-dollar MAGI less exemptions"
+    formula: "MFJ, line 1 89,300, Social Security 9,999.60: MAGI 79,300, exemptions 4,300, 75,000 -> 10%. Line 5 75,000; tax 342 + .0275 x 48,950 = 1,688.125 -> 1,688; credit 168.80 -> 169 (unrounded 75,000.40 took 5%: 84)."
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 joint filing credit reads whole-dollar MAGI less exemptions at the 75,000 band"
+  - line: "joint-qualifying-income"
+    description: "Each spouse's qualifying income is a whole-dollar figure before the $500 test"
+    formula: |
+      Spouse W-2 499.60 -> 500 meets the test; 499.40 -> 499 does not. With explicit amounts 59,500.40 and 499.60 on MFJ 60,000:
+      exemptions 4,300, line 5 55,700, tax 342 + .0275 x 29,650 = 1,157.375 -> 1,157, 10% = 115.70 -> 116; with 499.40 the credit is 0.
+      The adapter keeps the cents amounts it derives; the comparison rounds them.
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 joint filing credit tests each spouse's whole-dollar qualifying income against 500"
+  - line: "business-income-deduction-cap"
+    description: "Business income deduction cap on whole-dollar qualifying business income"
+    formula: "Qualifying business income 250,000.40 -> 250,000: deduction 250,000, taxable business income 0; 250,000.60 -> 250,001: deduction 250,000, taxable business income 1. MAGI stays whole dollars."
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 business income deduction caps whole-dollar qualifying business income %s"
+  - line: "lump-sum-line-3"
+    description: "Lump sum retirement credit worksheet line 3 is whole dollars before Table 2"
+    formula: "Age 65 Table 1 multiple m; line 1 = round(m x 8,000.40); line 3 = line 1 / m rounds to 8,000 -> Table 2 $130 (unrounded about 8,000.4 took $200). Line 9 stays unrounded as the worksheet says."
+    testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 lump sum retirement worksheet reads Table 2 from a whole-dollar line 3"

@@ -1,10 +1,11 @@
 /** Fictional original sources shared by the private PA-40 paper cohort tests. Never production defaults. */
 import { readFile } from "node:fs/promises";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import { buildGuidedW2SourceContext } from "@/lib/guided-interview-bridge";
 import { loadGuidedFlowState, saveGuidedFlowState, type GuidedFlowState } from "@/lib/guided-interview-flow";
 import { confirmGuidedW2StateLocalSources } from "@/lib/guided-w2-state-local-facts";
+import { emptyGuidedPALocalEITDraft } from "@/lib/guided-pa-local-eit-sources";
 import { W2_SOURCE_BOX12_FIELDS } from "@/lib/guided-w2-facts";
 import { completeW2Entry } from "../../guided-interview/complete-facts";
 import type { PrintedItem } from "../../pdf/printed-page-text";
@@ -71,6 +72,20 @@ export function saveAndReopen(workspaceId: string, state: GuidedFlowState) {
 }
 
 export const blankTemplate = (form: string) => readFile(new URL(`../../../forms/blank/2025/${form}.pdf`, import.meta.url));
+
+/** The same saved return with an unfinished PA local EIT draft (only a source reference), which the PA-40 never reads. */
+export function withUnfinishedLocalEITDraft<T extends { state: GuidedFlowState }>(prepared: T): T {
+  const stateData = needed(prepared.state.sectionData["state-return"]);
+  return { ...prepared, state: { ...prepared.state, sectionData: { ...prepared.state.sectionData,
+    "state-return": { ...stateData, paLocalEITSources: { ...emptyGuidedPALocalEITDraft(2025), sourceReference: "Fictional unfinished local records" } } } } };
+}
+
+/** pdf-lib stamps the current time into each saved PDF, so packets compared byte for byte are prepared at one frozen instant. */
+export async function atOneInstant<T>(run: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date());
+  try { return await run(); } finally { vi.useRealTimers(); }
+}
 
 export const paperPrint = { daytimeTelephone: "7175550138", suffix: "", paperIdentityConfirmed: true };
 

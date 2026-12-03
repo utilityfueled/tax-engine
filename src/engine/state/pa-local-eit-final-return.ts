@@ -179,10 +179,13 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
     const packet = w2.stateLocalSources;
     if (!packet) fail('every W-2 needs its complete original state and local rows');
     const checked = calculateW2StateLocalSources(input, index, packet);
+    let paWages: Decimal = new Exact(0);
     for (const state of checked.stateRows) {
       if (state.state !== 'PA') fail('wages reported to another state need the separate out-of-state method');
       grossBy[holder] = grossBy[holder].plus(state.wages.toString());
+      paWages = paWages.plus(state.wages.toString());
     }
+    const start = rows.length;
     // Spec #w2-without-pa-row (adversarial F3): line 1 is PA compensation; CLGS-32-1 uses Box 16 only "if W-2 has PA in Box 15".
     if (!checked.stateRows.some(state => state.state === 'PA')) fail(`W-2 ${index + 1} has no PA Box 15-16 row; line 1 needs its PA compensation from the separate method`);
     checked.localRows.forEach(local => {
@@ -205,14 +208,15 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
       rows.push({ w2Index: index, printedRow: local.printedRow, classification: row.classification, workPsdCode: row.workPsdCode ?? null,
         localWages: new Exact(local.wages.toString()), withheld: new Exact(local.withheld.toString()) });
     });
+    // Spec #philadelphia-same-items. CLGS-32-1 line 12 rule (3): "the same items of income must be subject to both your local
+    // earned income tax and the out-of state tax". The Philadelphia-taxed wages are the row's Box 18, within this W-2's PA Box 16.
+    const mine = rows.slice(start), philadelphia = mine.filter(row => row.classification === 'philadelphia_wage_tax');
+    const philadelphiaWages = philadelphia.reduce((sum, row) => sum.plus(row.localWages), new Exact(0));
+    if (philadelphia.some(row => row.withheld.gt(0) && row.localWages.lte(0))) fail(`W-2 ${index + 1} Philadelphia tax withheld needs its Box 18 Philadelphia wages for the same-items credit`);
+    if (philadelphiaWages.gt(paWages)) fail(`W-2 ${index + 1} Philadelphia wages exceed its PA compensation; the same-items credit needs the separate method`);
+    if (philadelphia.length && mine.some(row => row.classification === 'act32_eit' && row.withheld.gt(0))) fail(`W-2 ${index + 1} has a Philadelphia row and Act 32 withholding on the same wages; the credit needs the separate ordering method`);
   });
   if (classified !== s.w2LocalRows.length) fail('a classification names a local row that is not on the W-2');
-  for (const rows of Object.values(rowsBy)) {
-    const philadelphia = rows.filter(row => row.classification === 'philadelphia_wage_tax');
-    if (philadelphia.length && residences.length > 1) fail('a part-year return with Philadelphia wage tax needs the separate allocation method');
-    const act32 = rows.filter(row => row.classification === 'act32_eit');
-    if (philadelphia.length && act32.some(row => row.withheld.gt(0))) fail('Philadelphia credit together with Act 32 withholding needs the separate ordering method');
-  }
 
   const profit = netProfitLines(input, s, residences.map(r => r.row));
 
@@ -252,8 +256,14 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
     const paid = s.payments.estimatedPayments.filter(mine).reduce((sum, p) => sum.plus(amount(p.amount, 'estimated payment')), new Exact(0))
       .plus(s.payments.priorYearCredits.filter(mine).reduce((sum, p) => sum.plus(amount(p.amount, 'prior-year credit')), new Exact(0)));
     const line11 = whole(paid);
-    const philadelphiaPaid = whole(detail.filter(l => l.classification === 'philadelphia_wage_tax').reduce((sum, l) => sum.plus(l.proratedWithheld), new Exact(0)));
-    const line12 = Exact.min(philadelphiaPaid, line9);
+    // Spec #philadelphia-same-items: the credit is the Philadelphia tax paid, limited to the tax this municipality levies on the
+    // same (Philadelphia-taxed) wages and to line 9; both are prorated by the residence months like line 1. Because the credit
+    // never exceeds the tax on those wages, a refund can only come from lines 10 and 11 ("No refunds ... for any overpayment
+    // made to Philadelphia").
+    const philadelphiaRows = detail.filter(l => l.classification === 'philadelphia_wage_tax');
+    const philadelphiaPaid = whole(philadelphiaRows.reduce((sum, l) => sum.plus(l.proratedWithheld), new Exact(0)));
+    const philadelphiaLimit = whole(philadelphiaRows.reduce((sum, l) => sum.plus(l.proratedWages), new Exact(0)).times(row.residentRate));
+    const line12 = Exact.min(philadelphiaPaid, philadelphiaLimit, line9);
     const line13 = line10.plus(line11).plus(line12);
     const overpayment = Exact.max(0, line13.minus(line9));
     const returned = overpayment.gte(2) ? overpayment : zero;
@@ -271,7 +281,7 @@ export function calculatePALocalEITFinalReturns(input: TaxYearInput, raw: unknow
       ['9', 'Tax liability', line9, `Line 8 x ${row.residentRate.times(100).toString()}% total resident rate`],
       ['10', 'Earned income tax withheld', line10, 'Box 19 less disallowed work-location nonresident excess'],
       ['11', 'Estimated payments and prior-year credit', line11, 'Actual payments to this municipality'],
-      ['12', 'Philadelphia credit', line12, 'Lesser of Philadelphia wage tax paid and line 9'],
+      ['12', 'Philadelphia credit', line12, 'Least of Philadelphia wage tax paid, Philadelphia Box 18 wages x resident rate (same items), and line 9'],
       ['13', 'Total payments and credits', line13, 'Lines 10 + 11 + 12'],
       ['14', 'Refund', line14, 'Overpayment of $2 or more, refund elected'],
       ['15', 'Credit to next year', line15, 'Overpayment of $2 or more, credit elected'],

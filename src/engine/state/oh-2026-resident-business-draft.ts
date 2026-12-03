@@ -48,7 +48,8 @@ export function calculateOhio2026ResidentBusinessDraft(input: TaxYearInput, sour
   const personalExemptionCredit = beforeCredits.modifiedAdjustedGrossIncome.minus(beforeCredits.exemptions).lt('30000')
     ? Decimal.min(beforeCredits.totalTax, new Decimal(20).times(actual.eligibleExemptions)) : new Decimal(0);
   const baseline = calculateOhio2026Baseline({ ...baselineInput, precedingCredits: personalExemptionCredit });
-  const incomeTax = baseline.taxAfterJointCredit, withholding = new Decimal(actual.withholding);
+  // Spec: state/oh-2026-resident-business-draft.yaml#withholding-whole-dollars. Compare the withholding the way line 14 prints it.
+  const incomeTax = baseline.taxAfterJointCredit, withholding = roundDollar(new Decimal(actual.withholding));
   if (withholding.lt(incomeTax)) fail('a 2026 balance due needs the IT/SD 2210 estimated-payment method, which is not published');
   const refund = roundDollar(withholding.minus(incomeTax));
   const audit = new AuditTrail();

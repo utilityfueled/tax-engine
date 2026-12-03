@@ -3,7 +3,7 @@ fullName: "Ohio guided-interview panels keep a confirmed source draft and its co
 taxYear: 2025
 reference: "apps/web/src/components/guided-interview/ohio-currency-field.tsx"
 sources:
-  - "apps/web/src/components/guided-interview/source-currency-field.tsx (PA lane 38738140; pattern, not imported by Ohio panels)"
+  - "apps/web/src/components/guided-interview/source-currency-field.tsx (PA lane 38738140; Ohio panels do not import its CurrencyField, but ohio-currency-field.tsx imports its onlyRegroupsAmount rule)"
   - "tests/apps/web/pa-currency-blur-keeps-confirmation.test.tsx (PA lane audit pattern)"
 notes: |
   CurrencyField regroups an ungrouped amount of 1,000 or more on blur (60000.25 -> 60,000.25) by calling onChange. Five
@@ -19,6 +19,10 @@ notes: |
   retirement credit, payment and return header panels have no currency input (text and yes/no facts only); Social Security
   and household amounts are entered in the federal sections, not in an Ohio panel. No label text changed.
 lines:
+  - line: "invalid-grouping-correction"
+    description: "A confirmed field drops only a regroup between two valid groupings of the same amount"
+    formula: "Applied by the PA lane for the independent reviewer's D2 (the Ohio lane was busy): OhioCurrencyField uses the PA wrapper's onlyRegroupsAmount. Confirmed: '1,0000' (invalid) typed as '10000' is saved; '60000.25' to '60,000.25' is dropped; '1,000' to '1,000,' is saved. Not confirmed: every change is saved."
+    testRef: "tests/apps/web/oh-currency-blur-keeps-confirmation.test.tsx::OH currency field saves a correction of an invalid grouping and drops only a regroup of a valid confirmed amount"
   - line: "interest"
     description: "Interest allocation panel writes nothing when tabbed through"
     formula: "Confirmed allocation with 1500.25 and 1000.25: zero writes, saved object unchanged."
