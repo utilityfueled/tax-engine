@@ -8,6 +8,10 @@ pinned. No row enables filing: `exportsEnabled` and `filingEligible` are
 unchanged. Opus review is not a qualified human signoff. All data is
 fictional.
 
+## December 3 integration
+
+Codex merged the final state branch through `e12971bb5` into `main` in `1cc229804`. All 198 tests from the 14 affected suites passed in the integration checkout. Follow-up `3b3c874b3` applies the same Ohio whole-dollar thresholds to both calculation entry points, including the $130 retirement credit on $8,000.40. The integrated threshold suites passed all 28 tests. [Merge handoff on PR #14](https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7385795573)
+
 ## Where the rows are
 
 One row per fictional taxpayer (year, residency, forms actually produced,

@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "e88aeae94",
+    "latestScopedApplicationCommit": "deff26b0e",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,9 +476,25 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "claudeStateIntegration": {
+        "source": "1cc229804",
+        "claudeTip": "e12971bb5",
+        "correction": "3b3c874b3",
+        "result": "All six follow-ups merged. 198 tests passed across 14 affected suites. The 2025 Ohio direct and guided credit calculations now agree at the retirement, exemption and senior-credit thresholds. 397 related tests passed before integration and 28 passed on main.",
+        "handoff": "https://github.com/utilityfueled/tax-engine/pull/14#issuecomment-7385795573"
+      },
+      "paResidentFederalBankWithholding": {
+        "source": "deff26b0e",
+        "result": "2025 full-year resident with one W-2 and a savings statement. Private self-host printed a $167 federal refund and $38 Pennsylvania balance before and after reopening, with $1,809 solely from state wage withholding. Stock authenticated local PostgreSQL reopened the same taxpayer amounts. The separate 2026 Pennsylvania-selected case reopened a $7 federal refund and held the PA-40. 15 integrated tests passed.",
+        "evidence": ".local/upgrade-evidence/dec03-pa-bank-box4/summary.json"
+      },
+      "federalPublisherInquiry": {
+        "status": "Owner knows of no IRS source code assignment. Inquiry prepared as an unsent draft for the IRS Substitute Forms Program. Code assignment, reproduction basis and voucher treatment remain open.",
+        "source": "https://www.irs.gov/irb/2026-44_irb"
+      },
       "bankBackupWithholding": {
         "source": "bb0915bce",
-        "result": "One job and one uploaded domestic savings statement. Printed 1040 first and reopened: $250 interest, $2,000 W-2 withholding, $60 bank withholding and $2,060 total payments. For $35,000 in wages, 2025 printed $45 due and a $45 voucher. The 2026 return printed a $7 refund. Each matched both saved originals. The independent PA paper gate holds this state cohort.",
+        "result": "One job and one uploaded domestic savings statement. Printed 1040 first and reopened: $250 interest, $2,000 W-2 withholding, $60 bank withholding and $2,060 total payments. For $35,000 in wages, 2025 printed $45 due and a $45 voucher. The 2026 return printed a $7 refund. Each matched both saved originals. See paResidentFederalBankWithholding for the later full-year Pennsylvania evidence.",
         "evidence": ".local/upgrade-evidence/dec03-bank-backup-withholding/physical-results.json"
       },
       "ohioSavingsObservation": {
