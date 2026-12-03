@@ -3,6 +3,7 @@ fullName: "2025 Ohio Schedule of Credits and Schedule of Adjustments read every 
 taxYear: 2025
 reference: "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
 sources:
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.055"
   - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
   - "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf"
   - "forms/blank/2025/oh-it1040-bundle.pdf (Schedule of Adjustments page 1, Schedule of Business Income page 1 and Schedule of Credits page 1)"
@@ -86,3 +87,21 @@ lines:
     description: "Lump sum retirement credit worksheet line 3 is whole dollars before Table 2"
     formula: "Age 65 Table 1 multiple m; line 1 = round(m x 8,000.40); line 3 = line 1 / m rounds to 8,000 -> Table 2 $130 (unrounded about 8,000.4 took $200). Line 9 stays unrounded as the worksheet says."
     testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 lump sum retirement worksheet reads Table 2 from a whole-dollar line 3"
+  - line: "independent-credit-inputs"
+    description: "Independent Ohio credit and IT 1040 inputs use the same 2025 reported amounts as the federal adapter."
+    formula: |
+      The 2025 IT 1040 uses whole-dollar entries on lines 1, 2a, 2b and the business income deduction added back for MAGI.
+      At federal AGI 40,000.40 exactly one exemption is 2,400. On the Schedule of Credits, compare the reported whole-dollar
+      federal AGI, Ohio MAGI, MAGI less exemptions, and total eligible retirement income independently. Retirement income
+      8,000.40 gives a 130 credit. At MAGI less exemptions 99,999.60, rounded to 100,000, neither the senior nor retirement
+      credit is allowed. Line 6 uses Ohio MAGI (booklet pp.28,45); at 39,999.60 it allows zero. Line 16 uses federal AGI
+      (p.30); at 49,999.60 it caps qualifying tuition at 1,500. Existing calculations for other years retain their own rules.
+    testRef: "tests/engine/state/oh-independent-credit-inputs.test.ts::direct 2025 credit and exemption thresholds use reported figures"
+  - line: "mixed-retirement-income"
+    description: "Eligible pension and IRA amounts are combined for one Ohio Table 2 credit."
+    formula: |
+      Under R.C. 5747.055(B) and the 2025 Ohio booklet p.28, Table 2 uses total eligible retirement income.
+      One fully taxable traditional IRA of 4,000.40 and one fully taxable pension of 4,000.40, both received due
+      to retirement, total 8,000.80; Ohio uses 8,001 for a 200 credit. Federal 1040 instructions assign these
+      amounts to separate lines 4b and 5b, respectively. Each federal amount independently rounds to 4,000.
+    testRef: "tests/engine/state/oh-independent-credit-inputs.test.ts::a pension and traditional IRA feed distinct federal lines and one Ohio retirement credit"

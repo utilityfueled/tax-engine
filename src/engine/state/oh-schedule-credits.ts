@@ -12,6 +12,7 @@
  * inputs with line-specific audit trail entries.
  */
 
+import { ohioReportedAmount } from "./oh-reported-amount.js";
 import Decimal from "decimal.js";
 import {
   OHIO_TAX_CONSTANTS,
@@ -376,10 +377,9 @@ function spousesMeetQualifyingIncomeThreshold(
   if (hasExplicitSpouseQualifyingIncome(input)) {
     // Spec: state/oh-whole-dollar-thresholds.yaml#joint-qualifying-income. Each spouse's 2025 qualifying income is a
     // whole-dollar figure (booklet p.5) before the $500 test.
-    const figure = (value: Decimal | string | number | undefined) => input.taxYear === 2025 ? roundDollar(d(value)) : d(value);
     return (
-      figure(input.primaryQualifyingIncome).greaterThanOrEqualTo(500) &&
-      figure(input.spouseQualifyingIncome).greaterThanOrEqualTo(500)
+      ohioReportedAmount(input.taxYear, input.primaryQualifyingIncome).greaterThanOrEqualTo(500) &&
+      ohioReportedAmount(input.taxYear, input.spouseQualifyingIncome).greaterThanOrEqualTo(500)
     );
   }
 
@@ -402,9 +402,9 @@ export function calculateOhioScheduleOfCredits(
 
   const audit = new AuditTrail();
 
-  const federalAgiVal = d(input.federalAgi);
-  const magiVal = d(input.magi);
-  const magiLessExemptionsVal = d(input.magiLessExemptions);
+  const federalAgiVal = ohioReportedAmount(input.taxYear, input.federalAgi);
+  const magiVal = ohioReportedAmount(input.taxYear, input.magi);
+  const magiLessExemptionsVal = ohioReportedAmount(input.taxYear, input.magiLessExemptions);
 
   // Line 1 — Tax liability before credits
   const line1 = d(input.taxBeforeCredits);
@@ -447,10 +447,11 @@ export function calculateOhioScheduleOfCredits(
   );
 
   // Line 2 — Retirement income credit
+  const retirementIncome = ohioReportedAmount(input.taxYear, input.retirementIncome);
   const line2 = line3.greaterThan(0)
     ? new Decimal(0)
     : getRetirementIncomeCredit(
-        d(input.retirementIncome),
+        retirementIncome,
         magiLessExemptionsVal,
         constants
       );
@@ -463,7 +464,7 @@ export function calculateOhioScheduleOfCredits(
       ? "$0 because line 3 lump sum retirement credit is claimed"
       : "Table 2 lookup based on retirement income in Ohio AGI",
     {
-      "Retirement income": d(input.retirementIncome),
+      "Retirement income": retirementIncome,
       "MAGI less exemptions": magiLessExemptionsVal,
       "Line 3": line3,
     }

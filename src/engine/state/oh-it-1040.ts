@@ -7,6 +7,7 @@
  * income split and Schedule of Credits are handled by separate modules.
  */
 
+import { ohioReportedAmount } from "./oh-reported-amount.js";
 import Decimal from "decimal.js";
 import {
   OHIO_TAX_CONSTANTS,
@@ -155,11 +156,11 @@ export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
   const audit = new AuditTrail();
 
   // Line 1 — Federal AGI
-  const line1 = d(input.federalAgi);
+  const line1 = ohioReportedAmount(input.taxYear, input.federalAgi);
   audit.record("OH-IT-1040", "1", "Federal adjusted gross income", line1, "Federal 1040, line 11a");
 
   // Line 2a — Additions
-  const line2a = d(input.additions);
+  const line2a = ohioReportedAmount(input.taxYear, input.additions);
   audit.record(
     "OH-IT-1040", "2a",
     "Ohio Schedule of Adjustments — Additions",
@@ -168,7 +169,7 @@ export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
   );
 
   // Line 2b — Deductions
-  const line2b = d(input.deductions);
+  const line2b = ohioReportedAmount(input.taxYear, input.deductions);
   audit.record(
     "OH-IT-1040", "2b",
     "Ohio Schedule of Adjustments — Deductions",
@@ -187,7 +188,7 @@ export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
   );
 
   // MAGI — Ohio AGI + business income deduction
-  const businessIncomeDeductionAmount = d(input.businessIncomeDeduction);
+  const businessIncomeDeductionAmount = ohioReportedAmount(input.taxYear, input.businessIncomeDeduction);
   const magi = line3.plus(businessIncomeDeductionAmount);
 
   // Line 4 — Exemptions
