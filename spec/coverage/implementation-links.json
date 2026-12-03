@@ -217,6 +217,16 @@
       "note": "One or two confirmed domestic interest payers above $1,500 in total with annual Part III answers."
     },
     {
+      "key": "federal/ordinary-w2-lifetime-learning-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-llc-paper.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::reopens a single worker's tuition, school, credit limit and identified forms for %i",
+        "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::uses the filing year's remaining tax and phaseout on Form 8863"
+      ],
+      "note": "Single wage earner with one eligible school. Includes Schedule 3, Form 8863 and the taxpayer’s credit limit worksheet."
+    },
+    {
       "key": "federal/ordinary-w2-saver-credit-paper",
       "enginePath": "src/engine/forms/form-8880.ts",
       "packetPath": "src/pdf/ordinary-w2-saver-credit-paper.ts",

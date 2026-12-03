@@ -1,6 +1,9 @@
 "use client";
 
 import Decimal from "decimal.js";
+import { hasGuidedLlc } from "@/lib/guided-llc-paper";
+import { prepareGuidedLlcReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryLlcReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
@@ -66,6 +69,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const overtime = hasGuidedOvertimePaperFacts(state);
     const childlessEic = hasGuidedChildlessEicPaperFacts(state);
     const saver = hasGuidedSaverCreditPaperFacts(state);
+  const tuition = hasGuidedLlc(state);
     const business = hasGuidedSideBusinessPaperFacts(state);
     const loan = hasGuidedStudentLoanPaperFacts(state);
     const educator = hasGuidedEducatorPaperFacts(state);
@@ -73,7 +77,8 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const dividend = hasGuidedQualifiedDividendPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : tuition ? prepareGuidedLlcReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs && tuition) return { message: "Confirm your original W-2, school Form 1098-T and payment ledger for the Lifetime Learning Credit." };
     if (!inputs && pension) return { message: "Confirm the original W-2, Form 1099-R and retirement account records in the guided interview." };
     if (!inputs && homeowner) return { message: "Review your Form 1098 and itemized deductions. Confirm sole ownership and assessment, payment with your own funds, and the original W-2 payroll amounts in federal paper return details." };
     if (!inputs && cashGift) return { message: "Confirm the cash payment, donor, qualifying recipient and W-2 before preparing the return." };
@@ -98,6 +103,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       const result = hsa ? calculateOrdinaryW2WithEmployerHsa(inputs.sources, inputs.workpaper, observedThrough).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(inputs.sources, inputs.workpaper, observedThrough) : homeowner ? calculateOrdinaryW2WithHomeowner(inputs.sources, inputs.workpaper, observedThrough).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(inputs.sources, inputs.workpaper, observedThrough) : retirement ? calculateOrdinaryW2WithRetirementBenefits(inputs.sources,inputs.workpaper,observedThrough).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
         : overtime ? calculateOrdinaryW2WithOvertime(inputs.sources, inputs.workpaper, observedThrough).form1040
         : childlessEic ? calculateOrdinaryW2WithChildlessEic(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : tuition ? calculateOrdinaryLlcReturn(inputs.sources, inputs.workpaper, observedThrough).form1040
         : saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040
         : government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
         : stockSale ? calculateOrdinaryW2WithStockSale(inputs.sources, inputs.workpaper, observedThrough).form1040
@@ -105,7 +111,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
       const cdPenalty = bank && "cdPenalty" in inputs.workpaper && Boolean(inputs.workpaper.cdPenalty);
       const scheduleB = "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree);
-      return { result, attachDividend: Boolean(inputs.paper.dividend && new Decimal(inputs.paper.dividend.federalWithheld).gt(0)), cdPenalty, scheduleB, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, tuition, attachDividend: Boolean(inputs.paper.dividend && new Decimal(inputs.paper.dividend.federalWithheld).gt(0)), cdPenalty, scheduleB, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -164,6 +170,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
             {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
             {(summary.childlessEic || refundableFamily) && <div><dt>Earned income credit · line 27a</dt><dd>${lines["27a"]}</dd></div>}
+            {summary.tuition && <div><dt>Lifetime Learning Credit · line 20</dt><dd>${lines["20"]}</dd></div>}
             {summary.saver && <>
               <div><dt>Retirement savings contributions credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>
               <div><dt>Total tax after credits · line {annualHold ? "24c" : "24"}</dt><dd>${lines[annualHold ? "24c" : "24"]}</dd></div>
@@ -181,13 +188,14 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
           {summary.attachDividend && <p>Attach the payer’s Form 1099-DIV Copy B showing federal income tax withheld.</p>}
           {summary.pension && state.federalOrdinaryPaperDraft?.pension?.copyBDelivery !== "not-required" &&
             <p>Attach the payer’s Form 1099-R Copy B showing federal income tax withheld.</p>}
-          <p>{summary.cdPenalty ? `Sign and date Form 1040. Attach Schedule 1${summary.scheduleB ? ", Schedule B" : ""} and your original W-2 Copy B.` : summary.stockSale ? "Attach Schedule D and your original W-2 Copy B to Form 1040. Keep the brokerage statement and any capital gain tax worksheet with your records." : summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare && summary.joint ? "Both spouses must sign and date Form 1040. Attach Form 2441, Schedule 3, Schedule 8812 and both original W-2 Copies B." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily && summary.joint ? "Both spouses must sign and date Form 1040. Attach Schedule EIC, Schedule 8812, the original W-2 Copy B and any applicable Schedule 3-A." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.jointChild ? `Both spouses must sign and date Form 1040. Attach Schedule 8812${summary.jointScheduleB ? ", Schedule B" : ""} and each original W-2 Copy B.` : summary.jointScheduleB ? "Both spouses must sign and date Form 1040. Attach Schedule B and each employee Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee W-2 Copy B to the front of the return." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return." : "Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return."}</p>
+          <p>{summary.cdPenalty ? `Sign and date Form 1040. Attach Schedule 1${summary.scheduleB ? ", Schedule B" : ""} and your original W-2 Copy B.` : summary.stockSale ? "Attach Schedule D and your original W-2 Copy B to Form 1040. Keep the brokerage statement and any capital gain tax worksheet with your records." : summary.tuition ? "Sign and date Form 1040. Attach W-2 Copy B to the front and Schedule 3 and Form 8863 behind it. Keep Form 1098-T, the payment ledger and your credit limit worksheet." : summary.saver ? "Attach Schedule 3, Form 8880 and the W-2 Copy B to the signed Form 1040. Keep the credit limit worksheet with your records." : summary.daycare && summary.joint ? "Both spouses must sign and date Form 1040. Attach Form 2441, Schedule 3, Schedule 8812 and both original W-2 Copies B." : summary.daycare ? "Sign and date Form 1040. Attach Schedule 3, Form 2441, Schedule 8812 and the original W-2 Copy B." : refundableFamily && summary.joint ? "Both spouses must sign and date Form 1040. Attach Schedule EIC, Schedule 8812, the original W-2 Copy B and any applicable Schedule 3-A." : refundableFamily ? "Sign and date Form 1040. Attach Schedule EIC, Schedule 8812, your W-2 Copy B and any applicable Schedule 3-A." : summary.headHousehold ? "Sign and date Form 1040 and attach Schedule 8812 and your W-2 Copy B." : summary.jointChild ? `Both spouses must sign and date Form 1040. Attach Schedule 8812${summary.jointScheduleB ? ", Schedule B" : ""} and each original W-2 Copy B.` : summary.jointScheduleB ? "Both spouses must sign and date Form 1040. Attach Schedule B and each employee Copy B." : summary.joint ? "Both spouses must sign and date the printed Form 1040. Attach each employee W-2 Copy B to the front of the return." : summary.two ? "Keep both employers’ confirmed W-2 Copy B originals to attach to your signed return." : summary.delivery === "separate-paper" ? "Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return." : "Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return."}</p>
           {!annualHold && <p>
             Find your <a href="https://www.irs.gov/filing/where-to-file-paper-tax-returns-with-or-without-a-payment" target="_blank" rel="noreferrer">IRS mailing address for Form 1040</a>.
             {" "}Choose your state and whether you enclose a payment.
           </p>}
         </>
       ) : <p>{summary.message}</p>}
+      {annualHold && summary.tuition && <p>The 2026 Form 8863 is final. Its annual instructions are pending.</p>}
       {annualHold && summary.stockSale && <p>The 2026 Schedule D is a draft. The final schedule is required for filing.</p>}
       <p>{annualHold
         ? "A filing copy is unavailable until the final 2026 Form 1040 instructions are verified and this return passes independent filing review."

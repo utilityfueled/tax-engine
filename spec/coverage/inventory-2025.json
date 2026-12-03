@@ -13776,6 +13776,29 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-lifetime-learning-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "2025 Form 8863 instructions, Publication 970 chapter 3, and final 2026 Form 8863.",
+      "specPath": "spec/federal/ordinary-w2-lifetime-learning-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-llc-paper.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::reopens a single worker's tuition, school, credit limit and identified forms for %i",
+        "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::uses the filing year's remaining tax and phaseout on Form 8863"
+      ],
+      "implementationNote": "Single wage earner with one eligible school. Includes Schedule 3, Form 8863 and the taxpayer’s credit limit worksheet.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-minimum-tax",
       "jurisdiction": "federal",
       "taxYear": null,

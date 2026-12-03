@@ -1,3 +1,5 @@
+import { renderLlcAttachments } from "./ordinary-llc-paper.js";
+import { calculateOrdinaryLlcReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { SCHEDULE_D_FIELDS } from "./mappings/schedule-d-fields.js";
 import { renderDaycareAttachments } from "./ordinary-family-daycare.js";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -627,4 +629,18 @@ export async function prepareEmployerHsaPacket(input: WagePaperFormInput & { hsa
     originalAttachment(paper.originalW2,input.copyB),
   ]);
   return { ...federal, form8889, schedule1, employeeCopyB };
+}
+
+export async function prepareOrdinaryLlcPacket(input: WagePaperFormInput & {
+  schedule3Template: Uint8Array; form8863Template: Uint8Array; copyB?: Uint8Array;
+}) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryLlcReturn(input.sources, input.workpaper, input.observedThrough);
+  const [return1040, attachments, employeeCopyB] = await Promise.all([
+    renderPaperForm(checked, result.form1040, input.refundElection),
+    renderLlcAttachments(result, input.schedule3Template, input.form8863Template),
+    originalAttachment(paper.originalW2, input.copyB),
+  ]);
+  return { ...return1040, ...attachments, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
 }

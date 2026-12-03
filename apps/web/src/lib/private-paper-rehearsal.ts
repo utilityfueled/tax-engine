@@ -23,6 +23,6 @@ export function rehearsalBlankFile(year: string | null, form: string | null): [s
   if ((year === "2025" && form === "f1040sa") || (year === "2026" && form === "f1040sa-draft")) return [year, form + ".pdf"];
   if (form === "f1040sc" || form === "f1040sse" || form === "f1040s2" || (year === "2025" && form === "f8995") || (year === "2026" && form === "f8995-draft")) return [year, form + ".pdf"];
   if (year === "2026" && form === "f1040s3a-draft") return [year, form + ".pdf"];
-  if (form === "f1040v" || form === "f1040" || form === "f1040s1" || form === "f1040s1a" || form === "f1040sb" || form === "f1040sei" || form === "f1040s8" || form === "f1040s3" || form === "f8880" || form === "f8889" || (year === "2025" && (form === "pa-40" || form === "pa-40-w2-rw" || form === "pa-schedule-sp" || form === "pa-schedule-a" || form === "pa-schedule-c" || form === "oh-sd100-bundle" || form === "oh-it1040-bundle" || form === "oh-it-nrc"))) return [year, form + ".pdf"];
+  if (form === "f1040v" || form === "f1040" || form === "f1040s1" || form === "f1040s1a" || form === "f1040sb" || form === "f1040sei" || form === "f1040s8" || form === "f1040s3" || form === "f8863" || form === "f8880" || form === "f8889" || (year === "2025" && (form === "pa-40" || form === "pa-40-w2-rw" || form === "pa-schedule-sp" || form === "pa-schedule-a" || form === "pa-schedule-c" || form === "oh-sd100-bundle" || form === "oh-it1040-bundle" || form === "oh-it-nrc"))) return [year, form + ".pdf"];
   return null;
 }

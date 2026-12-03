@@ -1,0 +1,18 @@
+form: "Form 1040, Schedule 3 and Form 8863 for a worker taking one eligible course"
+taxYear: 2026
+description: "Single independent wage earner, standard deduction, one eligible domestic school and one course to acquire or improve job skills, with an actual current-year Form 1098-T and payment ledger."
+irsReference: "2025 Form 8863 instructions, Publication 970 chapter 3, and final 2026 Form 8863."
+irs_instructions:
+  - https://www.irs.gov/instructions/i8863
+  - https://www.irs.gov/publications/p970
+  - https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
+lines:
+  - line: "Form 8863 Part III lines 20–24, 31"
+    formula: "Match the student to the taxpayer, verify the school's name, address and EIN, and use both actual annual Form 1098-T answers. Follow the printed AOTC questions from line 23: four prior claim years stop there, otherwise a course that does not satisfy the half-time credential rule stops at line 24. Use only tuition paid during the return year for academic periods beginning that year or in the following January–March. Reconcile the school's printed year, recipient ID ending and EIN and Box 1 gross payments with the actual ledger after scholarships, refunds, adjustments, excluded or otherwise reimbursed amounts and expenses used for another benefit. Keep the school statement and payment receipt separately. Reconcile payments and reductions at exact cents and round the resulting per-student line 31 once to whole dollars; keep the payment ledger at cents. Use an income phaseout factor with at least three decimal places; retain a fourth digit when it is present. The source confirmation excludes prior-year adjustments and insurer reimbursement. This packet covers tuition only; other education records require review."
+    testRef: "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::reopens a single worker's tuition, school, credit limit and identified forms for %i"
+  - line: "Form 8863 Part II lines 10–19, Schedule 3 lines 3, 8, and Form 1040 lines 20, 21, 22"
+    formula: "Line 10 is Part III line 31. Line 11 is capped at 10000. Line 12 is 20% of line 11. For single filers, multiply by the fraction from lines 13–17 ((90000 minus MAGI)/10000, bounded between zero and one), then limit the nonrefundable credit to actual tax less prior credits. Wages are the only MAGI. Attach the identified Form 8863 and Schedule 3, and retain the credit-limit worksheet for records. The 2026 annual form and tax table are final; final general Form 1040 and Form 8863 instructions are pending."
+    testRef: "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::reopens a single worker's tuition, school, credit limit and identified forms for %i"
+    testRefs:
+      - "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::uses the filing year's remaining tax and phaseout on Form 8863"
+      - "tests/apps/web/ordinary-lifetime-learning-paper.test.ts::keeps the tuition ledger at cents and prints the whole-dollar net and four-decimal phaseout on Form 8863 (%s)"

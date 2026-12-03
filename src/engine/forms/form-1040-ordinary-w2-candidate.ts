@@ -1,3 +1,5 @@
+import { ordinaryLlcClaim, reconcileLlcTuition } from "@/models/ordinary-lifetime-learning.js";
+import { calculateForm8863 } from "./form-8863.js";
 import { reportedWageAndSavingsLines, specialW2Boxes } from "./form-1040-ordinary-reported-wages.js";
 import type Decimal from "decimal.js";
 import { JointDaycareFacts, OrdinaryDaycareFacts, DaycareReceipt, DaycareEmployeeBenefits, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
@@ -1028,6 +1030,51 @@ const saverWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPayme
     distributionRecordsFrom: z.string(), distributionRecordsThrough: z.string(),
   }),
 });
+
+const llcSources = sourcesSchema.extend({ tuition: ordinaryLlcClaim });
+const llcWorkpaper = workpaperSchema.omit({noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true}).extend({
+  noOtherItemsExceptLlcConfirmed: z.literal(true),
+});
+export function digestOrdinaryLlcSources(raw: unknown) {
+  return sourceDigest(llcSources.parse(raw));
+}
+
+/** Spec: federal/ordinary-w2-lifetime-learning-paper.yaml. One independent student, one W-2 and one domestic institution. */
+export function calculateOrdinaryLlcReturn(raw: unknown, proof: unknown, observedThrough: string) {
+  const sources = llcSources.parse(raw);
+  const originals = llcWorkpaper.parse(proof);
+  const { tuition, taxpayer: { primary } } = sources;
+  const records = reconcileLlcTuition(tuition.records, tuition.taxYear, tuition.qualifiedExpenses);
+  if (tuition.taxYear !== originals.taxYear || tuition.studentId !== primary.ssn.replaceAll("-", "") ||
+      normalizeName(tuition.name) !== normalizeName(primary.firstName + " " + primary.lastName) ||
+      records.studentLastFour !== tuition.studentId.slice(-4) ||
+      records.statementSchoolEin.replaceAll("-", "") !== tuition.schoolEin.replaceAll("-", "") ||
+      [records.schoolStatementReference, records.paymentLedgerReference].includes(originals.originalW2.sourceReference) ||
+      records.paymentDate > observedThrough || !tuition.timelyStudentTin || (tuition.taxYear === 2026 && !tuition.timelyClaimantSsn)) {
+    throw new Error("Match the current school, student, year and dated tuition payment to the original statement and W-2.");
+  }
+  const base = projectOrdinaryW2(sources, originals, observedThrough);
+  const regularTax = d(base.lines["18"]!);
+  // Form 8863 rounds the reconciled student net on line 31 before totaling line 10.
+  const qualifiedExpenses = d(tuition.qualifiedExpenses);
+  const form8863 = calculateForm8863({ taxYear: tuition.taxYear, filingStatus: "single", aocStudents: [],
+    llcExpenses: qualifiedExpenses, magi: d(base.lines["11a"]!), taxLiabilityLimit: regularTax,
+    claimedAsDependent: tuition.claimedAsDependent, nonresidentAlien: tuition.nonresidentAlien, primarySsnEligible: tuition.timelyClaimantSsn,
+    llcStudents: [{name: tuition.name, studentTaxId: tuition.studentId, studentRole: "primary", qualifiedExpenses,
+      studentSsnEligible: tuition.timelyClaimantSsn, studentTinEligible: tuition.timelyStudentTin, courseEligibilityConfirmed: tuition.courseEligibilityConfirmed,
+      expensesEligibilityConfirmed: tuition.expensesEligibilityConfirmed, form1098TRequirementMet: tuition.form1098TRequirementMet, institutionEligible: tuition.institutionEligible}],
+  });
+  const credit = form8863.totalNonrefundable;
+  if (!credit.gt(0)) throw new Error("The annual education credit worksheet shows no allowable Lifetime Learning Credit.");
+  const tax = regularTax.minus(credit);
+  const paid = d(base.lines["33"]!);
+  const refund = paid.gt(tax) ? paid.minus(tax).toFixed() : undefined;
+  const form1040 = { ...base, lines: { ...base.lines, "20": credit.toFixed(), "21": credit.toFixed(), "22": tax.toFixed(),
+    ...(tuition.taxYear === 2025 ? {"24": tax.toFixed()} : {"24a": tax.toFixed(), "24c": tax.toFixed()}),
+    "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": tax.gt(paid) ? tax.minus(paid).toFixed() : undefined,
+  }};
+  return { form1040, form8863, tuition };
+}
 
 /** One W-2, employee 401(k) deferrals and Form 8880 as the sole credit. */
 export function calculateOrdinaryW2Form1040WithSaverCredit(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {

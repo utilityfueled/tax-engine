@@ -13,6 +13,7 @@ const attachmentOrder = [
   ["form2441", "Form 2441", "form-2441"],
   ["scheduleEic", "Schedule EIC", "schedule-eic"],
   ["schedule8812", "Schedule 8812", "schedule-8812"],
+  ["form8863", "Form 8863", "form-8863"],
   ["form8889", "Form 8889", "form-8889"],
   ["form8880", "Form 8880", "form-8880"],
   ["form8995", "Form 8995", "form-8995"],
