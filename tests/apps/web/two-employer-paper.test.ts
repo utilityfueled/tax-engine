@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn } from "@/lib/guided-two-employer-paper";
+import { confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { prepareSavedTwoEmployerPaperPacket } from "@/lib/saved-two-employer-paper-packet";
@@ -32,6 +32,33 @@ function twoEmployers(year: 2025 | 2026) {
   };
   return { state, draft: { ...base, sourceReference: "Cedar W-2", secondW2, twoEmployersConfirmed: true } };
 }
+
+it("matches only the confirmed bank upload and both employers in the workspace", () => {
+  const { state, draft } = twoEmployers(2025);
+  state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, draft);
+  const facts = prepareGuidedTwoEmployerPaperReturn(state);
+  assert.ok(facts);
+  const workspace = createWorkspaceRecord("two-employers-and-bank");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const record = (id: string, kind: "1099-int" | "w2"): typeof workspace.documents[number] => ({
+    id, kind, taxYear: 2025, name: id + ".pdf", size: 100, uploadedAt: "2025-01-01", coverage: "supported",
+    label: id, notes: "", matchedFixtureId: null, seededFactIds: [],
+  });
+  const bank = record("bank", "1099-int");
+  workspace.documents = [record("first", "w2"), record("second", "w2"), bank];
+  expect(() => confirmTwoEmployerPaperDraft(state, draft, workspace)).toThrow(/Match each uploaded document/);
+  const paper = { ...facts.paper, originalW2s: facts.paper.originalW2s.map((original, index) => ({
+    ...original, copyBDelivery: "uploaded-original" as const, copyBDocumentId: index === 0 ? "first" : "second", copyBDocumentSha256: "1".repeat(64),
+  })) };
+  const checked = { ...paper, originalBank: { documentId: bank.id, sha256: "2".repeat(64) } };
+  expect(workspaceMatchesTwoW2Originals(workspace, paper)).toBe(false);
+  expect(workspaceMatchesTwoW2Originals(workspace, checked)).toBe(true);
+  bank.taxYear = 2026;
+  expect(workspaceMatchesTwoW2Originals(workspace, checked)).toBe(false);
+  bank.taxYear = 2025;
+  workspace.documents.push(record("another-bank", "1099-int"));
+  expect(workspaceMatchesTwoW2Originals(workspace, checked)).toBe(false);
+});
 
 it("reconciles the sole workplace plan against its employer after changing jobs", async () => {
   for (const year of [2025, 2026] as const) {

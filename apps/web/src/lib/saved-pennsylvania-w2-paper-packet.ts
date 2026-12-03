@@ -9,7 +9,7 @@ import { prepareGuidedEmployerPensionReturn, prepareGuidedFederalSocialSecurityR
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
-import { prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
+import { prepareGuidedTwoEmployerPaperReturn, readSavedBankCopy, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { inspectPennsylvaniaW2PaperOriginal } from "./uploaded-document-detection";
 import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
@@ -80,6 +80,7 @@ export async function prepareSavedPennsylvaniaW2PaperPacket(args: {
   if (!cacheWorkspaceId || !confirmed.inWorkspace || confirmed.originals.some(original => original.copyBDelivery !== "uploaded-original")) {
     throw new Error("This Pennsylvania packet needs the confirmed original W-2 in the current workspace.");
   }
+  await readSavedBankCopy(state, cacheWorkspaceId);
   const draft = buildTaxInputFromGuidedData(state);
   if (!draft) throw new Error("Complete the saved Pennsylvania return and its original source facts.");
   const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), state);

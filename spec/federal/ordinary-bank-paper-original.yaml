@@ -1,0 +1,18 @@
+form: "Form 1099-INT Copy B"
+fullName: "Original domestic bank interest statement accompanying two wage sources"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-pdf/f1099int.pdf"
+reviewStatus: "independent-review-pending"
+lines:
+  - line: "Source for Form 1040 line 2b and Schedule B line 1"
+    formula: |
+      Bind a single recipient Copy B of the January 2024 continuous-use form
+      to the actual calendar year, named taxpayer and full SSN, institution
+      and full EIN, supplied account identifier, and positive box 1 amount
+      in cents. All other tax boxes must be empty or zero, with no corrected
+      or FATCA flags, foreign country, state identity or bond CUSIP.
+      A domestic mailing address may follow the bank's name on separate lines.
+      A second payer name in that block requires review.
+      An unrecognized document or unavailable or conflicting source evidence
+      requires review. Keep the bank statement with the taxpayer's records.
+    testRef: "tests/apps/web/federal-bank-paper-original.test.ts::matches a filled official recipient Copy B under an arbitrary filename"

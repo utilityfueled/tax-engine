@@ -7,6 +7,19 @@ notes: |
   Final 2025 instructions provide the control. Retain the annual authority
   reported by the ordinary wage calculation for 2026.
 lines:
+  - line: "Original bank recipient copy in the return workspace"
+    description: "Bind an uploaded Form 1099-INT to the same two-employer return"
+    formula: |
+      A taxpayer may enter the one original domestic Box 1 statement kept on
+      paper or choose its uploaded recipient Copy B. An uploaded copy must match
+      the actual annual statement, recipient, payer and exact amounts. Retain
+      its document ID and original byte digest in the confirmation. Count only
+      this checked statement and the selected employer originals. Re-read the
+      cached bank copy before producing federal or state papers. A missing,
+      changed, unconfirmed or additional upload holds the return. Do not attach
+      the bank statement to the filed 1040 when it has no withholding.
+    irsRef: "https://www.irs.gov/instructions/i1040sb"
+    testRef: "tests/apps/web/two-employer-paper.test.ts::matches only the confirmed bank upload and both employers in the workspace"
   - line: "1a, 1z, 25a"
     description: "Combine both original wage statements before rounding each total"
     formula: |

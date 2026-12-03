@@ -105,6 +105,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   combinedInvestmentReturnConfirmed?: boolean | null;
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
+  bankCopyDocumentId?: string;
+  bankAttachment?: FederalOrdinaryW2Attachment;
   secondBankStatementReference?: string;
   twoBankStatementsConfirmed?: boolean | null;
   cdPenalty?: { recipientTinLastFour?: string; bankTimeDepositConfirmed?: boolean | null };

@@ -18,7 +18,7 @@ import { OrdinaryDependentStudentFields } from "./ordinary-dependent-student-fie
 import { HeadHouseholdPaperFields } from "./head-household-paper-fields";
 import { JointWagePaperFields } from "./joint-wage-paper-fields";
 import { hasHouseholdWagePaperFacts, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
-import { hasTwoEmployerPaperFacts, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { bankPaperDocuments, hasTwoEmployerPaperFacts, inspectTwoEmployerBankOriginal, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
@@ -109,8 +109,12 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           inspectTwoEmployerOriginal(state, workspace, cache, paper, 0),
           paper.secondW2 ? inspectTwoEmployerOriginal(state, workspace, cache, paper.secondW2, 1) : undefined,
         ]);
+        const originals = { ...paper, ...first, secondW2: second };
+        const bankAttachment = two && !joint ? await inspectTwoEmployerBankOriginal(state, workspace, cache, originals) : undefined;
         if (currentProbe.current !== probe) return;
-        save((joint ? confirmJointWagePaperDraft : confirmTwoEmployerPaperDraft)(state, { ...paper, ...first, secondW2: second }));
+        save(joint ? confirmJointWagePaperDraft(state, originals) : confirmTwoEmployerPaperDraft(state, {
+          ...originals, ...(bankAttachment && { bankAttachment }),
+        }, workspace));
         return;
       }
       if (paper.pension?.copyBDelivery === "local-copy-b") {
@@ -138,6 +142,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
+  const bankDocuments = two && bankEntries.length === 1 ? bankPaperDocuments(workspace, state.taxYear) : [];
   const twoBanks = bankEntries.length === 2;
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
@@ -193,6 +198,15 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields employeeBenefits={Boolean(state.sectionData.credits?.dependentCareBenefits)} year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <JointWagePaperFields ohio2025={state.taxYear === 2025 && state.segmentation.stateCode === "OH"} planEmployers={canConfirmJointEmployeePlans(state) ? contributors : []} oneW2={payroll.length === 1} primaryName={state.sectionData["personal-info"]?.firstName} spouseName={state.sectionData["personal-info"]?.spouse?.firstName} bankInterest={hasJointBankInterestPaperFacts(state)} childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} /> : two && hasGuidedBankInterestPaperFacts(state) ? <>
               <BooleanFact label="I checked both original W-2s from different employers. These W-2s and one domestic bank Form 1099-INT are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.twoEmployersConfirmed} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
+              {(bankDocuments.length > 0 || draft.bankCopyDocumentId) && <label className="guided-field">
+                <span className="guided-field-label">Original bank Form 1099-INT PDF</span>
+                <select className="guided-input" value={draft.bankCopyDocumentId ?? ""} onChange={event => edit({
+                  bankCopyDocumentId: event.target.value, bankAttachment: undefined, bankInterestReturnConfirmed: null,
+                })}>
+                  <option value="">My original is outside this workspace</option>
+                  {bankDocuments.map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                </select>
+              </label>}
               <TextFact label="Reference for your original bank Form 1099-INT" value={draft.bankStatementReference ?? ""}
                 onChange={bankStatementReference => edit({ bankStatementReference, bankInterestReturnConfirmed: null })} />
               <BooleanFact label="I checked the bank statement recipient, payer and taxable interest in Box 1. All other boxes are empty or zero."

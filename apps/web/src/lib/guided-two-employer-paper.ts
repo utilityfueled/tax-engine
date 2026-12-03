@@ -8,7 +8,7 @@ import { d } from "@/utils/decimal";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
-  type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
+  type FederalOrdinaryW2Attachment, type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { canConfirmJointEmployeePlans } from "./guided-traditional-401k-paper";
 import { expectedGuidedDaycareBox10 } from "./guided-daycare-employee-benefits";
@@ -34,6 +34,10 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const { originalW2: _first, ...identity } = first.paper;
   const { w2, ...commonSources } = first.sources;
   const bankInterest = first.paper.bankInterest && OrdinaryBankInterestSchema.parse(first.paper.bankInterest);
+  if ((draft.bankCopyDocumentId || draft.bankAttachment) && (!bankInterest || !draft.bankCopyDocumentId ||
+      draft.bankCopyDocumentId !== draft.bankAttachment?.documentId || !/^[a-f0-9]{64}$/u.test(draft.bankAttachment.sha256))) {
+    throw new Error("Select and verify the original bank Form 1099-INT in this workspace.");
+  }
   if (first.paper.secondBankInterest || (bankInterest && draft.traditional401k)) {
     throw new Error("Reconcile any additional bank statement or workplace plan before preparing this two-employer return.");
   }
@@ -50,7 +54,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const workpaper = { ...common, ...scope,
     ...(plan ? { traditional401k: plan } : {}),
     canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(sources), originalW2s: [originalW2, second.workpaper.originalW2] as const };
-  return { sources, workpaper, paper: { ...identity, originalW2s } };
+  return { sources, workpaper, paper: { ...identity, originalW2s, ...(draft.bankAttachment && { originalBank: draft.bankAttachment }) } };
 }
 
 function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, current: ReturnType<typeof inputs>) {
@@ -59,8 +63,11 @@ function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   return bytesToHex(sha256(new TextEncoder().encode(guidedSourceValuesSnapshot({ facts, current, federalSections }))));
 }
 
-export function confirmTwoEmployerPaperDraft(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
+export function confirmTwoEmployerPaperDraft(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, workspace?: ReturnWorkspaceRecord) {
   const current = inputs(state, draft);
+  if (workspace && !workspaceMatchesTwoW2Originals(workspace, current.paper)) {
+    throw new Error("Match each uploaded document to its employer or bank original before confirming this return.");
+  }
   calculateTwoOrdinaryW2Form1040(current.sources, current.workpaper, currentLocalCivilDate());
   return { ...draft, confirmation: binding(state, draft, current) };
 }
@@ -76,12 +83,52 @@ export function prepareGuidedTwoEmployerPaperReturn(state: GuidedFlowState) {
   }
 }
 
-export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: { taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]> }) {
+export function bankPaperDocuments(workspace: ReturnWorkspaceRecord, year: number | null | undefined) {
+  return workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc) && !doc.matchedFixtureId && doc.taxYear === year &&
+    (doc.kind === "1099-int" || doc.kind === "unknown"));
+}
+
+export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: { taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>; originalBank?: FederalOrdinaryW2Attachment }) {
   if (workspace.returnSummary.targetTaxYear !== paper.taxYear) return false;
   const selected = paper.originalW2s.flatMap(original => original.copyBDelivery === "uploaded-original" ? [original.copyBDocumentId] : []);
   const actual = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
   const eligible = federalOrdinaryW2CopyBDocuments(workspace, paper.taxYear);
-  return actual.length === selected.length && selected.every(id => eligible.some(doc => doc.id === id));
+  const bank = paper.originalBank;
+  if (bank && !bankPaperDocuments(workspace, paper.taxYear).some(doc => doc.id === bank.documentId)) return false;
+  const matched = new Set(bank ? [...selected, bank.documentId] : selected);
+  return matched.size === actual.length && actual.every(doc => matched.has(doc.id)) &&
+    selected.every(id => eligible.some(doc => doc.id === id));
+}
+
+async function checkBankCopy(cache: string | null, id: string, current: ReturnType<typeof inputs>, expectedDigest?: string) {
+  const bank = current.sources.bankInterest;
+  if (!bank) throw new Error("Confirm the bank interest entry before checking its original.");
+  const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
+  const file = cache && await getCachedWorkspaceDocumentFile(cache, id);
+  if (!file) throw new Error("Restore the original bank Form 1099-INT in this browser.");
+  const digest = bytesToHex(sha256(new Uint8Array(await file.arrayBuffer())));
+  if (expectedDigest !== undefined && digest !== expectedDigest) throw new Error("The confirmed bank Form 1099-INT has changed.");
+  const { inspectFederalBankPaperOriginal } = await import("./federal-bank-paper-original");
+  const { firstName, middleInitial, lastName, ssn, taxYear } = current.paper;
+  await inspectFederalBankPaperOriginal(file, { taxYear, recipientName: [firstName, middleInitial, lastName].filter(Boolean).join(" "),
+    recipientSsn: ssn, bank });
+  return { documentId: id, sha256: digest };
+}
+
+export async function inspectTwoEmployerBankOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cache: string | null,
+  draft: GuidedFederalOrdinaryPaperDraft) {
+  const id = draft.bankCopyDocumentId;
+  if (!id) return undefined;
+  if (!bankPaperDocuments(workspace, state.taxYear).some(doc => doc.id === id)) throw new Error("Select the bank Form 1099-INT for this year.");
+  return checkBankCopy(cache, id, inputs(state, { ...draft, bankCopyDocumentId: undefined, bankAttachment: undefined }));
+}
+
+export async function readSavedBankCopy(state: GuidedFlowState, cache: string | null) {
+  if (!state.federalOrdinaryPaperDraft?.bankAttachment) return;
+  const current = prepareGuidedTwoEmployerPaperReturn(state);
+  if (!current?.paper.originalBank) throw new Error("Reconfirm the bank Form 1099-INT on this two-employer return.");
+  const { documentId, sha256: digest } = current.paper.originalBank;
+  await checkBankCopy(cache, documentId, current, digest);
 }
 
 type EmployeeOnCopyB = Pick<GuidedW2OriginalDraft, "employeeFirstName" | "employeeMiddleInitial" | "employeeLastName" | "employeeSsn">;
@@ -128,6 +175,7 @@ export async function readSavedHouseholdCopies(
   state: GuidedFlowState, cache: string | null,
   originals: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>,
 ) {
+  await readSavedBankCopy(state, cache);
   const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
   return Promise.all(originals.map(async (original, index) => {
     if (original.copyBDelivery === "separate-paper") return undefined;
