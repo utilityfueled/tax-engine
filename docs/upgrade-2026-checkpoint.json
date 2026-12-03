@@ -475,6 +475,28 @@
       "result": "Four single W-2 and married savings sessions on one protected Preview. Both years passed 28 actual fresh/reopened downloads, four sign-outs and exact cleanup. The 2026 table on that deployed build was provisional.",
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
+    "dec03FinalTableDistributions": {
+      "source": "50b6e67de",
+      "receipt": ".local/upgrade-evidence/dec03-family-distributions/summary.json",
+      "result": "2026 final table: single $2,023 tax/$23 due; married savings $4,247/$247. Locally authenticated hosted-mode returns reopened with the original files in browser custody. Stock filing stayed gated. Isolated ARM64 Compose printed both in private mode after web/DB restart; the married return also passed encrypted restoration on a fresh browser. The older genuine protected Preview still uses the provisional table."
+    },
+    "dec03SplitFederalOverpayment": {
+      "source": "4732c4c3f",
+      "receipt": ".local/upgrade-evidence/dec03-split-overpayment/verified-split-downloads.json",
+      "result": "Single wage earner chose $100 for next year and direct deposit for the remaining $325 (2025) or $377 (2026). On self-host, four identified 1040s and four unmodified W-2s passed before/after reopening, including bank cells, selected account type, and lines 34, 35a and 36. Bank details required fresh entry."
+    },
+    "dec03OhioBankInterest": {
+      "source": "90e09479e",
+      "receipt": ".local/upgrade-evidence/dec03-ohio-bank-filing-copy",
+      "result": "2025 full-year Ohio resident with one W-2 and verified Box 1 bank interest. The identified IT 1040 and Schedule W agree with the printed federal AGI, including the cents example at the $40,000 exemption threshold. Private self-host browser tests started from a prefilled interview. December 3 case: $667 tax/$1,000 withheld/$333 refund."
+    },
+    "dec03PublicRelease": {
+      "source": "9f94e25bf",
+      "ci": "https://github.com/utilityfueled/tax-engine/actions/runs/47058785750",
+      "docker": "https://github.com/utilityfueled/tax-engine/actions/runs/47058785672",
+      "web": "https://github.com/utilityfueled/tax-engine/actions/runs/47058785673",
+      "result": "GitHub public runners resumed. Docker image build passed. CI build/lint/spec/types passed while unit and coverage jobs were still running. Web stopped at browser collection: cases introduced by the state integration lack request-budget entries. The gate remains enforced."
+    },
     "dec02CommonPaperReturns": {
       "nativeFinalTableSingle": {
         "source": "313c61ee2",
