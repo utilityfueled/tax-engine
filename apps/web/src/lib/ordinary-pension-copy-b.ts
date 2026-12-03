@@ -3,7 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { d } from "@/utils/decimal";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { hasPARetireePensionStateBoxes, readPARetireePensionStateBoxes, type GuidedEmployerPension } from "./guided-employer-pension";
-import { loadPdfJs } from "./uploaded-document-detection";
+import { openUploadedPdf } from "./uploaded-document-detection";
 import { getCachedWorkspaceDocumentFile, MAX_PENSION_COPY_B_BYTES, pensionCopyBDocumentId } from "./workspace-document-file-cache";
 
 const mismatch = "The completed, one-page payer Copy B must match the year, payer, recipient, account, distribution code, amounts and withholding you entered. For a different printed layout, use the separately held paper original.";
@@ -63,8 +63,7 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
   if (hasPARetireePensionStateBoxes(state) && !paStateBoxes) throw new Error(mismatch);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const hash = bytesToHex(sha256(bytes));
-  const pdfjs = await loadPdfJs();
-  const task = pdfjs.getDocument({data:bytes, useWorkerFetch:false});
+  const { task } = await openUploadedPdf(bytes);
   try {
     const doc = await task.promise;
     if (doc.numPages !== 1) throw new Error(mismatch);

@@ -3,7 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { d } from "@/utils/decimal";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
-import { loadPdfJs } from "./uploaded-document-detection";
+import { openUploadedPdf } from "./uploaded-document-detection";
 
 type Expected = {
   taxYear: number;
@@ -150,8 +150,7 @@ function expectedCells(items: Text[], expected: Expected) {
  * text actually changes the visible ink at each checked field. */
 export async function inspectSsaOriginal(file: File, expected: Expected) {
   if (!file.size || file.size > 12 * 1024 * 1024) hold();
-  const pdfjs = await loadPdfJs();
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWorkerFetch: false });
+  const { task, pdfjs } = await openUploadedPdf(new Uint8Array(await file.arrayBuffer()));
   try {
     const doc = await task.promise;
     if (doc.numPages !== 1) hold();

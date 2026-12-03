@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { loadPdfJs } from "./uploaded-document-detection";
+import { openUploadedPdf } from "./uploaded-document-detection";
 
 type Rect = readonly [number, number, number, number];
 export type RecipientCopyCell = { field: string; rect: Rect; flag?: boolean };
@@ -42,7 +42,7 @@ function verifyTemplate(
   layout: RecipientCopyLayout,
   hold: RejectCopy,
   ops: { fnArray: number[]; argsArray: unknown[][] },
-  code: Awaited<ReturnType<typeof loadPdfJs>>["OPS"],
+  code: Awaited<ReturnType<typeof openUploadedPdf>>["pdfjs"]["OPS"],
 ) {
   const start = ops.fnArray[0] === code.save ? 1 : 0;
   const length = layout.templateOperations;
@@ -200,8 +200,7 @@ export async function readRecipientCopy(file: File, layout: RecipientCopyLayout)
   const hold: RejectCopy = (reason) => {
     throw new Error("Review the original Form " + layout.form + ". " + reason);
   };
-  const pdfjs = await loadPdfJs();
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWorkerFetch: false });
+  const { task, pdfjs } = await openUploadedPdf(new Uint8Array(await file.arrayBuffer()));
   try {
     const pdf = await task.promise;
     if (pdf.numPages === 2 && layout.instructions) {

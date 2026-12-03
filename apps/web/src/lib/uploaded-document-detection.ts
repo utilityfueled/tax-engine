@@ -138,22 +138,23 @@ function agreeNecCopyBField(text: NecFieldEvidence, widget: NecFieldEvidence): s
   return widget === undefined || widget === text ? text : null;
 }
 
-let pdfJsPromise: Promise<typeof import("pdfjs-dist/legacy/build/pdf.mjs")> | null = null;
+type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+let pdfJsPromise: Promise<{ pdfjs: PdfJs; worker?: InstanceType<PdfJs["PDFWorker"]> }> | undefined;
 
-export async function loadPdfJs() {
-  if (!pdfJsPromise) {
-    pdfJsPromise = import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
-      if (typeof window !== "undefined") {
-        pdfjs.GlobalWorkerOptions.workerPort = new Worker(
-          new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url),
-          { type: "module" },
-        );
-      }
-      return pdfjs;
+export async function openUploadedPdf(data: Uint8Array) {
+  pdfJsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((pdfjs) => {
+    // Keep one browser worker for the module. An explicitly supplied worker
+    // stays alive when any individual document loading task is destroyed.
+    const worker = typeof window === "undefined" ? undefined : pdfjs.PDFWorker.create({
+      port: new Worker(new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url), { type: "module" }),
     });
-  }
-
-  return pdfJsPromise;
+    return { pdfjs, worker };
+  }).catch((error: unknown) => {
+    pdfJsPromise = undefined;
+    throw error;
+  });
+  const { pdfjs, worker } = await pdfJsPromise;
+  return { task: pdfjs.getDocument({ data, useWorkerFetch: false, worker }), pdfjs };
 }
 
 function groupPageText(items: ExtractedTextItem[]) {
@@ -544,10 +545,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectState: false 
   w2CopyB: W2CopyB | null;
   reviewStatement: ParsedUploadedDocument | null;
 }> {
-  const pdfjs = await loadPdfJs();
-  const buffer = await file.arrayBuffer();
-  const data = new Uint8Array(buffer);
-  const task = pdfjs.getDocument({ data, useWorkerFetch: false });
+  const { task } = await openUploadedPdf(new Uint8Array(await file.arrayBuffer()));
   try {
     const pdf = await task.promise;
     const pageTexts: string[] = [];
