@@ -1,4 +1,5 @@
 /** Spec: spec/federal/guided-ordinary-w2-paper-sources.yaml. */
+import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -88,7 +89,8 @@ describe.each([2025, 2026] as const)("annual %i Copy B", year => {
     const source = await withOriginal(year, {});
     try {
       const packet = await source.reopen(await source.firstConfirmation());
-      expect(packet.employeeCopyB).toEqual(source.bytes);
+      assert.ok(packet.employeeCopyB, "Expected the employee’s original Copy B");
+      expect(Buffer.compare(packet.employeeCopyB, source.bytes)).toBe(0);
       expect(packet.lines).toMatchObject({"1a": "35000", "25a": "2000", "16": year === 2025 ? "2075" : "2023"});
     } finally {
       await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
