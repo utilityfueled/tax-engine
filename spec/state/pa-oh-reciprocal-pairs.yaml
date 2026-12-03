@@ -613,7 +613,7 @@ lines:
       (as the managed suite server in playwright.config.ts is) answers 404 on
       the rehearsal blank-form route and renders no PA-40 panel; the journey
       then skips with that reason instead of failing at the missing panel.
-    testRef: "apps/web/tests/pa-mover-two-w2-paper.spec.ts::uploads both originals, confirms the federal paper sources, reopens and downloads the private PA-40"
+    testRef: "apps/web/tests/pa-mover-two-w2-paper.spec.ts::uploads and reopens both originals and verifies access to the identified PA-40"
   - line: "browser-oh-mover-review-2025"
     description: "Browser journey: Ohio mover into Columbus, saved, reopened and review PDF downloaded"
     formula: |

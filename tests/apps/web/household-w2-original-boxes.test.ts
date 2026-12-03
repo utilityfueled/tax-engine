@@ -20,6 +20,11 @@ import { employeeDaycareInterview } from "../../guided-interview/ordinary-employ
 
 type Household = "single" | "mfj" | "hoh";
 
+function expectOriginalCopy(actual: Uint8Array | undefined, original: Uint8Array) {
+  assert.ok(actual, "Expected the employee’s original Copy B");
+  expect(Buffer.compare(actual, original)).toBe(0);
+}
+
 async function withCopyB(year: 2025 | 2026, status: Household, box12: readonly (readonly [string, string])[], daycareBenefits?: string, employeePlan = false) {
   const state = ordinaryW2Interview(year);
   const facts: GuidedFederalOrdinaryPaperDraft = ordinaryW2PaperFacts(year);
@@ -131,7 +136,7 @@ describe.each([2025, 2026] as const)("annual %i original", year => {
         const verified = await source.confirm();
         assert.ok(verified.attachment);
         const packet = await source.packet(verified.attachment);
-        expect(packet.employeeCopyBs[source.index]).toEqual(source.bytes);
+        expectOriginalCopy(packet.employeeCopyBs[source.index], source.bytes);
         if (source.index === 1) expect(packet.employeeCopyBs[0]).toBeUndefined();
       } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
     });
@@ -182,7 +187,7 @@ describe.each([2025, 2026] as const)("single parent's %i employee FSA original",
         assert.ok(verified.attachment);
         const packet = await source.packet(verified.attachment);
         assert.ok("form2441" in packet && packet.form2441);
-        expect(packet.employeeCopyBs[0]).toEqual(source.bytes);
+        expectOriginalCopy(packet.employeeCopyBs[0], source.bytes);
       }
     } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
   });
