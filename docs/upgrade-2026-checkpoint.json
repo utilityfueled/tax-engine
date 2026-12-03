@@ -7,6 +7,8 @@
     "singleSeniorRetireeEvidence": "activeContinuation.dec03SingleSeniorRetireePaper",
     "retireeRecoveryEvidence": "activeContinuation.dec03RetireeOriginalRecovery",
     "ohioRetireeDistrictEvidence": "activeContinuation.dec03OhioRetireeDistrict",
+    "ohioRetireeIncomeTaxEvidence": "activeContinuation.dec03OhioRetireeIncomeTax",
+    "paRetireeWithholdingOriginalEvidence": "activeContinuation.dec03PaRetireeWithholdingOriginal",
     "wageSocialSecurityRoundingEvidence": "activeContinuation.dec03WageSocialSecurityRounding",
     "aiReceiptReconciliationEvidence": "activeContinuation.dec03AiReceiptReconciliation",
     "queuedIntegratedReleaseEvidence": "activeContinuation.dec03QueuedIntegratedRelease",
@@ -537,7 +539,7 @@
       "receipt": ".local/upgrade-evidence/dec03-retiree-originals-recovery-browser/receipt.json",
       "receiptSha256": "56fc8ed1d13df86d436cd8ebe4fae416abc746526a459579dc8066292073855b",
       "tests": "75 focused tests, web typecheck and 30 governing spec entries passed. Independent review passed 41 tests. The browser rehearsal used fictional documents and the localhost development bundle.",
-      "open": "Integrated optimized release rehearsal. A forced storage write failure correctly held confirmation and allowed retry, but invoking Confirm during the hold exposed a raw validation message."
+      "open": "Integrated optimized release rehearsal. The retry guidance for an unsaved attachment was corrected in f0fde8235 and passed 18 focused tests."
     },
     "dec03OhioRetireeDistrict": {
       "source": "0d4120e94884f92d2ec3157467637cf589e2ac5c",
@@ -545,6 +547,22 @@
       "status": "The 2025 full-year Ohio pension and Social Security path can retain a confirmed, dated Finder result for a supported earned-income district. The admitted return has a zero school-district earned-income base. Changing the confirmed domicile or federal sources invalidates the confirmation.",
       "tests": "40 integrated district and recovery tests and web typecheck passed. Isolated district review passed 43 tests and all 1,258 Ohio spec references.",
       "open": "Ohio IT 1040 tax, retirement credits, sourced payments and qualified outputs. The district confirmation does not determine state payments or filing."
+    },
+    "dec03OhioRetireeIncomeTax": {
+      "source": "c81b6dbc805e041efd4bebedc7a01cb9d06f6aca",
+      "officialSource": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=28",
+      "status": "Verified 2025 single retiree calculation through IT 1040 line 10. The $31,000 pension and $9,600 of federal taxable Social Security produced a $9,600 Ohio deduction, $270 in nonrefundable credits and $142 of Ohio tax. Reopening rechecks both current originals. A separate $4,000 qualifying Medicare case produced $116 of tax.",
+      "receipt": ".local/upgrade-evidence/dec03-oh-senior-calculation/main-focused.log",
+      "tests": "22 integrated tests, all 1,262 Ohio spec lines, web typecheck and scoped lint passed. The isolated candidate passed 373 tests.",
+      "open": "Qualify actual Ohio annual pension payments and any required penalty/account history before the IT 1040 balance, coupon and paper packet."
+    },
+    "dec03PaRetireeWithholdingOriginal": {
+      "source": "6a328f65002bb3113ba80ba5166eef6650344a23",
+      "officialSource": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=13",
+      "status": "Physical synthetic 2025 pension Copy B matched $100.23 in Box 14, the actual Pennsylvania payer ID in Box 15 and Box 16. A one-cent or ID discrepancy held the original and the canonical pension source. Other cohorts keep their existing checks.",
+      "receipt": ".local/upgrade-evidence/dec03-pa-retiree-copy-b/green-final.log",
+      "tests": "50 focused tests, web typecheck and 1,484 PA spec references passed. Scoped lint found no errors and one existing warning.",
+      "open": "Complete ordinary browser reproduction, PA annual payment/disposition confirmation and the actual PA-40 refund copy."
     },
     "dec03QueuedIntegratedRelease": {
       "source": "bf8b8c3105db8eda0afdff753b3e0c3bc5f32f35",
