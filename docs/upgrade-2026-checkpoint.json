@@ -21,6 +21,7 @@
     "filingOriginalDocumentsEvidence": "activeContinuation.dec03FilingOriginalDocuments",
     "retireeHostedPostgresEvidence": "activeContinuation.dec03RetireeHostedPostgres",
     "currentReleaseAfterCoverageDeltaEvidence": "activeContinuation.dec03CurrentReleaseAfterCoverageDelta",
+    "ssaAndMedicalHostedEvidence": "activeContinuation.dec03SsaAndMedicalHosted",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -34,7 +35,7 @@
     "latestAnnualFormBatchEvidenceKey": "activeContinuation.dec01IrsFinal1040Batch",
     "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec03IntegratedFamilies.protectedWageAndJointSavings",
     "exactPreviewMigrationRestoreEvidenceKey": "activeContinuation.dec01PersistentPreviewSchema8f",
-    "latestCompletedArmBrowserEvidenceKey": "activeContinuation.dec01ActualNative316aBrowser",
+    "latestCompletedArmBrowserEvidenceKey": "activeContinuation.dec03CurrentReleaseAfterCoverageDelta",
     "currentGoogleCatalogEvidenceKey": "activeContinuation.dec01ActualPreviewGoogleCatalog",
     "latestAiJournalRoundtripEvidenceKey": "activeContinuation.dec01DurablePaidJournalResume",
     "latestWorkspaceComparisonEvidenceKey": "activeContinuation.dec01ActualWorkspaceDevelopment",
@@ -599,7 +600,18 @@
       "officialSource": "https://www.irs.gov/pub/irs-prior/f1040--2026.pdf#page=1",
       "result": "The compiled filing path requires the scenario to select and verify all required originals before template reads. Separate original bytes and digests preserve payer copies unchanged. Ordinary private browser copies already preserve originals. The public scenario registry contains no enabled entries.",
       "checks": "58 focused export and ordinary W-2 PDF tests, nine spec references, root typecheck, scoped lint and exact inventory passed.",
+      "followUp": "3cef5408ab69f6eabd9815264fc4a9b98c3cd4aa passed 59 focused tests. The independent review corrections reject hidden, symbol and accessor entries and prevent asynchronous original verifiers from receiving mutable filing inputs.",
       "open": "Publisher’s IRS software source code and acceptance evidence, final supplemental federal instructions and independent review before public activation."
+    },
+    "dec03SsaAndMedicalHosted": {
+      "source": "fbd61211648113faaea3305d61b81cfce4192594",
+      "result": "Both signed-in browser journeys on an optimized isolated local hosted preview. SSA initial and reopened Form 1040 line 6a $18,000, federal tax $0, line 35a $300; Schedule 1-A $6,000. Ohio initial and reopened seven-page packet includes $4,000 eligible Medicare premiums, worksheet and $955 L44, $116 Ohio tax and $5 interest. Original statements held unchanged; unexpected W-2 held after reopen. No case covered remote deployment or filing.",
+      "receipt": ".local/upgrade-evidence/dec03-ssa-oh-medical-local-hosted-fbd612116/loopback-preview/outcome.json",
+      "receiptSha256": "280fa2305e6431944f8343b850acb9ca0fc953d9018c72a27e7d4aace3ac4083",
+      "printedLogSha256": "1fb50b896277f285f98d9393918e78d0586b80804b66fe01f340da20c7d5e583",
+      "reliability": "On the same source, an earlier Ohio settlement attempt exposed PDFWorker.create while the shared PDF worker was being destroyed. The complete successful receipt is retained alongside the failed attempt. The four readers need correct shared worker ownership and a repeated hosted regression run.",
+      "failureLogSha256": "67beeff10b7eee4c04d6eed604a6ce82d96e8d3bc69c59e8def023c34cb71cc3",
+      "workerFix": "aa29d0b40ae3851f941e9702fbef8f2f8c486ab8 gives each document a private task while keeping the module-owned worker alive. An overlapping-load regression reproduced the failure using the real PDF.js worker and passed with the fix. Local root run passed 31 tests, the separate focused run passed 129, and web typechecking passed. Optimized browser confirmation pending."
     },
     "dec03RetireeHostedPostgres": {
       "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
@@ -615,7 +627,13 @@
       "coverageReceipt": ".local/upgrade-evidence/dec03-release-coverage-delta/coverage-delta.json",
       "coverageReceiptSha256": "1485b8d891900181adbe6f211e4857b29c0c48c2472d544d290134c02ca13ca5",
       "combined": "Unchanged local full suite queued behind d2fccb30b. GitHub CI, Web and Docker queued for the prior release revisions. No current full-coverage pass yet.",
-      "native": "Exact fbd612116 Linux ARM64 isolated guest booted and staged tracked application source and fixtures. No signed release is implied. Native work directory: .local/upgrade-evidence/dec03-current-native-check/native-fbd612116-9g1UfpF1."
+      "native": "Exact fbd612116 ARM64 stock kept private copying closed. The first run stopped when its synthetic single W-2 fixture omitted the current EIC qualifying-child question. The retry answered it and passed on the same source. Single W-2 reopened with $23 due. Married savers reopened and restored in a fresh browser with $247 due. Married savers with one child reopened with a $1,953 refund. The physical receipts verify Form 1040, selected schedules and original W-2 bytes. Both runs removed only their guests and temporary volumes, with socket routes unchanged.",
+      "nativeSingleReceipt": ".local/upgrade-evidence/dec03-current-native-check/current-single-native.json",
+      "nativeSingleReceiptSha256": "7b2f45449e084c06a9ef9f87bcf16e04d79f009406627d2c179eda897820d58c",
+      "nativeHouseholdRecoveryReceipt": ".local/upgrade-evidence/dec03-current-native-check/native-fbd612116-ULtiEbte/verified-native-recovery.json",
+      "nativeHouseholdRecoveryReceiptSha256": "1eab074486d0656616068db332aae6ffd73ed56e9f05aec29dcff4719473c768",
+      "nativeChildReceipt": ".local/upgrade-evidence/dec03-current-native-check/native-fbd612116-ULtiEbte/verified-child-geometry.json",
+      "nativeChildReceiptSha256": "e85ae9c5eba8a0ff0139e9a478fc0d52c32f7a8a484cdec959d46596999e7ea7"
     },
     "dec03ReleaseCoverageOutcome": {
       "source": "23edb52c2bb34898e7136caec7d6c16917122b3a",
