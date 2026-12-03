@@ -11,6 +11,9 @@ import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { printedRows } from "./printed-page-text";
 import { describe, it, expect } from "vitest";
+import { fillOhioSchoolPaymentCoupon } from "@/pdf/mappings/2025/oh-school-payment-coupon";
+import { openOhioSchoolPaperTemplate } from "@/pdf/mappings/2025/oh-school-paper-template";
+import { officialPaperTextWriter } from "@/pdf/official-paper-text";
 import { rehearsalBlankFile } from "@/lib/private-paper-rehearsal";
 
 describe("2025 full-year identified Ohio school papers", () => {
@@ -133,7 +136,14 @@ async function verifyTimelySchoolPayment(method: "paper-check" | "electronic") {
     if (method === "paper-check") {
       const [coupon] = await printedRows(packet.schoolReturn.packet, [5]);
       expect(coupon.some(x => x.str.includes("Return Payment"))).toBe(true);
-      expect(coupon.some(x => x.str === "2025")).toBe(true);
+      // Spec: state/oh-w2-paper-extensions.yaml#identified-school-payment-coupon.
+      for (const value of ["2025", "JORDAN", "A", "EXAMPLE", "EXA", "PO BOX 761", "COLUMBUS, OH 43216",
+        "2301", "100.00", "111223333"]) expect(coupon.map(x => x.str.trim())).toContain(value);
+      // The official form's calculation actions produce this literal scanline for this payer,
+      // the April 15 2026 preparation date, district 2301 and the 2025 original-return payment.
+      const scan = coupon.filter(x => x.transform[5] > 36 && x.transform[5] < 50)
+        .sort((a, b) => a.transform[4] - b.transform[4]).map(x => x.str).join("").replace(/\s/gu, "");
+      expect(scan).toBe("4417018000001112233331225354723010222");
       expect(coupon.some(x => x.str.includes("182389"))).toBe(true);
     }
     await expect(prepareSavedOhioW2PaperPacket({ ...chosen, observedThrough: "2026-04-16" })).rejects.toThrow(/account through today/);
@@ -143,3 +153,16 @@ async function verifyTimelySchoolPayment(method: "paper-check" | "electronic") {
 it("prints the timely district balance and its elected payment instructions", () => verifyTimelySchoolPayment("paper-check"));
 
 it("prints the original and reopened timely balance for separate electronic payment", () => verifyTimelySchoolPayment("electronic"));
+
+it("retains the leading district zero, apartment and two-letter surname on a school payment coupon", async () => {
+  const doc = await openOhioSchoolPaperTemplate(await readFile("forms/blank/2025/oh-sd100-bundle.pdf"), true);
+  const write = await officialPaperTextWriter(doc);
+  const payer = { ...paper, lastName: "Li", ssn: "991-88-0099", apartment: "APT 2" };
+  fillOhioSchoolPaymentCoupon(doc, payer, "0909", "341.00", "2026-04-15", write);
+  const value = (name: string) => doc.getForm().getTextField(name).getText();
+  // Independent outputs of the pinned OUPC calculation actions for this second set of originals.
+  expect(["UPC_SDN", "UPC_1st3LName", "UPC_address1", "checkdigit1", "checkdigit2", "checkdigitSD"].map(value))
+    .toEqual(["0909", "LI", "PO BOX 761 APT 2", "9", "7", "2"]);
+  expect(() => fillOhioSchoolPaymentCoupon(doc, { ...payer, apartment: "X".repeat(35) }, "0909", "341.00", "2026-04-15", write))
+    .toThrow(/complete value will not fit/);
+});

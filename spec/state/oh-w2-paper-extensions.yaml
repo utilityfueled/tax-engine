@@ -121,10 +121,24 @@ lines:
       refunds $37. Confirm no prior remittance and the exact planned full payment
       no later than April 15, 2026. No 2210, interest, estimates or carryforward.
       Keep lines 19–21 blank. Paper check payments use the original return OUPC
-      (page 5), completed in black ink, and the payment-included address on page 2.
+      (page 5), printed in black ink, and the payment-included address on page 2.
       A separately elected electronic payment uses Ohio's payment service and
       the no-payment-enclosed address. A later as-of date requires a new settlement.
     sources:
       - "https://dam.assets.ohio.gov/image/upload/v1760476414/tax.ohio.gov/forms/ohio_individual/individual/2025/sd100-bundle.pdf#page=5"
       - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=58"
+    testRef: "tests/pdf/oh-school-district-private-paper.test.ts::prints the timely district balance and its elected payment instructions"
+  - line: "identified-school-payment-coupon"
+    description: "Fill the detachable Ohio school return payment coupon from the confirmed district and payer."
+    formula: |
+      Use the Ohio SD 100 bundle page 5 for an elected paper check. Carry the
+      primary name and SSN, first three surname characters, mailing address,
+      district number, 2025 year and line 18 payment in dollars and cents. Use
+      the four-digit district with leading zeros. Keep the published form 441
+      and reason 54, ID type 01, the 2025 return period and printed vendor marks.
+      The OCR-A identifiers and check digits follow the calculations embedded in
+      the official fill-in form. A dated example pays $100.00 for district 2301.
+      Electronic payment and refund dispositions omit the coupon. Hold any
+      value exceeding an official field rather than shortening the source.
+    reference: "https://dam.assets.ohio.gov/image/upload/v1760476414/tax.ohio.gov/forms/ohio_individual/individual/2025/sd100-bundle.pdf#page=5"
     testRef: "tests/pdf/oh-school-district-private-paper.test.ts::prints the timely district balance and its elected payment instructions"

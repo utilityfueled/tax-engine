@@ -44,7 +44,7 @@ export async function openOhioSchoolPaperTemplate(bytes: Uint8Array, includePaym
     }
     field.acroField.dict.delete(PDFName.of('AA')); field.acroField.dict.delete(PDFName.of('DV'));
     // The paper-check coupon uses the Department's published blank, including its
-    // printed tax year and vendor marks. Leave the taxpayer-entry boxes for black ink.
+    // printed tax year and vendor marks, before filling the confirmed payer details.
     const printedCouponField = couponPage && field.acroField.getWidgets().every(widget =>
       widget.P() === couponPage && (widget.getFlags() & 7) === 4);
     if (field instanceof PDFTextField) {

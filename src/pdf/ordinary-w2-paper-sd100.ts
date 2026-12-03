@@ -4,6 +4,7 @@ import type { OhioResidentReturnResult } from "@/engine/state/oh-return.js";
 import type { TaxYearInput } from "@/models/inputs.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { openOhioSchoolPaperTemplate } from "./mappings/2025/oh-school-paper-template.js";
+import { fillOhioSchoolPaymentCoupon } from "./mappings/2025/oh-school-payment-coupon.js";
 import { selectOhioStatus } from "./mappings/2025/oh-ordinary-paper-template.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
 import type { OhioW2PaperDetails } from "./ordinary-w2-paper-oh1040.js";
@@ -94,6 +95,7 @@ export async function renderOhioResidentSchoolPaper(input: TaxYearInput, ohio: O
     }
     write(key, value);
   }
+  if (method === "paper-check") fillOhioSchoolPaymentCoupon(doc, paper, district.districtNumber, balance.toFixed(2), timing.asOfDate, write);
   doc.getForm().updateFieldAppearances(await doc.embedFont(StandardFonts.Helvetica));
   selectOhioStatus(doc, "CHK_FILING_STATUS", "1");
   selectOhioStatus(doc, "PRIMARY_CHK0", "1");
