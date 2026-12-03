@@ -8,6 +8,7 @@ import {
   emptyOhio2026FederalDependentReviewDraft, emptyOhio2026OrdinaryEmploymentDraft, emptyOhio2026PaWithholdingRefundDraft, emptyOhioEmploymentOriginal, emptyOhioPaRefundOriginal, emptyOhioPayrollOriginal,
   type Ohio2026OrdinaryEmploymentDraft, type Ohio2026PaRefundClaimDraft, type Ohio2026PaRefundOriginalDraft,
 } from '@/lib/guided-ohio-2026-ordinary-employment';
+import { OhioCompletedWageEstimateDetails, OhioMoverEstimateDetails } from './ohio-mover-estimate-details';
 import { OhioCurrencyField } from './ohio-currency-field';
 import { BooleanFact, TextFact } from './fact-fields';
 
@@ -46,7 +47,7 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
   function edit(patch: Partial<Ohio2026OrdinaryEmploymentDraft>) {
     if (!draft) return;
     setError(null);
-    onChange({ ...draft, ...patch, confirmation: undefined });
+    onChange({ ...draft, ...(draft.moverEstimate ? { moverEstimate: { ...draft.moverEstimate, confirmation: undefined } } : {}), ...patch, confirmation: undefined });
   }
   function updateEmployment(index: number, patch: Partial<EmploymentDraft>) {
     if (!records) return;
@@ -190,8 +191,16 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
           <button type="button" className="utility-button" onClick={() => edit({ paWithholdingRefund: undefined })}>Remove Pennsylvania withholding refund records</button>
         </>}
       </fieldset>
+      {originalInput?.taxpayer.filingStatus === 'single' && originalInput.w2s.length === 2 && !data.ohioPayments
+        && data.ohioResidency?.owners[0]?.status === 'part_year_resident'
+        && data.ohioResidency.owners[0].periods.some(period => period.domicileState === 'VA')
+        && <OhioMoverEstimateDetails input={originalInput} data={data} draft={draft}
+          onChange={moverEstimate => onChange({ ...draft, moverEstimate })} />}
       <button type="button" className="utility-button" disabled={!originalInput} onClick={confirm}>Confirm ordinary Ohio employment originals</button>
       <button type="button" className="utility-button" onClick={() => { setError(null); onChange(undefined); }}>Remove ordinary Ohio employment originals</button>
+      {confirmed && data.ohioPayments && originalInput?.taxpayer.filingStatus === 'single'
+        && ['part_year_resident', 'nonresident'].includes(data.ohioResidency?.owners[0]?.status ?? '')
+        && <OhioCompletedWageEstimateDetails input={originalInput} data={data} />}
       <p role="status">{confirmed ? 'Ohio employment originals confirmed.' : 'Ohio employment originals need current confirmation.'}</p>
       {error && <p role="alert">{error}</p>}
     </>}

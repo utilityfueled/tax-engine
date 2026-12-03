@@ -11,7 +11,7 @@ import { confirmGuidedOhioResidencyFacts } from '@/lib/guided-ohio-residency-fac
 import { confirmGuidedW2StateLocalSources } from '@/lib/guided-w2-state-local-facts';
 import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
 import { TaxYearInputSchema } from '@/models/inputs';
-import { mover2026Into, newYork2026Nonresident, ohio2026MoverFixture, type Ohio2026MoverShape } from '../../fixtures/oh-2026-mover-draft';
+import { mover2026Into, mover2026IntoTwoEmployers, mover2026OutOf, newYork2026Nonresident, ohio2026MoverFixture, type Ohio2026MoverShape } from '../../fixtures/oh-2026-mover-draft';
 import { stateOriginalsReviewWorkspace } from '../../fixtures/guided-state-originals';
 import { completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
 import { required } from '../../fixtures/guided-pa-ordinary-panels';
@@ -33,29 +33,33 @@ afterEach(() => {
 });
 
 /** The saved interview shape: personal facts, the two-row W-2, and confirmed residency and payments. */
-function fixture(shape: Ohio2026MoverShape, id: string) {
-  const packet = ohio2026MoverFixture(shape);
+function fixture(shape: Ohio2026MoverShape, id: string, includeAccount = true, payment?: string) {
+  const packet = ohio2026MoverFixture(shape, payment);
   const state = startCompleteInterview({ filingStatus: 'single', stateCode: 'OH', incomeTypes: ['w2-wages'], lifeEvents: [] }, 2026);
-  const person = packet.input.taxpayer.primary, w2 = required(packet.input.w2s[0]), first = required(shape.rows[0]);
+  const person = packet.input.taxpayer.primary;
   Object.assign(required(state.sectionData['personal-info']), { firstName: person.firstName, lastName: person.lastName, ssn: person.ssn,
     dateOfBirth: person.dateOfBirth, stateResidency: shape.status === 'part_year_resident' ? 'part-year' : 'nonresident' });
-  const entry = { ...completeW2Entry, sourceTaxYear: '2026', accountHolder: w2.accountHolder, employerName: w2.employer.name, employerEin: w2.employer.ein,
+  const entries = packet.input.w2s.map(w2 => {
+    const original = required(w2.stateLocalSources), first = required(original.stateRows[0]);
+    return { ...completeW2Entry, sourceTaxYear: '2026', accountHolder: w2.accountHolder, employerName: w2.employer.name, employerEin: w2.employer.ein,
     wages: w2.wages, federalWithheld: w2.federalWithheld, socialSecurityWages: w2.socialSecurityWages, socialSecurityWithheld: w2.socialSecurityWithheld,
     medicareWages: w2.medicareWages, medicareWithheld: w2.medicareWithheld, allocatedTips: '0', box12CodeD: '0', box12CodeE: '0', box12CodeF: '0',
     box12CodeG: '0', box12CodeH: '0', box12CodeS: '0', box12CodeAA: '0', box12CodeBB: '0', box12CodeEE: '0', box12CodeT: '0',
-    stateTaxReporting: 'multiple' as const, state: first.state, stateWages: first.wages, stateWithheld: first.withheld, localWages: '0', localTaxWithheld: '0', localityName: '' };
-  const saved = { ...entry, stateLocalSources: required(w2.stateLocalSources) };
-  state.sectionData['income-w2'] = { entries: [saved] };
-  saved.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), 0, saved.stateLocalSources);
+    stateTaxReporting: original.stateReporting, state: first.state, stateWages: first.wages, stateWithheld: first.withheld, localWages: '0', localTaxWithheld: '0', localityName: '', stateLocalSources: original };
+  });
+  state.sectionData['income-w2'] = { entries };
+  for (const [index, entry] of entries.entries()) {
+    entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), index, entry.stateLocalSources);
+  }
   const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
   const residency = required(packet.input.ohioResidency), payments = required(packet.input.ohioPayments);
   state.sectionData['state-return'] = { stateEstimatedPayments: [], additionalStateWithholding: '',
     ohioResidency: confirmGuidedOhioResidencyFacts(input, { ...residency, taxYear: '2026' }),
-    ohioPayments: confirmGuidedOhioPaymentFacts(input, { ...emptyOhioPaymentDraft, taxYear: '2026', sourceReference: payments.sourceReference,
+    ...(includeAccount ? { ohioPayments: confirmGuidedOhioPaymentFacts(input, { ...emptyOhioPaymentDraft, taxYear: '2026', sourceReference: payments.sourceReference,
       calendarYearConfirmed: true, allPaymentsIncludedConfirmed: true, priorReturn: payments.priorReturn, priorCreditCarryforward: payments.priorCreditCarryforward,
       remainingTaxPayment: payments.remainingTaxPayment, currentTiming: payments.currentTiming, filingExtension: payments.filingExtension,
       paymentExtension: payments.paymentExtension, returnKind: payments.returnKind, balanceFacts: payments.balanceFacts,
-      specialFacts: { farmingFishingIncome: 'known_none', militaryDisasterRelief: 'known_none' } }) };
+      specialFacts: { farmingFishingIncome: 'known_none', militaryDisasterRelief: 'known_none' } }) } : {}) };
   const route = buildSectionRoute(state.segmentation);
   state.currentSectionIndex = route.findIndex(section => section.id === 'state-return');
   state.completedSections = route.slice(0, state.currentSectionIndex).map(section => section.id);
@@ -63,14 +67,17 @@ function fixture(shape: Ohio2026MoverShape, id: string) {
   workspace.id = id;
   workspace.seededReturn.taxYearHints = [2026];
   workspace.returnSummary.targetTaxYear = 2026;
-  return { state, workspace, employment: required(packet.sources.employmentOriginals[0]) };
+  return { state, workspace, employers: packet.sources.employmentOriginals, employment: required(packet.sources.employmentOriginals[0]) };
 }
 
 it.each([
   ['mover into Ohio', mover2026Into, { tax: '1234', credit: '494', incomeTax: '740', refund: '60' }],
   ['New York nonresident', newYork2026Nonresident, { tax: '1487', credit: '1190', incomeTax: '297', refund: '53' }],
+  ['move to North Carolina with a paid balance', mover2026OutOf, { tax: '1266', credit: '506', incomeTax: '760', refund: '0' }],
 ] as const)('enters and reopens the 2026 %s payroll originals through the guided state section', async (_label, shape, expected) => {
-  const { state, workspace, employment } = fixture(shape, `fictional-ohio-2026-${shape.status}`);
+  const paid = shape === mover2026OutOf ? '60' : undefined;
+  if (paid) vi.setSystemTime(new Date(2027, 3, 16, 12));
+  const { state, workspace, employment } = fixture(shape, `fictional-ohio-2026-${shape.status}`, true, paid);
   expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
   const dom = await mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId="state-return" />);
   try {
@@ -98,4 +105,56 @@ it.each([
   const draft = calculateOhio2026ReturnDraftFromSources(handoff);
   expect({ tax: draft.taxBeforeCredits.toFixed(), credit: draft.nonresidentCredit.toFixed(), incomeTax: draft.incomeTax.toFixed(), refund: draft.refund.toFixed() }).toEqual(expected);
   expect(draft.filingQualified).toBe(false);
+  const reopenedDom = await mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId="state-return" />);
+  try {
+    await reopenedDom.click('Review completed Ohio wage estimate');
+    const result = reopenedDom.container.querySelector('[aria-label="2026 Ohio completed wage estimate"]')?.textContent;
+    expect(result).toContain('Estimated Ohio income tax$' + expected.incomeTax);
+    expect(result?.replaceAll(',', '')).toContain('Ohio nonresident credit$' + expected.credit);
+    if (paid) {
+      expect(result).toContain('Estimated return balance$60');
+      expect(result).toContain('Recorded payment$60');
+      expect(result).toContain('Outstanding balance$0');
+    } else expect(result).toContain('Estimated overpayment$' + expected.refund);
+  } finally { await reopenedDom.dispose(); }
 }, 30_000);
+
+function planningFixture() {
+  const shape = structuredClone(mover2026IntoTwoEmployers);
+  required(required(shape.employers?.[1]).service[0]).to = '2026-11-30';
+  const { state, workspace, employers } = fixture(shape, 'ohio-2026-december-mover', false);
+  required(state.sectionData['state-return']).ohio2026OrdinaryEmployment = {
+    sourceReference: 'Two final employer payroll statements', allIncomeAndAdjustmentOriginalsIncludedConfirmed: true,
+    noOtherIncomeOrAdjustmentSourcesConfirmed: true, noOhioAdjustmentsConfirmed: true, noQualifyingEitcChildrenConfirmed: true,
+    noOtherOhioCreditSourcesConfirmed: true, noOtherStateTaxOnOhioResidentIncomeConfirmed: true, noOtherPaymentOrRefundableCreditSourcesConfirmed: true,
+    employmentOriginals: employers.map(employer => ({ ...employer, sourceTaxYear: '2026' }))
+  };
+  return { state, workspace };
+}
+
+it('shows the December mover tax estimate after confirming and reopening the saved return', async () => {
+  vi.setSystemTime(new Date(2026, 11, 3, 12));
+  const { state, workspace } = planningFixture();
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  const open = () => mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId="state-return" />);
+  for (const stage of ['first', 'reopened']) {
+    const dom = await open();
+    try {
+      if (stage === 'first') {
+        await dom.change('Date payroll records were reviewed', '2026-12-03');
+        await dom.change('Through December 31, I expect to stay in Ohio with no further wages, other income, withholding, credits or payments.', 'true');
+        await dom.click('Estimate Ohio income tax');
+      }
+      const output = dom.container.querySelector('[aria-label="2026 Ohio mover estimate"]')?.textContent ?? '';
+      expect(output).toContain('Ohio income tax before credits$1,234');
+      expect(output).toContain('Ohio nonresident credit$494');
+      expect(output).toContain('Estimated Ohio income tax$740');
+      expect(output).toContain('Ohio withholding$800');
+      expect(output).toContain('Estimated excess withholding$60');
+      expect(output).toContain('final 2026 Ohio filing forms are pending');
+    } finally { await dom.dispose(); }
+  }
+  const reopened = required(loadGuidedFlowState(window.localStorage, workspace.id));
+  expect(reopened.sectionData['state-return']?.ohioPayments).toBeUndefined();
+  expect(computeGuidedPreviewOutcome(reopened).metrics).toBeNull();
+});

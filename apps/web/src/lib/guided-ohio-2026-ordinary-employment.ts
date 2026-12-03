@@ -2,6 +2,8 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import Decimal from 'decimal.js';
+import { calculateOhio2026ReturnDraft } from '@/engine/state/oh-2026-return-draft';
+import { calculateOhio2026MoverEstimate } from '@/engine/state/oh-2026-mover-estimate';
 import { calculateOhio2026OrdinarySource, calculateOhio2026PaWithholdingRefundResidentSource } from '@/engine/state/oh-2026-ordinary-source';
 import type { TaxYearInput } from '@/models/inputs';
 import { Ohio2026OrdinarySourcesSchema, type Ohio2026OrdinarySources } from '@/models/ohio-2026-return-draft';
@@ -63,6 +65,7 @@ export interface Ohio2026OrdinaryEmploymentDraft {
   noOtherStateTaxOnOhioResidentIncomeConfirmed: Answer;
   noOtherPaymentOrRefundableCreditSourcesConfirmed: Answer;
   employmentOriginals: EmploymentDraft[];
+  moverEstimate?: { observedOn: string; noMoreWagesOrChangesExpected: Answer; confirmation?: string };
   /** Present only when the employer withheld PA tax in error; the PA-40 nonresident claim refunds it. */
   paWithholdingRefund?: Ohio2026PaWithholdingRefundDraft;
   /** Spec state/oh-2026-household-draft.yaml#guided-household: the federal dependents, one Ohio exemption each. */
@@ -126,7 +129,7 @@ function stable(value: unknown): unknown {
 /** Compare saved source entries independently of the explicit confirmation action. */
 export function ohioOrdinaryEmploymentValues(draft: Ohio2026OrdinaryEmploymentDraft | undefined) {
   if (!draft) return undefined;
-  const { confirmation: _confirmation, ...entries } = draft;
+  const { confirmation: _confirmation, moverEstimate: _planning, ...entries } = draft;
   return entries;
 }
 
@@ -186,7 +189,7 @@ function fullYearCategories(residency: OhioResidencyFacts, sources: Ohio2026Ordi
   });
 }
 
-function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2026OrdinaryEmploymentDraft): OrdinaryEmploymentHandoff & { confirmation: string } {
+function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2026OrdinaryEmploymentDraft, inYearPlanning = false) {
   if (input?.taxpayer.taxYear !== 2026 ||
       !['single', 'married_filing_jointly'].includes(input.taxpayer.filingStatus) ||
       [input.taxpayer.primary, input.taxpayer.spouse].some(person => person && (!person.dateOfBirth || person.dateOfBirth <= '1962-01-01'))) {
@@ -203,15 +206,18 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
   const rawResidency = data.ohioResidency;
   const residency = buildGuidedOhioResidencyFacts(rawResidency, input);
   const rawPayments = data.ohioPayments;
-  assertGuidedOhioOrdinaryPaymentDraft(rawPayments);
-  const payments = buildGuidedOhioPaymentFacts(rawPayments, input);
-  if (payments.currentTiming.asOfDate > currentLocalCivilDate()) throw new Error('Use an actual Ohio payment observation dated no later than today.');
+  if (inYearPlanning && (rawPayments || data.ohioReturnHeaderSources || draft.paWithholdingRefund || draft.federalDependentReview)) {
+    throw new Error('Review the retained Ohio account or additional source records separately before estimating this wage-only move.');
+  }
+  if (!inYearPlanning) assertGuidedOhioOrdinaryPaymentDraft(rawPayments);
+  const payments = inYearPlanning ? undefined : buildGuidedOhioPaymentFacts(rawPayments, input);
+  if (payments && payments.currentTiming.asOfDate > currentLocalCivilDate()) throw new Error('Use an actual Ohio payment observation dated no later than today.');
   if (residency.schoolDistrictStatus !== 'no_ohio_taxing_district_residency') throw new Error('Confirm the actual absence of residence in an Ohio taxing school district.');
   if (draft.noOhioAdjustmentsConfirmed !== true || data.ohioResidency?.owners.some(owner => owner.stateAdditions.length || owner.stateDeductions.length)) {
     throw new Error('Complete the actual Ohio addition and deduction inventory for this ordinary wage-only method.');
   }
   const originalFederalSources = engineOriginals(input);
-  const { confirmation: _confirmation, noOhioAdjustmentsConfirmed: _adjustments, paWithholdingRefund, federalDependentReview, ...inventory } = draft;
+  const { confirmation: _confirmation, moverEstimate: _planning, noOhioAdjustmentsConfirmed: _adjustments, paWithholdingRefund, federalDependentReview, ...inventory } = draft;
   // With federal dependents the household method replaces the no-EITC-child answer with the federal dependent review.
   const dependentCount = input.taxpayer.dependents?.length ?? 0;
   const { noQualifyingEitcChildrenConfirmed, ...withoutChildren } = inventory;
@@ -244,7 +250,7 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
   }
   const taxInput = { ...originalFederalSources,
     ohioResidency: { ...residency, owners: fullYearCategories(residency, sources, rawResidency), originalFederalSources },
-    ohioPayments: { ...payments, originalFederalSources },
+    ...(payments ? { ohioPayments: { ...payments, originalFederalSources } } : {}),
   };
   const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(stable({
     originalInput: snapshotGuidedOhioOriginals(input), residency, rawResidency, payments, rawPayments, entered, paWithholdingRefund, household,
@@ -252,9 +258,9 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
   return { taxInput, sources, confirmation };
 }
 
-function calculateEmployment(taxInput: TaxYearInput, sources: Ohio2026OrdinarySources): void {
-  if ((sources as { methodId?: unknown }).methodId === OHIO_2026_PA_WITHHOLDING_REFUND_METHOD) calculateOhio2026PaWithholdingRefundResidentSource(taxInput, sources);
-  else calculateOhio2026OrdinarySource(taxInput, sources);
+function calculateEmployment(taxInput: TaxYearInput, sources: Ohio2026OrdinarySources) {
+  if ((sources as { methodId?: unknown }).methodId === OHIO_2026_PA_WITHHOLDING_REFUND_METHOD) return calculateOhio2026PaWithholdingRefundResidentSource(taxInput, sources);
+  return calculateOhio2026OrdinarySource(taxInput, sources);
 }
 
 export function confirmGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2026OrdinaryEmploymentDraft): Ohio2026OrdinaryEmploymentDraft {
@@ -263,12 +269,36 @@ export function confirmGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | nu
   return { ...draft, confirmation };
 }
 
-/** Replay the current private intake for the existing Ohio engine. No tax result is published. */
-export function buildGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null, data: StateReturnData): OrdinaryEmploymentHandoff {
+function replayEmployment(input: TaxYearInput | null, data: StateReturnData) {
   const draft = data.ohio2026OrdinaryEmployment;
   if (!draft?.confirmation) throw new Error('Explicitly confirm the current ordinary Ohio employment originals.');
   const { taxInput, sources, confirmation } = prepare(input, data, draft);
   if (confirmation !== draft.confirmation) throw new Error('Ohio employment, domicile, or payment originals changed. Reconfirm the current records.');
-  calculateEmployment(taxInput, sources);
+  const context = calculateEmployment(taxInput, sources);
+  if (!taxInput.ohioPayments) throw new Error('Confirm the actual Ohio account records.');
+  return { taxInput: { ...taxInput, ohioPayments: taxInput.ohioPayments }, sources, context };
+}
+
+export function buildGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null, data: StateReturnData): OrdinaryEmploymentHandoff {
+  const { taxInput, sources } = replayEmployment(input, data);
   return { taxInput, sources };
+}
+
+export function reviewCompletedOhio2026WageEstimate(input: TaxYearInput | null, data: StateReturnData) {
+  const { taxInput, sources, context } = replayEmployment(input, data);
+  if (context.methodId !== 'oh-2026-ordinary-employee-draft-v1' || taxInput.taxpayer.filingStatus !== 'single'
+    || !taxInput.ohioResidency.owners.some(owner => owner.status === 'part_year_resident' || owner.status === 'nonresident')) {
+    throw new Error('Complete the single Ohio part-year or nonresident ordinary wage method.');
+  }
+  return calculateOhio2026ReturnDraft(taxInput, sources, context);
+}
+
+/** Recompute the estimate from entered dollars and current work/domicile records on every reopen. */
+export function reviewGuidedOhio2026MoverEstimate(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2026OrdinaryEmploymentDraft) {
+  const assumptions = draft.moverEstimate;
+  if (!assumptions) throw new Error('Enter the dated wage estimate assumptions.');
+  const { taxInput, sources, confirmation: originalDigest } = prepare(input, data, draft, true);
+  const result = calculateOhio2026MoverEstimate(taxInput, sources, assumptions, currentLocalCivilDate());
+  const confirmation = bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([originalDigest, assumptions.observedOn, assumptions.noMoreWagesOrChangesExpected]))));
+  return { result, confirmation };
 }

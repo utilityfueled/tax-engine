@@ -1,0 +1,37 @@
+form: "2026 Ohio income tax estimate for a Virginia-to-Ohio wage earner"
+fullName: "In-year planning estimate from both employers' completed 2026 payroll and state withholding records"
+taxYear: 2026
+irsReference: "https://codes.ohio.gov/ohio-revised-code/section-5747.02"
+sources:
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+  - "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+  - "https://tax.ohio.gov/individual/who-must-file/whats-new"
+  - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"
+notes: "On December 3, 2026, Ohio had published the statutory rate and draft filing instructions, marked subject to change until January 2027."
+lines:
+  - line: "in-year-saved-wage-estimate"
+    description: "Show the Ohio estimate for a single worker who moved from Virginia to Ohio and finished both wage jobs."
+    formula: |
+      Use the 2026 statutory baseline and the existing verified IT NRC wage allocation.
+      Both employers' final wage and withholding records must have been paid by the
+      observation date. Compare it with a valid calendar date supplied by the caller.
+      The taxpayer confirms continued Ohio domicile and no further
+      pay, income, payments or changes to Ohio credits for the rest of the year.
+      For $24,400 of Virginia wages before moving July 1 and $36,600 of Ohio wages
+      paid by November 30, exemption $2,150, tax before credits $1,234, NRC credit
+      $494, estimated Ohio income tax $740. Ohio withholding $800 exceeds tax by
+      $60. Exclude $900 of Virginia withholding. With only $700 of Ohio withholding,
+      show a $40 estimated shortfall. Do not report either amount as an actual
+      payment, assessment or qualified filing. Recheck both originals on reopening.
+    testRef: "tests/engine/state/oh-2026-mover-planning.test.ts::estimates the two-job mover from actual December records with Ohio withholding %s"
+    testRefs:
+      - "tests/apps/web/ohio-2026-mover-employment.test.tsx::shows the December mover tax estimate after confirming and reopening the saved return"
+  - line: "saved-year-end-amounts"
+    description: "After year end, show the Ohio part-year wage estimate from the completed wage and tax-account records."
+    formula: |
+      Replay the confirmed year-end employment and payment sources and show the Ohio
+      tax, NRC credit, Ohio withholding, estimated overpayment or balance due. For
+      a balance that has been paid, report the original recorded payment and the
+      amount remaining. The normal year-end account-date and source checks apply.
+    testRef: "tests/apps/web/ohio-2026-mover-employment.test.tsx::enters and reopens the 2026 %s payroll originals through the guided state section"
