@@ -245,7 +245,7 @@ const paperOriginal = z.discriminatedUnion("copyBDelivery", [uploadedCopyB.shape
 const twoStatementPaper = paperFacts.extend({ originalW2s: z.tuple([paperOriginal, paperOriginal]) });
 
 export async function prepareTwoOrdinaryW2PaperPacket(input: WagePaperFormInput & {
-  copyBs: readonly [Uint8Array | undefined, Uint8Array | undefined];
+  copyBs: readonly [Uint8Array | undefined, Uint8Array | undefined]; scheduleBTemplate?: Uint8Array;
 }) {
   const result = calculateTwoOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
   const sources = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema, W2Schema]) }).parse(input.sources);
@@ -272,7 +272,10 @@ export async function prepareTwoOrdinaryW2PaperPacket(input: WagePaperFormInput 
     return verifiedCopyB(bytes, original.copyBDocumentSha256);
   }
   const employeeCopyBs = await Promise.all([copyAt(0), copyAt(1)]);
-  return { ...await renderPaperForm(checked[0], result, input.refundElection), employeeCopyBs };
+  const interest = result.lines["2b"];
+  const scheduleB = interest === undefined ? undefined : await renderOrdinaryBankInterestScheduleB(
+    input.sources, checked[0].name + " " + paper.lastName, paper.ssn, interest, input.scheduleBTemplate);
+  return { ...await renderPaperForm(checked[0], result, input.refundElection), employeeCopyBs, scheduleB };
 }
 
 export async function prepareJointOrdinaryWagePaperPacket(input: WagePaperFormInput & {

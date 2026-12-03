@@ -66,3 +66,18 @@ lines:
       in 2026. Use the worker's combined AGI for the retirement credit limit.
     irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/publications/p525; https://www.irs.gov/forms-pubs/about-form-8880; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
     testRef: "tests/apps/web/two-employer-paper.test.ts::reconciles the sole workplace plan against its employer after changing jobs"
+  - line: "1a, 2b, 9, 16, 25a and 37 with one domestic bank statement"
+    description: "A single employee changed jobs and earned ordinary domestic bank interest"
+    formula: |
+      Reconcile the two different employers' W-2s and one current-year, primary-owned
+      domestic Form 1099-INT. Only Box 1 may be positive on the bank statement.
+      Add the two W-2 wage amounts before rounding line 1a, carry bank interest to line
+      2b, and add only the two Box 2 withholding amounts on line 25a. If unrounded
+      taxable interest exceeds $1,500, identify the payer on Schedule B and reconcile
+      the annual domestic Part III answers before including the schedule. For $55,000
+      wages, $250 interest and $4,400 withholding, tax/balance due are $4,505/$105
+      in 2025 and $4,453/$53 in 2026. Recheck both original Copies B and the bank
+      evidence when the taxpayer reopens the return. Additional plans and other
+      special statement boxes require separate records and review for this combination.
+    irsRef: "https://www.irs.gov/instructions/i1040sb; https://www.irs.gov/pub/irs-pdf/p1040.pdf"
+    testRef: "tests/apps/web/two-employer-paper.test.ts::prints both employers and the confirmed domestic bank interest"

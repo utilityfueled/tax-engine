@@ -620,9 +620,9 @@ export function collectJointWageOriginal(state: GuidedFlowState, draft: GuidedFe
 
 /** Reconcile each employer against the complete two-statement interview before combining. */
 export function collectTwoEmployerOriginal(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, employerIndex: 0 | 1) {
-  if (state.segmentation.incomeTypes.length !== 1 || state.segmentation.incomeTypes[0] !== "w2-wages"
+  if ((!hasGuidedBankInterestPaperFacts(state) && (state.segmentation.incomeTypes.length !== 1 || state.segmentation.incomeTypes[0] !== "w2-wages"))
     || state.segmentation.lifeEvents.length || hasGuidedEducatorPaperFacts(state) || draft.twoEmployersConfirmed !== true) {
-    throw new Error("Confirm that these two employers are the only federal income sources.");
+    throw new Error("Confirm both employers and the current federal income sources.");
   }
   return payrollInputs(state, collect(state, draft, employerIndex));
 }

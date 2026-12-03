@@ -6,7 +6,7 @@ import { prepareGuidedTwoEmployerPaperReturn, readSavedHouseholdCopies, workspac
 
 export async function prepareSavedTwoEmployerPaperPacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
-  template: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
+  template: Uint8Array; scheduleBTemplate?: Uint8Array; observedThrough: string; refundElection?: OrdinaryW2RefundElection;
 }) {
   const confirmed = prepareGuidedTwoEmployerPaperReturn(input.state);
   if (!confirmed || !workspaceMatchesTwoW2Originals(input.workspace, confirmed.paper)) {
@@ -15,6 +15,6 @@ export async function prepareSavedTwoEmployerPaperPacket(input: {
   const [firstCopy, secondCopy] = await readSavedHouseholdCopies(input.state, input.cacheWorkspaceId, confirmed.paper.originalW2s);
   return prepareTwoOrdinaryW2PaperPacket({
     ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
-    template: input.template, observedThrough: input.observedThrough, copyBs: [firstCopy, secondCopy], refundElection: input.refundElection,
+    template: input.template, scheduleBTemplate: input.scheduleBTemplate, observedThrough: input.observedThrough, copyBs: [firstCopy, secondCopy], refundElection: input.refundElection,
   });
 }

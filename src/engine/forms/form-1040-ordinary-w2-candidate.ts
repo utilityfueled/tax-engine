@@ -85,13 +85,23 @@ const workpaperSchema = z.strictObject({
   fullRefundRequested: z.boolean(),
 });
 
+const interestEvidence = z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryBankInterestSchema});
 const twoEmployerW2 = ordinaryW2Schema.extend({ socialSecurityWages: dollarsAndCents, socialSecurityWithheld: dollarsAndCents });
-const twoW2Sources = sourcesSchema.omit({ w2: true }).extend({ w2s: z.tuple([twoEmployerW2, twoEmployerW2]) });
+const twoW2Sources = sourcesSchema.omit({ w2: true }).extend({
+  w2s: z.tuple([twoEmployerW2, twoEmployerW2]),
+  bankInterest: OrdinaryBankInterestSchema.optional(),
+  scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
+});
 const employerOriginal = workpaperSchema.shape.originalW2.extend({ record: twoEmployerW2 });
 const twoW2Workpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
   originalW2s: z.tuple([employerOriginal, employerOriginal]),
   traditional401k: Traditional401kWorkpaperSchema.optional(),
-  onlyTwoOrdinaryW2sAndWithholdingConfirmed: z.literal(true),
+  onlyTwoOrdinaryW2sAndWithholdingConfirmed: z.literal(true).optional(),
+  bank: z.strictObject({
+    onlyTwoWagesAndDomesticInterestConfirmed: z.literal(true),
+    noOtherScheduleBTriggersConfirmed: z.literal(true),
+    originalInterest: interestEvidence,
+  }).optional(),
 });
 
 const jointWageSources = sourcesSchema.omit({ w2: true }).extend({
@@ -287,7 +297,6 @@ const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingCo
   capitalDistributionException:CapitalDistributionExceptionSchema.optional(),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
 });
-const interestEvidence = z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryBankInterestSchema});
 const dividendOriginals = z.union([
   dividendEvidence.extend({onlyDomesticDividendsAndWagesConfirmed:z.literal(true)}),
   dividendEvidence.extend({onlyDomesticInterestDividendsAndWagesConfirmed:z.literal(true),
@@ -571,6 +580,19 @@ export function digestTwoOrdinaryW2Form1040Sources(rawSources: unknown): string 
 export function calculateTwoOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string): OrdinaryW2Form1040Result {
   const sources = twoW2Sources.parse(rawSources);
   const originals = twoW2Workpaper.parse(rawWorkpaper);
+  const bank = sources.bankInterest;
+  const proof = originals.bank?.originalInterest;
+  if (bank) {
+    if (!proof || originals.onlyTwoOrdinaryW2sAndWithholdingConfirmed || originals.traditional401k ||
+        proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") || bank.taxYear !== originals.taxYear ||
+        JSON.stringify(proof.record) !== JSON.stringify(bank) ||
+        originals.originalW2s.some(w2 => w2.sourceReference.toLowerCase() === proof.sourceReference.toLowerCase()) ||
+        exceedsScheduleBIncomeThreshold(bank.interestIncome) !== Boolean(sources.scheduleBPartThree)) {
+      throw new Error("Reconcile both employers, the bank statement recipient and the annual Schedule B answers.");
+    }
+  } else if (originals.bank || !originals.onlyTwoOrdinaryW2sAndWithholdingConfirmed || sources.scheduleBPartThree) {
+    throw new Error("Confirm the current income sources from both employers and any bank statement.");
+  }
   const [first, second] = sources.w2s;
   if (ein.parse(first.employer.ein) === ein.parse(second.employer.ein) ||
       originals.originalW2s[0].sourceReference === originals.originalW2s[1].sourceReference) {
@@ -594,7 +616,7 @@ export function calculateTwoOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper
     const w2 = sources.w2s[employer];
     verifyOrdinaryW2TraditionalDeferral(originals.taxYear, w2.wages, w2, originals.originalW2s[employer].sourceReference, plan);
   }
-  const result = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: Boolean(plan) });
+  const result = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: Boolean(plan), bankInterest: bank ? d(bank.interestIncome) : undefined });
   if (plan) requireZeroSaverCreditRate(d(result.lines["11b"]), originals.taxYear);
   return result;
 }

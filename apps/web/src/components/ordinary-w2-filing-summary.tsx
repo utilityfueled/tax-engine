@@ -51,7 +51,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       }
       try {
         const result = (joint ? calculateGuidedJointReturn : calculateTwoOrdinaryW2Form1040)(inputs.sources, inputs.workpaper, currentLocalCivilDate());
-        return { result, jointChild: state.segmentation.filingStatus === "mfj" && "childRecord" in inputs.workpaper, jointScheduleB:"scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree), daycare: "dependentCare" in inputs.sources, joint: state.segmentation.filingStatus === "mfj", headHousehold: state.segmentation.filingStatus === "hoh", two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
+        return { result, jointChild: state.segmentation.filingStatus === "mfj" && "childRecord" in inputs.workpaper, scheduleB: !joint && "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree), jointScheduleB: joint && "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree), daycare: "dependentCare" in inputs.sources, joint: state.segmentation.filingStatus === "mfj", headHousehold: state.segmentation.filingStatus === "hoh", two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
       } catch {
         return { message: "Review the original W-2 statements and the federal paper return details." };
       }

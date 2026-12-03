@@ -178,7 +178,8 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         setCopy({ state, workspace, cacheWorkspaceId, refundElection, ...packet });
       } else if (two) {
         const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
-        const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, refundElection, cacheWorkspaceId });
+        const scheduleBTemplate = "scheduleBPartThree" in two.sources && two.sources.scheduleBPartThree ? await loadAnnualBlank(year, "f1040sb") : undefined;
+        const packet = await prepareSavedTwoEmployerPaperPacket({ ...input, scheduleBTemplate, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else if (hsa) {
         const { prepareSavedEmployerHsaPacket } = await import("@/lib/saved-employer-hsa-paper");

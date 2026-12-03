@@ -8,6 +8,10 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { prepareSavedTwoEmployerPaperPacket } from "@/lib/saved-two-employer-paper-packet";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
+import { prepareSavedPennsylvaniaW2PaperPacket } from "@/lib/saved-pennsylvania-w2-paper-packet";
+import { ohioBankCopy2 } from "../../fixtures/oh-private-bank-interest-guided";
+import { completeInterestSource } from "../../guided-interview/complete-facts";
 import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 
 function twoEmployers(year: 2025 | 2026) {
@@ -162,5 +166,72 @@ it("prints the full refund from both employers after reopening", async () => {
     expect(printed1040Amount(back, "25d")).toBe("2500");
     for (const line of ["34", "35a"]) expect(printed1040Amount(back, line)).toBe(refund);
     expect(printed1040Amount(back, "37")).toBe("");
+  }
+});
+
+
+it("prints both employers and the confirmed domestic bank interest", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = twoEmployers(year);
+    const wages = state.sectionData["income-w2"]!.entries;
+    Object.assign(wages[0], { wages: "35000", federalWithheld: "2900", socialSecurityWages: "35000", socialSecurityWithheld: "2170", medicareWages: "35000", medicareWithheld: "507.50" });
+    Object.assign(wages[1], { wages: "20000", federalWithheld: "1500", socialSecurityWages: "20000", socialSecurityWithheld: "1240", medicareWages: "20000", medicareWithheld: "290" });
+    state.segmentation.incomeTypes.push("investments");
+    state.sectionData.review = { ...(year === 2026 ? { qof2026Disclosure: false } : {}), scheduleBPartThreeByYear: { [year]: { hasForeignAccounts: false, hasForeignTrust: false } } };
+    const bank = { ...completeInterestSource, sourceTaxYear: String(year), interestIncome: "250" };
+    state.sectionData["income-investments"] = { interestEntries: [bank], brokerageEntries: [], dividendEntries: [] };
+    const evidence = { ...draft, bankStatementReference: "Annual bank original", bankInterestReturnConfirmed: true, noScheduleBTriggersConfirmed: true };
+    const workspace = createWorkspaceRecord("wages-and-bank");
+    workspace.returnSummary.targetTaxYear = year;
+    for (const amount of ["250", "1500.00", "1500.01"]) {
+      bank.interestIncome = amount;
+      state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, evidence);
+      const reopened = parseGuidedFlowState(JSON.stringify(state));
+      assert.ok(reopened);
+      for (const current of [state, reopened]) {
+        const packet = await prepareSavedTwoEmployerPaperPacket({ state: current, workspace, cacheWorkspaceId: null,
+          template: await readFile(`forms/blank/${year}/f1040.pdf`), scheduleBTemplate: amount === "1500.01" ? await readFile(`forms/blank/${year}/f1040sb.pdf`) : undefined, observedThrough: "2026-12-03" });
+        const [front, back] = await printedRows(packet.form1040, [1, 2]);
+        expect(printed1040Amount(front, "1a")).toBe("55000");
+        expect(printed1040Amount(front, "2b")).toBe(amount === "250" ? "250" : "1500");
+        expect(back.find(row => row.transform[4] >= (year === 2025 ? 410.4 : 411.4) && row.transform[4] < 481.4 && row.transform[5] >= (year === 2025 ? 504 : 468.5) && row.transform[5] < (year === 2025 ? 515.5 : 480) && row.str.trim())?.str).toBe("4400");
+        expect(printed1040Amount(back, "16")).toBe(amount === "250" ? (year === 2025 ? "4505" : "4453") : (year === 2025 ? "4655" : "4603"));
+        expect(printed1040Amount(back, "37")).toBe(amount === "250" ? (year === 2025 ? "105" : "53") : (year === 2025 ? "255" : "203"));
+        expect(Boolean(packet.scheduleB)).toBe(amount === "1500.01");
+        if (packet.scheduleB) {
+          const [schedule] = await printedRows(packet.scheduleB, [1]);
+          expect(schedule.some(row => row.str === bank.payer)).toBe(true);
+          for (const baseline of [636, 468, 432]) {
+            expect(schedule.some(row => row.str === "1500" && row.transform[4] >= 490 && row.transform[4] < 570 && row.transform[5] >= baseline && row.transform[5] < baseline + 12)).toBe(true);
+          }
+        }
+      }
+    }
+    if (year === 2025) {
+      const stateArgs = { workspace, cacheWorkspaceId: workspace.id, template: new Uint8Array() };
+      const ohio = { ...state, segmentation: { ...state.segmentation, stateCode: "OH" as const } };
+      await expect(prepareSavedOhioW2PaperPacket({ ...stateArgs, state: ohio, paper: ohioBankCopy2 })).rejects.toThrow(/one W-2 and one domestic/);
+      const pa = { ...state, segmentation: { ...state.segmentation, stateCode: "PA" as const } };
+      await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...stateArgs, state: pa,
+        paper: { daytimeTelephone: "7175550100", suffix: "", paperIdentityConfirmed: true, payment: "none" } }))
+        .rejects.toThrow(/Confirm the 2025 taxpayer, original W-2 and Pennsylvania return/);
+    }
+    const restored = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(restored);
+    restored.sectionData["income-w2"]!.entries[1].federalWithheld = "1400";
+    expect(prepareGuidedTwoEmployerPaperReturn(restored)).toBeNull();
+    state.sectionData["income-investments"]!.interestEntries.push({ ...bank, payer: "Second bank" });
+    expect(() => confirmTwoEmployerPaperDraft(state, evidence)).toThrow();
+    state.sectionData["income-investments"]!.interestEntries.pop();
+    for (const invalid of [{ bankInterestReturnConfirmed: false }, { bankStatementReference: draft.sourceReference }, { bankStatementReference: draft.secondW2.sourceReference }]) {
+      expect(() => confirmTwoEmployerPaperDraft(state, { ...evidence, ...invalid })).toThrow();
+    }
+    bank.interestIncome = "2500";
+    expect(prepareGuidedTwoEmployerPaperReturn(state)).toBeNull();
+    delete state.sectionData.review.scheduleBPartThreeByYear;
+    expect(() => confirmTwoEmployerPaperDraft(state, evidence)).toThrow();
+    bank.interestIncome = "250";
+    bank.federalWithheld = "30";
+    expect(() => confirmTwoEmployerPaperDraft(state, evidence)).toThrow();
   }
 });

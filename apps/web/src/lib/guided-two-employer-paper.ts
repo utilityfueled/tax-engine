@@ -2,6 +2,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { hasGuidedBankInterestPaperFacts } from "./guided-bank-interest-paper";
+import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
 import { d } from "@/utils/decimal";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { currentLocalCivilDate } from "@/utils/civil-date";
@@ -16,7 +18,7 @@ import { isStartedW2 } from "./guided-w2-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
 export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
-  return state.segmentation.filingStatus === "single" && state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages"
+  return state.segmentation.filingStatus === "single" && ((state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages") || hasGuidedBankInterestPaperFacts(state))
     && state.segmentation.lifeEvents.length === 0 && state.sectionData["income-w2"]?.entries.filter(isStartedW2).length === 2;
 }
 
@@ -31,11 +33,21 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
       originalW2s[0].copyBDocumentSha256 === originalW2s[1].copyBDocumentSha256)) throw new Error("Select a distinct original for each employer.");
   const { originalW2: _first, ...identity } = first.paper;
   const { w2, ...commonSources } = first.sources;
-  const sources = { ...commonSources, w2s: [w2, second.sources.w2] as const };
+  const bankInterest = first.paper.bankInterest && OrdinaryBankInterestSchema.parse(first.paper.bankInterest);
+  if (first.paper.secondBankInterest || (bankInterest && draft.traditional401k)) {
+    throw new Error("Reconcile any additional bank statement or workplace plan before preparing this two-employer return.");
+  }
+  const scheduleBPartThree = bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)
+    ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[first.paper.taxYear]) : undefined;
+  const sources = { ...commonSources, ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: [w2, second.sources.w2] as const };
   const { originalW2, onlyOrdinaryWagesAndWithholdingConfirmed: _single, ...common } = first.workpaper;
   const plan = first.paper.traditional401k ?? second.paper.traditional401k;
   if (draft.traditional401k && !plan) throw new Error("Match the annual employer plan record to the W-2 showing the contribution.");
-  const workpaper = { ...common, onlyTwoOrdinaryW2sAndWithholdingConfirmed: true as const,
+  const scope = bankInterest ? { bank: {
+    onlyTwoWagesAndDomesticInterestConfirmed: true as const, noOtherScheduleBTriggersConfirmed: true as const,
+    originalInterest: { sourceReference: draft.bankStatementReference?.trim(), taxpayerSsn: first.paper.ssn, record: bankInterest },
+  } } : { onlyTwoOrdinaryW2sAndWithholdingConfirmed: true as const };
+  const workpaper = { ...common, ...scope,
     ...(plan ? { traditional401k: plan } : {}),
     canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(sources), originalW2s: [originalW2, second.workpaper.originalW2] as const };
   return { sources, workpaper, paper: { ...identity, originalW2s } };
