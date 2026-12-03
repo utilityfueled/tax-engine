@@ -1,7 +1,8 @@
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { prepareRetirementBenefitsPaperPacket } from "@/pdf/ordinary-w2-paper-1040.js";
-import { prepareGuidedFederalSocialSecurityReturn } from "./guided-federal-ordinary-paper-sources";
+import { readSsaOriginal } from "./ordinary-ssa-original";
+import { prepareGuidedFederalSocialSecurityReturn, ssaOriginalFacts } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { readSingleW2CopyB } from "./verified-federal-w2-original";
@@ -21,7 +22,10 @@ export async function prepareSavedSocialSecurityPacket(input: {
     if (!file) throw new Error("Restore the original employee Copy B in this browser before preparing the packet.");
     copyB = new Uint8Array(await file.arrayBuffer());
   }
-  return prepareRetirementBenefitsPaperPacket({ ...confirmed, template: input.template, schedule1ATemplate: input.schedule1ATemplate,
+  const ssa = confirmed.paper.originalSsa;
+  const originalSsa = ssa && await readSsaOriginal(input.cacheWorkspaceId, ssa.documentId, ssaOriginalFacts(confirmed.paper), ssa.sha256);
+  const packet = await prepareRetirementBenefitsPaperPacket({ ...confirmed, template: input.template, schedule1ATemplate: input.schedule1ATemplate,
     workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     refundElection: input.refundElection, observedThrough: input.observedThrough, copyB });
+  return {...packet, ...(originalSsa && {ssaOriginal:originalSsa.bytes})};
 }

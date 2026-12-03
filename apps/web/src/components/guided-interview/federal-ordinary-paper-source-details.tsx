@@ -1,4 +1,6 @@
 "use client";
+import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
+import { inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
 import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-covered-stock-sale";
@@ -128,8 +130,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       if (currentProbe.current !== probe) return;
       const checked = attachment ? { ...paper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : paper;
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
+      const ssaAttachment = await inspectSelectedSsaOriginal(state, workspace, cache, { ...checked, attachment });
       if (currentProbe.current !== probe) return;
-      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(bankAttachment && { bankAttachment }) }, attachment, workspace));
+      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }) }, attachment, workspace));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original paper sources and try again.");
     } finally {
@@ -239,6 +242,12 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 acknowledgmentRequired={state.taxYear === 2026 && parseGuidedDisplayAmount(state.sectionData.deductions?.donationEntries?.[0]?.amount).gte(250)}
                 onChange={cashGift => edit({ cashGift })} />
               : retirement ? <>
+                {ssaPaperDocuments(workspace, null).length > 0 && <p>Open the SSA-1099 in Your Documents and confirm the printed year before selecting it here.</p>}
+                <label className="guided-field"><span className="guided-field-label">Original SSA-1099 PDF</span>
+                  <select className="guided-input" value={draft.ssaCopyDocumentId??""} onChange={e=>edit({ssaCopyDocumentId:e.target.value||undefined,ssaAttachment:undefined})}>
+                    <option value="">My original is outside this workspace</option>
+                    {ssaPaperDocuments(workspace,state.taxYear).map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                  </select></label>
                 <TextFact label="Beneficiary SSN on your original SSA-1099" value={draft.socialSecurity?.recipientSsn ?? ""}
                   onChange={recipientSsn=>edit({socialSecurity:{...draft.socialSecurity,recipientSsn}})} />
                 <TextFact label="Medicare premiums included in SSA-1099 Box 3" value={draft.socialSecurity?.medicarePremiums ?? ""}

@@ -100,3 +100,23 @@ it("preserves source cents until transfer across the taxable benefits threshold"
   expect(result.worksheet.taxableBenefits.toFixed()).toBe("0.6175");
   expect(result.form1040.lines).toMatchObject({"1z":"20000","6a":"10001","6b":"1","11b":"20001"});
 });
+
+it("checks the optional uploaded SSA statement against the saved return on reopening", async () => {
+  const {state,draft}=benefitReturn(2025);
+  const workspace=createWorkspaceRecord("retirement");
+  workspace.returnSummary.targetTaxYear=2025;
+  const { stateOriginalsReviewWorkspace }=await import("../../fixtures/guided-state-originals");
+  const sample=stateOriginalsReviewWorkspace().documents[0];
+  const doc={...sample,id:"ssa-selected",kind:"ssa-1099" as const,taxYear:2025,matchedFixtureId:undefined};
+  workspace.documents=[doc];
+  const ssaAttachment={documentId:doc.id,sha256:"a".repeat(64)};
+  const facts={...draft,ssaCopyDocumentId:doc.id,ssaAttachment};
+  state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,facts,undefined,workspace);
+  const reopened=parseGuidedFlowState(JSON.stringify(state));assert.ok(reopened);
+  const held=prepareGuidedFederalSocialSecurityReturn(reopened);
+  expect(held?.paper.originalSsa).toEqual(ssaAttachment);
+  const args={state:reopened,workspace,cacheWorkspaceId:null,template:new Uint8Array(),observedThrough:"2026-12-03"};
+  await expect(prepareSavedSocialSecurityPacket(args)).rejects.toThrow(/restore.*SSA-1099/i);
+  expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,facts,undefined,{...workspace,documents:[doc,{...doc,id:"unrelated"}]})).toThrow(/match.*original/i);
+  expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...facts,ssaCopyDocumentId:"different"},undefined,workspace)).toThrow(/select.*SSA-1099/i);
+});

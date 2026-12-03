@@ -108,6 +108,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   dividendReturnConfirmed?: boolean | null;
   bankStatementReference?: string;
   bankWithholdingRecipientLastFour?: string;
+  ssaCopyDocumentId?: string;
+  ssaAttachment?: FederalOrdinaryW2Attachment;
   bankCopyDocumentId?: string;
   bankAttachment?: FederalOrdinaryW2Attachment;
   secondBankStatementReference?: string;
@@ -362,6 +364,11 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   if (bankInterest && secondBankInterest && !bankStatementPayerCount(bankInterest, secondBankInterest)) {
     throw new Error("Match the payer name and EIN on each original. For two statements from one bank, enter different printed account endings in Interest income.");
   }
+  const ssaSelected = Boolean(draft.ssaCopyDocumentId || draft.ssaAttachment);
+  if (ssaSelected && (!retirement || employerIndex !== undefined || !draft.ssaCopyDocumentId ||
+    draft.ssaCopyDocumentId !== draft.ssaAttachment?.documentId || !/^[a-f0-9]{64}$/u.test(draft.ssaAttachment.sha256))) {
+    throw new Error("Select and verify the original SSA-1099 for this retirement return.");
+  }
   const singleBankSelected = employerIndex === undefined && Boolean(draft.bankCopyDocumentId || draft.bankAttachment);
   if (singleBankSelected && (secondBankInterest || combinedInvestments || !BankInterestCopyBSchema.safeParse(bankInterest).success ||
       !draft.bankAttachment || draft.bankCopyDocumentId !== draft.bankAttachment.documentId || !draft.bankCopyDocumentId ||
@@ -464,6 +471,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(combinedBankRecipientRequired ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
+    ...(ssaSelected && draft.ssaAttachment ? { originalSsa: draft.ssaAttachment } : {}),
     ...(singleBankSelected && draft.bankAttachment ? { originalBank: draft.bankAttachment } : {}),
     ...(secondBankInterest ? { secondBankInterest } : {}),
     ...(business && businessProof ? {sideBusiness:{records:business,proof:businessProof}} : {}),
@@ -506,6 +514,7 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
 ): GuidedFederalOrdinaryPaperDraft {
   const current = { ...draft, attachment };
   const sources = collect(state, current);
+  if (workspace && sources.retirement && !workspaceMatchesOrdinaryW2Original(workspace, sources)) throw new Error("Match each uploaded document to the original W-2 or SSA-1099.");
   if (workspace && sources.bankInterest && !sources.dividend && !workspaceMatchesOrdinaryW2Original(workspace, sources)) {
     throw new Error("Match each uploaded document to its original W-2 or bank statement before confirming.");
   }
@@ -934,4 +943,22 @@ function employerHsaInputs(state:GuidedFlowState,paper:GuidedFederalOrdinaryPape
 export function prepareGuidedEmployerHsaReturn(state:GuidedFlowState) {
   const paper=readConfirmedGuidedFederalPaperSources(state);
   return paper?.employerHsa ? employerHsaInputs(state,paper,paper.employerHsa) : null;
+}
+
+
+export function ssaOriginalFacts(paper: GuidedFederalOrdinaryPaperSources) {
+  if (!paper.retirement) throw new Error("Confirm the Social Security retirement statement.");
+  const {statement,evidence}=paper.retirement;
+  return {taxYear:paper.taxYear,recipient:statement.recipient,ssn:evidence.recipientSsn,
+    benefitsPaid:statement.benefitsPaid,benefitsRepaid:statement.benefitsRepaid,netBenefits:statement.netBenefits,
+    federalWithheld:statement.federalWithheld,medicarePremiums:evidence.medicarePremiums};
+}
+
+export async function inspectSelectedSsaOriginal(state:GuidedFlowState,workspace:ReturnWorkspaceRecord,cache:string|null,draft:GuidedFederalOrdinaryPaperDraft) {
+  const id=draft.ssaCopyDocumentId;
+  if(!id) return undefined;
+  const {ssaPaperDocuments,readSsaOriginal}=await import("./ordinary-ssa-original");
+  if(!ssaPaperDocuments(workspace,state.taxYear).some(doc=>doc.id===id)) throw new Error("Select the SSA-1099 with the confirmed statement year.");
+  const paper=collect(state,{...draft,ssaCopyDocumentId:undefined,ssaAttachment:undefined});
+  return (await readSsaOriginal(cache,id,ssaOriginalFacts(paper))).attachment;
 }

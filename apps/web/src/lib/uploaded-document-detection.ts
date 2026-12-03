@@ -573,6 +573,18 @@ async function readPdf(file: File, detectOriginal: boolean, inspectState: false 
         const singleUprightLetterPage = pdf.numPages === 1 && page.rotate === 0 && letterPage;
         const readAnnotations = () => page.getAnnotations({ intent: "any" });
         if (singleUprightLetterPage) necCopyB = await readNecCopyB(items, readAnnotations);
+        // A personal SSA statement may have the same filename as a catalog sample.
+        // Keep its year and financial boxes for explicit review against the original.
+        if (pdf.numPages === 1 && page.rotate === 0
+          && /FORM SSA-1099\s*[-–—]\s*SOCIAL SECURITY BENEFIT STATEMENT/iu.test(pageText)
+          && /Box 3\. Benefits Paid in \d{4}/iu.test(pageText)
+          && /Box 5\. Net Benefits for \d{4}/iu.test(pageText)) {
+          reviewStatement = {
+            kind: "ssa-1099", coverage: "needs-review", taxYear: null,
+            label: "SSA-1099 beneficiary statement", notes: "Confirm the printed benefit year and enter the beneficiary and benefit boxes in the interview.",
+            seededFactIds: [], detectedFacts: [],
+          };
+        }
         if (letterPage && !reviewStatement) {
           const readReviewAnnotations = singleUprightLetterPage ? readAnnotations : async () => [];
           const statement = await read20261098ECopyB(items, readReviewAnnotations)
