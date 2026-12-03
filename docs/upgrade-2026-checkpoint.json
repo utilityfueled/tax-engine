@@ -3,8 +3,8 @@
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Verify a hosted final-table build. The independent reviewer and final 2026 general instructions remain outstanding.",
-      "Verify the identified state packets on protected hosting and the married family's Pennsylvania return with its required federal enclosure.",
+      "Reopen the single W-2 on final-table protected Preview 8734ce35e once the existing synthetic account credentials are restored. The independent reviewer and final 2026 Form 1040 instructions remain outstanding.",
+      "Verify the identified state packets on protected hosting and qualify the Ohio married couple with two W-2 earners and a joint filing credit.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "65c9befae",
+    "latestScopedApplicationCommit": "6d80a4ec2",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -41,11 +41,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "08b6349e386273ad51d7549b68ebc82963cae56e",
-      "status": "All 21 local Mac release checks passed on 08b6349e3. The test and coverage runs each passed 32,957 tests with 96 skips. Branches 88.84%, functions 90.06%. Chromium passed 659 cases with five skips. Both dependency audits and both 44-check PostgreSQL ledger runs passed. The frozen c38c25afb release check is in progress.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/08b6349e386273ad51d7549b68ebc82963cae56e/frozen-app-checks",
+      "source": "a67a1fd02c8e67e8b4c251b379291e9cfebc3409",
+      "status": "a67a1fd02 passed all 21 local release checks including 676 browser cases (5 skipped), 33,928 unit and coverage tests each (96 skipped) and both 44-test PostgreSQL runs. Coverage 91.79% statements, 88.75% branches, 90.06% functions, 94.63% lines.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/a67a1fd02c8e67e8b4c251b379291e9cfebc3409/release-outcome.json",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec02CommonPaperReturns.mac08b"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.latestChecks"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -476,6 +476,13 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "pennsylvaniaFamily": "d7e073af1: at $23,625, 2025 joint resident family has $725 tax and $725 withheld, $363 Schedule SP forgiveness, $5 minimum penalty and $358 refund. PA computes a separate estimated $433 working credit. On an optimized self-host the family reopened its six-page PA-40, Schedule SP and federal 1040 enclosure plus original W-2. Started with saved synthetic sources.",
+      "pennsylvaniaFamilyReceipt": ".local/upgrade-evidence/dec03-pa-joint-family/summary.json",
+      "retirementEmployee": "b7bb5b837: four private self-host sessions, pre-tax E and mixed E/BB 403(b) deferrals, 2025 and 2026. An employee with $55,000 wages and $4,400 withheld reopened the 1040, payment voucher and original W-2. $75 due in 2025 or $23 in 2026. 40974b04c rechecks retirement contributions on saved employee originals.",
+      "retirementReceipt": ".local/upgrade-evidence/dec03-403b-browser/summary.json",
+      "existingHostedPreview": "The deployment of 8734ce35e is a ready Preview with the final 2026 tables and responded 200 to the protected health check. The previous synthetic account credential files are absent from the checkout. This attempt stopped before sign-in or any workspace change.",
+      "latestChecks": "a67a1fd02 passed all 21 local release checks including 676 browser cases (5 skipped), 33,928 unit and coverage tests each (96 skipped) and both 44-test PostgreSQL runs. Coverage 91.79% statements, 88.75% branches, 90.06% functions, 94.63% lines. Public Linux unit shards and coverage passed on 8866360bb; its Web job exceeded the existing deadlines. On b42ea721b, inventory, both database runs and 33,946 unit tests passed (96 skipped).",
+      "reopenedPayroll": "e584e8f52 rechecks the actual federal originals before preparing the Ohio copy. 4c9a38231 identifies the statutory employee checkbox on uploaded Copy B, including printed ink and the second 2026 panel. The neighboring retirement-plan checkbox remains eligible. Paper originals receive explicit Box 13 guidance.",
       "ohioOvertime": "f01dc049b: prefilled private browser rehearsal for an Ohio resident filing late on December 3, 2026. Two byte-identical four-page state PDFs. Both passed the printed cell verifier. 2025 IT 1040 and Schedule W showed $35,000 AGI, $522 tax, $600 withheld and a $78 refund.",
       "ohioReceipt": ".local/upgrade-evidence/dec03-oh-overtime/verified-ohio.json",
       "arm64": "a67a1fd02: single W-2 $23 due; two-earner couple with savings $247 due, including restart and encrypted restore; two earners, savings and one child $1,953 refund. Ten family files checked against verified printouts, including 1040, both schedules and both original W-2s. Stock filing remains closed. VM shut down, temporary device removed and socket state restored.",
@@ -484,7 +491,9 @@
       "refundableReceipt": ".local/upgrade-evidence/dec03-joint-refundable-child/summary.json",
       "pennsylvaniaOvertime": "2ded4c953: with $1,000 federal overtime deduction the federal tax is $1,955 and refund $45, PA compensation $35,000, tax and withholding $1,075 each. Prefilled 2025 on-time browser rehearsal used April 10, 2026 and inspected the state paper before and after reopening.",
       "pennsylvaniaReceipt": ".local/upgrade-evidence/dec03-pa-overtime/verified-pa40.json",
-      "priorEvidence": "activeContinuation.dec03OneEarnerAndPriorTax"
+      "priorEvidence": "activeContinuation.dec03OneEarnerAndPriorTax",
+      "ohioJoint": "6d80a4ec2: two full-year 2025 residents with one W-2 and $600 Ohio withholding reopened the federal return, Ohio packet and original. Primary earner at $35,000: $456 Ohio tax, $144 refund. Spouse earner at $34,250: $396 tax after the $40 exemption credit, $204 refund. The browser began with a saved household. Attach employer Copy 2 to the mailed Ohio return.",
+      "ohioJointReceipt": ".local/upgrade-evidence/dec03-oh-joint/summary.json"
     },
     "dec03OneEarnerAndPriorTax": {
       "jointSavings": "65b471fcc: 2026 one wage earner, one domestic savings statement, $453 tax and $1,547 refund. Four self-host filing-copy sessions, 2025/26, and two stock authenticated hosted-mode 2026 save/reopen checks.",
