@@ -383,7 +383,20 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
             </> : hasGuidedEducationPaper(state) ? <OrdinaryLlcPaperFields degree={hasGuidedAotc(state)} year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:hasGuidedAotc(state)?"american-opportunity":undefined}})}/> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
-            : <><BooleanFact label="Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?"
+            : <>{state.sectionData["personal-info"]?.standardDeductionFacts?.primaryBlind && <>
+              <label>How did you confirm blindness on the last day of the tax year?
+                <select className="guided-input" value={draft.blindnessEvidence ?? ""} onChange={event => {
+                  const answer = event.currentTarget.value;
+                  edit({ blindnessEvidence: answer === "total" || answer === "statement-kept" ? answer : undefined });
+                }}>
+                  <option value="">Select an answer</option>
+                  <option value="total">I was totally blind</option>
+                  <option value="statement-kept">I kept the required certified statement with my records</option>
+                </select>
+              </label>
+              <p className="guided-hint">If a statement is required, keep it in your records. <a href="https://www.irs.gov/publications/p501" target="_blank" rel="noreferrer">IRS blindness requirements</a></p>
+            </>}
+              <BooleanFact label="Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?"
               value={draft.hasQualifyingEicChild ?? null} onChange={hasQualifyingEicChild => edit({ hasQualifyingEicChild })} />
               <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />

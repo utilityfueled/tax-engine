@@ -293,3 +293,38 @@ it("requires the actual EIC child answer on a single wage-only return", () => {
     expect(prepareGuidedFederalOrdinaryPaperReturn({ ...state, federalOrdinaryPaperDraft: changed })).toBeNull();
   }
 });
+
+it("reconciles the blind worker's actual eligibility and tax before preparing paper", () => {
+  for (const [year, deductionField, deduction, tax] of [[2025, "12e", "17750", "1835"], [2026, "12e", "18150", "1777"]] as const) {
+    const state = fixture(year);
+    needed(needed(state.sectionData["personal-info"]).standardDeductionFacts).primaryBlind = true;
+    const draft = paperFacts(year);
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/statement|blindness/i);
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, blindnessEvidence: "statement-kept" });
+    expect(readGuidedFederalOrdinaryPaperSources(state)).toBeNull();
+    const prepared = needed(prepareGuidedFederalOrdinaryPaperReturn(state));
+    const result = calculateOrdinaryW2Form1040(prepared.sources, prepared.workpaper, "2027-02-01");
+    expect(result).toMatchObject({ primaryBlind: true, lines: { [deductionField]: deduction, "16": tax } });
+    expect(() => calculateOrdinaryW2Form1040(prepared.sources, { ...prepared.workpaper, blindnessEvidence: undefined }, "2027-02-01")).toThrow();
+
+    const standard = needed(needed(state.sectionData["personal-info"]).standardDeductionFacts);
+    standard.primaryBlind = false;
+    expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, state.federalOrdinaryPaperDraft);
+    expect(state.federalOrdinaryPaperDraft.blindnessEvidence).toBeUndefined();
+    const corrected = needed(prepareGuidedFederalOrdinaryPaperReturn(state));
+    const revised = calculateOrdinaryW2Form1040(corrected.sources, corrected.workpaper, "2027-02-01");
+    expect(revised.primaryBlind).toBeUndefined();
+    expect(revised.lines[deductionField]).toBe(year === 2025 ? "15750" : "16100");
+
+    const personal = needed(state.sectionData["personal-info"]);
+    const withBlindness = updateSectionData(state, "personal-info", {
+      ...personal, standardDeductionFacts: { ...standard, primaryBlind: true },
+    });
+    withBlindness.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(withBlindness, { ...draft, blindnessEvidence: "total" });
+    const reverted = updateSectionData(withBlindness, "personal-info", { ...personal });
+    const changedBack = updateSectionData(reverted, "personal-info", needed(withBlindness.sectionData["personal-info"]));
+    expect(changedBack.federalOrdinaryPaperDraft?.blindnessEvidence).toBeUndefined();
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(changedBack, needed(changedBack.federalOrdinaryPaperDraft))).toThrow(/statement|blindness/i);
+  }
+});

@@ -307,7 +307,6 @@ describe("Ordinary single W-2 Form 1040", () => {
     for (const unsupported of [
       { ...current, taxpayer: { ...current.taxpayer, primary: { ...current.taxpayer.primary, dateOfBirth: "2026-12-02" } } },
       { ...current, taxpayer: { ...current.taxpayer, primary: { ...current.taxpayer.primary, dateOfBirth: "1962-01-01" } } },
-      { ...current, standardDeductionFacts: { ...current.standardDeductionFacts, primaryBlind: true } },
       { ...current, w2: { ...current.w2, taxYear: 2025 as const } },
       { ...current, w2: { ...current.w2, wages: "19539.99" } },
       { ...current, w2: { ...current.w2, wages: "90100.01" } },
@@ -315,6 +314,9 @@ describe("Ordinary single W-2 Form 1040", () => {
       { ...current, w2: { ...current.w2, medicareWithheld: "1500" } },
       { ...current, w2: { ...current.w2, box12CodeTT: "1" } },
     ]) expect(() => calculateOrdinaryW2Form1040(unsupported, workpaper(unsupported), observed)).toThrow(/Form 1040/);
+    const unconfirmedBlindness = { ...current, standardDeductionFacts: { ...current.standardDeductionFacts, primaryBlind: true } };
+    expect(() => calculateOrdinaryW2Form1040(unconfirmedBlindness, workpaper(unconfirmedBlindness), observed))
+      .toThrow(/year-end blindness and any required certified statement/);
     const historical = sources(2025, "1900");
     historical.taxpayer.primary.dateOfBirth = "2026-01-01";
     expect(() => calculateOrdinaryW2Form1040(historical, workpaper(historical), observed)).toThrow(/birth date/);

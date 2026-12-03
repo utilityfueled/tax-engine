@@ -79,6 +79,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
   hasQualifyingEicChild?: boolean | null;
+  blindnessEvidence?: "total" | "statement-kept";
   withholdingReview?: OrdinaryWithholdingReviewDraft;
   governmentReturnConfirmed?: boolean | null;
   traditional401k?: GuidedTraditional401kDraft;
@@ -269,7 +270,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const family = (joint || headOfHousehold) && personal?.dependentCount === "1" || joint && personal?.dependentCount === "2";
   if (!personal || (!family && personal.dependentCount !== "0") || (personal.dependents?.length ?? 0) !== Number(personal.dependentCount)
     || (!family && taxYear === 2026 && personal.dependentCountConfirmedForYear !== 2026)
-    || standard?.primaryBlind !== false || standard.primaryCanBeClaimedAsDependent !== studentClaim
+    || typeof standard?.primaryBlind !== "boolean" || standard.primaryCanBeClaimedAsDependent !== studentClaim
     || standard.primaryDeceased !== false || standard.nonresidentAlien !== false || standard.dualStatusAlien !== false
     || standard.shortTaxYear !== false || standard.primaryDeathDate?.trim()
     || !isActualBirthDate(personal.dateOfBirth, taxYear) || (personal.dateOfBirth <= `${taxYear - 64}-01-01`) !== seniorClaim
@@ -476,6 +477,12 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const ordinaryWageOnly = employerIndex === undefined && !tuition && !employerHsa && !pension && !homeowner
     && !cashGift && !retirement && !senior && !overtime && !eic && !eligibleCredit && !businessMode
     && !studentLoan && !educator && !bankInterest && !dividend && !stockSale && !government;
+  const blindnessEvidence = draft.blindnessEvidence;
+  if ((standard.primaryBlind && (!ordinaryWageOnly || seniorClaim || studentClaim || traditional401k || minimumTax
+      || (blindnessEvidence !== "total" && blindnessEvidence !== "statement-kept")))
+    || (!standard.primaryBlind && blindnessEvidence !== undefined)) {
+    throw new Error("Confirm year-end blindness in About You and keep any required certified statement for this wage return.");
+  }
   if (ordinaryWageOnly && draft.hasQualifyingEicChild !== false) {
     throw new Error(draft.hasQualifyingEicChild
       ? "Review the earned income credit with your qualifying child before preparing this return."
@@ -490,6 +497,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
 
   return {
+    ...(blindnessEvidence ? { blindnessEvidence } : {}),
     ...(dependentStudent?.success ? { dependentStudent: dependentStudent.data, dependentEarnedIncome: input.standardDeductionFacts!.dependentEarnedIncome } : {}),
     ...(tuition ? { tuition } : {}),
     ...(senior ? { senior } : {}),
@@ -552,7 +560,8 @@ function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
 export function confirmGuidedFederalOrdinaryPaperDraft(
   state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, attachment?: FederalOrdinaryW2Attachment, workspace?: ReturnWorkspaceRecord,
 ): GuidedFederalOrdinaryPaperDraft {
-  const current = { ...draft, attachment };
+  const currentlyBlind = state.sectionData["personal-info"]?.standardDeductionFacts?.primaryBlind === true;
+  const current = { ...draft, attachment, blindnessEvidence: currentlyBlind ? draft.blindnessEvidence : undefined };
   const sources = collect(state, current);
   if (workspace && sources.government && !workspaceMatchesOrdinaryW2Original(workspace, sources, true)) {
     throw new Error("Match each uploaded document to the original W-2 or Form 1099-G.");
@@ -652,7 +661,8 @@ export function canChoosePrivatePrimaryIpPin(state: GuidedFlowState): boolean {
 
 export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined, privateFederalFilingCopy = false) {
   if (!state || hasAdditionalFederalPaperFacts(state) || (!privateFederalFilingCopy && state.federalOrdinaryPaperDraft?.ipPinAssigned)) return null;
-  return readConfirmedGuidedFederalPaperSources(state);
+  const sources = readConfirmedGuidedFederalPaperSources(state);
+  return sources?.blindnessEvidence && !privateFederalFilingCopy ? null : sources;
 }
 
 function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, joint?: { spouseMiddleInitial: string }) {
@@ -686,6 +696,7 @@ function payrollInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaper
   };
   const workpaper: OrdinaryW2Form1040Workpaper = {
     ...(paper.dependentStudent ? { dependentStudent: paper.dependentStudent } : {}),
+    ...(paper.blindnessEvidence ? { blindnessEvidence: paper.blindnessEvidence } : {}),
     ...(paper.traditional401k ? { traditional401k: paper.traditional401k } : {}),
     ...(paper.minimumTax ? { minimumTax: paper.minimumTax } : {}),
     taxYear: paper.taxYear, canonicalInputSha256: joint || state.segmentation.filingStatus === "hoh" ? "" : digestOrdinaryW2Form1040Sources(sources),

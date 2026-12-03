@@ -1,5 +1,7 @@
 /** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
 import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { StandardDeductionFactsSchema, TaxpayerSchema, W2Schema } from "@/models/inputs.js";
@@ -328,4 +330,37 @@ it("prints the teacher's actual Schedule 1 deduction and the resulting Form 1040
     expect(physical.employeeCopyB).toEqual(initial.copyB);
     await expect(prepareOrdinaryEducatorPaperPacket({ ...input, schedule1Template: initial.template })).rejects.toThrow("Schedule 1 revision");
   }
+});
+
+it.each([2025, 2026] as const)("prints the taxpayer blindness box on the %i ordinary form", async taxYear => {
+  const { prepareOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+  const base = await papers(taxYear, "1500");
+  const sources = { ...base.sources, standardDeductionFacts: { ...base.sources.standardDeductionFacts, primaryBlind: true } };
+  const workpaper = { ...base.workpaper, canonicalInputSha256: digestOrdinaryW2Form1040Sources(sources), blindnessEvidence: "total" as const };
+  const packet = await prepareOrdinaryW2PaperPacket({ ...base, sources, workpaper });
+  const web = createRequire(new URL("../../apps/web/package.json", import.meta.url));
+  const entry = pathToFileURL(web.resolve("pdfjs-dist/legacy/build/pdf.mjs")).href;
+  const { getDocument } = await import(/* @vite-ignore */ entry);
+  async function hasBlindnessMark(bytes: Uint8Array) {
+    const task = getDocument({ data: Uint8Array.from(bytes), useWorkerFetch: false });
+    try {
+      const document = await task.promise;
+      const page = await document.getPage(2);
+      const viewport = page.getViewport({ scale: 3 });
+      const surface = document.canvasFactory.create(viewport.width, viewport.height);
+      try {
+        await page.render({ canvas: surface.canvas, viewport }).promise;
+        const [x, y] = viewport.convertToViewportPoint(taxYear === 2025 ? 313 : 306, 716.5);
+        const pixels: Uint8ClampedArray = surface.context.getImageData(Math.ceil(x), Math.ceil(y), 14, 14).data;
+        return pixels.some((v, i) => i % 4 === 0 && v < 100 && pixels[i + 1] < 100 && pixels[i + 2] < 100);
+      } finally {
+        document.canvasFactory.destroy(surface);
+      }
+    } finally {
+      await task.destroy();
+    }
+  }
+  expect(await hasBlindnessMark(base.template)).toBe(false);
+  expect(await hasBlindnessMark(packet.form1040)).toBe(true);
+  expect(packet.lines).toMatchObject(taxYear === 2025 ? { "12e": "17750", "16": "1835" } : { "12e": "18150", "16": "1777" });
 });

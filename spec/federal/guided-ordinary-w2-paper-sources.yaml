@@ -145,3 +145,19 @@ lines:
       previously confirmed answer only with its original federal facts.
     irsRef: "2025 Form 1040 instructions, Child of divorced or separated parents and steps 1 through 4 for line 27a; https://www.irs.gov/instructions/i1040gi"
     testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::requires the actual EIC child answer on a single wage-only return"
+  - line: "Blindness and additional standard deduction for the single wage-only return"
+    description: "Use the actual year-end blindness status and confirm any required statement is retained."
+    formula: >-
+      For the single independent worker under age 65 who confirms qualifying blindness on the
+      last day of the tax year, confirm either total blindness or keeping the required certified
+      statement. Retain only the confirmation and do not collect medical details, an image, or
+      an attachment to Form 1040. When the year-end answer changes, clear the prior evidence
+      selection and confirm eligibility again. Mark the taxpayer's blindness box
+      and add the annual unmarried amount to the ordinary standard deduction. It is $2,000
+      for 2025 and $2,050 for 2026. This confirmation opens only the federal paper copy.
+      For $35,000 wages, deduction and regular tax are $17,750 and $1,835 in 2025 and
+      $18,150 and $1,777 in 2026. Unresolved evidence holds the private paper return.
+    irsRef: "2025 Form 1040 instructions and Publication 501, Persons who are blind; Rev. Proc. 2025-32 §4.14"
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::reconciles the blind worker's actual eligibility and tax before preparing paper"
+    testRefs:
+      - "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the taxpayer blindness box on the %i ordinary form"

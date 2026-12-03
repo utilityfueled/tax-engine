@@ -3395,13 +3395,16 @@ export function updateSectionData(
     ...(incomingStateReturn.ohioSchoolDistrict && (ohioResidencyChanged || ohioPaymentsChanged || ohioSchoolDistrictChanged || ohioReciprocalChanged || invalidateBusiness || invalidateResidentCredit) ? { ohioSchoolDistrict: { ...incomingStateReturn.ohioSchoolDistrict, sourceFactsConfirmed: null } } : {}),
     ...(incomingStateReturn.ohioReciprocalWages && (ohioResidencyChanged || ohioPaymentsChanged || ohioSchoolDistrictChanged || ohioReciprocalChanged) ? {ohioReciprocalWages:{...incomingStateReturn.ohioReciprocalWages,sourceFactsConfirmed:null}} : {}),
   } : undefined;
+  const blindnessChanged = formerPersonal?.standardDeductionFacts?.primaryBlind !== nextPersonal?.standardDeductionFacts?.primaryBlind;
+  const paperDraft = state.federalOrdinaryPaperDraft;
+  const paperConfirmationChanged = paperDraft?.confirmation && (changedSavingsObservation || (sectionId !== "state-return"
+    && (guidedSourceValuesChanged(state.sectionData[sectionId as keyof SectionDataMap], data)
+      || (sectionId === "personal-info" && formerPersonal?.dependentCountConfirmedForYear !== nextPersonal?.dependentCountConfirmedForYear))));
   const nextState: GuidedFlowState = {
     ...state,
     ...(addedLlcSources ? { factsVersion: LLC_YEAR_FACTS_VERSION } : {}),
-    ...(state.federalOrdinaryPaperDraft?.confirmation && (changedSavingsObservation || (sectionId !== "state-return"
-      && (guidedSourceValuesChanged(state.sectionData[sectionId as keyof SectionDataMap], data)
-        || (sectionId === "personal-info" && formerPersonal?.dependentCountConfirmedForYear !== nextPersonal?.dependentCountConfirmedForYear)))) ? {
-        federalOrdinaryPaperDraft: { ...state.federalOrdinaryPaperDraft, confirmation: undefined },
+    ...(paperDraft && (blindnessChanged || paperConfirmationChanged) ? {
+        federalOrdinaryPaperDraft: { ...paperDraft, confirmation: undefined, ...(blindnessChanged ? { blindnessEvidence: undefined } : {}) },
       } : {}),
     sectionData: {
       ...state.sectionData,
