@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "8419fcea6",
+    "latestScopedApplicationCommit": "e88aeae94",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,8 +476,44 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "bankBackupWithholding": {
+        "source": "bb0915bce",
+        "result": "One job and one uploaded domestic savings statement. Printed 1040 first and reopened: $250 interest, $2,000 W-2 withholding, $60 bank withholding and $2,060 total payments. For $35,000 in wages, 2025 printed $45 due and a $45 voucher. The 2026 return printed a $7 refund. Each matched both saved originals. The independent PA paper gate holds this state cohort.",
+        "evidence": ".local/upgrade-evidence/dec03-bank-backup-withholding/physical-results.json"
+      },
+      "ohioSavingsObservation": {
+        "source": "e88aeae94",
+        "result": "One issued W-2 and a November 30 savings statement. In private self-host and signed-in local hosted PostgreSQL, both school bases reopened $35,000 wages and $1,500.01 savings. If no more income was expected, Ohio estimated $553 before credits, Talawanda $341 school tax and Amanda-Clearcreek $700. Further expected income held annual estimates. Independently rounded wage and interest lines kept a $40,000 boundary household in the $2,400 exemption tier. No annual Ohio filing packet.",
+        "evidence": ".local/upgrade-evidence/dec03-oh-2026-bank-school/summary.json"
+      },
+      "singleWage100kBoundary": {
+        "source": "ec923b9be",
+        "result": "Private optimized self-host, fresh and reopened. $116,099 wages, $16,100 standard deduction, $16,000 withheld: line 15 $99,999, last table row $16,707, voucher $707. One dollar more in wages: the Section A worksheet gives $16,712 and a $712 voucher. Both original W-2s and printed 1040s matched. The annual instruction and publication gates remain.",
+        "evidence": ".local/upgrade-evidence/dec03-single-w2-taxable-100k-boundary/physical-1040-results.json",
+        "sourceTable": "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=13"
+      },
+      "dividendWorksheetAfterReopening": {
+        "source": "da993cb42",
+        "result": "Private optimized self-host. One 2026 worker with $35,000 wages and $2,000 withholding reopened $1,000 ordinary and $600 qualified dividends, $2,071 tax and $71 due. All 25 worksheet lines matched and the summary names the worksheet. Ordinary-only $1,500.01 used Schedule B and the tax table, $2,203 tax and $203 due. Printed originals and vouchers matched.",
+        "evidence": ".local/upgrade-evidence/dec03-ordinary-and-qualified-dividend-reopen/summary.json"
+      },
+      "ohioExactSchoolWithholding": {
+        "source": "9e5d0fcb2",
+        "result": "2025 full-year Talawanda with $341 school withholding and Amanda-Clearcreek with $700 both reopened zero school balances and separate $37 state refunds. Private self-host verified 28 downloads. Signed-in local PostgreSQL reopened the same original sources and totals. No school refund or payment voucher.",
+        "evidence": ".local/upgrade-evidence/dec03-oh-sd-exact-withholding/summary.json"
+      },
+      "nativeStrictBrowser47100476076": {
+        "source": "c752e735c",
+        "result": "Linux ARM64 archive restoration and image inventory passed. Strict browser qualification failed with eight Ohio timeouts in nine batches, 668 passes and five audited skips, two workers, 30 seconds and zero retries. Fixture and production cleanup completed. AMD64 and ARM64 focused W-2 runs do not qualify the full image.",
+        "evidence": ".local/upgrade-evidence/dec03-native-strict-47100476076/timing/arm64-browser-observation.json",
+        "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47100476076"
+      },
+      "federalPublisherMark": {
+        "source": "cd96bfdb7",
+        "result": "Qualified scenarios require the assigned publisher identifier and form-specific approval or official master evidence. Printing and placement on federal returns and schedules are tested. The project still needs an actual assigned IRS code and the applicable publisher evidence."
+      },
       "paperPublisherRequirements": {
-        "federal": "Revenue Procedure 2026-31 §6.2.2 requires the IRS-assigned three-letter software source code on individual software-produced paper tax returns. §2.2.1 addresses official-master copies. Document the applicable form reproduction or substitute approval basis with the publisher. No assignment or agency approval is evidenced. The December 4 deadline in §2.3.9 is for the separate software lockbox voucher program. Classification of the filled over-the-counter 1040-V is open; its optional check route does not affect refunds or electronic payment.",
+        "federal": "Revenue Procedure 2026-31 §6.2.2 requires the IRS-assigned three-letter software source code on individual software-produced paper tax returns. §2.2.1 addresses official-master copies. Document the applicable form reproduction or substitute approval basis with the publisher. The owner knows of no assigned code. A publisher inquiry addressed to substituteforms@irs.gov is prepared and unsent. The applicable agency approval remains open. The December 4 deadline in §2.3.9 is for the separate software lockbox voucher program. Classification of the filled over-the-counter 1040-V is open; its optional check route does not affect refunds or electronic payment.",
         "irs": "https://www.irs.gov/irb/2026-44_irb",
         "pa": "Pennsylvania Miscellaneous Tax Bulletin 2008-02 distinguishes a personal taxpayer copy from a developer-distributed reproduction. Verify the product approval for each PA form and applicable annual scan band.",
         "paBulletin": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/taxlawpoliciesbulletinsnotices/taxbulletins/misc/documents/misc_bulletin_2008-02.pdf",
