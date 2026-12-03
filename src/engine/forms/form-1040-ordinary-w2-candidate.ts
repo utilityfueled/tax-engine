@@ -296,6 +296,7 @@ const dividendSources = sourcesSchema.extend({ dividend: OrdinaryQualifiedDivide
 const dividendEvidence = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed:true}).extend({
   holdingPeriodAndNoRelatedPaymentsConfirmed:z.literal(true).optional(),
   capitalDistributionException:CapitalDistributionExceptionSchema.optional(),
+  dividendWithholdingRecipientLastFour: z.string().regex(/^\d{4}$/u).optional(),
   originalDividend:z.strictObject({sourceReference:reference, taxpayerSsn:ssn, record:OrdinaryQualifiedDividendSchema}),
 });
 const dividendOriginals = z.union([
@@ -467,6 +468,10 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
   if (row.taxYear !== workpaper.taxYear || proof.sourceReference !== row.originalStatementReference ||
       proof.sourceReference === workpaper.originalW2.sourceReference || proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") ||
       JSON.stringify(proof.record) !== JSON.stringify(row)) throw new Error("Reconcile the original dividend statement with the taxpayer and year.");
+  const dividendWithheld = d(row.federalWithheld);
+  if (dividendWithheld.gt(0) && workpaper.dividendWithholdingRecipientLastFour !== proof.taxpayerSsn.slice(-4)) {
+    throw new Error("Match the recipient on the original Form 1099-DIV showing federal withholding.");
+  }
   const gain = d(row.totalCapitalGainDistributions);
   const exception = workpaper.capitalDistributionException;
   const bankRecipient = "combinedFundBankRecipientLastFour" in workpaper ? workpaper.combinedFundBankRecipientLastFour : undefined;
@@ -483,7 +488,7 @@ export function calculateOrdinaryW2WithQualifiedDividends(raw: unknown, original
   const qualified = resolveDirectQualifiedDividend(row,{taxYear:row.taxYear, filingStatus:"single",spousePresent:false,asOfDate:observedThrough}).amount;
   if (!qualified.eq(row.qualifiedDividends)) throw new Error("Check the original qualified dividend and lot records.");
   const result = projectOrdinaryW2(sources, workpaper, observedThrough, {
-    dividend: {ordinary: d(row.ordinaryDividends), qualified}, longTermCapitalGain: gain, bankInterest: bank && d(bank.interestIncome),
+    dividend: {ordinary: d(row.ordinaryDividends), qualified, withheld: dividendWithheld}, longTermCapitalGain: gain, bankInterest: bank && d(bank.interestIncome),
   });
   return {...result, ...(exception ? {scheduleDNotRequired: true as const} : {})};
 }
@@ -1086,7 +1091,7 @@ function projectOrdinaryW2(
     overtime?: ReturnType<typeof d>;
     studentLoan?: ReturnType<typeof d>;
     educator?: { source: z.output<typeof educatorExpenseSchema>; original: z.output<typeof educatorWorkpaperSchema>["originalEducatorExpense"] };
-    dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>};
+    dividend?: {ordinary:ReturnType<typeof d>; qualified:ReturnType<typeof d>; withheld:ReturnType<typeof d>};
     longTermCapitalGain?: ReturnType<typeof d>;
     bankInterest?: ReturnType<typeof d>;
     bankWithheld?: ReturnType<typeof d>;
@@ -1187,7 +1192,7 @@ function projectOrdinaryW2(
     }
   }
   const { line1a: reportedWages, line2b: reportedInterest, line25a: payrollPaid, line25b: statementWithholding, withholding: payments } = reportedWageAndSavingsLines(
-    wages, bankInterest ?? d(0), withholding, government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? bankWithheld ?? d(0),
+    wages, bankInterest ?? d(0), withholding, government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? dividend?.withheld ?? bankWithheld ?? d(0),
   );
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
   const reportedGain = roundDollar(d(longTermCapitalGain));

@@ -66,3 +66,15 @@ lines:
       and balance due is $255. The 2026 figures are $2,203 and $203.
     irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/instructions/i1040sb; https://www.irs.gov/instructions/i1099div"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints ordinary-only dividends without requiring a stock holding period"
+  - line: "25b, 25d, 33, 34, 35a, 37"
+    description: "Carry the dividend statement's federal withholding into payments."
+    formula: |
+      Match the Box 4 amount and recipient on the original 1099-DIV to the current
+      taxpayer. Keep Box 1a income and Box 1b qualified dividends unchanged.
+      Round the 1099 withholding separately from W-2 withholding and combine
+      the reported payments. For $35,000 of wages, $1,000 of dividends including
+      $600 qualified, $2,000 of payroll withholding and $120.50 in Box 4, the
+      reported payments are $2,121. The 2025 balance is $2 and the 2026 refund is $50.
+      A missing Box 4 answer or an unmatched recipient requires confirmation.
+    irsRef: "Form 1040 instructions, line 25b: https://www.irs.gov/instructions/i1040gi; Form 1099-DIV instructions, Box 4: https://www.irs.gov/instructions/i1099div"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::reopens dividend withholding from the matched original on the actual return"

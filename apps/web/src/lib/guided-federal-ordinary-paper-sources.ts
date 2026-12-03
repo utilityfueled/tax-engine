@@ -101,6 +101,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   };
   coveredStockSale?: CoveredStockSaleDraft;
   dividendStatementReference?: string;
+  dividendWithholdingRecipientLastFour?: string;
   dividendHoldingConfirmed?: boolean | null;
   combinedFundBankRecipientLastFour?: string;
   combinedInvestmentReturnConfirmed?: boolean | null;
@@ -458,6 +459,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(stockSale ? { stockSale, ...(draft.coveredStockSale?.deductibleLossConfirmed === true ? { deductibleLossConfirmed: true as const } : {}) } : {}),
     ...(dividend ? { dividend } : {}),
+    ...(dividend && new Decimal(dividend.federalWithheld).gt(0) ? { dividendWithholdingRecipientLastFour: draft.dividendWithholdingRecipientLastFour } : {}),
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(capitalDistributionException && combinedInvestments ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
@@ -804,6 +806,7 @@ function dividendInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPape
     ...(paper.capitalDistributionException ? {capitalDistributionException: paper.capitalDistributionException} : {}),
     ...(paper.combinedFundBankRecipientLastFour ? {combinedFundBankRecipientLastFour:paper.combinedFundBankRecipientLastFour} : {}),
     ...(new Decimal(dividend.qualifiedDividends).gt(0) ? {holdingPeriodAndNoRelatedPaymentsConfirmed:true as const} : {}),
+    ...(paper.dividendWithholdingRecipientLastFour ? {dividendWithholdingRecipientLastFour: paper.dividendWithholdingRecipientLastFour} : {}),
     originalDividend: {sourceReference: dividend.originalStatementReference, taxpayerSsn: paper.ssn, record: dividend}};
   return {sources, workpaper, paper};
 }

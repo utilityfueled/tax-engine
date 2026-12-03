@@ -173,6 +173,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const hasCdPenalty = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
     entry => parseGuidedDisplayAmount(entry.earlyWithdrawalPenalty).gt(0));
   const cd = draft.cdPenalty;
+  const dividendWithholding = state.sectionData["income-investments"]?.dividendEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.federalWithheld).gt(0));
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
@@ -252,7 +254,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
               <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
               <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
-                onChange={dividendStatementReference => edit({dividendStatementReference, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null, capitalDistributionException:undefined,combinedFundBankRecipientLastFour:undefined})} />
+                onChange={dividendStatementReference => edit({dividendStatementReference, dividendWithholdingRecipientLastFour:undefined, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null, capitalDistributionException:undefined,combinedFundBankRecipientLastFour:undefined})} />
+              {dividendWithholding && <TextFact label="Last four digits of the recipient TIN on the Form 1099-DIV showing Box 4 withholding"
+                value={draft.dividendWithholdingRecipientLastFour ?? ""} onChange={dividendWithholdingRecipientLastFour =>
+                  edit({dividendWithholdingRecipientLastFour, dividendReturnConfirmed:null, combinedInvestmentReturnConfirmed:null})} />}
               {hasQualifiedDividend && <BooleanFact label="I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."
                 value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />}
               {hasFundGain && <>
@@ -274,7 +279,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   onChange={combinedFundBankRecipientLastFour => edit({combinedFundBankRecipientLastFour,combinedInvestmentReturnConfirmed:null})}/>}
                 <BooleanFact label={hasFundGain
                   ? "I matched my name, account, payer and amounts on both original statements. My only income is this W-2, domestic savings interest in Box 1, and domestic fund income in Boxes 1a, 1b or 2a. I have no other statement income, sales, dependents, adjustments, credits, additional taxes or other payments."
-                  : "I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. All other statement boxes are empty or zero. I had no sales, dependents, adjustments, credits, additional taxes or other payments."}
+                  : "I matched the recipient, payer and amounts on both original statements to my records. My only income is this W-2, domestic bank interest in Box 1 of Form 1099-INT and domestic dividends in Boxes 1a and 1b of Form 1099-DIV. I checked any federal withholding in Form 1099-DIV box 4. All other statement amounts are zero or blank. I had no sales, dependents, adjustments, credits, additional taxes or other payments."}
                   value={draft.combinedInvestmentReturnConfirmed ?? null} onChange={combinedInvestmentReturnConfirmed => edit({
                     combinedInvestmentReturnConfirmed,
                     ...(bankEntries.length === 1 ? { secondBankStatementReference: undefined, twoBankStatementsConfirmed: undefined } : {}),
@@ -283,8 +288,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({noScheduleBTriggersConfirmed})} />
               </> : hasFundGain ? <BooleanFact label="I matched the fund statement to my name, account and taxpayer ID. Only Boxes 1a, 1b or 2a have income. This fund and my W-2 are my only income. I have no nominee or foreign activity, dependents, adjustments, credits, additional taxes or other payments."
                   value={draft.dividendReturnConfirmed} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} /> : <BooleanFact label={hasQualifiedDividend
-                ? "I checked my only Form 1099-DIV. Only boxes 1a and 1b have amounts. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
-                : "I checked my only Form 1099-DIV. Box 1a is my domestic ordinary dividend. Box 1b and all other boxes are empty or zero. I had no sales. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."}
+                ? "I checked my only Form 1099-DIV. Boxes 1a and 1b show all my dividend income. I checked any withholding in box 4. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
+                : "I checked my only Form 1099-DIV. Box 1a is my domestic ordinary dividend. Box 1b is zero. I checked any withholding in box 4. All other amounts are zero or blank. I had no sales. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."}
                 value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} />}
             </> : hasGuidedBankInterestPaperFacts(state) ? <>
               {!hasTreasuryInterest && !hasCdPenalty && !twoBanks && bankSelection}

@@ -9,10 +9,11 @@ export const OrdinaryQualifiedDividendSchema = z.strictObject({
   payer:z.string().trim().min(1), payerTin:z.string().trim().min(1), accountReference:z.string().trim().min(1),
   originalStatementReference:z.string().trim().min(1), ordinaryDividends:cents, qualifiedDividends:cents,
   directQualifiedDividendFacts2026:DirectQualifiedDividendFacts2026Schema.optional(),
-  federalWithheld:zero, totalCapitalGainDistributions:cents, section1250Gain:zero, section1202Gain:zero, collectiblesGain:zero,
+  federalWithheld:cents, totalCapitalGainDistributions:cents, section1250Gain:zero, section1202Gain:zero, collectiblesGain:zero,
   nondividendDistributions:zero, section199ADividends:zero, foreignTaxPaid:zero, exemptInterestDividends:zero,
   specifiedPrivateActivityBondInterest:zero, stateWithheld:zero,
 }).refine(row => (d(row.ordinaryDividends).gt(0) || d(row.totalCapitalGainDistributions).gt(0)) && d(row.qualifiedDividends).lte(row.ordinaryDividends) &&
+  d(row.federalWithheld).lte(d(row.ordinaryDividends).plus(row.totalCapitalGainDistributions)) &&
   (row.taxYear===2025 || d(row.qualifiedDividends).isZero() ? !row.directQualifiedDividendFacts2026 :
     row.directQualifiedDividendFacts2026?.positionEnded===false && row.directQualifiedDividendFacts2026.relatedPaymentObligation===false),
   "Confirm one domestic dividend statement, eligible Box 1a/1b or Box 2a distributions, and the original holding records where applicable.");

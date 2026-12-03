@@ -12,7 +12,7 @@ import {prepareSavedQualifiedDividendPaperPacket} from "@/lib/saved-qualified-di
 import {ordinaryW2Interview,ordinaryW2PaperFacts} from "../../guided-interview/ordinary-w2-paper";
 import {completeDividendEntry} from "../../guided-interview/complete-facts";
 import {confirmedQualifiedDividend2026} from "../../fixtures/qualified-dividend-2026";
-import {printedRows, type PrintedItem} from "../../pdf/printed-page-text";
+import {printed1040Amount, printedRows, type PrintedItem} from "../../pdf/printed-page-text";
 
 function fixture(year:2025|2026, qualified = "600") {
   const state=ordinaryW2Interview(year);
@@ -152,5 +152,36 @@ it("prints ordinary-only dividends without requiring a stock holding period", as
     assert.ok(packet.scheduleB);
     const [schedule] = await printedRows(packet.scheduleB,[1]);
     expect(schedule.filter(item => item.str === "1500")).toHaveLength(2);
+  }
+});
+
+it("reopens dividend withholding from the matched original on the actual return", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft, entry } = fixture(year);
+    entry.federalWithheld = "120.50";
+    const matched = { ...draft, dividendWithholdingRecipientLastFour: "3333" };
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow();
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...matched, dividendWithholdingRecipientLastFour: "9999" })).toThrow();
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, matched);
+    const saved = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(saved);
+    const workspace = createWorkspaceRecord("dividend-backup-withholding");
+    workspace.returnSummary.targetTaxYear = year;
+    const html = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: saved, workspace}));
+    expect(html).toContain("Form 1099-DIV withholding · line 25b</dt><dd>$121");
+    const packet = await prepareSavedQualifiedDividendPaperPacket({state: saved, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03",
+      ...(year === 2026 && {refundElection: {taxYear: year, refundAmount: "50", accountType: "checking" as const,
+        routingNumber: "021000021", accountNumber: "000000001", confirmed: true as const}})});
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect(printed1040Amount(front, "3b")).toBe("1000");
+    expect(cell(back, 410, year === 2025 ? 504 : 468, 72)).toBe("2000");
+    expect(cell(back, 410, year === 2025 ? 492 : 456, 72)).toBe("121");
+    expect(printed1040Amount(back, "16")).toBe(year === 2025 ? "2123" : "2071");
+    expect(printed1040Amount(back, "25d")).toBe("2121");
+    expect(printed1040Amount(back, "33")).toBe("2121");
+    expect(printed1040Amount(back, year === 2025 ? "37" : "35a")).toBe(year === 2025 ? "2" : "50");
+    saved.sectionData["income-investments"]!.dividendEntries[0].federalWithheld = "";
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(saved, matched)).toThrow();
   }
 });
