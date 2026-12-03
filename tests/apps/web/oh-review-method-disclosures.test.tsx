@@ -51,12 +51,15 @@ it('public 2026 support discloses Pennsylvania and Ohio source work without prom
     expect(residency).toBe('No qualified residency scenarios');
     if(jurisdiction==='Pennsylvania'||jurisdiction==='Ohio'){
       expect(notes).toContain('draft methods under review');
+    }else if(jurisdiction==='Federal'){
+      expect(notes).toContain('Provisional federal estimates for selected retirement cases');
+      expect(capabilities).toContain('confirm the income and the period covered by the records');
     }else{
       expect(notes).toBe('Year-specific rules, conformity, facts and final forms remain under review');
+      expect(capabilities).toBe(generic);
     }
     expect(capabilities).toContain(generic);
     expect(filing).toBe('Unavailable');
-    if(jurisdiction!=='Pennsylvania'&&jurisdiction!=='Ohio')expect(capabilities).toBe(generic);
   }
   const pennsylvania=required(rows.find(row=>row[1]==='Pennsylvania'));
   expect(pennsylvania[4]).toContain('record and confirm an inventory showing no qualifying children for the earned income credit (EIC)');

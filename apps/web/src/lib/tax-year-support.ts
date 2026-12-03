@@ -1,6 +1,10 @@
 const draftCapabilities2026 = "Save facts and encrypted local backups; full return calculation and PDFs unavailable";
 const guidedSourceDescriptions2026 = [
-  ["Federal"],
+  [
+    "Federal",
+    "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records.",
+    "Provisional federal estimates for selected retirement cases. Final Form 1040 instructions and filing qualification are pending.",
+  ],
   [
     "Pennsylvania",
     "In the guided return, record and confirm an inventory showing no qualifying children for the earned income credit (EIC). Eligible single full-year residents, part-year residents and nonresidents with confirmed records can preview Pennsylvania taxable income and state tax after year end.",

@@ -35,7 +35,7 @@ const faqItems = [
   },
   {
     q: "What tax situations do you support?",
-    a: "Tax year 2025 has experimental federal and state calculations for review. Coverage varies by form, residency and facts. Filing exports are unavailable for all years. Full return calculations and review PDFs are unavailable for 2026 while its rules and forms are under review. Importing a document does not establish support for filing it.",
+    a: "Tax year 2025 has experimental federal and state calculations for review. Coverage varies by form, residency and facts. Eligible retirees can also see a provisional 2026 federal estimate. Full return calculations and review PDFs are unavailable for 2026 while its rules and forms are under review. Filing exports are unavailable for all years.",
   },
   {
     q: "How accurate is this?",
@@ -122,7 +122,7 @@ export default function HelpPage() {
               <span className="help-step-number">2</span>
               <div>
                 <strong>Enter your information</strong>
-                <p>Upload documents or enter income, deductions, and credits manually. In supported 2025 cases, your estimate updates as you enter the required information. For 2026, you can enter and save facts.</p>
+                <p>Upload documents or enter income, deductions, and credits manually. In supported 2025 cases, your estimate updates as you enter the required information. For 2026, you can enter and save facts, with provisional estimates available for selected cases.</p>
               </div>
             </div>
             <div className="help-step">

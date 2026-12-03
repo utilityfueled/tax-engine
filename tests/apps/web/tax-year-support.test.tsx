@@ -55,6 +55,17 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain("separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027");
   });
 
+  it("describes the provisional 2026 retirement estimates and their record requirements", () => {
+    const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
+    expect(federal?.[4]).toContain("Eligible single and joint filers whose only income is Social Security");
+    expect(federal?.[4]).toContain("Eligible single seniors with only pension and Social Security income");
+    expect(federal?.[4]).toContain("confirm the income and the period covered by the records");
+    expect(federal?.[5]).toBe("Unavailable");
+    const help = renderToStaticMarkup(<HelpPage />);
+    expect(help).toContain("Eligible retirees can also see a provisional 2026 federal estimate");
+    expect(help).toContain("Filing exports are unavailable for all years.");
+  });
+
   it("lists private Ohio employment intake for all three 2026 residency statuses", () => {
     const ohio = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Ohio");
     if (!ohio) throw new Error("Missing 2026 support for Ohio");
@@ -66,7 +77,7 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain(`<td>${ohio[4]}</td><td>Unavailable</td>`);
   });
 
-  it("limits Help Center estimates and review downloads to supported 2025 cases", () => {
+  it("describes supported 2025 review downloads and 2026 draft intake in Help", () => {
     const html = renderToStaticMarkup(<HelpPage />);
     expect(html).toContain("In supported 2025 cases, your estimate updates");
     expect(html).toContain("For 2026, you can enter and save facts");
