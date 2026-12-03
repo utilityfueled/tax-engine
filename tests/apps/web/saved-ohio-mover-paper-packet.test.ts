@@ -256,9 +256,8 @@ it("prints the identified part-year return for a mover out of Ohio with a Columb
   ]);
 });
 
-it("still refuses a full-year resident of a reciprocity state on the identified mover paper", async () => {
-  // A full-year Pennsylvania resident with Ohio pay uses the reciprocal method (IT 1040 with line 14 for the whole year
-  // and the IT NRC), which this paper path does not print.
+it("holds the Pennsylvania nonresident packet without reciprocal employment originals", async () => {
+  // The domicile period and printed state rows alone do not substantiate reciprocal wages.
   const shape: OhioMoverPaperShape = { ...paperNewYorkNonresident, periods: [{ from: "2025-01-01", to: "2025-12-31", domicileState: "PA" }],
     rows: [{ state: "PA", id: "71000435", wages: "70200", withheld: "2155.14" }, { state: "OH", id: "07100435", wages: "14040", withheld: "350" }],
     mailing: { street: "9 FICTIONAL HILL ROAD", city: "Erie", state: "PA", zip: "16501" } };

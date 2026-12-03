@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "aa5cd59a1",
+    "latestScopedApplicationCommit": "b218f80ab",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,11 +476,23 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "wageAndOriginalSocialSecurity": {
+        "source": "0a88825a4",
+        "verified": "Single worker with $35,000 wages, $20,000 benefits and $2,500 combined withholding. Both original statements, the benefits worksheet, Schedule 1-A and identified Form 1040 reopened in self-host. A signed-in local PostgreSQL workspace reopened the same totals. Tax was $2,777 in 2025 or $2,719 in 2026.",
+        "receipt": ".local/upgrade-evidence/dec03-ssa-original-paper/verified.json",
+        "sha256": "f352492ef01900e601fa9bc409abb9da4e746553228f51973b135980846238e5"
+      },
+      "paEmployeeOhioRefund": {
+        "source": "b218f80ab",
+        "verified": "Full-year PA resident with one OH job and twelve original pay periods. The private 2025 IT 1040 and supporting schedules reopened with $60,000 federal AGI, zero OH AGI and a $2,001 refund. PA withholding stayed off the OH return. Stock local hosting saved and reopened the workspace with public filing closed.",
+        "receipt": ".local/upgrade-evidence/dec03-oh-pa-commuter-refund/summary.json",
+        "sha256": "b4ed83df8b2e9634884f13f39fa37e8e880307edffe79de6fdd944761f819704"
+      },
       "dividendWithholding": {
         "source": "126117511",
         "verified": "Entered and confirmed one W-2 and the amounts on an original 1099-DIV in a blank 2026 return. The self-host printed $2,071 tax, $50 of dividend withholding, $2,050 paid and $21 due. Eight downloads across first/reopened, including $21 check vouchers and two 25-line worksheets. A separate local hosted owner reopened the same amounts in a PostgreSQL workspace and signed out.",
         "receipt": ".local/upgrade-evidence/dec03-dividend-withholding/summary.json",
-        "related": "aa5cd59a1 separately verified two 1099s with $60.49 and $120.49 withholding. A self-hosted worker entered both statements and reopened $181 on line 25b, $2,181 payments, and $244 due. The original W-2, 1040 and Schedule B downloaded twice. Receipt .local/upgrade-evidence/dec03-combined-box4/summary.json. The canonical general 2025 review packet still needs the standalone mixed-cent correction."
+        "related": "aa5cd59a1 separately verified two 1099s with $60.49 and $120.49 withholding. A self-hosted worker entered both statements and reopened $181 on line 25b, $2,181 payments, and $244 due. The original W-2, 1040 and Schedule B downloaded twice. Receipt .local/upgrade-evidence/dec03-combined-box4/summary.json. Commit 008346972 also corrects the general 2025 packet. It prints $2,120 in payments and $3 due, or a $3 refund when reported taxable income falls in the lower tax-table row. The only changes to the 2025 direct calculation are the source labels on the audit entry. Receipt .local/upgrade-evidence/dec03-canonical-dividend-reporting/verification.json."
       },
       "protectedOhioMoverEstimate": {
         "source": "ec923b9be",

@@ -80,7 +80,7 @@ lines:
   - line: "reciprocity-hold"
     description: "A full-year resident of a reciprocity state needs the supported reciprocal source method"
     formula: "A Pennsylvania mailing address or domicile period with an Ohio W-2, without the validated reciprocal wages and originals, is insufficient for a refund."
-    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::still refuses a full-year resident of a reciprocity state on the identified mover paper"
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::holds the Pennsylvania nonresident packet without reciprocal employment originals"
   - line: "nrc-blank"
     description: "The private paper form fetches the exact 2025 IT NRC blank"
     formula: "rehearsalBlankFile('2025','oh-it-nrc') = ['2025','oh-it-nrc.pdf']; 2026 null."
