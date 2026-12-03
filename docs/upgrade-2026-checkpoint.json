@@ -5,6 +5,8 @@
     "ohioResidentDualWithholdingEvidence": "activeContinuation.dec03OhioResidentDualWithholding",
     "marketplacePaperEvidence": "activeContinuation.dec03MarketplacePaper",
     "singleSeniorRetireeEvidence": "activeContinuation.dec03SingleSeniorRetireePaper",
+    "retireeRecoveryEvidence": "activeContinuation.dec03RetireeOriginalRecovery",
+    "ohioRetireeDistrictEvidence": "activeContinuation.dec03OhioRetireeDistrict",
     "wageSocialSecurityRoundingEvidence": "activeContinuation.dec03WageSocialSecurityRounding",
     "aiReceiptReconciliationEvidence": "activeContinuation.dec03AiReceiptReconciliation",
     "queuedIntegratedReleaseEvidence": "activeContinuation.dec03QueuedIntegratedRelease",
@@ -526,7 +528,23 @@
       "receipt": ".local/upgrade-evidence/dec03-pa-full-year-retiree/main-focused.log",
       "status": "A single full-year Pennsylvania resident with only a verified qualifying employer pension and Social Security can confirm both state income sources. The conditional no-return guidance requires no additional taxable income, loss or payment to recover. A positive PA Box 14 requires actual withholding reconciliation and a PA-40 to claim a refund. An unqualified plan needs a separate taxable-income method.",
       "tests": "42 integrated tests, all 25 governing spec references and web types passed. Isolated candidate passed 45 tests. Saved state guidance is checked against a cents-level source change.",
+      "browser": "Self-host localhost Chromium confirmed and reopened both the zero-withholding and $100 Box 14 branches using fictional 2025 sources. Transcript .local/upgrade-evidence/dec03-pa-full-year-retiree/pa-browser-verified.log SHA-256 1bd80510876c0d4318661490af824acc88b8dbaf21b780145d13bd4d2d00360f. This exercise did not produce a PA-40 refund copy.",
       "open": "Separate actual refund-packet qualification for positive PA withholding, final 2026 annual state instructions and qualified independent review."
+    },
+    "dec03RetireeOriginalRecovery": {
+      "source": "45287e6a30ed3dae6eda99a243ddc2ab0587088c",
+      "status": "Encrypted recovery v2 includes the confirmed separately attached pension Copy B and keeps v1 imports readable. In a fresh self-hosted localhost Chromium profile a wrong password wrote nothing, the valid import reopened the return, both original statements downloaded byte-for-byte and the source return stayed intact.",
+      "receipt": ".local/upgrade-evidence/dec03-retiree-originals-recovery-browser/receipt.json",
+      "receiptSha256": "56fc8ed1d13df86d436cd8ebe4fae416abc746526a459579dc8066292073855b",
+      "tests": "75 focused tests, web typecheck and 30 governing spec entries passed. Independent review passed 41 tests. The browser rehearsal used fictional documents and the localhost development bundle.",
+      "open": "Integrated optimized release rehearsal. A forced storage write failure correctly held confirmation and allowed retry, but invoking Confirm during the hold exposed a raw validation message."
+    },
+    "dec03OhioRetireeDistrict": {
+      "source": "0d4120e94884f92d2ec3157467637cf589e2ac5c",
+      "stateSource": "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=56",
+      "status": "The 2025 full-year Ohio pension and Social Security path can retain a confirmed, dated Finder result for a supported earned-income district. The admitted return has a zero school-district earned-income base. Changing the confirmed domicile or federal sources invalidates the confirmation.",
+      "tests": "40 integrated district and recovery tests and web typecheck passed. Isolated district review passed 43 tests and all 1,258 Ohio spec references.",
+      "open": "Ohio IT 1040 tax, retirement credits, sourced payments and qualified outputs. The district confirmation does not determine state payments or filing."
     },
     "dec03QueuedIntegratedRelease": {
       "source": "bf8b8c3105db8eda0afdff753b3e0c3bc5f32f35",
