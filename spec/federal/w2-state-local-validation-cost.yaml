@@ -13,7 +13,7 @@ notes: |
   ordered result, private sourceCommitment bytes and all existing failures.
 lines:
   - line: "discarded-federal-commitment"
-    formula: "The existing public calculateFederalTax path validates retained W-2 actual row packets without producing and discarding a complete source result/digest. Other actual consumers still calculate the original committed result."
+    formula: "The existing public calculateFederalTax path validates retained W-2 actual row packets without producing and discarding a complete source result/digest. Consumers that publish the commitment keep the same complete original result."
     testRef: "tests/engine/w2-state-local-validation-cost.test.ts::does not discard a calculated W2 source commitment in the public federal guard"
   - line: "same-ordered-committed-result"
     formula: "For each admitted2025/2026 original, exact zero and reported rows, original calculation returns byte-identical JSON and key order, including the same v1 SHA256 over encoded stable full input and rawSources. No cache or optional proof bypass exists."
@@ -21,3 +21,7 @@ lines:
   - line: "same-refusals-and-order"
     formula: "The void assertion performs all original checks in original order, including final amount conversions, audit record/getLines and stable serialization/encoding. Stale, unknown, malformed, cyclic, BigInt, throwing-getter and final-amount inputs retain original refusals; successful assertion returns undefined without a public commitment."
     testRef: "tests/engine/w2-state-local-validation-cost.test.ts::preserves baseline refusals and observable serialization order: %s"
+  - line: "checked-rows-without-commitment"
+    description: "Read checked printed rows for the income-tax deduction and the Ohio district calculation"
+    formula: "The Schedule A income-tax worksheet and Ohio wage-row calculations consume checked row amounts. Preserve all original-source validation, complete v1 source serialization, audit lines, and final original amount reads. A caller requesting the committed result still receives its full SHA256."
+    testRef: "tests/engine/w2-state-local-validation-cost.test.ts::reads verified Ohio school and withholding amounts without calculating an unused commitment"

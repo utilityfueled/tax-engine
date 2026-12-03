@@ -1,6 +1,6 @@
 /** Schedule A line 5a source worksheet; spec/federal/schedule-a.yaml. */
 import Decimal from "decimal.js";
-import { calculateW2StateLocalSources } from "./w2-state-local.js";
+import { readW2StateLocalRows } from "./w2-state-local.js";
 import { calculateForm1099G } from "./form-1099-g.js";
 import {calculateTaxableStateRefundRecoveries} from "./taxable-state-refund-recoveries.js";
 import { calculateForm1099OID } from "./form-1099-oid.js";
@@ -34,7 +34,7 @@ export function calculateStateLocalIncomeTaxDeduction(input: TaxYearInput): Stat
   const audit = new AuditTrail();
   const actualW2Rows = input.w2s.map((form, index) => {
     const packet = (form as typeof form & { stateLocalSources?: unknown }).stateLocalSources;
-    return packet === undefined ? undefined : calculateW2StateLocalSources(input, index, packet);
+    return packet === undefined ? undefined : readW2StateLocalRows(input, index, packet);
   });
   const w2StateWithholding = sum(...input.w2s.map((form, index) => actualW2Rows[index]?.totalStateWithheld ?? actualAmount(form.stateTaxWithheld, "W2 state withholding")));
   const w2LocalWithholding = sum(...input.w2s.map((form, index) => actualW2Rows[index]?.totalLocalWithheld ?? actualAmount(form.localTaxWithheld, "W2 local withholding")));

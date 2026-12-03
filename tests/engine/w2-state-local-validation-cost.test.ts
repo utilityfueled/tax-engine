@@ -2,16 +2,18 @@
 import {describe,expect,it,vi} from 'vitest';
 import {w2StateLocalFixture} from '../fixtures/w2-state-local.js';
 import * as actualSources from '@/engine/forms/w2-state-local.js';
+import {buildOhioResidentReturnInput} from '@/engine/state/oh-input-adapter.js';
+import {schoolDistrictPartYearFixture} from '../fixtures/oh-school-district-part-year-sources.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {AuditTrail} from '@/utils/audit.js';
 import {createHash} from 'node:crypto';
-const observed=vi.hoisted(()=>({calls:[]as Array<{reads:string[];digest:string}>}));
-vi.mock('@/engine/forms/w2-state-local.js',async importOriginal=>{
- const actual=await importOriginal<typeof import('@/engine/forms/w2-state-local.js')>();
- return{...actual,calculateW2StateLocalSources:vi.fn((...args:Parameters<typeof actual.calculateW2StateLocalSources>)=>{
-  const result=actual.calculateW2StateLocalSources(...args),entry={reads:[]as string[],digest:result.sourceCommitment};observed.calls.push(entry);
-  return new Proxy(result,{get(target,key,receiver){entry.reads.push(String(key));return Reflect.get(target,key,receiver);},ownKeys(target){entry.reads.push('[[OwnKeys]]');return Reflect.ownKeys(target);},getOwnPropertyDescriptor(target,key){entry.reads.push('[[Descriptor]]'+String(key));return Reflect.getOwnPropertyDescriptor(target,key);}});
- })};
+vi.mock('@/engine/forms/w2-state-local.js', async importOriginal => {
+ const actual = await importOriginal<typeof import('@/engine/forms/w2-state-local.js')>();
+ return {
+  ...actual,
+  calculateW2StateLocalSources: vi.fn(actual.calculateW2StateLocalSources),
+  readW2StateLocalRows: vi.fn(actual.readW2StateLocalRows),
+ };
 });
 // Frozen original software result/ordering hashes, not independent tax arithmetic oracles.
 const originalSoftwareGoldens=[
@@ -51,11 +53,21 @@ function retained(year=2025){const f=w2StateLocalFixture(year);Object.assign(cur
 function caught(fn:()=>unknown){try{return{status:'PASS',value:fn()};}catch(e){return{status:'DENY',name:(e as Error).name,message:(e as Error).message};}}
 describe('Spec W2 source validation versus required committed result',()=>{
  it('does not discard a calculated W2 source commitment in the public federal guard',()=>{
-  const f=retained();observed.calls.length=0;const result=calculateFederalTax(f.input);
-  expect(result.taxYear).toBe(2025);
-  expect(observed.calls.length).toBeGreaterThan(0);
-  expect(observed.calls.every(call=>/^[a-f0-9]{64}$/.test(call.digest))).toBe(true);
-  expect(observed.calls.filter(call=>call.reads.length===0)).toHaveLength(0);
+  const f=retained();
+  vi.clearAllMocks();
+  expect(calculateFederalTax(f.input).taxYear).toBe(2025);
+  expect(actualSources.readW2StateLocalRows).toHaveBeenCalled();
+  expect(actualSources.calculateW2StateLocalSources).not.toHaveBeenCalled();
+ });
+ it('reads verified Ohio school and withholding amounts without calculating an unused commitment', () => {
+  const input=schoolDistrictPartYearFixture('600');
+  const federal=calculateFederalTax(input);
+  vi.clearAllMocks();
+  const ohio=buildOhioResidentReturnInput(input,federal);
+  expect(ohio.ohioWithholding?.toString()).toBe('2000');
+  expect(ohio.schoolDistrictSource?.methodVersion).toBeTruthy();
+  expect(actualSources.readW2StateLocalRows).toHaveBeenCalled();
+  expect(actualSources.calculateW2StateLocalSources).not.toHaveBeenCalled();
  });
  it('keeps the full federal 2026 route unavailable after validating originals',()=>{expect(()=>calculateFederalTax(retained(2026).input)).toThrow(/2026/);});
  it('preserves original committed bytes and key order for supported years and verified zero',()=>{
@@ -82,7 +94,9 @@ describe('Spec W2 source validation versus required committed result',()=>{
  it.each(failures)('preserves baseline refusals and observable serialization order: %s',(_name,mutate)=>{
   for(const year of[2025,2026]){
    const old=retained(year),next=retained(year);mutate(old);mutate(next);
-   const expected=caught(()=>actualSources.calculateW2StateLocalSources(old.input,0,old.sources));expect(expected.status).toBe('DENY');expect(caught(()=>assertSources(next))).toEqual(expected);
+   const rows=retained(year);mutate(rows);
+   const expected=caught(()=>actualSources.calculateW2StateLocalSources(old.input,0,old.sources));
+   expect(caught(()=>actualSources.readW2StateLocalRows(rows.input,0,rows.sources))).toEqual(expected);expect(expected.status).toBe('DENY');expect(caught(()=>assertSources(next))).toEqual(expected);
   }
  });
  it('retains full raw source bytes and validates the exact v1 commitment with an independent hash',()=>{
@@ -93,6 +107,10 @@ describe('Spec W2 source validation versus required committed result',()=>{
    expect(bytes).toContain('"version":"w2-state-local-source-v1"');expect(bytes).toContain('"rawSources":');expect(bytes).toContain(f.sources.sourceReference);
    expect(result.sourceCommitment).toBe(createHash('sha256').update(bytes,'utf8').digest('hex'));
    encoded.length=0;expect(assertSources(f)).toBeUndefined();expect(encoded).toEqual([bytes]);
+   encoded.length=0;
+   const {sourceCommitment: _commitment,...verified}=result;
+   expect(actualSources.readW2StateLocalRows(f.input,0,f.sources)).toEqual(verified);
+   expect(encoded).toEqual([bytes]);
   }finally{spy.mockRestore();}
  });
  it('retains baseline serialization audit final-amount and getLines order',()=>{

@@ -228,7 +228,7 @@ test.each([0, 1] as const)('preserves complete school adapter output and standal
   return result;
  });
  const payments = vi.spyOn(ohioPaymentSource, 'buildOhioPaymentSource');
- const w2Rows = vi.spyOn(w2StateLocal, 'calculateW2StateLocalSources');
+ const w2Rows = vi.spyOn(w2StateLocal, 'readW2StateLocalRows');
  const residencyParse = vi.spyOn(OhioResidencyFactsSchema, 'safeParse');
  const originalSchool = school.buildOhioSchoolDistrictSource;
  const snapshotWrites: number[] = [];

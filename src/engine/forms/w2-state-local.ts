@@ -139,8 +139,14 @@ export function calculateW2StateLocalSources(input: W2StateLocalSourceContext, i
   return { federalWages: result.federalWages, federalWithheld: result.federalWithheld, stateRows: result.stateRows, localRows: result.localRows, totalStateWithheld: result.totalStateWithheld, totalLocalWithheld: result.totalLocalWithheld, sourceCommitment, lines: result.lines };
 }
 
+/** Read the verified printed rows and totals when a source commitment is not needed. */
+export function readW2StateLocalRows(
+  input: W2StateLocalSourceContext, index: number, rawSources: unknown,
+): Omit<W2StateLocalSourcesResult, "sourceCommitment"> {
+  return prepareW2StateLocalSources(input, index, rawSources).finish();
+}
+
 /** Same original checks and encoded input, without an unused public digest/result. */
 export function assertW2StateLocalSources(input: W2StateLocalSourceContext, index: number, rawSources: unknown): void {
-  const prepared = prepareW2StateLocalSources(input, index, rawSources);
-  prepared.finish();
+  readW2StateLocalRows(input, index, rawSources);
 }

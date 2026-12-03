@@ -4,7 +4,7 @@ import type { OhioSchoolDistrictSourceProjection, OhioSchoolSourceHandoff } from
 import { readOhioReciprocalWageSource } from './oh-reciprocal-wage-source.js';
 import {roundDollar} from '@/utils/decimal.js';
 import {buildOhioPaymentSource} from './oh-payment-source.js';
-import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
+import { readW2StateLocalRows } from '@/engine/forms/w2-state-local.js';
 import { assertCode3DisabilityPensionSources } from '@/engine/forms/form-1099-r-disability-source.js';
 import type {OhioPaymentFacts} from '@/models/ohio-payments.js';
 import type {OhioResidencyFacts} from "@/models/ohio-residency.js";
@@ -823,7 +823,7 @@ export function buildOhioResidentReturnInput(
   const filingStatus = mapFilingStatus(federalResult.filingStatus);
   const w2s = taxInput.w2s ?? [];
   const actualW2Rows = w2s.map((w2, index) => w2.stateLocalSources === undefined
-    ? undefined : calculateW2StateLocalSources(taxInput, index, w2.stateLocalSources));
+    ? undefined : readW2StateLocalRows(taxInput, index, w2.stateLocalSources));
   if (actualW2Rows.some(source => source !== undefined) && overlay.ohioWithholdingOverride !== undefined) {
     throw new Error("Ohio actual W2 withholding sources do not accept a scalar withholding override");
   }

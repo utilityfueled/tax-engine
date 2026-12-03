@@ -3,7 +3,7 @@ import Decimal from 'decimal.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { calculateFederalTax } from '@/engine/federal.js';
-import { calculateW2StateLocalSources, type W2StateLocalSourcesResult } from '@/engine/forms/w2-state-local.js';
+import { readW2StateLocalRows } from '@/engine/forms/w2-state-local.js';
 import type { TaxYearInput } from '@/models/inputs.js';
 import type { CalculatedLine, TaxReturnResult } from '@/models/outputs.js';
 import { OhioResidencyFactsSchema, type OhioResidencyFacts } from '@/models/ohio-residency.js';
@@ -64,7 +64,7 @@ export function exactOhioSchoolArithmetic(input: unknown): typeof Decimal {
 export interface OhioSchoolSourceHandoff {
   readonly w2: {
     readonly input: TaxYearInput;
-    readonly rows: readonly (W2StateLocalSourcesResult | undefined)[];
+    readonly rows: readonly (ReturnType<typeof readW2StateLocalRows> | undefined)[];
   };
   reviewedFederal?: TaxReturnResult;
   residency?: { original: TaxYearInput['ohioResidency']; facts: OhioResidencyFacts };
@@ -235,7 +235,7 @@ export function buildOhioSchoolDistrictSource(
     if (w2.box12CodeQ !== undefined && money(w2.box12CodeQ, 'Box 12 Code Q').gt(0)) fail('reported combat pay requires its separate military compensation method');
     if (w2.militaryService?.activeDuty || money(w2.allocatedTips ?? '', 'allocated tips').gt(0)) fail('special ordinary wage/tip or military method is unsupported');
     const checked = currentW2Rows?.[coverage.w2Index]
-      ?? calculateW2StateLocalSources(input, coverage.w2Index, w2.stateLocalSources);
+      ?? readW2StateLocalRows(input, coverage.w2Index, w2.stateLocalSources);
     actualWages = actualWages.plus(money(w2.wages, 'W2 wages'));
     if (w2.accountHolder === 'spouse') spouseWages = spouseWages.plus(money(w2.wages, 'W2 wages'));
     for (const row of checked.stateRows) {
