@@ -4,6 +4,11 @@ taxYear: 2025
 irsReference: "https://www.irs.gov/instructions/i1040sca"
 
 lines:
+  - line: "5a-guided-precision"
+    description: "Determine exact precision when summing itemized state income tax payments"
+    formula: "The guided converter sizes its Decimal arithmetic for the line 5a payment sum when itemizing and state income tax or additional withholding is entered. Other deduction methods and unrelated state entries require no such sum. Preserve the original withholding reconciliation before choosing the deduction method."
+    irsRef: "Schedule A instructions line 5a"
+    testRef: "tests/guided-interview/guided-interview-bridge.test.ts::only sizes the itemized state-tax sum when that arithmetic is needed"
   - line: "5a-source-withholding"
     description: "Include actual non-W2 withholding once without another-schedule duplication"
     formula: "W2 state/local + actual INT/DIV/B/DA/NEC/MISC/G/K/W2G state withholding +1099R state/local withholding + in-year state payments/applied credits + separate additional income-tax payments minus actual non-W2 withholding deducted on other schedules.1099R state aliases count once; contradictory positive aliases reject."

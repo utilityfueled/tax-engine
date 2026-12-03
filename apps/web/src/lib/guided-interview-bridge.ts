@@ -448,17 +448,21 @@ export function buildScheduleAInput(deductionData: DeductionData | undefined, st
       sourceContext.originals, sourceContext.state, sourceContext.state.segmentation.stateCode ?? '', miscClaims,
     ).matchedAmount;
   }
-  const Money = Decimal.clone({
-    precision: ordinarySourcePrecision(deductionData, stateReturnData, matchedRetirement.toFixed(), matchedMisc.toFixed()),
-    rounding: Decimal.ROUND_HALF_UP,
-  });
+  let additionalStateLocalIncomeTaxes: string | undefined;
+  if (deductionData.method === "itemized" && (hasEnteredAmount(deductionData.stateLocalTaxes) || stateReturnData?.additionalStateWithholdingEntries?.length)) {
+    const Money = Decimal.clone({
+      precision: ordinarySourcePrecision(deductionData, stateReturnData, matchedRetirement.toFixed(), matchedMisc.toFixed()),
+      rounding: Decimal.ROUND_HALF_UP,
+    });
+    additionalStateLocalIncomeTaxes = new Money(parseGuidedCurrency(deductionData.stateLocalTaxes))
+      .plus(sumAdditionalStateWithholding(stateReturnData)).minus(matchedRetirement).minus(matchedMisc).toFixed();
+  }
   const fields = {
     nonW2IncomeTaxesDeductedElsewhere: deductionData.nonW2IncomeTaxesDeductedElsewhere,
     gamblingWinnings: deductionData.gamblingWinnings,
     ...(deductionData.method === "itemized" ? {
       medicalExpenses: deductionData.medicalExpenses,
-      additionalStateLocalIncomeTaxes: hasEnteredAmount(deductionData.stateLocalTaxes) || stateReturnData?.additionalStateWithholdingEntries?.length
-        ? new Money(parseGuidedCurrency(deductionData.stateLocalTaxes)).plus(sumAdditionalStateWithholding(stateReturnData)).minus(matchedRetirement).minus(matchedMisc).toFixed() : undefined,
+      additionalStateLocalIncomeTaxes,
       realEstateTaxes: deductionData.realEstateTaxes,
       personalPropertyTaxes: deductionData.personalPropertyTaxes,
       investmentInterestExpense: deductionData.investmentInterestExpense,

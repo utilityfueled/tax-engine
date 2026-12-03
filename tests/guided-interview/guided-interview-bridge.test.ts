@@ -6,7 +6,8 @@ import { completeRentalSource, completeNecSource, completeBusinessSection, compl
 import { completeBrokerageSource, completeDividendSource, completeInterestSource, completeTransactionSource } from "./complete-facts";
 import { completeHsaSources, completeW2Entry, startCompleteInterview as startInterview, completePersonalInfo, completeDependent, completeAocEligibility, completeEducationClaimant, completeHouseholdEmployee } from "./complete-facts";
 import Decimal from "decimal.js";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import * as sourcePrecision from "@/engine/state/pa-ordinary-source-precision";
 import { calculateFederalTax } from "@/engine/federal";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { roundDollar } from "@/utils/decimal";
@@ -1062,6 +1063,22 @@ describe("computeGuidedPreview", () => {
 // ── Schedule A conversion ──────────────────────────────────────────────────
 
 describe("buildScheduleAInput", () => {
+  // Spec: federal/schedule-a, 5a-guided-precision.
+  it("only sizes the itemized state-tax sum when that arithmetic is needed", () => {
+    const precision = vi.spyOn(sourcePrecision, "ordinarySourcePrecision");
+    try {
+      expect(buildScheduleAInput({ ...emptyDeductionData, method: "standard", stateLocalTaxes: "250" }, emptyStateReturnData)).toBeUndefined();
+      expect(buildScheduleAInput({ ...emptyDeductionData, method: "itemized", realEstateTaxes: "250" }, emptyStateReturnData))
+        .toEqual({ realEstateTaxes: "250" });
+      expect(precision).not.toHaveBeenCalled();
+      const paid = "123456789012345678901234567890.01";
+      expect(buildScheduleAInput({ ...emptyDeductionData, method: "itemized", stateLocalTaxes: paid }, emptyStateReturnData))
+        .toEqual({ additionalStateLocalIncomeTaxes: paid });
+      expect(precision).toHaveBeenCalledOnce();
+    } finally {
+      precision.mockRestore();
+    }
+  });
   it("returns undefined for undefined data", () => {
     expect(buildScheduleAInput(undefined)).toBeUndefined();
   });
