@@ -6,7 +6,7 @@ import { buildOhioResidentCreditSource, readOhioResidentCreditSource } from '@/e
 import type { TaxReturnResult } from '@/models/outputs.js';
 import { ohioResidentCreditFixture } from '../../fixtures/oh-resident-credit-sources.js';
 
-const work = vi.hoisted(() => ({ fullFederal: 0, allSha: 0, freshFederal: 0 }));
+const work = vi.hoisted(() => ({ fullFederal: 0, w2Source: 0, allSha: 0, freshFederal: 0 }));
 vi.mock('@noble/hashes/sha2.js', async original => {
   const actual = await original<typeof import('@noble/hashes/sha2.js')>();
   return { ...actual, sha256: Object.assign((bytes: Uint8Array) => {
@@ -14,6 +14,7 @@ vi.mock('@noble/hashes/sha2.js', async original => {
     try {
       const value = JSON.parse(new TextDecoder().decode(bytes));
       if (value && value.allLines && value.agi !== undefined && value.taxYear !== undefined) work.fullFederal++;
+      if (value?.version === 'w2-state-local-source-v1') work.w2Source++;
     } catch { /* Other actual SHA inputs need not be JSON. */ }
     return actual.sha256(bytes);
   }, actual.sha256) };
@@ -48,13 +49,12 @@ function error(run: () => unknown): string | undefined {
 it('resident source compares full fresh federal material without throwaway hashes', () => {
   const packet = completeFixture(), federal = calculateFederalTax(packet.input);
   const beforeInput = JSON.stringify(packet), beforeFederal = JSON.stringify(federal);
-  work.fullFederal = work.allSha = work.freshFederal = 0;
+  work.fullFederal = work.w2Source = work.allSha = work.freshFederal = 0;
   const context = buildOhioResidentCreditSource(packet.input, federal, packet.facts);
   expect(work.freshFederal).toBe(1);
   expect(work.fullFederal).toBe(0);
-  // Captured unchanged8cc build:23actualSHA calls, including2full-federal calls.
-  // The remaining21 include smaller identity/source/receipt/payment hashes.
-  expect(work.allSha).toBe(21);
+  expect(work.w2Source).toBe(1);
+  expect(work.allSha).toBe(20);
   expect(context.sourceCommitment).toBe('b63f2e873e5e39507d2a7ad930e821a9c8722215e145e9f4eceea47bdb60c6ec');
   expect(readOhioResidentCreditSource(context, packet.facts).sourceCommitment).toBe(context.sourceCommitment);
   expect(JSON.stringify(packet)).toBe(beforeInput);
