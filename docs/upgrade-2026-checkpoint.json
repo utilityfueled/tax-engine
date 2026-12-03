@@ -27,7 +27,8 @@
     "finalAdoptionInstructionsEvidence": "activeContinuation.dec03FinalAdoptionInstructions",
     "finalEarnedIncomeCreditAuthorityEvidence": "activeContinuation.dec03FinalEarnedIncomeCreditAuthority",
     "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
-    "currentCombinedCandidate": "activeContinuation.dec03CurrentIntegratedCommuterRelease",
+    "paDelawareCommuterRecoveryEvidence": "activeContinuation.dec03PaDelawareCommuterRecovery",
+    "currentCombinedCandidate": "activeContinuation.dec03CurrentRecoveryRelease",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -665,14 +666,41 @@
       "localHostedReceipt": ".local/upgrade-evidence/dec03-pa-de-local-hosted-6a0a4881b/loopback-preview/outcome.json",
       "localHostedReceiptSha256": "815a9461ba445010418519f5d0af14b2bce9f7911be0c04ced4d15a79e15bec7",
       "localHostedPhysicalReceiptSha256": "cab28f028e4a5c82baea48121307219d1ddcadc0a432bc111b3d5bbddce14701",
-      "open": "Protected deployed rehearsal and encrypted recovery of the retained other-state original. Final 2026 annual state forms and launch qualification remain pending."
+      "open": "Protected deployed rehearsal with a signed-in authorized test actor. For verified encrypted recovery see dec03PaDelawareCommuterRecovery. Final 2026 annual state forms and launch qualification remain pending."
+    },
+    "dec03PaDelawareCommuterRecovery": {
+      "source": "f3c9684f33b40e20d3e185734053ced001797156",
+      "result": "The optimized self-host app exported authenticated v3 with both originals. A clean Chromium profile restored and reopened a matching PA-40 packet, including 35 verified print positions and exact copies of the W-2 and filed Delaware PIT-NON. Deletion left zero cached originals. A missing PIT-NON produced a restorable draft with the PA-40 held. Previous pension-only v2 backups restore the exact pension original even when the Delaware claim is outstanding.",
+      "checks": "90 root tests, 99 isolated tests, 76 independent tests including an original-codec v2 round-trip, web typecheck, spec inventory and all 1,495 PA references passed. Verified scoped removal after authenticated hosted delete, including outdated local mirrors, using local test adapters.",
+      "receipt": ".local/upgrade-evidence/dec03-pa-de-encrypted-recovery/browser-format-v3/receipt.json",
+      "receiptSha256": "b55da0a73680202da214cf392c16c8c3ad51586780be2038fc0b6c653e75fd26",
+      "physicalReceiptSha256": "018262d37546f78f3831ea9cdcb2dc3c031ca5cb90672c3a8d94de574fb99bc2",
+      "independentLog": ".local/upgrade-evidence/dec03-pa-de-recovery-independent-v3/independent-exact-focus.log",
+      "localHostedReceiptSha256": "5ca10f3b4bbc78e206a9afcdea93a9f085dce7f2bb3d92b02dd762f4219313d0",
+      "localHostedReceipt": ".local/upgrade-evidence/dec03-pa-de-v3-local-hosted-f3c9684f3/loopback-v3-final/outcome.json",
+      "localHostedPhysicalReceiptSha256": "140cca3e486dee8c5c5bfb8c859a689954d99bd01a0ec08ba022003c098b376a",
+      "deployedStockPreviewReceiptSha256": "2ff264cbbef2de56742f9cede0cdaf418155cbb960dabd679628c7609a53ce12",
+      "deployedStockPreviewReceipt": ".local/upgrade-evidence/dec03-current-protected-preview/stock-receipt.json",
+      "nativeReceiptSha256": "ab82d9bd2e60f6e38a540499a4979a3b232f8309b689d0979e2cdc86636b7eb7",
+      "nativeReceipt": ".local/upgrade-evidence/dec03-pa-de-recovery-native-followup/native-f3c9684f3-verified-retained-artifacts/native-browser-and-runtime.json",
+      "open": "Named app-actor rehearsal on the deployed protected Preview. Native invalid-replacement and archive import were not exercised. Stock Preview source-map upload returned 403. Final 2026 state forms and state qualification are pending."
+    },
+    "dec03CurrentRecoveryRelease": {
+      "source": "f3c9684f33b40e20d3e185734053ced001797156",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/f3c9684f33b40e20d3e185734053ced001797156/schedule.log",
+      "status": "Published on main after verifying the Preview-only Vercel guard. The exact-source local checks use the unchanged gates and 15 pinned public sample originals. Protected stock Preview passed health and held private exports. Native ARM64 matched the first, reopened and restored packets with the same image. The runtime scan completed with zero critical and 70 high matches before advisory disposition. The combined release run remains open.",
+      "ciRuns": {"ci": 47229268440, "web": 47229268691, "docker": 47229268566},
+      "nativeScanBindingSha256": "7e2c53c3e5eada40566144c9a7eee04457be1c24e1f951753248dc9dba2b7b34",
+      "nativeScanDisposition": "The 199 advisory matches are identical to the previous ARM64 scan. Seventy high matches cover 24 advisories. The recorded Debian Trixie snapshot has no fixed version for these high matches. No owner acceptance or expiry has been recorded.",
+      "supplementalTests": {"source": "b3e6dbd2a26ac72d872dc6b76dd47c3b403f53d4", "result": "Nine integrated focused tests and lint passed. W-2 row edits preserved federal withholding and exact state/local cents. Pennsylvania joint paper controls held an incomplete packet and cleared both download links when the payment choice changed. Selected instrumentation hit 39 of 44 W-2 and 11 of 11 Pennsylvania joint UI functions. Full coverage remains unverified on this test revision."}
     },
     "dec03CurrentIntegratedCommuterRelease": {
       "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/30b3ad9c6c4b52aacdfe983c1cd3d95821a536da/schedule.log",
       "failedFirstAttempt": "The restricted local install could not resolve the public npm registry. Original logs saved in restricted-network-attempt. No release checks completed in that attempt.",
       "status": "Restarted from the same commit with the pinned 15 sample hashes, 49 PostgreSQL cases for each ledger run and original thresholds. Install, both ledger runs, package audits and initial checks passed. Coverage and browser completion are pending. GitHub queued CI 47225283316, Web 47225283477 and Docker 47225283497 for this source.",
-      "olderCandidateCoverage": "Exact bf8b8c310 recorded 88.68% branches and 89.86% functions. It failed the unchanged 90% functions threshold. This source predates the focused coverage additions."
+      "olderCandidateCoverage": "Exact bf8b8c310 completed with 34,280 coverage tests and 676 Chromium cases passed with five existing browser skips. It recorded 88.68% branches and 89.86% functions, failing the unchanged 90% functions threshold. This source predates the focused coverage additions.",
+      "olderCandidateBrowserReceiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be"
     },
     "dec03RetireeHostedPostgres": {
       "source": "ecffb3ebf7913df8b4f586e8ae16ac63fcd41ce6",
