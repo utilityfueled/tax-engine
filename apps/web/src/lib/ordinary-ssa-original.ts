@@ -31,7 +31,7 @@ function matchesMoney(printed: string, expected: string) {
     ? d(value.replace(/[$,]/gu, "")).eq(expected)
     : /^(?:NONE|-0-)$/iu.test(value) && d(expected).isZero();
 }
-export function ssaPaperDocuments(workspace: ReturnWorkspaceRecord, year: number | null | undefined) {
+export function ssaPaperDocuments(workspace: Pick<ReturnWorkspaceRecord, "documents">, year: number | null | undefined) {
   return workspace.documents.filter(
     (doc) =>
       !isGuidedSyntheticDocument(doc) &&

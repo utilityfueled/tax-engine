@@ -3,7 +3,8 @@ import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import type { GuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, onChange}: {
+export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requireRetireeOriginal = false, onChange}: {
+  requireRetireeOriginal?: boolean;
   state: GuidedFlowState; cacheId: string | null; value?: GuidedEmployerPension; onChange: (value: GuidedEmployerPension) => void;
 }) {
   const ira = state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;
@@ -53,16 +54,16 @@ export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, onCha
     <BooleanFact label="These were regular periodic payments from my own employer pension. I checked the payer, account, recipient, dates and Box 2a against the plan records." value={value.ownPeriodicEmployerPensionConfirmed} onChange={ownPeriodicEmployerPensionConfirmed => edit({ownPeriodicEmployerPensionConfirmed})} />
     <BooleanFact label="My payments are fully taxable. I had no after-tax investment, rollover, disability or survivor benefit, or public safety officer exclusion. Neither Box 2b checkbox is marked." value={value.noAfterTaxInvestmentOrRolloverConfirmed} onChange={noAfterTaxInvestmentOrRolloverConfirmed => edit({noAfterTaxInvestmentOrRolloverConfirmed})} />
     </>}
-    <BooleanFact label={`I checked all boxes on the original. My only income was this ${ira ? "IRA distribution" : "pension"} and one W-2. I use the standard deduction and have no dependents, other retirement items, credits, taxes or payments beyond withholding.`} value={value.otherBoxesAndItemsConfirmed} onChange={otherBoxesAndItemsConfirmed => edit({otherBoxesAndItemsConfirmed})} />
-    <label>{ira ? "IRA" : "Pension"} Copy B attachment
+    <BooleanFact label={`I checked all boxes on the original. My only income was this ${ira ? "IRA distribution" : "pension"} and ${requireRetireeOriginal ? "Social Security" : "one W-2"}. I use the standard deduction and have no dependents, other retirement items, credits, taxes or payments beyond withholding.`} value={value.otherBoxesAndItemsConfirmed} onChange={otherBoxesAndItemsConfirmed => edit({otherBoxesAndItemsConfirmed})} />
+    {!requireRetireeOriginal && <label>{ira ? "IRA" : "Pension"} Copy B attachment
       <select value={value.copyBDelivery ?? ""} onChange={event => edit({copyBDelivery:event.target.value as GuidedEmployerPension["copyBDelivery"],copyBSha256:undefined})}>
         <option value="">Select an answer</option>
         {cacheId && <option value="local-copy-b">Use my payer-issued one-page IRS-layout Copy B PDF</option>}
         <option value="separate-paper">I have the original paper Copy B and will attach it</option>
         <option value="not-required">I confirmed Box 4 withholding is zero</option>
       </select>
-    </label>
-    {value.copyBDelivery === "local-copy-b" && <label>Original Form 1099-R Copy B PDF
+    </label>}
+    {(value.copyBDelivery === "local-copy-b" || requireRetireeOriginal && cacheId) && <label>Original Form 1099-R Copy B PDF
       <input type="file" accept="application/pdf" onChange={event => void attach(event.target.files?.[0])} />
       {value.copyBSha256 && <span>Original {ira ? "IRA" : "pension"} Copy B matched in this browser.</span>}
     </label>}

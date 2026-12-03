@@ -1,0 +1,84 @@
+form: "Single senior with an employer pension and Social Security"
+taxYear: 2025
+irsReference: "2025 Instructions for Form 1040; Schedule 1-A; Publication 915."
+irs_instructions:
+  - https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf
+  - https://www.irs.gov/pub/irs-prior/f1040s1a--2025.pdf
+  - https://www.irs.gov/pub/irs-prior/p1040--2025.pdf
+  - https://www.irs.gov/pub/irs-prior/p915--2025.pdf
+scope:
+  - One living single U.S. taxpayer aged 65 or over with a timely employment-valid SSN, no dependents, and the standard deduction.
+  - One fully taxable Code 7 non-IRA employer pension with federal withholding and a matching original annual Copy B.
+  - One original SSA-1099 with ordinary nonnegative net benefits, no lump-sum election, and confirmed federal withholding.
+  - No W-2, other income or payments, federal credits, adjustments, itemized deductions, other Schedule 1-A deductions, estimated-tax penalty or alternative minimum tax.
+  - 2026 remains excluded from this filing-copy qualification.
+lines:
+  - line: "5a"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    testRefs:
+      - "tests/apps/web/ordinary-single-senior-retiree.test.ts::prints the tax and withholding on official Form 1040 and the enhanced deduction on Schedule 1-A"
+    description: "Leave blank when the employer pension is fully taxable."
+  - line: "5b"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "1099-R Box 2a matching Box 1."
+  - line: "6a"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "SSA-1099 Box 5, confirmed as Box 3 less Box 4."
+  - line: "6b"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    testRefs:
+      - "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the whole dollars reported for pension and benefits on the retained worksheet"
+    description: "After reconciling the exact source amounts, use the rounded Form 1040 lines 5b and 6a on the worksheet. For single taxpayers, compute provisional income as pension plus half of net Social Security. No benefits are taxable at or below $25,000. From $25,000 through $34,000, tax the lesser of half the excess and half the benefits. Above $34,000, add 85% of the upper-band excess to the lesser of $4,500 and half the benefits, limited to 85% of benefits."
+  - line: "9"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "Sum taxable pension and taxable benefits."
+  - line: "11a/11b"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "Adjusted gross income equals line 9."
+  - line: "12e"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "$15,750 plus $2,000 for an eligible single senior."
+  - line: "Schedule 1-A Part V and line 38"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the 85% taxable benefit cap and calculates the senior phaseout on taxable benefits"
+    description: "MAGI equals Form 1040 AGI when there are no foreign exclusions. Apply 6% of the excess over $75,000 to $6,000 for the eligible senior; carry the positive result to 1040 line 13b."
+  - line: "14/15"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "Sum the two deductions and deduct from AGI, flooring taxable income at zero."
+  - line: "16/24"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "Use the final 2025 single Tax Table for taxable income. No other taxes or credits apply to this path."
+  - line: "25b/25d/33"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    description: "Add exact 1099-R Box 4 and SSA-1099 Box 6 withholding before rounding to whole dollars."
+  - line: "34/35a/37"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::uses the final 2025 table and reports the ordinary pension, taxable Social Security and refund"
+    testRefs:
+      - "tests/apps/web/ordinary-single-senior-retiree.test.ts::reports a small balance due after adding withholding before rounding"
+    description: "Compare total payments with total tax; apply the full overpayment to refund or report the remaining balance due."
+  - line: "Original document inventory"
+    testRef: "tests/apps/web/ordinary-single-senior-retiree.test.ts::holds the existing retirement copy after a second source document is added"
+    description: "Require exactly one uploaded original SSA-1099 for the current return year and the separately stored pension Copy B. Recheck the upload inventory on confirmation, reopening, and preparing the packet."
+paper_copy:
+  - Require each source's separately verified local PDF identity before preview or download and recheck after reopening.
+  - Leave both W-2 wage lines blank. Include Schedule 1-A and retain the Social Security Benefits Worksheet in taxpayer records.
+  - Include the original 1099-R Copy B as a separate attachment when withholding was reported. Retain the original SSA-1099 with the taxpayer's records.
+fixtures:
+  single-senior-with-pension:
+    pension: 31000
+    benefits: 18000
+    pension_withheld: 1500
+    benefits_withheld: 300
+    taxable_benefits: 9600
+    agi: 40600
+    standard_deduction: 17750
+    enhanced_deduction: 6000
+    taxable_income: 16850
+    tax: 1787
+    total_withholding: 1800
+    refund: 13
+  capped-benefits-and-phaseout:
+    pension: 52100
+    benefits: 30000
+    taxable_benefits: 25500
+    agi: 77600
+    enhanced_deduction: 5844

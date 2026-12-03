@@ -248,6 +248,15 @@
       "note": "Single wage earner with one eligible school. Includes Schedule 3, Form 8863 and the taxpayer’s credit limit worksheet."
     },
     {
+      "key": "federal/ordinary-single-senior-retiree-paper",
+      "enginePath": "src/engine/forms/ordinary-single-senior-retiree.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-single-senior-retiree.test.ts::prints the tax and withholding on official Form 1040 and the enhanced deduction on Schedule 1-A"
+      ],
+      "note": "Single senior with fully taxable pension, own Social Security benefits, and the standard deduction. 2025 private paper rehearsal."
+    },
+    {
       "key": "federal/ordinary-w2-marketplace-paper",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-marketplace-paper.ts",

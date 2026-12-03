@@ -1,3 +1,4 @@
+import { calculateOrdinarySeniorRetiree } from "@/engine/forms/ordinary-single-senior-retiree.js";
 import { calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderMarketplaceAttachments } from "./ordinary-marketplace-paper.js";
 import { renderLlcAttachments } from "./ordinary-llc-paper.js";
@@ -137,7 +138,17 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: Omit<z.infer<typ
   return { paper, name, template, jointSpouse };
 }
 
-async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanceTreatment, primaryIpPin, confirmedRefundWithoutBank }: ReturnType<typeof checkPaperForm> & { primaryIpPin?: string; confirmedRefundWithoutBank?: true; largeBalanceTreatment?: OrdinaryW2PenaltyTreatment },
+type PaperFormRendering = {
+  paper: Omit<z.infer<typeof paperFacts>, "ipPinAssigned"> & { ipPinAssigned: boolean };
+  name: string;
+  template: Uint8Array;
+  jointSpouse?: z.infer<typeof spousePaperFacts>;
+  primaryIpPin?: string;
+  confirmedRefundWithoutBank?: true;
+  largeBalanceTreatment?: OrdinaryW2PenaltyTreatment;
+};
+
+async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanceTreatment, primaryIpPin, confirmedRefundWithoutBank }: PaperFormRendering,
   result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = [], primaryAgeBox = false) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
@@ -499,6 +510,39 @@ async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Par
     originalAttachment(paper.originalW2, input.copyB),
   ]);
   return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
+}
+
+/** Spec: spec/federal/ordinary-single-senior-retiree-paper.yaml */
+export async function prepareSingleSeniorRetireePaperForms(input: {
+  sources: Parameters<typeof calculateOrdinarySeniorRetiree>[0];
+  paper: unknown;
+  template: Uint8Array;
+  schedule1ATemplate: Uint8Array;
+  refundElection?: OrdinaryW2RefundElection;
+  refundWithoutBank?: RefundWithoutBank;
+}) {
+  const paper = paperFacts.parse(input.paper);
+  const taxpayer = TaxpayerSchema.parse(input.sources.taxpayer);
+  const name = [paper.firstName, paper.middleInitial].filter(Boolean).join(" ");
+  if (paper.taxYear !== 2025 || paper.taxYear !== taxpayer.taxYear ||
+      normalized(name) !== normalized(taxpayer.primary.firstName) ||
+      normalized(paper.lastName) !== normalized(taxpayer.primary.lastName) ||
+      paper.ssn !== taxpayer.primary.ssn.replaceAll("-", "") ||
+      (["street", "apt", "city", "state", "zip"] as const).some(key => normalized(paper[key] ?? "") !== normalized(taxpayer.address[key] ?? ""))) {
+    throw new Error("Confirm that this paper return belongs to the current taxpayer and tax year.");
+  }
+  const template = Uint8Array.from(input.template);
+  if (bytesToHex(sha256(template)) !== blanks[2025]) throw new Error("Unexpected Form 1040 revision.");
+  const { form1040, worksheet, senior } = calculateOrdinarySeniorRetiree(input.sources);
+  if (input.refundWithoutBank) confirmRefundWithoutBank(input.refundWithoutBank, 2025, form1040.lines["35a"]);
+  const taxpayerName = [name, paper.lastName].join(" ");
+  const [form, schedule1A, benefitsWorksheet] = await Promise.all([
+    renderPaperForm({ paper, name, template, confirmedRefundWithoutBank: input.refundWithoutBank ? true : undefined },
+      form1040, input.refundElection, [], true),
+    renderEnhancedSeniorSchedule1A(2025, input.schedule1ATemplate, taxpayerName, paper.ssn, senior),
+    renderRetirementBenefitsWorksheet(2025, taxpayerName, worksheet),
+  ]);
+  return { ...form, schedule1A, benefitsWorksheet };
 }
 
 export async function prepareRetirementBenefitsPaperPacket(input:WagePaperFormInput & {schedule1ATemplate?:Uint8Array;copyB?:Uint8Array}) {

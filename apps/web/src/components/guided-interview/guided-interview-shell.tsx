@@ -112,6 +112,7 @@ import { PremiumTaxCreditSourceDetails } from "./premium-tax-credit-source-detai
 import { SectionOtherTaxes } from "./section-other-taxes";
 import { SectionPayments } from "./section-payments";
 import { SectionReview } from "./section-review";
+import { SeniorRetireePaperSourceDetails } from "./senior-retiree-paper-source-details";
 import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-source-details";
 import { PACommuterEstimate } from "./pa-commuter-estimate";
 import { SectionStateReturn } from "./section-state-return";
@@ -812,6 +813,8 @@ function SectionContent({
           onJumpToSection={onJumpToSection}
           onScheduleBPartThreeChange={draft => onStateChange(updateGuidedScheduleBPartThree(state, draft))}
         >
+          <SeniorRetireePaperSourceDetails state={state} workspace={workspace}
+            documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />
           <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange} />
         </SectionReview>

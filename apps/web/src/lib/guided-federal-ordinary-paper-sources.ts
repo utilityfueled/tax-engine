@@ -61,6 +61,7 @@ export { hasGuidedEmployerHsa };
 export type FederalOrdinaryW2CopyBDelivery = "uploaded-original" | "separate-paper";
 
 export interface GuidedFederalOrdinaryPaperDraft {
+  seniorRetiree?: import("./guided-single-senior-retiree").GuidedSeniorRetireeDraft;
   copyBDelivery: FederalOrdinaryW2CopyBDelivery | "";
   paperStatutoryEmployee?: boolean | null;
   copyBDocumentId: string;
@@ -174,7 +175,7 @@ const specialBoxes = [
 ] as const;
 const payrollAmounts = ["wages", "federalWithheld", "socialSecurityWages", "socialSecurityWithheld", "medicareWages", "medicareWithheld"] as const;
 
-function meaningful(value: unknown): boolean {
+export function meaningful(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(meaningful);
   if (value == null || value === false || value === "") return false;
   if (typeof value === "object") return Object.values(value).some(meaningful);

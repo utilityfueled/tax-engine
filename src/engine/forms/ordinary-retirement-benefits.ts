@@ -1,7 +1,7 @@
 /** Spec: spec/federal/ordinary-w2-social-security.yaml */
 import {z} from "zod";
 import type {Taxpayer} from "@/models/inputs.js";
-import {d} from "@/utils/decimal.js";
+import {d, roundDollar} from "@/utils/decimal.js";
 import {calculateSocialSecurityBenefitsWorksheet} from "./social-security-benefits-worksheet.js";
 
 const amount = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/u);
@@ -18,7 +18,7 @@ export const RetirementEvidence = z.strictObject({
 });
 
 export function reconcileRetirementBenefits(taxpayer:Taxpayer, wages:string, statement:z.output<typeof RetirementStatement>,
-  evidence:z.output<typeof RetirementEvidence>, wageReference:string) {
+  evidence:z.output<typeof RetirementEvidence>, wageReference:string, wholeDollarWorksheet = false) {
   const normalize = (v:string) => v.trim().replace(/\s+/gu," ").toUpperCase();
   const person = taxpayer.primary;
   const ssn = person.ssn?.replaceAll("-","");
@@ -29,6 +29,7 @@ export function reconcileRetirementBenefits(taxpayer:Taxpayer, wages:string, sta
       !d(statement.priorYearBenefitsAmount).isZero() || d(statement.federalWithheld).plus(evidence.medicarePremiums).gt(statement.benefitsPaid)) {
     throw new Error("Reconcile the beneficiary, year, benefits, premiums and withholding on the original SSA-1099.");
   }
+  const benefits = d(statement.netBenefits);
   return calculateSocialSecurityBenefitsWorksheet({taxYear:taxpayer.taxYear,filingStatus:"single",
-    benefitsReceived:d(statement.netBenefits),otherIncome:d(wages),taxExemptInterest:d(0)});
+    benefitsReceived:wholeDollarWorksheet ? roundDollar(benefits) : benefits,otherIncome:d(wages),taxExemptInterest:d(0)});
 }
