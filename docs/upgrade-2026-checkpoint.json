@@ -4,6 +4,9 @@
     "singleWorkerBlindnessEvidence": "activeContinuation.dec03SingleWorkerBlindness",
     "ohioResidentDualWithholdingEvidence": "activeContinuation.dec03OhioResidentDualWithholding",
     "marketplacePaperEvidence": "activeContinuation.dec03MarketplacePaper",
+    "singleSeniorRetireeEvidence": "activeContinuation.dec03SingleSeniorRetireePaper",
+    "wageSocialSecurityRoundingEvidence": "activeContinuation.dec03WageSocialSecurityRounding",
+    "aiReceiptReconciliationEvidence": "activeContinuation.dec03AiReceiptReconciliation",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
@@ -498,6 +501,29 @@
       "receipt": ".local/upgrade-evidence/dec03-oh-reciprocal-resident-copy/summary.json",
       "sha256": "7a9cd9cd1e5782e824e12b4897c028d989e9a0370b7d07ab0e88ea6b3c4393ca",
       "status": "2025 exact isolated self-host and signed-in HTTPS hosted rehearsals reopened the original and identified Ohio and federal returns. Ohio showed $522 tax, $600 Ohio withholding and $78 refund. The first two Ohio return pages were checked for the PA-40 attachment. Stock held downloads. 67 integrated tests passed, following 112 isolated targeted tests."
+    },
+    "dec03SingleSeniorRetireePaper": {
+      "source": "05f39fd1f33a78473a8bf0ff783fca035f9d78fb",
+      "irsSources": ["https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf", "https://www.irs.gov/pub/irs-prior/f1040s1a--2025.pdf", "https://www.irs.gov/pub/irs-prior/p1040--2025.pdf", "https://www.irs.gov/pub/irs-prior/p915--2025.pdf"],
+      "receipt": ".local/upgrade-evidence/dec03-senior-pension-ssa/review-fixed/summary.json",
+      "sha256": "44e0be14aee6156cd0247418b588581eeb6056627a4a19bbf1380945742ced3e",
+      "status": "2025 optimized self-host and signed-in isolated hosted HTTPS reopened the identified Form 1040, Schedule 1-A, retained worksheet and both unchanged originals. The uploaded additional W-2 held the filing controls immediately and after reload. Stock hosted and signed-out blank requests returned 404.",
+      "tests": "26 integrated targeted tests, web types, all 11,427 spec references and selective clean-index inventory check passed. Independent software review found stale-source and worksheet rounding gaps; both fixed with reproduced regressions and repeat browser verification.",
+      "open": "Final 2026 general instructions, tax reviewer, publisher source code and filing approval. Local hosted proof does not qualify a deployed Preview."
+    },
+    "dec03WageSocialSecurityRounding": {
+      "source": "16a2af8988816969aa1db97bd9ffec701aa0da15",
+      "irsSources": ["https://www.irs.gov/instructions/i1040gi", "https://www.irs.gov/pub/irs-prior/p915--2026.pdf#page=17"],
+      "receipt": ".local/upgrade-evidence/dec03-wage-ssa-whole-dollar/main-focused.log",
+      "status": "Wages and benefits on the retained worksheet now agree with the whole-dollar values printed on the return. Exact source verification is retained. The 2026 authority gate was exercised.",
+      "tests": "42 integrated targeted tests and three governing spec lines passed. Both year-specific rounding regressions failed before correction."
+    },
+    "dec03AiReceiptReconciliation": {
+      "source": "91df2dc812eb77a66510df255b4f8a7b6a1c6c49",
+      "receipts": [".local/upgrade-evidence/dec03-ai-receipt-reconciliation/operator-rule-red.log", ".local/upgrade-evidence/dec03-ai-receipt-reconciliation/operator-pg16-focused.log", ".local/upgrade-evidence/dec03-ai-receipt-reconciliation/main-pg-focused.log"],
+      "status": "A duplicate ordinary provider receipt records a reconciliation reason. The second attempt retains its hold with zero debit and the request cannot dispatch again. Recovery checks both the explicit receipt and authoritative reference against priced identifiers. A conflicting identifier retained from a prior unknown response stays held for provider investigation.",
+      "tests": "Four invalid recovery paths debited before the fix. Independent review of the revised patch passed. 146 isolated and 111 integrated tests passed on PostgreSQL 16.16 with mocked providers. Web types and all 30 governing spec references passed.",
+      "open": "Exact integrated release checks and independent live-provider qualification. No promotion or provider spend."
     },
     "dec03MarketplacePaper": {
       "source": "23edb52c2bb34898e7136caec7d6c16917122b3a",

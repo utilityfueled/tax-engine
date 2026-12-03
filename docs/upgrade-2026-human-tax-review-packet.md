@@ -38,6 +38,16 @@ records the exact self-host and isolated hosted browser specimens.
 [IRS Publication 501](https://www.irs.gov/publications/p501) ·
 [IRS Form 8962](https://www.irs.gov/forms-pubs/about-form-8962).
 
+For the single senior with a fully taxable employer pension and Social
+Security, independently reconcile both original statements, the whole-dollar
+benefits worksheet, combined withholding, the age and enhanced deductions and
+the $13 refund. Check what the taxpayer attaches and keeps. The wage-and-benefits
+boundary fixture also needs review because using unrounded amounts from the
+statements changes the worksheet and can change the tax-table result. The
+[checklist](upgrade-2026-checkpoint.json) records the private test evidence.
+[2025 IRS Form 1040 instructions](https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf) ·
+[2026 Publication 915](https://www.irs.gov/pub/irs-prior/p915--2026.pdf#page=17).
+
 ### December 1 final federal form transfers
 
 Use the newly published blanks for these checks. Record the year and
