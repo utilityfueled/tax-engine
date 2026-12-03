@@ -4,7 +4,7 @@
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Reopen the single W-2 on final-table protected Preview 8734ce35e once the existing synthetic account credentials are restored. The independent reviewer and final 2026 Form 1040 instructions remain outstanding.",
-      "Verify the identified state packets on protected hosting and qualify the Ohio married couple with two W-2 earners and a joint filing credit.",
+      "Verify the identified state packets on protected hosting and advance a 2026 part-year wage earner with actual dated income and withholding.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "6d80a4ec2",
+    "latestScopedApplicationCommit": "5db361fa6",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -493,7 +493,29 @@
       "pennsylvaniaReceipt": ".local/upgrade-evidence/dec03-pa-overtime/verified-pa40.json",
       "priorEvidence": "activeContinuation.dec03OneEarnerAndPriorTax",
       "ohioJoint": "6d80a4ec2: two full-year 2025 residents with one W-2 and $600 Ohio withholding reopened the federal return, Ohio packet and original. Primary earner at $35,000: $456 Ohio tax, $144 refund. Spouse earner at $34,250: $396 tax after the $40 exemption credit, $204 refund. The browser began with a saved household. Attach employer Copy 2 to the mailed Ohio return.",
-      "ohioJointReceipt": ".local/upgrade-evidence/dec03-oh-joint/summary.json"
+      "ohioJointReceipt": ".local/upgrade-evidence/dec03-oh-joint/summary.json",
+      "linuxSingleW2": {
+        "source": "568fa4f0f",
+        "run": "https://github.com/utilityfueled/tax-engine/actions/runs/47080370503",
+        "result": "Native linux/amd64 release image. Stock form endpoint returned 404. Single employee entered the return from a blank workspace and reopened the identified Form 1040 and original W-2; $35,000 wages, $2,000 withholding, $2,023 tax and $23 due. Fifteen physical cells and three blank regions verified on both copies."
+      },
+      "ordinaryRefund": "652c8ec4e: the same single employee with $2,500 withheld gets a $477 refund. On local optimized self-host, both outcomes passed before and after reopen including 48 comparisons of rendered checkbox ink and both sets of 26 bank-field positions. The refund account was re-entered after reopen and changed from checking to savings. The separate native payment-voucher build 47083062241 was queued when checked.",
+      "ohioTwoEarners": {
+        "source": "060d7c859",
+        "receipt": ".local/upgrade-evidence/dec03-oh-joint-two-w2/summary.json",
+        "result": "Two employed 2025 full-year residents: at $20,000/$15,000 the separate spouse earnings statement and $68 joint credit produce a $212 refund. At $20,000/$14,250 the $40 exemption credit and $59 joint credit give $263. Independent physical-cell checks of all seven pages before and after reopen. Started with prefilled household and Ohio facts."
+      },
+      "ohioLateBalance": {
+        "source": "49fe6f43e",
+        "receipt": ".local/upgrade-evidence/dec03-oh-joint-two-w2/december-balance/printed-state-checks.json",
+        "result": "Same-day electronic payment scheduled December 3 on an unassessed 2025 joint account: $100 unpaid tax, $4 interest and $104 due. No payment was submitted. Scratch full default-timeout run: 33,957 passed, 96 skipped (4 workers)."
+      },
+      "municipalEmployee": {
+        "source": "3eecb48fb",
+        "receipt": ".local/upgrade-evidence/dec03-governmental-457b/summary.json",
+        "result": "Fictional municipal employee entered the original governmental 457(b) Box 12 EE in the ordinary interview. Two years, 12 files: initial and reopened 1040, optional check voucher and byte-identical employer Copy B. $55,000 wages, $4,400 withheld, $75 due in 2025 and $23 due in 2026. A $1,000 lower-income contribution also passed the separate $100 Saver’s Credit test."
+      },
+      "specialW2": "5db361fa6: a prior confirmation with matching W-2 bytes could omit codes TP, P or Q from the wage-only route. Fresh and reopened originals now reconcile each printed amount to entered income; 54 focused checks passed."
     },
     "dec03OneEarnerAndPriorTax": {
       "jointSavings": "65b471fcc: 2026 one wage earner, one domestic savings statement, $453 tax and $1,547 refund. Four self-host filing-copy sessions, 2025/26, and two stock authenticated hosted-mode 2026 save/reopen checks.",
