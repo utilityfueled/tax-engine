@@ -36,7 +36,8 @@ lines:
   - line: "uploaded-payroll-contribution-codes"
     description: "Reconcile retirement deferrals and qualified overtime on the employee's actual Copy B."
     formula: >-
-      Match Code D and Code AA separately, to the cent, to the payroll used in the paper calculation.
+      Match each elective deferral in Box 12 (D, E, F, G, H, S, AA, BB and EE) separately, to the cent,
+      to the payroll used in the paper calculation. An omitted code on a saved return can hide a Form 8880 credit.
       For 2026 also match Code TT, the W-2 qualified overtime amount. Check all four Box 12 slots.
       A contribution entered without the corresponding printed code, or an unentered printed amount,
       requires reconciliation when first confirmed and when the original is read from a saved return.
@@ -44,6 +45,7 @@ lines:
       Authority: https://www.irs.gov/instructions/iw2w3
     testRef: "tests/apps/web/ordinary-w2-original-payroll.test.ts::reconciles each payroll code independently against the printed annual Copy B"
     testRefs:
+      - "tests/apps/web/ordinary-w2-original-identity.test.ts::rechecks retirement contributions on the actual Copy B after reopening"
       - "tests/apps/web/ordinary-w2-saver-credit.test.ts::reopens a saver credit only when the original W-2 carries the claimed contribution"
   - line: "copy-b-uncollected-tax"
     description: "Reconcile printed Box 12 amounts that require additional employment tax."

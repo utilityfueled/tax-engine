@@ -58,7 +58,7 @@ function checkPrintedPayrollCodes(actual: PrintedCopyB, payroll: W2EntryData) {
       throw new Error(`Box 12 Code ${entry.code} requires an additional form. ${required}`);
     }
   }
-  for (const code of ["D", "AA", "TT"] as const) {
+  for (const code of ["D", "E", "F", "G", "H", "S", "AA", "BB", "EE", "TT"] as const) {
     const entries = actual.box12Entries?.filter(entry => entry.code === code);
     const entered = parseGuidedCurrency(payroll[`box12Code${code}`]);
     const printed = parseGuidedCurrency(entries?.[0]?.amount);

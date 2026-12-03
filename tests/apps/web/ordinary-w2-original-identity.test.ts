@@ -105,3 +105,16 @@ it.each([2025, 2026] as const)("requires dependent-care benefits review for the 
     await expect(source.reopen(source.legacyConfirmation())).rejects.toThrow(/Box 10|dependent care benefits/i);
   } finally { await deleteCachedWorkspaceDocumentFiles(source.workspace.id); }
 });
+
+describe.each(["E", "F", "G", "H", "S", "BB", "EE"])("Box 12 retirement code %s", code => {
+  it("rechecks retirement contributions on the actual Copy B after reopening", async () => {
+    const source = await withOriginal(2026, { box12: [["DD", "100.00"], [code, "600.01"]] });
+    try {
+      const mismatch = new RegExp(`Box 12 Code ${code}\\b`);
+      await expect.soft(source.firstConfirmation()).rejects.toThrow(mismatch);
+      await expect.soft(source.reopen(source.legacyConfirmation())).rejects.toThrow(mismatch);
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
+    }
+  });
+});
