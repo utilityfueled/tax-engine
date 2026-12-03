@@ -5,6 +5,7 @@ import type { QualifiedFilingForm, QualifiedFilingScenario } from "@/pdf/filing-
 import { buildFilingReturn } from "@/pdf/filing-return.js";
 import { simpleW2Fixture } from "../fixtures/simple-w2.js";
 import { execFileSync } from "../helpers/file-stdin-exec.js";
+import { printedRows } from "./printed-page-text.js";
 import { REVIEW_PDF_NOTICE } from "@/pdf/export-policy.js";
 
 // Synthetic pipeline seam only. The shipped registry stays empty and no real
@@ -72,7 +73,7 @@ beforeEach(() => {
   mocks.calculate.mockReturnValue({ taxYear: 2025, scheduleB: { partThreeComplete: true } });
   complete = vi.fn();
   render = vi.fn(async () => { const doc = await PDFDocument.create(); doc.addPage(); return doc; });
-  mocks.registry.synthetic = { id: "synthetic", taxYear: 2025, ruleVersion: "synthetic-test", independentTaxReview: "synthetic test only", independentSecurityReview: "synthetic test only", releaseApproval: "synthetic test only", validateCompleteInput: complete, selectForms: () => ["1040"], forms: { "1040": { id: "1040", taxYear: 2025, filename: "synthetic.pdf", sha256, finalRevision: "synthetic test only", officialSource: "https://example.invalid/synthetic", independentMappingReview: "synthetic test only", render } } };
+  mocks.registry.synthetic = { id: "synthetic", taxYear: 2025, publisher: { sourceCode: "TsT", assignmentReference: "synthetic fixture only" }, ruleVersion: "synthetic-test", independentTaxReview: "synthetic test only", independentSecurityReview: "synthetic test only", releaseApproval: "synthetic test only", validateCompleteInput: complete, selectForms: () => ["1040"], forms: { "1040": { id: "1040", taxYear: 2025, filename: "synthetic.pdf", sha256, finalRevision: "synthetic test only", officialSource: "https://example.invalid/synthetic", paperAcceptanceBasis: "synthetic fixture only", sourceCodePosition: { x: 48, y: 44, footerRight: 140, footerTop: 64 }, independentMappingReview: "synthetic test only", render } } };
 });
 
 describe("complete-data filing pipeline remains distinct from review export", () => {
@@ -114,10 +115,33 @@ print(json.dumps({
       fields: [],
       annotations: [[["/Text", "Synthetic cover note"]], [["/Text", "Synthetic attachment note"]]],
       pages: [
-        ["Synthetic", "cover", "COVER-900-70-0011"],
-        ["Synthetic", "attachment", "ATTACHMENT-900-70-0022"],
+        ["Synthetic", "cover", "COVER-900-70-0011", "TsT"],
+        ["Synthetic", "attachment", "ATTACHMENT-900-70-0022", "TsT"],
       ],
     });
+  });
+  it("prints the assigned software code once on each generated form", async () => {
+    const { cover } = await registerSyntheticPacket();
+    cover.renderForm.mockImplementationOnce(async (_input, _result, bytes) => {
+      const doc = await PDFDocument.load(bytes);
+      doc.addPage();
+      return doc;
+    });
+    const packet = await buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic");
+    const pages = await printedRows(packet.contents, [1, 2, 3]);
+    const marks = pages.map(rows => rows.filter(item => item.str === "TsT").map(item => item.transform.slice(4)));
+    expect(marks).toEqual([[[48, 44]], [], [[48, 44]]]);
+  });
+  it.each([["", "record"], ["TES7", "record"], ["TST", ""]])("requires an assigned publisher code and its record", async (sourceCode, assignmentReference) => {
+    mocks.registry.synthetic = { ...scenario(), publisher: { sourceCode, assignmentReference } };
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/publisher/i);
+    expect(mocks.calculate).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
+  });
+  it.each([{ x: 35, y: 44 }, { x: 48, y: 35 }, { x: 132, y: 44 }, { x: 48, y: 62 }, { x: 270, y: 370 }])("rejects a misplaced publisher mark at %j", async position => {
+    const form = { ...scenario().forms["1040"], sourceCodePosition: { ...scenario().forms["1040"].sourceCodePosition, ...position } };
+    mocks.registry.synthetic = { ...scenario(), forms: { "1040": form } };
+    await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/lower left/);
   });
   it("rejects a mismatched attachment pin before running either AcroForm renderer", async () => {
     const { cover, attachment, coverPath, attachmentPath } = await registerSyntheticPacket();
@@ -186,7 +210,7 @@ print(json.dumps({
     await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/form|attachment/);
     expect(render).not.toHaveBeenCalled();
   });
-  it.each([{ taxYear: 2026 }, { filename: "../private.pdf" }, { sha256: "unknown" }, { finalRevision: "" }, { independentMappingReview: "" }, { officialSource: "http://example.invalid" }])("rejects invalid form metadata %j", async change => {
+  it.each([{ taxYear: 2026 }, { filename: "../private.pdf" }, { sha256: "unknown" }, { finalRevision: "" }, { independentMappingReview: "" }, { paperAcceptanceBasis: "" }, { sourceCodePosition: { x: NaN, y: 44, footerRight: 140, footerTop: 64 } }, { officialSource: "http://example.invalid" }])("rejects invalid form metadata %j", async change => {
     mocks.registry.synthetic = { ...scenario(), forms: { "1040": { ...scenario().forms["1040"], ...change } } };
     await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic")).rejects.toThrow(/revision|review/);
     expect(mocks.read).not.toHaveBeenCalled();

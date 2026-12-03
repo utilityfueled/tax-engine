@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, PDFNumber, StandardFonts } from "pdf-lib";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { getRulePack } from "@/models/rule-pack-metadata.js";
 import { calculateFederalTax } from "@/engine/federal.js";
@@ -32,6 +32,10 @@ export async function buildFilingReturn(
     throw new Error("Filing exports are unavailable for this scenario until independent qualification and release approval are complete.");
   }
   const scenario = QUALIFIED_FILING_SCENARIOS[scenarioId];
+  const publisher = scenario.publisher;
+  if (!publisher || !/^[A-Za-z]{3}$/.test(publisher.sourceCode) || !publisher.assignmentReference?.trim()) {
+    throw new Error("The federal paper publisher requires its assigned IRS source code and assignment record.");
+  }
   const input = TaxYearInputSchema.parse(rawInput);
   const year = input.taxpayer.taxYear;
   const rule = getRulePack(year);
@@ -57,7 +61,9 @@ export async function buildFilingReturn(
     const form = scenario.forms[id];
     if (form.id !== id || form.taxYear !== year || !/^[a-z0-9][a-z0-9._-]*\.pdf$/i.test(form.filename)
       || !/^[a-f0-9]{64}$/.test(form.sha256) || !form.finalRevision.trim()
-      || !form.independentMappingReview.trim() || !/^https:\/\//.test(form.officialSource)) {
+      || !form.independentMappingReview.trim() || !form.paperAcceptanceBasis?.trim() || !/^https:\/\//.test(form.officialSource)
+      || !Number.isFinite(form.sourceCodePosition?.x) || !Number.isFinite(form.sourceCodePosition?.y)
+      || !Number.isFinite(form.sourceCodePosition?.footerRight) || !Number.isFinite(form.sourceCodePosition?.footerTop)) {
       throw new Error("A required final form revision or mapping review is invalid.");
     }
     return form;
@@ -78,6 +84,21 @@ export async function buildFilingReturn(
       throw new Error("A review or empty document cannot be included in a filing export.");
     }
     await flattenForm(doc.getForm(), { requireCurrentAppearances: true });
+    const firstPage = doc.getPage(0);
+    const crop = firstPage.getCropBox();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const size = 8;
+    const { x, y, footerRight, footerTop } = form.sourceCodePosition;
+    const userUnit = firstPage.node.lookupMaybe(PDFName.of("UserUnit"), PDFNumber)?.asNumber() ?? 1;
+    const ascent = font.heightAtSize(size, { descender: false });
+    const descent = font.heightAtSize(size) - ascent;
+    // Rev. Proc. 2026-31 §2.5.14 reserves the left and bottom half-inch for printing.
+    if (firstPage.getRotation().angle !== 0 || userUnit !== 1 || x <= crop.x + 36 || y - descent <= crop.y + 36
+      || footerRight > crop.x + crop.width / 2 || footerTop > crop.y + crop.height / 2
+      || x + font.widthOfTextAtSize(publisher.sourceCode, size) > footerRight || y + ascent > footerTop) {
+      throw new Error("The reviewed software source code position is outside the lower left of the first page.");
+    }
+    firstPage.drawText(publisher.sourceCode, { x, y, size, font });
     for (const page of await packet.copyPages(doc, doc.getPageIndices())) packet.addPage(page);
   }
   packet.setTitle(`Tax return ${year}`);

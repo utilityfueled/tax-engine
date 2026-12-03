@@ -10,6 +10,19 @@ notes: |
   2025 instructions and table for the positive control. The taxpayer must
   sign and date the printed return and attach the employee Copy B.
 lines:
+  - line: "Federal paper software source identification"
+    description: "Identify the publisher of a qualified computer-prepared individual return."
+    formula: |
+      A public federal paper packet requires the publisher's assigned three-letter IRS
+      software source code and its assignment record. Print the code at the reviewed
+      bottom-left position on the first page of each software-generated return form
+      or schedule, ordinarily beneath or left of its Paperwork Reduction Act notice.
+      Keep the entire printed identifier clear of the left and bottom half-inch margins
+      and within the exact form's reviewed footer area. Preserve the assigned letter case. Keep employee originals intact. The mapping review records the
+      applicable official-master or substitute-form approval basis for each form.
+      A payment voucher is a separate payment document with its own specifications.
+    irsRef: "Revenue Procedure 2026-31 sections 2.2.1, 2.5.14 and 6.2.2, https://www.irs.gov/irb/2026-44_irb"
+    testRef: "tests/pdf/filing-return.test.ts::prints the assigned software code once on each generated form"
   - line: "Form 1040 mailing address"
     description: "Find the mailing address for a reviewed annual paper return"
     formula: |

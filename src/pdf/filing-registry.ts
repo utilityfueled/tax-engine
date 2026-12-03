@@ -10,6 +10,12 @@ export interface QualifiedFilingForm {
   readonly finalRevision: string;
   readonly officialSource: string;
   readonly independentMappingReview: string;
+  /** Approval record or documented official-master reproduction basis for this revision. */
+  readonly paperAcceptanceBasis: string;
+  /** First-page baseline and clear footer limits measured on this exact form, in PDF points. */
+  readonly sourceCodePosition: {
+    readonly x: number; readonly y: number; readonly footerRight: number; readonly footerTop: number;
+  };
   /** A dedicated final-form renderer. Review mappings must never be registered. */
   readonly render: (input: TaxYearInput, result: TaxReturnResult, template: Uint8Array) => Promise<PDFDocument>;
 }
@@ -18,6 +24,7 @@ export interface QualifiedFilingScenario {
   readonly id: string;
   readonly taxYear: number;
   readonly ruleVersion: string;
+  readonly publisher: { readonly sourceCode: string; readonly assignmentReference: string };
   readonly independentTaxReview: string;
   readonly independentSecurityReview: string;
   readonly releaseApproval: string;
