@@ -16,8 +16,8 @@ const person = { firstName: "Jordan", middle: "A", lastName: "Example", ssn: "11
 const filename = "example-employee-w2-2026.pdf";
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 
-async function employeeCopy() {
-  const doc = await PDFDocument.load(await ordinaryW2CopyB(2026, { wages: "35000.00", federalWithheld: "2000.00" }));
+async function employeeCopy(withholding) {
+  const doc = await PDFDocument.load(await ordinaryW2CopyB(2026, { wages: "35000.00", federalWithheld: withholding + ".00" }));
   const form = doc.getForm();
   // Use the official upper employee panel, leaving the second employer panel empty.
   const fields = form.getFields().filter(field => field.getName().includes(".CopyB_Top[0]."));
@@ -32,7 +32,7 @@ async function employeeCopy() {
   return Buffer.from(await doc.save());
 }
 
-async function enterReturn(page, source) {
+async function enterReturn(page, source, withholding) {
   const button = name => page.getByRole("button", { name, exact: typeof name === "string" });
   const text = name => page.getByRole("textbox", { name, exact: typeof name === "string" });
   const label = name => page.getByLabel(name, { exact: true });
@@ -78,7 +78,7 @@ async function enterReturn(page, source) {
   if (await more.locator("..").getAttribute("open") === null) await more.click();
   await button(/confirm all \d+ highlighted document-detected values/i).click();
   await expect(text(/^Box 1 — Wages, tips, other comp/)).toHaveValue(/^35,?000\.00$/);
-  await expect(text(/^Box 2 — Federal income tax withheld/)).toHaveValue(/^2,?000\.00$/);
+  assert.equal((await text(/^Box 2 — Federal income tax withheld/).inputValue()).replaceAll(",", ""), withholding + ".00");
   await label("Original W-2 tax year").fill("2026");
   await text(/^Employer name\b/).fill(person.employer);
   await text(/^Employer EIN \(Box b\)/).fill(person.ein);
@@ -124,9 +124,64 @@ async function enterReturn(page, source) {
   return returnPath;
 }
 
-async function filingCopy(page, source) {
+// Sample the interior of each checkbox on the rendered paper against the official blank.
+const boxes = [
+  [1,568,637.3,true], [1,482.4,589.5,false], [1,525.6,589.5,false],
+  [1,95.6,578,true], [1,138.8,578,false], [1,518.4,512,false], [1,554.4,512,true],
+  [1,165.6,488.5,true], [2,432,176.25,false], [2,540,176.25,true],
+  [2,377.4,236,"checking"], [2,435,236,"savings"],
+];
+async function checkboxInk(bytes) {
+  const { getDocument } = await import("../../apps/web/node_modules/pdfjs-dist/legacy/build/pdf.mjs");
+  const fonts = new URL("../../apps/web/node_modules/pdfjs-dist/standard_fonts/", import.meta.url);
+  const task = getDocument({ data: Uint8Array.from(bytes), standardFontDataUrl: fonts.pathname, useWorkerFetch: false });
+  const doc = await task.promise;
+  const counts = [];
+  try {
+    for (const pageNumber of [1, 2]) {
+      const pdfPage = await doc.getPage(pageNumber);
+      const viewport = pdfPage.getViewport({ scale: 3 });
+      const canvas = doc.canvasFactory.create(viewport.width, viewport.height);
+      try {
+        await pdfPage.render({ canvasContext: canvas.context, viewport }).promise;
+        for (const [number,x,y] of boxes) {
+          if (number !== pageNumber) continue;
+          const left = Math.ceil(3 * (x + 1.5));
+          const top = Math.ceil(viewport.height - 3 * (y + 6.5));
+          const width = Math.floor(3 * (x + 6.5)) - left;
+          const height = Math.floor(viewport.height - 3 * (y + 1.5)) - top;
+          const { data } = canvas.context.getImageData(left, top, width, height);
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i] + data[i + 1] + data[i + 2] < 330) count++;
+          }
+          counts.push(count);
+        }
+      } finally {
+        doc.canvasFactory.destroy(canvas);
+      }
+    }
+    return counts;
+  } finally {
+    await task.destroy();
+  }
+}
+const official = await readFile(new URL("../../forms/blank/2026/f1040.pdf", import.meta.url));
+const blankInk = await checkboxInk(official);
+
+async function filingCopy(page, source, withholding, bank) {
   const privatePaper = page.getByRole("region", { name: "Private federal paper rehearsal", exact: true });
   await expect(privatePaper).toContainText(/2026 IRS tax table is final/i);
+  if (bank) {
+    const routing = privatePaper.getByRole("textbox", { name: /^Routing number/ });
+    const account = privatePaper.getByRole("textbox", { name: /^Account number/ });
+    await expect(routing).toHaveValue("");
+    await expect(account).toHaveValue("");
+    await routing.fill(bank.routing);
+    await account.fill(bank.account);
+    await privatePaper.getByRole("combobox", { name: /^Account type/ }).selectOption(bank.type);
+    await privatePaper.getByRole("checkbox", { name: /I checked both bank numbers/ }).check();
+  }
   await privatePaper.getByRole("button", { name: "Prepare federal paper copies", exact: true }).click();
   async function download(name, suggested) {
     const link = privatePaper.getByRole("link", { name, exact: true });
@@ -149,9 +204,11 @@ async function filingCopy(page, source) {
     [front, person.state,332,612.5,395,626], [front, person.zip,397,612.5,467,626],
     [front, "35000",504,330,576,342], [back, "16100",505,684.5,576,696],
     [back, "18900",505,624.5,576,636], [back, "2023",505,612.5,576,624],
-    [back, "2023",505,492.5,576,504], [back, "2000",411.4,468.5,481.4,480],
-    [back, "2000",505,270.5,576,282], [back, "23",505,198.5,576,210],
+    [back, "2023",505,492.5,576,504], [back, withholding,411.4,468.5,481.4,480],
+    [back, withholding,505,270.5,576,282],
   ];
+  if (bank) cells.push([back, "477",505,258.5,576,270], [back, "477",505,246.5,576,258]);
+  else cells.push([back, "23",505,198.5,576,210]);
   for (const [rows, value, left, bottom, right, top] of cells) {
     assert.equal(rows.filter(({ str, transform: [,,,,x,y] }) =>
       str === value && x >= left && x < right && y >= bottom && y < top).length, 1, "Unexpected printed cell at "+left+", "+bottom);
@@ -159,11 +216,29 @@ async function filingCopy(page, source) {
   const contents = (rows, left, bottom, right, top) => rows.filter(({ transform: [,,,,x,y] }) =>
     x >= left && x < right && y >= bottom && y < top).map(({ str }) => str).join("").replaceAll(/\s/gu, "");
   assert.equal(contents(front, 469,684.5,576,698), person.ssn.replaceAll("-", ""), "Incorrect printed taxpayer SSN");
-  const official = await readFile(new URL("../../forms/blank/2026/f1040.pdf", import.meta.url));
   const [blankBack] = await printedRows(official, [2]);
-  // A balance-due return leaves refund, bank, signature and date fields for their proper use.
-  for (const region of [[505,258.5,576,269.5],[505,246.5,576,257.5],[36,114.5,310,128]]) {
+  const empty = [[36,114.5,310,128]];
+  if (bank) empty.push([505,198.5,576,210]);
+  else empty.push([505,258.5,576,269.5], [505,246.5,576,257.5]);
+  for (const region of empty) {
     assert.equal(contents(back, ...region), contents(blankBack, ...region));
+  }
+  const ink = await checkboxInk(form);
+  for (const [i, [pageNumber,x,y,expected]] of boxes.entries()) {
+    const checked = expected === true || expected === bank?.type;
+    const difference = ink[i] - blankInk[i];
+    assert.ok(checked ? difference > 10 : Math.abs(difference) < 5, "Incorrect printed checkbox on page "+pageNumber+" at "+x+", "+y);
+  }
+  const result = { renderedCheckboxes: boxes.length, printedCells: cells.length + 1, emptyRegions: empty.length, formSha256: hash(form), originalSha256: hash(copy) };
+  if (bank) {
+    for (const [number, slots, span, low] of [[bank.routing, 9, 127.6, 234], [bank.account, 17, 242.8, 223]]) {
+      for (let index = 0; index < slots; index++) {
+        const left = 181 + index * span / slots;
+        assert.equal(contents(back, left, low, left + span / slots, low + 12), number[index] ?? "", "Incorrect direct-deposit cell");
+      }
+    }
+    await expect(privatePaper.getByText("Mail a check or money order with Form 1040-V", { exact: true })).toHaveCount(0);
+    return { ...result, directDepositCells: 26, accountType: bank.type };
   }
   await privatePaper.getByText("Mail a check or money order with Form 1040-V", { exact: true }).click();
   await privatePaper.getByLabel("Payment method", { exact: true }).selectOption("check");
@@ -182,13 +257,11 @@ async function filingCopy(page, source) {
     assert.equal(contents(payment, left, bottom, right, top), value.replaceAll(" ", ""), "Incorrect voucher cell at "+left+", "+bottom);
   }
   assert.match(mailing.map(row => row.str).join(" "), /Washington/u);
-  return { printedCells: cells.length + 1, emptyRegions: 3, voucherCells: paymentFields.length,
-    formSha256: hash(form), originalSha256: hash(copy), voucherSha256: hash(voucher) };
+  return { ...result, voucherCells: paymentFields.length, voucherSha256: hash(voucher) };
 }
 
-const source = await employeeCopy();
-const browser = await chromium.launch();
-try {
+async function rehearse(browser, withholding, banks) {
+  const source = await employeeCopy(withholding);
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block", acceptDownloads: true });
   let foreignRequests = 0, pageErrors = 0;
   await context.route(url => ["https:", "http:"].includes(url.protocol) && url.origin !== origin, async route => {
@@ -197,17 +270,28 @@ try {
   const page = await context.newPage();
   page.on("pageerror", () => pageErrors++);
   page.setDefaultTimeout(30000);
-  const returnPath = await enterReturn(page, source);
-  const first = await filingCopy(page, source);
+  const returnPath = await enterReturn(page, source, withholding);
+  const first = await filingCopy(page, source, withholding, banks?.[0]);
   await page.goto(origin);
   const id = returnPath.split("/").at(-1);
   const card = page.getByRole("listitem").filter({ hasText: "Tax Return " + id });
   await card.getByRole("link", { name: "Continue tax return " + id, exact: true }).click();
   await expect(page).toHaveURL(url => url.origin === origin && url.pathname === returnPath && (url.search === "" || url.search === "?local=1"));
-  const reopened = await filingCopy(page, source);
+  const reopened = await filingCopy(page, source, withholding, banks?.[1]);
   assert.equal(foreignRequests, 0);
   assert.equal(pageErrors, 0);
-  console.log(JSON.stringify({ year: 2026, filingStatus: "single", tax: "2023", withholding: "2000", due: "23", first, reopened }));
+  await context.close();
+  return { year: 2026, filingStatus: "single", wages: "35000", tax: "2023", withholding, first, reopened };
+}
+
+const browser = await chromium.launch();
+try {
+  const due = await rehearse(browser, "2000");
+  const refund = await rehearse(browser, "2500", [
+    { routing: "021000021", account: "000TEST-ONE", type: "checking" },
+    { routing: "021000021", account: "000TEST-TWO", type: "savings" },
+  ]);
+  console.log(JSON.stringify({ ...due, due: "23", refundCase: { ...refund, refund: "477" } }));
 } finally {
   await browser.close();
 }
