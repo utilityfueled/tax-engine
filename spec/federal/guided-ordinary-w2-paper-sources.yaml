@@ -33,6 +33,19 @@ lines:
       the stored original before creating the filing copy, including previously saved returns. If the document
       cannot be matched, require a corrected original or confirmation of the separately held paper Copy B.
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::rejects same-money Copy B identity conflicts at confirmation and after reopening"
+  - line: "middle initial on the signed 1040 and employee Copy B"
+    description: "Carry the first letter of the taxpayer's middle name through confirmation and printing."
+    formula: >-
+      Use the actual initial from About You and reconcile it to the original
+      W-2. Composed and decomposed spellings of the same accented letter agree.
+      Retain combining marks on an initial even if it cannot be rendered on
+      this form. A later letter in the name cannot stand in for the first letter. A saved
+      return with the wrong initial must be corrected and reconfirmed before printing.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+    testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::prints the confirmed accented middle initial after reopening"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-original-identity.test.ts::holds a return when the printed W-2 omits an accent from the taxpayer's initial"
+      - "tests/apps/web/joint-ordinary-wage-paper.test.ts::reconciles the spouse's original initial with the printed joint return"
   - line: "uploaded-payroll-contribution-codes"
     description: "Reconcile retirement deferrals and qualified overtime on the employee's actual Copy B."
     formula: >-

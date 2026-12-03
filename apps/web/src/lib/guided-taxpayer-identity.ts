@@ -1,5 +1,12 @@
 import { isActualDate } from "@/utils/civil-date";
 
+/** Keep an initial as one letter when its uppercase spelling would expand (for example, ß). */
+export function normalizeMiddleInitial(value: string): string {
+  const initial = value.trim().normalize("NFC");
+  const upper = initial.toUpperCase();
+  return [...upper].length === 1 ? upper : initial;
+}
+
 export function combineGivenNameWithMiddleInitial(
   firstName: string | undefined,
   middleName: string | undefined,
@@ -15,8 +22,8 @@ export function combineGivenNameWithMiddleInitial(
     return first;
   }
 
-  const middleInitial = middle.replace(/[^A-Za-z]/g, "").charAt(0).toUpperCase();
-  return middleInitial ? `${first} ${middleInitial}` : first;
+  const initial = middle.normalize("NFC").match(/\p{L}\p{M}*/u)?.[0];
+  return initial ? `${first} ${normalizeMiddleInitial(initial)}` : first;
 }
 
 export function isActualBirthDate(value: string | undefined, taxYear?: number | null): value is string {

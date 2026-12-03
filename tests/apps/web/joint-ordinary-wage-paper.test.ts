@@ -15,6 +15,21 @@ import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundab
 import { jointBankInterestInterview } from "../../fixtures/ordinary-joint-bank-interest";
 import { jointWageInterview as jointCase } from "../../fixtures/ordinary-joint-wages";
 
+it("reconciles the spouse's original initial with the printed joint return", async () => {
+  const { state, draft } = jointCase(2025);
+  draft.jointWages.spouseMiddleInitial = "E\u0301";
+  draft.secondW2.employeeMiddleInitial = "É";
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const workspace = createWorkspaceRecord("joint-initial");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const packet = await prepareSavedJointWagePacket({ state: reopened, workspace, cacheWorkspaceId: null,
+    template: await readFile("forms/blank/2025/f1040.pdf"), observedThrough: "2026-12-03" });
+  const [front] = await printedRows(packet.form1040, [1]);
+  expect(printed(front, 36, 660, 251)).toBe("Casey É");
+});
+
 it("requires separate original W-2 ownership and each spouse’s filing choices", () => {
   const { state, draft } = jointCase(2026);
   state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft);

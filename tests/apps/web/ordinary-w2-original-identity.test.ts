@@ -9,6 +9,7 @@ import { prepareSavedOrdinaryW2PaperPacket } from "@/lib/saved-ordinary-w2-paper
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
 import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { printedRows } from "../../pdf/printed-page-text";
 import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 
@@ -36,7 +37,7 @@ async function withOriginal(year: 2025 | 2026, overrides: Parameters<typeof ordi
       observedThrough: "2026-12-02", template: await readFile(`forms/blank/${year}/f1040.pdf`)});
   }
   const attachment = {documentId, sha256: createHash("sha256").update(bytes).digest("hex")};
-  return { workspace, bytes, firstConfirmation, reopen,
+  return { state, answers, workspace, bytes, firstConfirmation, reopen,
     legacyConfirmation: () => confirmGuidedFederalOrdinaryPaperDraft(state, answers, attachment) };
 }
 
@@ -165,4 +166,41 @@ describe.each(["P", "Q", "TP"])("Box 12 compensation code %s", code => {
       await deleteCachedWorkspaceDocumentFiles(source.workspace.id);
     }
   });
+});
+
+it("prints the confirmed accented middle initial after reopening", async () => {
+  for (const year of [2025, 2026] as const) {
+    const original = await withOriginal(year, { firstNameAndInitial: "Jordan É" });
+    try {
+      const person = original.state.sectionData["personal-info"];
+      assert.ok(person);
+      person.middleName = year === 2025 ? "Élodie" : "E\u0301lodie";
+      for (const incorrect of ["E", "L"]) {
+        original.answers.employeeMiddleInitial = incorrect;
+        await expect(original.firstConfirmation()).rejects.toThrow();
+      }
+      original.answers.employeeMiddleInitial = year === 2025 ? "E\u0301" : "É";
+      const packet = await original.reopen(await original.firstConfirmation());
+      expect(packet.employeeCopyB).toEqual(original.bytes);
+      const [page] = await printedRows(packet.form1040, [1]);
+      expect(page.some(item => item.str === "Jordan É")).toBe(true);
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(original.workspace.id);
+    }
+  }
+});
+
+it("holds a return when the printed W-2 omits an accent from the taxpayer's initial", async () => {
+  for (const [middle, initial, printed] of [["Élodie", "É", "E"], ["J\u0301ana", "J", "J"]]) {
+    const original = await withOriginal(2025, { firstNameAndInitial: "Jordan " + printed });
+    try {
+      const person = original.state.sectionData["personal-info"];
+      assert.ok(person);
+      person.middleName = middle;
+      original.answers.employeeMiddleInitial = initial;
+      await expect(original.firstConfirmation()).rejects.toThrow();
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(original.workspace.id);
+    }
+  }
 });

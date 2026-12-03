@@ -47,7 +47,7 @@ import { buildDependents, buildTaxInputFromGuidedData } from "./guided-interview
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { withoutPrivateShortAccountingPeriod } from "./guided-standard-deduction-facts";
-import { combineGivenNameWithMiddleInitial, hasTaxId, isActualBirthDate } from "./guided-taxpayer-identity";
+import { combineGivenNameWithMiddleInitial, hasTaxId, isActualBirthDate, normalizeMiddleInitial } from "./guided-taxpayer-identity";
 import { isStartedW2, w2FactErrors, W2_SOURCE_BOX12_FIELDS } from "./guided-w2-facts";
 
 export { hasGuidedEmployerHsa };
@@ -404,11 +404,11 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
 
   const employeeFirstName = text(draft.employeeFirstName);
   const employeeLastName = text(draft.employeeLastName);
-  const employeeMiddleInitial = text(draft.employeeMiddleInitial).toUpperCase();
+  const employeeMiddleInitial = normalizeMiddleInitial(text(draft.employeeMiddleInitial));
   const employeeSsn = text(draft.employeeSsn).replaceAll("-", "");
   const sourceReference = text(draft.sourceReference);
   const recipient = joint && record.accountHolder === "spouse" ? personal.spouse : personal;
-  const recipientMiddle = joint && record.accountHolder === "spouse" ? text(draft.jointWages?.spouseMiddleInitial).toUpperCase() : middleInitial;
+  const recipientMiddle = joint && record.accountHolder === "spouse" ? normalizeMiddleInitial(text(draft.jointWages?.spouseMiddleInitial)) : middleInitial;
   if (!recipient || !sourceReference || draft.copyBConfirmed !== true || !hasTaxId(draft.employeeSsn)
     || employeeSsn !== text(recipient.ssn).replaceAll("-", "") || !sameName(text(recipient.firstName), employeeFirstName) || !sameName(text(recipient.lastName), employeeLastName)
     || employeeMiddleInitial !== recipientMiddle) {

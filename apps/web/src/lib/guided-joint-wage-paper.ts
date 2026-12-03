@@ -1,3 +1,4 @@
+import { normalizeMiddleInitial } from "./guided-taxpayer-identity";
 import { DaycareReceipt, JointDaycareFacts } from "@/engine/forms/ordinary-daycare";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
@@ -72,7 +73,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const claimant = personal?.eicClaimantEligibility;
   const spouseHome = claimant?.sourceFactsConfirmed && claimant.sourceTaxYear?.trim() === String(state.taxYear)
     ? claimant.spouseChildless?.mainHomeInUnitedStatesMoreThanHalfYear : undefined;
-  const middle = joint?.spouseMiddleInitial.trim().toUpperCase() ?? "";
+  const middle = normalizeMiddleInitial(joint?.spouseMiddleInitial ?? "");
   const familyScope = receipt?.onlyDaycareAndChildCreditConfirmed ?? facts?.ordinaryWagesAndChildCreditOnly;
   const refundable = joint?.refundableChild;
   if (refundable && (bankMode || receipt || children.length !== 1 || wages.length !== 1 || !facts ||
