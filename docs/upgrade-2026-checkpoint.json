@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "5db361fa6",
+    "latestScopedApplicationCommit": "362650c1e",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -41,9 +41,9 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "a67a1fd02c8e67e8b4c251b379291e9cfebc3409",
-      "status": "a67a1fd02 passed all 21 local release checks including 676 browser cases (5 skipped), 33,928 unit and coverage tests each (96 skipped) and both 44-test PostgreSQL runs. Coverage 91.79% statements, 88.75% branches, 90.06% functions, 94.63% lines.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/a67a1fd02c8e67e8b4c251b379291e9cfebc3409/release-outcome.json",
+      "source": "b42ea721bbebf0d9f4dbf9cd64d1368e5e237f33",
+      "status": "All 21 local release checks passed. Unit and coverage each passed 33,946 cases with 96 skips. Chromium passed 676 with five skips. Both PostgreSQL runs passed 44 cases. Coverage was 91.75% statements, 88.73% branches, 90.00% functions and 94.60% lines.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/b42ea721bbebf0d9f4dbf9cd64d1368e5e237f33/release-outcome.json",
       "workers": 2,
       "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.latestChecks"
     },
@@ -476,12 +476,27 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "employeeBankInterest": {
+        "source": "362650c1e",
+        "result": "Both years preserved the separately verified $3,000 workplace contribution and $250 bank interest. Actual 1040 shows $55,000 taxable wages, $4,400 withheld and $105 due for 2025 or $53 due for 2026. The combined return checks final AGI for the Form 8880 cutoff. All 30 focused cases passed.",
+        "path": ".local/upgrade-evidence/dec03-employee-bank-browser/focused-final.log"
+      },
+      "hostedPostgreSQL": {
+        "source": "5db361fa6",
+        "result": "Disposable local PostgreSQL 18 with ordinary hosted signup and sign-out. Both authenticated returns reopened with the final table tax of $2,023, $23 due and $477 refund respectively. The stock app withheld the private downloads. External Preview access is tracked separately.",
+        "path": ".local/upgrade-evidence/dec03-hosted-postgres-paper/stock-outcome.json"
+      },
+      "singleW2Reopened": {
+        "source": "f44e87dec",
+        "result": "Exact self-host build, 10 downloads before and after reopening for the $23 balance and $477 refund. Both bank account types and the payment voucher were inspected.",
+        "path": ".local/upgrade-evidence/dec01-release-verification/f44e87deca5e031037be595803b1fe29a8cb9236/single-w2-browser/verified.json"
+      },
       "pennsylvaniaFamily": "d7e073af1: at $23,625, 2025 joint resident family has $725 tax and $725 withheld, $363 Schedule SP forgiveness, $5 minimum penalty and $358 refund. PA computes a separate estimated $433 working credit. On an optimized self-host the family reopened its six-page PA-40, Schedule SP and federal 1040 enclosure plus original W-2. Started with saved synthetic sources.",
       "pennsylvaniaFamilyReceipt": ".local/upgrade-evidence/dec03-pa-joint-family/summary.json",
       "retirementEmployee": "b7bb5b837: four private self-host sessions, pre-tax E and mixed E/BB 403(b) deferrals, 2025 and 2026. An employee with $55,000 wages and $4,400 withheld reopened the 1040, payment voucher and original W-2. $75 due in 2025 or $23 in 2026. 40974b04c rechecks retirement contributions on saved employee originals.",
       "retirementReceipt": ".local/upgrade-evidence/dec03-403b-browser/summary.json",
       "existingHostedPreview": "The deployment of 8734ce35e is a ready Preview with the final 2026 tables and responded 200 to the protected health check. The previous synthetic account credential files are absent from the checkout. This attempt stopped before sign-in or any workspace change.",
-      "latestChecks": "a67a1fd02 passed all 21 local release checks including 676 browser cases (5 skipped), 33,928 unit and coverage tests each (96 skipped) and both 44-test PostgreSQL runs. Coverage 91.79% statements, 88.75% branches, 90.06% functions, 94.63% lines. Public Linux unit shards and coverage passed on 8866360bb; its Web job exceeded the existing deadlines. On b42ea721b, inventory, both database runs and 33,946 unit tests passed (96 skipped).",
+      "latestChecks": "All 21 local release checks passed. Unit and coverage each passed 33,946 cases with 96 skips. Chromium passed 676 with five skips. Both PostgreSQL runs passed 44 cases. Coverage was 91.75% statements, 88.73% branches, 90.00% functions and 94.60% lines. Public CI passed both unit shards and coverage on 8866360bb. Native Linux passed the identified W-2 balance-due return on 568fa4f0f.",
       "reopenedPayroll": "e584e8f52 rechecks the actual federal originals before preparing the Ohio copy. 4c9a38231 identifies the statutory employee checkbox on uploaded Copy B, including printed ink and the second 2026 panel. The neighboring retirement-plan checkbox remains eligible. Paper originals receive explicit Box 13 guidance.",
       "ohioOvertime": "f01dc049b: prefilled private browser rehearsal for an Ohio resident filing late on December 3, 2026. Two byte-identical four-page state PDFs. Both passed the printed cell verifier. 2025 IT 1040 and Schedule W showed $35,000 AGI, $522 tax, $600 withheld and a $78 refund.",
       "ohioReceipt": ".local/upgrade-evidence/dec03-oh-overtime/verified-ohio.json",
