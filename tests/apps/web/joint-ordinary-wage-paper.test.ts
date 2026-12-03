@@ -11,6 +11,7 @@ import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-or
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { printed1040Amount, printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
+import { jointBankInterestInterview } from "../../fixtures/ordinary-joint-bank-interest";
 import { jointWageInterview as jointCase } from "../../fixtures/ordinary-joint-wages";
 
 it("requires separate original W-2 ownership and each spouse’s filing choices", () => {
@@ -228,5 +229,64 @@ it("binds the named spouse with no income to the sole employee Copy B", async ()
       reopened.sectionData["income-w2"]!.entries[0].accountHolder = other;
       expect(prepareGuidedJointWageReturn(reopened)).toBeNull();
     }
+  }
+});
+
+it("reopens two earners with one child and savings on the annual printed forms", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = jointBankInterestInterview(year);
+    const personal = state.sectionData["personal-info"]!;
+    personal.dependentCount = "1";
+    personal.dependentCountConfirmedForYear = undefined;
+    personal.employmentValidSsnIssuedByDueDate = true;
+    personal.childTaxCredit = { bonaFidePuertoRicoResident: false, puertoRicoExcludedIncome: "0", form4563ExcludedIncome: "0" };
+    personal.dependents = [{ firstName: "Avery", lastName: "River", ssn: "345-67-8910", dateOfBirth: "2017-04-07",
+      monthsLivedWithYou: "12", relationship: "child", qualifiesForCTC: true, ctcSsnEligible: true, qualifiesForEIC: true, qualifiesForODC: false }];
+    const child = { sourceReference: "Child residence and birth records", relationship: "Daughter" as const,
+      sharedUsHomeConfirmed: true, dependencyTestsConfirmed: true, noForm8862Required: true, fullTimeStudent: false, permanentlyDisabled: false };
+    const family = { ...draft, jointWages: { ...draft.jointWages, jointWagesAndInterestOnlyConfirmed: false,
+      jointWagesInterestAndChildCreditConfirmed: true, child } };
+    state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, family);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("family-savings"); workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedJointWagePacket({state: reopened, workspace, cacheWorkspaceId: null, observedThrough: "2026-12-03",
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), schedule8812Template: await readFile(`forms/blank/${year}/f1040s8.pdf`),
+      scheduleBTemplate: await readFile(`forms/blank/${year}/f1040sb.pdf`),
+      refundElection: { taxYear: year, refundAmount: year === 2025 ? "1850" : "1953", routingNumber:"021000021",accountNumber:"0007654",accountType:"checking",confirmed:true }});
+    assert.ok("schedule8812" in packet && packet.schedule8812 && "scheduleB" in packet && packet.scheduleB instanceof Uint8Array);
+    const [front, back] = await printedRows(packet.form1040,[1,2]);
+    expect(printed(front,145,year===2025?471:463,251,11.5)).toBe("Avery");
+    expect(printed(front,504,330)).toBe("70000");
+    expect(printed(front,504,210)).toBe("1701");
+    const row = (y2025:number, y2026:number) => printed(back,504,year===2025 ? y2025 : y2026);
+    expect(row(744,744)).toBe("71701");
+    expect(row(624,612)).toBe(year===2025 ? "4350" : "4247");
+    expect(row(588,576)).toBe("2200");
+    expect(row(528,492)).toBe(year===2025 ? "2150" : "2047");
+    expect(row(468,432)).toBe("4000");
+    expect(row(288,246)).toBe(year===2025 ? "1850" : "1953");
+    const [schedule] = await printedRows(packet.schedule8812,[1]);
+    expect(schedule.some(item => item.str === "71701")).toBe(true);
+    const [bank] = await printedRows(packet.scheduleB,[1]); expect(bank.some(item => item.str === "Domestic Savings Bank")).toBe(true);
+    for (const patch of [{ jointWagesInterestAndChildCreditConfirmed:false },{ jointWagesAndInterestOnlyConfirmed:true },
+      { child:{...child,ordinaryWagesAndChildCreditOnly:true} },{child:{...child,sourceReference:draft.jointWages.bankStatementReference}},
+      {bankRecipientLastFour:"9999"}]) {
+      expect(()=>confirmJointWagePaperDraft(state,{...family,jointWages:{...family.jointWages,...patch}})).toThrow();
+    }
+    const bankEntry = state.sectionData["income-investments"]!.interestEntries[0];
+    bankEntry.interestIncome = "1500";
+    state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, family);
+    const atThreshold = await prepareSavedJointWagePacket({ state, workspace, cacheWorkspaceId:null, observedThrough:"2026-12-03",
+      template:await readFile(`forms/blank/${year}/f1040.pdf`), schedule8812Template:await readFile(`forms/blank/${year}/f1040s8.pdf`),
+      refundElection: { taxYear:year,refundAmount:year===2025?"1874":"1977",routingNumber:"021000021",accountNumber:"0007654",accountType:"checking",confirmed:true } });
+    expect("schedule8812" in atThreshold && atThreshold.schedule8812).toBeInstanceOf(Uint8Array);
+    expect("scheduleB" in atThreshold && atThreshold.scheduleB).toBeUndefined();
+    bankEntry.interestIncome = "1500.01";
+    expect(prepareGuidedJointWageReturn(state)).toBeNull();
+    state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, family);
+    expect(prepareGuidedJointWageReturn(state)?.sources).toHaveProperty("scheduleBPartThree");
+    personal.dependents[0].firstName="Morgan";
+    expect(prepareGuidedJointWageReturn(state)).toBeNull();
   }
 });

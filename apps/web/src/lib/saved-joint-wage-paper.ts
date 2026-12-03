@@ -18,12 +18,12 @@ export async function prepareSavedJointWagePacket(input: {
     ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     template: input.template, observedThrough: input.observedThrough, copyBs, refundElection: input.refundElection,
   };
-  if ("bankInterest" in confirmed.sources) {
+  if ("bankInterest" in confirmed.sources && !("childRecord" in confirmed.workpaper)) {
     return prepareJointWagesWithInterestPaperPacket({ ...payload, scheduleBTemplate: input.scheduleBTemplate });
   }
   if ("childRecord" in confirmed.workpaper) {
     if (!input.schedule8812Template) throw new Error("Load the annual Schedule 8812 for the child credit.");
-    const family = { ...payload, schedule8812Template: input.schedule8812Template,
+    const family = { ...payload, scheduleBTemplate: input.scheduleBTemplate, schedule8812Template: input.schedule8812Template,
       form2441Template: input.form2441Template, schedule3Template: input.schedule3Template };
     return "homeRecord" in confirmed.workpaper
       ? prepareHeadOfHouseholdChildPacket({ ...family, scheduleEicTemplate: input.scheduleEicTemplate, schedule3ATemplate: input.schedule3ATemplate })

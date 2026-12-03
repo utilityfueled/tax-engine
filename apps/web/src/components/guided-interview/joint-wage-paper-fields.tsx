@@ -27,9 +27,9 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
     <BooleanFact label="We were married at year-end, both agree to file jointly and neither spouse needs a nonresident or dual-status election."
       value={facts.bothAgreeToFile} onChange={bothAgreeToFile => edit({ bothAgreeToFile })} />
     {!bankInterest && (facts.bankStatementReference || facts.bankRecipientName || facts.bankRecipientLastFour ||
-      facts.jointWagesAndInterestOnlyConfirmed != null || facts.noOtherScheduleBTriggersConfirmed != null || facts.spouseWithoutWages || facts.spouseWithoutWagesIncome) &&
+      facts.jointWagesInterestAndChildCreditConfirmed === true || facts.jointWagesAndInterestOnlyConfirmed != null || facts.noOtherScheduleBTriggersConfirmed != null || facts.spouseWithoutWages || facts.spouseWithoutWagesIncome) &&
       <button type="button" className="utility-button" onClick={()=>edit({bankStatementReference:undefined,bankRecipientName:undefined,
-        bankRecipientLastFour:undefined,spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
+        bankRecipientLastFour:undefined,jointWagesInterestAndChildCreditConfirmed:undefined,spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined,jointWagesAndInterestOnlyConfirmed:undefined,noOtherScheduleBTriggersConfirmed:undefined})}>Clear prior joint bank answers</button>}
     {facts.daycare && (bankInterest || childrenNames.length !== 1) &&
       <button type="button" onClick={() => edit({ daycare: undefined })}>Remove daycare payment records</button>}
     {oneW2 && childrenNames.length === 0 && !bankInterest
@@ -70,13 +70,18 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
       <button type="button" className="utility-button" onClick={() => edit({spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined})}>Clear prior single-earner savings answers</button>}
     {bankInterest ? <>
       <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
-        onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
+        onChange={bankStatementReference => edit({bankStatementReference,onlyWagesConfirmed:null,jointWagesInterestAndChildCreditConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
       <TextFact label="Recipient name on the household bank statement" value={facts.bankRecipientName ?? ""}
-        onChange={bankRecipientName => edit({bankRecipientName,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
+        onChange={bankRecipientName => edit({bankRecipientName,onlyWagesConfirmed:null,jointWagesInterestAndChildCreditConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
       <TextFact label="Last four digits of the recipient TIN on the household bank statement" value={facts.bankRecipientLastFour ?? ""}
-        onChange={bankRecipientLastFour => edit({bankRecipientLastFour,onlyWagesConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
-      <BooleanFact label={`We matched the bank payer, account, named recipient and Box 1 interest to our original Form 1099-INT. ${oneW2 ? "The wages on our one W-2" : "The wages on our two W-2s"} and this domestic savings interest are our only income. We have no dependents, adjustments, credits, other taxes or other payments.`}
-        value={facts.jointWagesAndInterestOnlyConfirmed} onChange={jointWagesAndInterestOnlyConfirmed => edit({jointWagesAndInterestOnlyConfirmed,onlyWagesConfirmed:null})}/>
+        onChange={bankRecipientLastFour => edit({bankRecipientLastFour,onlyWagesConfirmed:null,jointWagesInterestAndChildCreditConfirmed:null,jointWagesAndInterestOnlyConfirmed:null})}/>
+      {childrenNames.length === 1 && !oneW2 ? <>
+        <ChildPaperFields child={child} updateChild={updateChild} joint separateScope />
+        <BooleanFact label="We matched both W-2s and the named recipient, payer, account and Box 1 on our domestic savings statement. These are our only income. We claim this child and the standard deduction, with no other credits, adjustments, taxes or payments."
+          value={facts.jointWagesInterestAndChildCreditConfirmed} onChange={jointWagesInterestAndChildCreditConfirmed => edit({jointWagesInterestAndChildCreditConfirmed,
+            jointWagesAndInterestOnlyConfirmed:undefined, onlyWagesConfirmed:undefined, child:{...child, ordinaryWagesAndChildCreditOnly:undefined}})} />
+      </> : childrenNames.length === 0 ? <BooleanFact label={`We matched the bank payer, account, named recipient and Box 1 interest to our original Form 1099-INT. ${oneW2 ? "The wages on our one W-2" : "The wages on our two W-2s"} and this domestic savings interest are our only income. We have no dependents, adjustments, credits, other taxes or other payments.`}
+        value={facts.jointWagesAndInterestOnlyConfirmed} onChange={jointWagesAndInterestOnlyConfirmed => edit({jointWagesAndInterestOnlyConfirmed,jointWagesInterestAndChildCreditConfirmed:undefined,child:undefined,onlyWagesConfirmed:null})}/> : <p>This savings return currently supports two wage earners and one qualifying child.</p>}
       <BooleanFact label="Neither of us has nominee or seller-financed interest, a bond adjustment or savings bond exclusion, a foreign account or signature authority, or foreign trust activity."
         value={facts.noOtherScheduleBTriggersConfirmed} onChange={noOtherScheduleBTriggersConfirmed => edit({noOtherScheduleBTriggersConfirmed})}/>
       <p className="guided-hint">If your taxable interest exceeds $1,500, complete the annual foreign account and trust questions for Schedule B.</p>
@@ -100,8 +105,8 @@ export function JointWagePaperFields({ value, year, childrenNames, oneW2, primar
   </fieldset>;
 }
 
-export function ChildPaperFields({ child, updateChild, joint, twoChildren = false, second = false, refundable = false }: {
-  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean; twoChildren?: boolean; second?: boolean; refundable?: boolean;
+export function ChildPaperFields({ child, updateChild, joint, twoChildren = false, second = false, refundable = false, separateScope = false }: {
+  child: JointChildDraft; updateChild: (patch: Partial<JointChildDraft>) => void; joint: boolean; twoChildren?: boolean; second?: boolean; refundable?: boolean; separateScope?: boolean;
 }) {
   return <>
       <TextFact label="Record used to confirm the child’s identity, birth date and residence" value={child.sourceReference ?? ""}
@@ -120,7 +125,7 @@ export function ChildPaperFields({ child, updateChild, joint, twoChildren = fals
         value={child.fullTimeStudent} onChange={fullTimeStudent => updateChild({ fullTimeStudent })} />
       <BooleanFact label="Was this child permanently and totally disabled?"
         value={child.permanentlyDisabled} onChange={permanentlyDisabled => updateChild({ permanentlyDisabled })} />
-      {!second && !refundable && <BooleanFact label={twoChildren ? "These W-2s are all our income. We claim both children listed here and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
+      {!second && !refundable && !separateScope && <BooleanFact label={twoChildren ? "These W-2s are all our income. We claim both children listed here and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : joint ? "These W-2s are all our income. We claim only this child and the standard deduction. We have no other adjustments, credits, taxes, elections or payments." : "My W-2 is all my income. I claim this child and the standard deduction, with no other adjustments, credits, taxes, elections or payments."}
         value={child.ordinaryWagesAndChildCreditOnly} onChange={ordinaryWagesAndChildCreditOnly => updateChild({ ordinaryWagesAndChildCreditOnly })} />}
   </>;
 }

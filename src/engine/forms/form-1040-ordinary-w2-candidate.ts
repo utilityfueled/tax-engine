@@ -134,6 +134,15 @@ const jointFamilyWorkpaper = jointWageWorkpaper.omit({
   }),
 });
 
+const jointFamilyBankSources = jointFamilySources.extend({
+  w2s: z.tuple([twoEmployerW2, twoEmployerW2]),
+  bankInterest: JointOrdinaryBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
+});
+const jointFamilyBankWorkpaper = jointFamilyWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true }).extend({
+  jointWagesInterestAndChildCreditConfirmed: z.literal(true),
+  ...jointBankOriginals.pick({ noOtherScheduleBTriggersConfirmed: true, originalInterest: true }).shape,
+});
+
 const jointDaycareSources = jointFamilySources.extend({w2s: z.tuple([twoEmployerW2, twoEmployerW2]), dependentCare: JointDaycareFacts});
 const jointDaycareWorkpaper = jointFamilyWorkpaper.omit({ordinaryWagesAndChildCreditOnly:true}).extend({daycareReceipt: DaycareReceipt});
 
@@ -563,6 +572,18 @@ export function digestJointBankInterestSources(raw: unknown) {
 export function calculateJointWagesWithBankInterest(raw: unknown, original: unknown, observedThrough: string) {
   const sources = jointBankSources.parse(raw), workpaper = jointBankOriginals.parse(original);
   checkJointOriginals(sources, workpaper, observedThrough);
+  const spouseWithoutWages = sources.w2s.length === 1
+    ? (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
+  const otherIncome = spouseWithoutWages && (sources.bankInterest.accountHolder === spouseWithoutWages ? "savings-interest" : "none");
+  if (workpaper.spouseWithoutWages !== spouseWithoutWages || workpaper.spouseWithoutWagesIncome !== otherIncome) {
+    throw new Error("Confirm who had no wages and whether that spouse received the savings interest.");
+  }
+  checkJointBankOriginal(sources, workpaper);
+  return projectOrdinaryW2(sources, workpaper, observedThrough, {joint:true, bankInterest:d(sources.bankInterest.interestIncome)});
+}
+
+function checkJointBankOriginal(sources: z.output<typeof jointBankSources> | z.output<typeof jointFamilyBankSources>,
+  workpaper: Pick<z.output<typeof jointBankOriginals>, "taxYear" | "originalInterest" | "originalW2s">) {
   const bank = sources.bankInterest, proof = workpaper.originalInterest;
   const recipient = bank.accountHolder === "primary" ? sources.taxpayer.primary : sources.taxpayer.spouse;
   const namedSpouses = [sources.taxpayer.primary,sources.taxpayer.spouse].filter(person => {
@@ -571,12 +592,6 @@ export function calculateJointWagesWithBankInterest(raw: unknown, original: unkn
     const printedName = normalizeName(proof.recipientName).replace(/\b(\p{L})\.(?=\s|$)/gu, "$1");
     return [given, given.replace(/\s+\p{L}\.?$/u,"")].some(name => name + " " + surname === printedName);
   });
-  const spouseWithoutWages = sources.w2s.length === 1
-    ? (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
-  const otherIncome = spouseWithoutWages && (bank.accountHolder === spouseWithoutWages ? "savings-interest" : "none");
-  if (workpaper.spouseWithoutWages !== spouseWithoutWages || workpaper.spouseWithoutWagesIncome !== otherIncome) {
-    throw new Error("Confirm who had no wages and whether that spouse received the savings interest.");
-  }
   if (bank.taxYear !== workpaper.taxYear || !recipient ||
       namedSpouses.length !== 1 || namedSpouses[0] !== recipient ||
       JSON.stringify(proof.record) !== JSON.stringify(bank) ||
@@ -584,7 +599,7 @@ export function calculateJointWagesWithBankInterest(raw: unknown, original: unkn
       exceedsScheduleBIncomeThreshold(bank.interestIncome) !== Boolean(sources.scheduleBPartThree)) {
     throw new Error("Reconcile each W-2, the bank statement recipient and the annual Schedule B answers.");
   }
-  return projectOrdinaryW2(sources, workpaper, observedThrough, {joint:true, bankInterest:d(bank.interestIncome)});
+
 }
 
 function checkJointOriginals(sources: z.output<typeof jointWageSources>, originals: Pick<z.output<typeof jointWageWorkpaper>, "taxYear" | "originalW2s">, observedThrough: string) {
@@ -612,12 +627,25 @@ export function digestJointFamilySources(raw: unknown) {
   return sourceDigest(jointFamilySources.parse(raw));
 }
 
+export function digestJointFamilyBankSources(raw: unknown) {
+  return sourceDigest(jointFamilyBankSources.parse(raw));
+}
+
 export function digestJointDaycareSources(raw: unknown) {
   return sourceDigest(jointDaycareSources.parse(raw));
 }
 
 export function calculateJointFamilyForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
-  const sources = z.union([jointDaycareSources, jointFamilySources]).parse(rawSources);
+  const sources = z.union([jointFamilyBankSources, jointDaycareSources, jointFamilySources]).parse(rawSources);
+  if ("bankInterest" in sources) {
+    const originals = jointFamilyBankWorkpaper.parse(rawWorkpaper);
+    checkJointOriginals(sources, originals, observedThrough);
+    checkJointBankOriginal(sources, originals);
+    if (originals.childRecord.sourceReference === originals.originalInterest.sourceReference) {
+      throw new Error("Confirm separate bank and child records.");
+    }
+    return calculateFamilyCredit(sources, originals, observedThrough);
+  }
   const originals = "dependentCare" in sources ? jointDaycareWorkpaper.parse(rawWorkpaper) : jointFamilyWorkpaper.parse(rawWorkpaper);
   checkJointOriginals(sources, originals, observedThrough);
   return calculateFamilyCredit(sources, originals, observedThrough);
@@ -665,8 +693,8 @@ export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWo
   return calculateFamilyCredit(sources, originals, observedThrough);
 }
 
-function calculateFamilyCredit(sources: z.output<typeof jointDaycareSources> | z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
-  originals: z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
+function calculateFamilyCredit(sources: z.output<typeof jointFamilyBankSources> | z.output<typeof jointDaycareSources> | z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
+  originals: z.output<typeof jointFamilyBankWorkpaper> | z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
   const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { taxYear } = originals;
   const childRecords = "secondChildRecord" in originals ? [originals.childRecord, originals.secondChildRecord] : [originals.childRecord];
@@ -694,7 +722,7 @@ function calculateFamilyCredit(sources: z.output<typeof jointDaycareSources> | z
   if (!refundable && wages.lt(eicLimit)) {
     throw new Error("Review the EIC when income falls below the annual filing-status limit.");
   }
-  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, headOfHousehold: !joint, allowEarnedIncomeCredit: Boolean(refundable), employeeDaycare: "dependentCareBenefits" in sources && Boolean(sources.dependentCareBenefits) });
+  const regular = projectOrdinaryW2(sources, originals, observedThrough, { joint, bankInterest: "bankInterest" in sources ? d(sources.bankInterest.interestIncome) : undefined, headOfHousehold: !joint, allowEarnedIncomeCredit: Boolean(refundable), employeeDaycare: "dependentCareBenefits" in sources && Boolean(sources.dependentCareBenefits) });
   const agi = d(regular.lines["11b"]!);
   const tax = d(regular.lines["18"]!);
   const constants = taxYear === 2025 ? getConstants(taxYear) : FEDERAL_2026_CONSTANTS;

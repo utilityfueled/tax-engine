@@ -33,7 +33,7 @@ function checkedBankFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryP
   const joint = hasJointBankInterestPaperFacts(state);
   const singleWorker = hasGuidedBankInterestPaperFacts(state);
   const sourceReference = joint ? draft.jointWages?.bankStatementReference : draft.bankStatementReference;
-  const confirmed = joint ? draft.jointWages?.jointWagesAndInterestOnlyConfirmed :
+  const confirmed = joint ? (state.sectionData["personal-info"]?.dependents?.length ? draft.jointWages?.jointWagesInterestAndChildCreditConfirmed : draft.jointWages?.jointWagesAndInterestOnlyConfirmed) :
     hasGuidedCombinedInvestmentPaperFacts(state) ? draft.combinedInvestmentReturnConfirmed : draft.bankInterestReturnConfirmed;
   const noOtherTriggers = joint ? draft.jointWages?.noOtherScheduleBTriggersConfirmed : draft.noScheduleBTriggersConfirmed;
   if (!entry || entries.length !== 1 || canonical?.length !== 1 || state.segmentation.lifeEvents.length ||

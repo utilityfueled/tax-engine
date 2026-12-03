@@ -299,17 +299,18 @@ export async function prepareJointWagesWithInterestPaperPacket(input: WagePaperF
 
 export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & {
   copyBs: readonly (Uint8Array | undefined)[]; schedule8812Template: Uint8Array;
-  form2441Template?: Uint8Array; schedule3Template?: Uint8Array;
+  form2441Template?: Uint8Array; schedule3Template?: Uint8Array; scheduleBTemplate?: Uint8Array;
 }) {
   const two = input.workpaper && typeof input.workpaper === "object" && "secondChildRecord" in input.workpaper;
   const { form1040, schedule8812, childRecords, daycare } = (two ? calculateJointTwoChildForm1040 : calculateJointFamilyForm1040)(input.sources, input.workpaper, input.observedThrough);
   const packet = await renderJointPacket(input, form1040, childRecords);
   const { names, primarySsn } = jointScheduleIdentity(input.sources);
-  const [schedule, careAttachments] = await Promise.all([
+  const [schedule, careAttachments, scheduleB] = await Promise.all([
     renderOrdinaryFamilySchedule8812(input.schedule8812Template, form1040.taxYear, names, primarySsn, schedule8812),
     daycare && renderDaycareAttachments(form1040.taxYear, names, primarySsn, daycare, input.form2441Template, input.schedule3Template),
+    form1040.lines["2b"] === undefined ? undefined : renderOrdinaryBankInterestScheduleB(input.sources, names, primarySsn, form1040.lines["2b"], input.scheduleBTemplate),
   ]);
-  return { ...packet, ...careAttachments, schedule8812: schedule };
+  return { ...packet, ...careAttachments, schedule8812: schedule, scheduleB };
 }
 
 export async function prepareHeadOfHouseholdChildPacket(input: WagePaperFormInput & {

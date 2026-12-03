@@ -10,7 +10,7 @@ notes: |
   competing claim or prior disallowance, and no other income, deductions, taxes or credits.
   Exclude incomes below the first ineligible one-child EIC amount. Confirm original W-2s
   for each earner and each spouse’s paper choices. Reconcile confirmations after reopening.
-  The 2026 Form 1040 instructions, Tax Table and Schedule 8812 instructions remain provisional.
+  The final 2026 Tax Table is published. The annual Form 1040 and Schedule 8812 instructions remain provisional.
 lines:
   - line: "Form 1040 dependents, 1a–18"
     description: "List the child's actual identifiers, relationship, applicable residency and credit boxes."
@@ -18,7 +18,7 @@ lines:
       Confirm the child's name, SSN, date of birth, relationship, residency, support and
       dependency tests. Sum wage cents before rounding, take joint standard deduction and
       find regular tax in that year's joint tax table. At $70,000 wages regular tax is
-      $4,146 in 2025 and provisionally $4,043 in 2026. Reject possible EIC instead of
+      $4,146 in 2025 and $4,043 in 2026. Reject possible EIC instead of
       omitting Schedule EIC; one-child joint cutoffs are $57,554 and $58,863 respectively.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf; https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf"
     testRef: "tests/engine/forms/ordinary-family-child.test.ts::requires a current qualifying child and excludes possible EIC"
@@ -40,7 +40,20 @@ lines:
     formula: |
       Line 19 and 21 equal Schedule 8812 line 14. Lines 22 and total tax equal line 18
       less line 21. At $4,000 withholding and $70,000 wages, final 2025 tax is $1,946
-      and refund $2,054; provisional 2026 tax is $1,843 and refund $2,157. Preserve both
+      and refund $2,054; 2026 tax is $1,843 and refund $2,157. Preserve both
       signatures, separate original Copy Bs and the actual Schedule 8812 in the paper packet.
     irsRef: "https://www.irs.gov/pub/irs-prior/f1040--2025.pdf; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf"
     testRef: "tests/engine/forms/ordinary-family-child.test.ts::reconciles the annual child credit and settlement"
+  - line: "Form 1040 line 2b, Schedule B, and Schedule 8812 line 1"
+    description: "Two wage earners file jointly with one qualifying child and one domestic savings statement."
+    formula: |
+      Reconcile each spouse's original W-2 and the named recipient of a single bank statement.
+      Copy rounded taxable Box 1 interest to Form 1040 line 2b and include it in AGI on
+      Schedule 8812 line 1. Use the actual unrounded interest to decide if Schedule B is
+      required (over $1,500). Complete Schedule B Parts I and III when required.
+      With $70,000 wages, $1,700.50 interest and $4,000 withholding, AGI is $71,701.
+      In 2026 the published Tax Table gives $4,247. After $2,200 child credit the refund
+      is $1,953. Both spouses sign; attach both original W-2 Copy Bs and Schedule 8812,
+      plus Schedule B when required. Potential EIC or refundable child credit requires separate review.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf; https://www.irs.gov/pub/irs-pdf/i1040sb.pdf; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf"
+    testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::reopens two earners with one child and savings on the annual printed forms"
