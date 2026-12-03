@@ -3,14 +3,14 @@
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Verify the actual final-table PDFs and sign-out for the single and married savers on the approved protected ec923b9be Preview after its full release checks pass. Both signed-in stock cases already reopened on 8734ce35e with the private download closed.",
+      "Complete federal paper publisher and form approvals and independent review for the exercised single and joint returns. Confirm the final 2026 general instructions once issued.",
       "Verify the existing Pennsylvania and Ohio packets on protected hosting. The December commuter and part-year calculations passed. Obtain both final 2026 state filing packets.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec02OpenAiDevelopment.smallRunResult",
     "latestAnnualFormBatchEvidenceKey": "activeContinuation.dec01IrsFinal1040Batch",
-    "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec02ProtectedSingleAndJoint",
+    "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec03IntegratedFamilies.protectedWageAndJointSavings",
     "exactPreviewMigrationRestoreEvidenceKey": "activeContinuation.dec01PersistentPreviewSchema8f",
     "latestCompletedArmBrowserEvidenceKey": "activeContinuation.dec01ActualNative316aBrowser",
     "currentGoogleCatalogEvidenceKey": "activeContinuation.dec01ActualPreviewGoogleCatalog",
@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "deff26b0e",
+    "latestScopedApplicationCommit": "f63fde162",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -41,11 +41,11 @@
     "latestSpecReferenceEvidenceKey": "activeContinuation.dec01SupplementalSpecReferences",
     "latestOhioTraditionalLevyEvidenceKey": "activeContinuation.dec01TraditionalSchoolGuidedLevy",
     "currentLocalReleaseCheck": {
-      "source": "8aacd18eec593bb51b0bfae88a1465ce7ad57ddb",
-      "status": "All 21 checks passed. Unit and coverage each passed 34,033 tests with 96 skips. Chromium passed 676 with five audited skips. Each PostgreSQL run passed 44 cases. Coverage was 91.75% statements, 88.77% branches, 90.01% functions and 94.59% lines.",
-      "path": ".local/upgrade-evidence/dec01-release-verification/8aacd18eec593bb51b0bfae88a1465ce7ad57ddb/release-outcome.json",
+      "source": "ec923b9be3e5507452272527256ac41458a7eb22",
+      "status": "All 21 passed. Unit and coverage each passed 34,075 tests with 96 skips. Chromium passed 676 with five existing skips. Each PostgreSQL run passed 44 cases. Coverage: 91.76% statements, 88.81% branches, 90.04% functions, 94.60% lines.",
+      "path": ".local/upgrade-evidence/dec01-release-verification/ec923b9be3e5507452272527256ac41458a7eb22/release-outcome.json",
       "workers": 2,
-      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.integratedRelease8aac"
+      "lastPassingCombinedEvidenceKey": "activeContinuation.dec03IntegratedFamilies.protectedWageAndJointSavings"
     },
     "latestExactBillingPostgresEvidenceKey": "activeContinuation.dec01FinalOrdinaryPostgres",
     "latestOhioEarnedSchoolGuidedDraftEvidenceKey": "activeContinuation.dec01OhioEarnedSchoolGuidedSettlement",
@@ -476,6 +476,23 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "protectedWageAndJointSavings": {
+        "source": "ec923b9be3e5507452272527256ac41458a7eb22",
+        "release": ".local/upgrade-evidence/dec01-release-verification/ec923b9be3e5507452272527256ac41458a7eb22/release-outcome.json",
+        "releaseSha256": "6852674871917f32f0233cabe409a052def5efcad0461d617ff538d9a73978d0",
+        "result": "Synthetic signed-in worker reopened the issued W-2 and identified 1040 showing $35,000 wages, $2,000 withheld, $2,023 tax, $23 due. Married savers reopened both W-2s, Schedule B, 1040 and partial-payment vouchers. The return showed $70,000 wages, $1,701 interest, $4,247 tax, $4,000 withheld and $247 due. Fourteen downloads, both sign-outs and synthetic workspace cleanup verified.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-final-table-ec923/protected-outcome.json",
+        "sha256": "1b9537a71fc1dc7318383d409a4109250666fe7d471842d15f06088c739b9c67",
+        "checkPayment": "Separate one-worker pay-by-check rehearsal on this deployment: a fresh 1040, W-2 and $23.00 1040-V all matched after reopening. App explained signature, W-2 attachment and loose voucher enclosure. No payment or return sent.",
+        "checkReceipt": ".local/upgrade-evidence/dec03-protected-final-table-ec923/single-check-outcome.json",
+        "checkSha256": "f3c7ef86c293e7d6f2167ee42135448a41f3c70cc38a4c54bc955215dc772652"
+      },
+      "twoAccountsOneBank": {
+        "source": "aa85fa11a",
+        "result": "One W-2, separate $800.49 and $700.49 bank statements with distinct printed account endings. Private optimized self-host printed the same payer once at $1,501 on Schedule B, $2,203 tax and a $203 balance and voucher before and after reopening. Authenticated stock local PostgreSQL reopened both account sources and kept private downloads closed. Further validation of ambiguous free-text account references is in progress.",
+        "selfHost": ".local/upgrade-evidence/dec03-single-w2-same-bank-accounts/summary.json",
+        "stockHosted": ".local/upgrade-evidence/dec03-single-w2-same-bank-accounts/hosted/hosted-2026-loopback-receipt.json"
+      },
       "claudeStateIntegration": {
         "source": "1cc229804",
         "claudeTip": "e12971bb5",
