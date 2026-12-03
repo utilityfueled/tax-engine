@@ -1,10 +1,10 @@
 {
   "resume": {
-    "commonReturnEvidence": "activeContinuation.dec03OneEarnerAndPriorTax",
+    "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Verify a hosted final-table build. The independent reviewer and final 2026 general instructions remain outstanding.",
-      "Verify the identified Pennsylvania pension, Social Security and Ohio resident bank-interest packets on protected hosting. Exercise the married couple with one child and one savings account.",
+      "Verify the identified state packets on protected hosting and the married family's Pennsylvania return with its required federal enclosure.",
       "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
@@ -474,6 +474,17 @@
       "source": "08b6349e3",
       "result": "Four single W-2 and married savings sessions on one protected Preview. Both years passed 28 actual fresh/reopened downloads, four sign-outs and exact cleanup. The 2026 table on that deployed build was provisional.",
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
+    },
+    "dec03IntegratedFamilies": {
+      "ohioOvertime": "f01dc049b: prefilled private browser rehearsal for an Ohio resident filing late on December 3, 2026. Two byte-identical four-page state PDFs. Both passed the printed cell verifier. 2025 IT 1040 and Schedule W showed $35,000 AGI, $522 tax, $600 withheld and a $78 refund.",
+      "ohioReceipt": ".local/upgrade-evidence/dec03-oh-overtime/verified-ohio.json",
+      "arm64": "a67a1fd02: single W-2 $23 due; two-earner couple with savings $247 due, including restart and encrypted restore; two earners, savings and one child $1,953 refund. Ten family files checked against verified printouts, including 1040, both schedules and both original W-2s. Stock filing remains closed. VM shut down, temporary device removed and socket state restored.",
+      "nativeReceipt": ".local/upgrade-evidence/dec03-integrated-family-native/verified-returns.json",
+      "refundableFamily": "928fd1b0b: one $35,000 W-2, a nonworking spouse and one qualifying child. Actual 2025 refund $7,300. Provisional 2026 refund $7,509 including EIC $3,809 and ACTC $1,700. Draft Schedule 3-A, annual instructions and independent review hold filing.",
+      "refundableReceipt": ".local/upgrade-evidence/dec03-joint-refundable-child/summary.json",
+      "pennsylvaniaOvertime": "2ded4c953: with $1,000 federal overtime deduction the federal tax is $1,955 and refund $45, PA compensation $35,000, tax and withholding $1,075 each. Prefilled 2025 on-time browser rehearsal used April 10, 2026 and inspected the state paper before and after reopening.",
+      "pennsylvaniaReceipt": ".local/upgrade-evidence/dec03-pa-overtime/verified-pa40.json",
+      "priorEvidence": "activeContinuation.dec03OneEarnerAndPriorTax"
     },
     "dec03OneEarnerAndPriorTax": {
       "jointSavings": "65b471fcc: 2026 one wage earner, one domestic savings statement, $453 tax and $1,547 refund. Four self-host filing-copy sessions, 2025/26, and two stock authenticated hosted-mode 2026 save/reopen checks.",
