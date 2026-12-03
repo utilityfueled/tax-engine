@@ -1,11 +1,16 @@
-form: "Form 1040, one W-2 and the current-year withholding exception"
+form: "Form 1040, one W-2 and exceptions to the estimated-tax penalty"
 taxYear: 2026
 irsReference: "https://www.irs.gov/pub/irs-prior/f2210--2025.pdf"
 notes: |
-  Final 2025 control. The 2026 Form 1040 instructions, tax table and annual Form 2210 authority require final review before filing.
+  Final 2025 control. The published 2026 tax table is available. The 2026 Form 1040 instructions and annual Form 2210 authority require final review before filing.
   One single taxpayer, standard deduction, wages alone, only federal payment is this employer's Box 2. Require the prior year's filing record showing no joint return,
   neither year qualifying under the farming or fishing rules, ordinary equal withholding installments and no Part II waiver, annualization or actual-withholding-date elections. No prior-tax amount or penalty rate is needed.
 lines:
+  - line: "Form 1040 line 38, prior-year zero tax"
+    description: "A single wage earner who had no liability in the preceding full tax year can owe $1,000 or more with no estimated-tax penalty"
+    formula: "IRC 6654(e)(2). Require the taxpayer's filed individual return for the immediately preceding year, a 12-month tax year, US citizenship or resident-alien status throughout it, and confirmed zero tax liability before withholding or estimated payments. A zero balance after payments does not establish zero liability. Restrict this paper path to a prior nonjoint return with the same single-employer and Part II checks. When the exception applies, print all of the current balance on line 37 and leave line 38 blank."
+    irsRef: "https://www.irs.gov/publications/p505"
+    testRef: "tests/apps/web/ordinary-w2-withholding-safe-harbor.test.ts::prints the full wage balance after verifying zero tax on the preceding full-year return"
   - line: "Form 2210 Part I lines 4–9, Part II A–E"
     description: "Use withholding alone to prove no installment penalty or required attachment"
     formula: "IRC 6654(d)(1) and (g)(1): each of four installments is 25% of the required annual payment, which is at most 90% of current tax. Require both exact original Box 2 and its reported whole-dollar amount to cover 0.90 × printed tax; a rounding gain cannot qualify. Exclude prior joint returns, even where the smaller prior-year tax is unknown."

@@ -4,6 +4,7 @@ import { BooleanFact, TextFact } from "./fact-fields";
 export function OrdinaryWithholdingReview({ year, value = {}, onChange }: {
   year: number; value?: OrdinaryWithholdingReviewDraft; onChange: (value: OrdinaryWithholdingReviewDraft) => void;
 }) {
+  const previous = value.priorZeroTax;
   return <details>
     <summary>W-2 withholding review for a balance of $1,000 or more</summary>
     <TextFact label={`Record used to check your ${year - 1} federal filing status`} value={value.priorReturnReference ?? ""}
@@ -14,5 +15,21 @@ export function OrdinaryWithholdingReview({ year, value = {}, onChange }: {
       value={value.farmerOrFisher} onChange={farmerOrFisher => onChange({ ...value, farmerOrFisher })} />
     <BooleanFact label="I use the regular equal-installment treatment for payroll withholding. I am not requesting a waiver, annualizing income or electing actual withholding dates."
       value={value.regularMethodConfirmed} onChange={regularMethodConfirmed => onChange({ ...value, regularMethodConfirmed })} />
+    <label className="guided-field"><span className="guided-field-label">Basis for the penalty exception</span>
+      <select className="guided-input" value={previous ? "prior" : "withholding"} onChange={event =>
+        onChange({ ...value, priorZeroTax: event.target.value === "prior" ? { year: year - 1 } : undefined })}>
+        <option value="withholding">This year's W-2 withholding covers the required installments</option>
+        <option value="prior">I had no federal tax liability last year</option>
+      </select>
+    </label>
+    {previous && <>
+      <BooleanFact label={`Did your filed ${year - 1} federal return cover all 12 months?`} value={previous.filedForFullYear}
+        onChange={filedForFullYear => onChange({ ...value, priorZeroTax: { ...previous, filedForFullYear } })} />
+      <BooleanFact label={`Were you a US citizen or resident alien throughout ${year - 1}?`} value={previous.citizenOrResidentAllYear}
+        onChange={citizenOrResidentAllYear => onChange({ ...value, priorZeroTax: { ...previous, citizenOrResidentAllYear } })} />
+      <TextFact label={`Total tax on your filed ${year - 1} Form 1040, line 24, before withholding and estimated payments`}
+        value={previous.totalTaxBeforePayments ?? ""}
+        onChange={totalTaxBeforePayments => onChange({ ...value, priorZeroTax: { ...previous, totalTaxBeforePayments } })} />
+    </>}
   </details>;
 }

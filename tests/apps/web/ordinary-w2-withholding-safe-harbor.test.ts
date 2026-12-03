@@ -10,10 +10,11 @@ import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { ordinaryWithholdingCoversInstallments } from "@/engine/forms/ordinary-w2-withholding-safe-harbor";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import type { OrdinaryWithholdingReviewDraft } from "@/engine/forms/ordinary-w2-withholding-safe-harbor";
 
 const evidence = { priorReturnReference: "Prior federal filing record", priorReturnWasJoint: false, regularMethodConfirmed: true, farmerOrFisher: false };
 
-function confirmedPayroll(year: 2025 | 2026, withholding: string, facts: Partial<typeof evidence> | undefined) {
+function confirmedPayroll(year: 2025 | 2026, withholding: string, facts: OrdinaryWithholdingReviewDraft | undefined) {
   const state = ordinaryW2Interview(year);
   const w2 = state.sectionData["income-w2"]?.entries[0];
   assert.ok(w2);
@@ -24,7 +25,7 @@ function confirmedPayroll(year: 2025 | 2026, withholding: string, facts: Partial
   return state;
 }
 
-async function prepare(year: 2025 | 2026, withholding: string, facts: Partial<typeof evidence> | undefined) {
+async function prepare(year: 2025 | 2026, withholding: string, facts: OrdinaryWithholdingReviewDraft | undefined) {
   const state = confirmedPayroll(year, withholding, facts);
   const workspace = createWorkspaceRecord("wage-withholding");
   workspace.returnSummary.targetTaxYear = year;
@@ -57,16 +58,41 @@ it("uses exact original cents and declines missing or changed Part II evidence",
   expect(boundary.lines["37"]).toBe("1000");
 });
 
+it("prints the full wage balance after verifying zero tax on the preceding full-year return", async () => {
+  for (const [year, due] of [[2025, "8705"], [2026, "8426"]] as const) {
+    const previous = { year: year - 1, filedForFullYear: true, citizenOrResidentAllYear: true, totalTaxBeforePayments: "0.00" };
+    const review = { ...evidence, priorZeroTax: previous };
+    const packet = await prepare(year, "2000.25", review);
+    const [, page] = await printedRows(packet.form1040, [1, 2]);
+    expect(printed1040Amount(page, "33")).toBe("2000");
+    expect(printed1040Amount(page, "37")).toBe(due);
+    expectBlankPenalty(page);
+    for (const invalid of [{ year: year - 2 }, { filedForFullYear: null }, { filedForFullYear: false },
+      { citizenOrResidentAllYear: false }, { citizenOrResidentAllYear: null }, { totalTaxBeforePayments: "" },
+      { totalTaxBeforePayments: "0.01" }, { totalTaxBeforePayments: "-1" }]) {
+      await expect(prepare(year, "2000.25", { ...review, priorZeroTax: { ...previous, ...invalid } })).rejects.toThrow(/estimated|withholding/i);
+    }
+    await expect(prepare(year, "2000.25", { ...review, priorReturnWasJoint: true })).rejects.toThrow(/estimated|withholding/i);
+    const state = confirmedPayroll(year, "2000.25", review);
+    state.federalOrdinaryPaperDraft!.withholdingReview!.priorZeroTax!.totalTaxBeforePayments = "50";
+    expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+  }
+});
+
+function expectBlankPenalty(page: Awaited<ReturnType<typeof printedRows>>[number]) {
+  const label = page.find(item => item.str.trim() === "38" && item.transform[4] > 350);
+  assert.ok(label);
+  expect(page.filter(item => item.transform[4] > label.transform[4] + 15 && item.str.trim()
+    && Math.abs(item.transform[5] - label.transform[5]) < 5)).toEqual([]);
+}
+
 it("prepares the single wage balance with the verified original and both annual returns", async () => {
   for (const [year, withholding, tax, due] of [[2025,"9650.25","10705","1055"],[2026,"9410.25","10426","1016"]] as const) {
     const packet = await prepare(year,withholding,evidence);
     const [,page] = await printedRows(packet.form1040, [1,2]);
     expect(printed1040Amount(page,"16")).toBe(tax);
     expect(printed1040Amount(page,"37")).toBe(due);
-    const penaltyLabel = page.find(item => item.str.trim() === "38" && item.transform[4] > 350);
-    assert.ok(penaltyLabel);
-    expect(page.filter(item => item.transform[4] > penaltyLabel.transform[4] + 15 && item.str.trim()
-      && Math.abs(item.transform[5] - penaltyLabel.transform[5]) < 5)).toEqual([]);
+    expectBlankPenalty(page);
     expect(packet.copyBDelivery).toBe("separate-paper");
     expect(packet.authority.annualInstructions).toBe(year===2025?"final":"awaiting-final");
   }

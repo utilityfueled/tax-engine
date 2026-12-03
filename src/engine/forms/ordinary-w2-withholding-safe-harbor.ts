@@ -9,6 +9,12 @@ export interface OrdinaryWithholdingReviewDraft {
   priorReturnWasJoint?: boolean | null;
   regularMethodConfirmed?: boolean | null;
   farmerOrFisher?: boolean | null;
+  priorZeroTax?: {
+    year: number;
+    filedForFullYear?: boolean | null;
+    citizenOrResidentAllYear?: boolean | null;
+    totalTaxBeforePayments?: string;
+  };
 }
 
 const reviewSchema = z.strictObject({
@@ -18,6 +24,12 @@ const reviewSchema = z.strictObject({
   priorReturnWasJoint: z.literal(false),
   regularMethodConfirmed: z.literal(true),
   farmerOrFisher: z.literal(false),
+  priorZeroTax: z.strictObject({
+    year: z.number().int(),
+    filedForFullYear: z.literal(true),
+    citizenOrResidentAllYear: z.literal(true),
+    totalTaxBeforePayments: z.string().regex(/^\d+(?:\.\d{1,2})?$/u),
+  }).optional(),
 });
 
 /** Called only after the ordinary single W-2 calculator reconciles the original with the return. */
@@ -32,7 +44,13 @@ export function ordinaryWithholdingCoversInstallments(result: OrdinaryW2Form1040
   const original = d(box2);
   const reported = d(lines["25a"]);
   const required = tax.times("0.90");
-  if (!roundDollar(original).eq(reported) || original.lt(required) || reported.lt(required)) return false;
+  if (!roundDollar(original).eq(reported)) return false;
+  const previous = proof.data.priorZeroTax;
+  if (previous) {
+    // IRC 6654(e)(2) is a separate exception even when withholding is zero.
+    return previous.year === taxYear - 1 && d(previous.totalTaxBeforePayments).isZero();
+  }
+  if (original.lt(required) || reported.lt(required)) return false;
   const check = calculateForm2210({
     taxYear, filingStatus: "single", currentYearTax: tax, incomeTaxAfterCredits: tax,
     withholding: reported, refundableCredits: d(0), estimatedPayments: d(0),
