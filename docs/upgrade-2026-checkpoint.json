@@ -476,6 +476,54 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "ordinaryWagePenaltyBilling": {
+        "source": "b451750ad",
+        "control": "2025 final Form 1040 and Form 2210 instructions. One W-2, no Part II box, equal withholding, no other payments, explicit IRS billing.",
+        "fromBlank": "$87,500 wages, $2,000 reported withholding, $10,705 tax. The original and reopened 1040 show $8,705 due, line 38 blank, with unchanged Copy B and $8,705 check vouchers. Six downloads.",
+        "mover": "Saved NY-to-PA mover reuploaded the original, confirmed the election and reopened. $54,000 wages, $4,355 federal tax, $1,500 withheld, $2,855 due; PA returned $737 tax/$737 withheld. Verified original attachment and reconciled out-of-state wages.",
+        "receipts": [
+          "dec03-irs-penalty-from-blank/printed-receipt.json",
+          "dec03-irs-penalty-payment-voucher/printed-fields.json"
+        ],
+        "hold": "2026 penalty billing awaits final annual instructions. Independent filing review pending."
+      },
+      "paResidencyPrintedReturns": {
+        "source": "dbe566dd1",
+        "verification": "24 downloaded files and 142 printed field checks before and after reopening three 2025 saved interviews with new original W-2 uploads.",
+        "mover": "NY to PA. $1,251 federal interest; $421 PA-source interest; $13 PA balance due and $547 federal refund. All 16 PA Schedule A interest lines verified.",
+        "reciprocal": "Ohio resident earning PA wages. $1,075 PA refund. Packet includes the residency statement; taxpayer must supply a copy of the filed Ohio resident return.",
+        "wageReconciliation": "$54,000 federal wages, $30,000 outside PA, $24,000 PA wages. Federal $55 due, PA settled with $737 withholding.",
+        "receipts": [
+          "dec03-pa-mover-browser/printed-fields.json",
+          "dec03-pa-reciprocal-browser/printed-fields.json",
+          "dec03-pa-w2-worksheet-browser/printed-fields.json"
+        ]
+      },
+      "hostedTwoBankRowChecks": {
+        "source": "3a11479a7a725b586789ff1c218fa48687a35e38",
+        "result": "Fresh 2025 and 2026 hosted workspaces each had exactly one owned PostgreSQL row at the saved revision. Original restored on reopen, private facts absent from the shell, stock private blank endpoint returned 404.",
+        "receiptDirectory": "dec03-two-bank-hosted-rows/hosted"
+      },
+      "finalTableUnemployment": {
+        "source": "5b21c3755",
+        "result": "Wages $35,000, benefits $2,500, withholding $2,250. Final tables give $2,375 tax/$125 due for 2025, $2,323 tax/$73 due for 2026. A signed-in local PostgreSQL-backed hosted user reopened each year. Self-host verified 16 downloaded files including 1040, Schedule 1, original Copy B and check vouchers.",
+        "receipt": "dec03-unemployment-current/summary.json"
+      },
+      "singleWageNativeCorroboration": {
+        "source": "50b6e67de",
+        "result": "Read both retained ARM64 downloads after restart, original Copy B and IRS Publication 1040. $35,000 wages, $16,100 standard deduction, $18,900 taxable, $2,023 tax, $2,000 withheld and $23 due.",
+        "receipt": "dec03-family-distributions/independent-2026-single-corrob.json"
+      },
+      "ohioPrintedPacketReader": {
+        "source": "960a8eade",
+        "result": "On c752, one Ohio-to-Indiana PDF validator blocked for 32 minutes while waiting for EOF. The unchanged verifier now reads a private regular file and has a five-second deadline. All 11 neighboring packet cases and a deliberate-stall control passed; original full run retains its one interruption.",
+        "receipt": "dec01-release-verification/c752e735c90ce3be50528887e91d7743be71c2e9/unit-hang/fix/verified.json"
+      },
+      "archivalTestPrerequisite": {
+        "source": "dbe566dd1",
+        "result": "Full unit: 33,993 passed, 25 failures in one archive-test file, 96 skipped. The run PATH omitted macOS /sbin/sha256sum. Restoring it on the same revision passed all 32 file tests. Full replacement run is separate.",
+        "receipt": "dec03-pa-mover-browser/runtime-path-corrected.log"
+      },
       "paResidentTwoBanks": {
         "source": "3a11479a7",
         "result": "One 2025 Reading resident with one W-2 and two domestic 1099-INTs. Confirmed dated state credits of $800.49 and $700.49. Optimized local self-host browser on a saved April 10, 2026 synthetic case uploaded the W-2, reconfirmed the federal sources and downloaded both packets before and after reopening. Federal $58,936 wages, $1,501 interest, $5,123 tax, $5,200 withholding, $77 refund; Schedule B included. PA $60,437 taxable income, $1,855 tax, $1,809 withholding, $46 due; two-page PA-40, no PA Schedule A. Encrypted backup restored the two original bank records and W-2 into an empty browser. Original, reopened, restored, and restored-reopened copies passed 108 printed-field checks, including eight byte-identical W-2 downloads across 20 PDFs. Stock hosted loopback verified the actual owner-scoped PostgreSQL workspace row, both saved ledger amounts, the $77 federal refund, an unavailable filing copy and sign-out. 133 focused tests, 28 audit controls, engine and web types, spec and clean inventory passed. Other residency types with two statements remain held. Final 2026 state forms and independent review pending.",
