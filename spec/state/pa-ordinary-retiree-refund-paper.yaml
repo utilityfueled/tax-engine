@@ -1,0 +1,61 @@
+form: "Private 2025 Pennsylvania PA-40 for a single resident retiree refund"
+taxYear: 2025
+reference: "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+notes: |
+  Produce an unsigned private print copy on the exact two-page 2025 PA-40.
+  The caller must establish the current payer original, eligibility, complete
+  source scope, and expected return timing before rendering. The pension Copy
+  B stays a separate original attachment. Rendering does not submit a return.
+lines:
+  - line: "identified-full-year-resident"
+    description: "Print the complete 2025 Pennsylvania single resident taxpayer identity"
+    formula: |
+      Use confirmed identity, full mailing address, telephone and the December 31
+      Pennsylvania school district. Print the exclusive R and S ovals. Put unit
+      before street. Repeat the name and SSN on side two. Preserve blank signatures
+      and date fields for the taxpayer. Remove interactive controls and retain the
+      original two physical pages with the publisher's visible text and boxes.
+    testRef: "tests/pdf/ordinary-retiree-paper-pa40.test.ts::prints a single Pennsylvania retiree and the full withholding refund in the physical PA-40 regions"
+  - line: "full-pension-withholding-refund"
+    description: "Print whole-dollar pension withholding and the full refund"
+    formula: |
+      PA-40 IN pages 4, 13 and 23–26. A qualifying pension is excluded from Line 1a.
+      Enter zero on Lines 1a, 1c, 9, 11, 12, 25 and 28. Read the original PA
+      Form 1099-R Box 14 amount to the cent and reconcile to the pension
+      withholding audit. The whole-dollar Line 13 equals Lines 24, 29 and 30.
+      For $100.23 of actual withholding all four lines print $100. Line 30
+      allocates the entire overpayment to a mailed refund. Leave unsupported
+      payment, return credit, penalty and donation fields empty.
+    testRef: "tests/pdf/ordinary-retiree-paper-pa40.test.ts::prints a single Pennsylvania retiree and the full withholding refund in the physical PA-40 regions"
+  - line: "source-and-template-boundary"
+    description: "Hold unsupported refunds, identity and templates"
+    formula: |
+      A rounded match cannot excuse a conflicting exact original Box 14. Refuse
+      a refund of $1 or less, alternative allocations, positive amounts from
+      other sources, nonzero tax or penalties (including use tax and estimates
+      that round to zero), and schedules that require a
+      different return method. Require the official byte-pinned 2025 blank.
+    testRef: "tests/pdf/ordinary-retiree-paper-pa40.test.ts::holds stale cents, unsupported outcomes, incomplete identity and changed layouts"
+  - line: "saved-applicant-issuance"
+    description: "Reopen the complete current 2025 voluntary retiree applicant before printing"
+    formula: |
+      Replay the exact confirmed current original pension Copy B and SSA-1099
+      from the saved private workspace. Require confirmed Pennsylvania facts with
+      a current voluntary review, no other filing requirement, no previously
+      submitted return or claim, and no correction. The actual browser civil date
+      must match the records through date and the voluntary review. Only an original
+      expected filing from today through December 31, 2027 is eligible. Require
+      confirmed no use tax, the published December 31 school district pair, a
+      qualifying pension and a full refund from that payer. Reuse the PA ordinary
+      source composer and keep the confirmed original separate from the PA-40.
+    testRef: "tests/apps/web/saved-pennsylvania-retiree-refund-paper.test.ts::reopens a current saved retiree and returns the PA-40 with the identical payer Copy B"
+  - line: "private-applicant-controls"
+    description: "Offer the retiree paper controls only for the current private claimant"
+    formula: |
+      Offer the PA-40 and 1099-R controls for a qualifying positive Pennsylvania
+      Box 14 stated to exact cents. Show the current full refund and no payment. Require print identity confirmation and expose no
+      download before successful local composition. A civil-date change or changed
+      saved proof invalidates an existing prepared copy. If the workspace refreshes
+      during preparation, replay the confirmed return and reread the original bytes
+      against the latest saved record before exposing downloads.
+    testRef: "tests/apps/web/pennsylvania-retiree-refund-paper-ui.test.tsx::prepares and clears the private PA-40 and payer Copy B through the retiree controls"

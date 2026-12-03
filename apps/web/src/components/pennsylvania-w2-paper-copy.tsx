@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
+import { hasGuidedSingleSeniorRetiree } from "@/lib/guided-single-senior-retiree";
+import { hasPennsylvaniaRetireeRefundApplicant, pennsylvaniaRetireeRefundHold,
+  prepareSavedPennsylvaniaRetireeRefundPaper } from "@/lib/saved-pennsylvania-retiree-refund-paper";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 import { d } from "@/utils/decimal.js";
 
@@ -24,6 +27,7 @@ interface PreparedCopy {
   credit?: string;
   pensionPhotocopies: string[];
   pensionCopyB?: string;
+  retireeRefund?: boolean;
   necPhotocopies: Array<{ payer: string; amount: string }>;
   scheduleA: boolean;
   scheduleC: boolean;
@@ -48,6 +52,15 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const request = useRef(0);
+  const retiree = hasPennsylvaniaRetireeRefundApplicant(state);
+  const sourceState = retiree ? JSON.stringify([state.taxYear, state.segmentation, state.sectionData, state.federalOrdinaryPaperDraft]) : state;
+  const sourceWorkspace = retiree ? workspace.id : workspace;
+  const targetTaxYear = workspace.returnSummary.targetTaxYear;
+  const activeSources = useRef<PaperCopyProps | null>(null);
+  useEffect(() => {
+    activeSources.current = { state, workspace, cacheWorkspaceId, templateURL };
+    return () => { activeSources.current = null; };
+  }, [state, workspace, cacheWorkspaceId, templateURL]);
   useEffect(() => {
     setPending(false);
     setPrepared(null);
@@ -57,7 +70,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
     setSuffix("");
     setError("");
     return () => { request.current += 1; };
-  }, [state, workspace, cacheWorkspaceId, templateURL]);
+  }, [sourceState, sourceWorkspace, cacheWorkspaceId, templateURL, targetTaxYear]);
   useEffect(() => () => {
     if (prepared) {
       URL.revokeObjectURL(prepared.pa40);
@@ -70,12 +83,15 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
     || state.segmentation.filingStatus !== "single" || state.segmentation.stateCode !== "PA") return null;
 
   const stateReturn = state.sectionData["state-return"];
-  const timing = stateReturn?.paOrdinaryReturnFacts?.timing;
+  const facts = stateReturn?.paOrdinaryReturnFacts;
+  const timing = facts?.timing;
+  if (!retiree && hasGuidedSingleSeniorRetiree(state)) return null;
   const asOf = currentLocalCivilDate();
-  const current = timing?.kind === "expected" && timing.asOfDate === asOf && timing.date >= asOf;
-  const late = timing !== undefined && timing.date > "2026-04-15";
+  const hold = retiree ? pennsylvaniaRetireeRefundHold(facts, asOf) : null;
+  const current = retiree ? !hold : timing?.kind === "expected" && timing.asOfDate === asOf && timing.date >= asOf;
+  const late = !retiree && timing !== undefined && timing.date > "2026-04-15";
   const remaining = timing?.remainingTaxPayment;
-  const balance = !late && (remaining?.status === "expected_payment" || remaining?.status === "actual_payment")
+  const balance = !retiree && !late && (remaining?.status === "expected_payment" || remaining?.status === "actual_payment")
     && /^\d+(?:\.\d+)?$/u.test(remaining.amountAppliedToTax ?? "") && d(remaining.amountAppliedToTax ?? "0").gt(1) ? remaining.amountAppliedToTax : undefined;
   const latePayment = late && stateReturn?.paOrdinaryReturnFacts?.disposition?.kind !== "allocation";
   const separatePayment = latePayment || balance !== undefined;
@@ -86,6 +102,12 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
     setConfirmed(false);
     setError("");
   }
+  function guardRetireeDownload(event: MouseEvent<HTMLAnchorElement>) {
+    if (!latest?.retireeRefund || latest.asOf === currentLocalCivilDate()) return;
+    event.preventDefault();
+    setPrepared(null);
+    setError("Confirm the Pennsylvania refund evidence through today and prepare the papers again.");
+  }
   async function prepare() {
     if (!usable || !cacheWorkspaceId) return;
     const id = ++request.current;
@@ -93,9 +115,30 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
     setError("");
     setPrepared(null);
     try {
-      const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
       const blank = await fetch(templateURL, { cache: "no-store" });
       if (!blank.ok) throw new Error("The official 2025 PA-40 is unavailable for this private rehearsal.");
+      const template = new Uint8Array(await blank.arrayBuffer());
+      const paper = { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed };
+      if (retiree) {
+        let sources = activeSources.current;
+        if (request.current !== id || !sources) return;
+        let packet = await prepareSavedPennsylvaniaRetireeRefundPaper({ ...sources, cacheWorkspaceId, template, paper });
+        if (request.current !== id) return;
+        // Finishing Guided Mode may replace the workspace record. Read the original bytes
+        // and replay the confirmed return against that latest record before publishing links.
+        if (activeSources.current && sources !== activeSources.current) {
+          sources = activeSources.current;
+          packet = await prepareSavedPennsylvaniaRetireeRefundPaper({ ...sources, cacheWorkspaceId, template, paper });
+        }
+        if (request.current !== id) return;
+        if (sources !== activeSources.current) throw new Error("The saved Pennsylvania return changed. Review the current records and prepare the papers again.");
+        if (asOf !== currentLocalCivilDate()) throw new Error("Confirm the Pennsylvania refund evidence through today and prepare the papers again.");
+        setPrepared({ state: sources.state, workspace: sources.workspace, asOf, pa40: pdfURL(packet.pa40), pensionCopyB: pdfURL(packet.pensionCopyB),
+          w2s: [], amountDue: "0", refund: packet.refund, retireeRefund: true, pensionPhotocopies: [], necPhotocopies: [],
+          scheduleA: false, scheduleC: false, w2Reconciliation: false, taxpayerAttachments: [], residencyStatement: false });
+        return;
+      }
+      const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
       // The PA-40 W-2 RW is attached only when a W-2's Medicare wages exceed its PA wages.
       const worksheet = await fetch(templateURL.replace("form=pa-40", "form=pa-40-w2-rw"), { cache: "no-store" }).catch(() => null);
       // PA Schedule A is attached only when Schedule A Lines 2 to 15 carry an amount.
@@ -103,11 +146,11 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       // PA Schedule C is attached only for the business confirmed at the federal Schedule C step.
       const scheduleC = await fetch(templateURL.replace("form=pa-40", "form=pa-schedule-c"), { cache: "no-store" }).catch(() => null);
       const packet = await prepareSavedPennsylvaniaW2PaperPacket({
-        state, workspace, cacheWorkspaceId, template: new Uint8Array(await blank.arrayBuffer()),
+        state, workspace, cacheWorkspaceId, template,
         ...(worksheet?.ok ? { w2rwTemplate: new Uint8Array(await worksheet.arrayBuffer()) } : {}),
         ...(scheduleA?.ok ? { scheduleATemplate: new Uint8Array(await scheduleA.arrayBuffer()) } : {}),
         ...(scheduleC?.ok ? { scheduleCTemplate: new Uint8Array(await scheduleC.arrayBuffer()) } : {}),
-        paper: { daytimeTelephone, suffix, paperIdentityConfirmed: confirmed, payment: separatePayment && paySeparately ? "mypath" : "none" },
+        paper: { ...paper, payment: separatePayment && paySeparately ? "mypath" : "none" },
       });
       if (request.current !== id) return;
       setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue,
@@ -126,8 +169,10 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   return (
     <section aria-label="Private Pennsylvania paper return">
       <h3>2025 Pennsylvania PA-40</h3>
-      <p>Prepare the state return and original W-2s for a single filer with one or two employers who was a full-year resident, part-year resident or nonresident of Pennsylvania.</p>
-      {!current ? <p role="status">In State Return, confirm your account information through today and your expected filing date.</p> :
+      {retiree
+        ? <p>Prepare a Pennsylvania pension withholding refund claim and the original payer Form 1099-R for a single full-year resident.</p>
+        : <p>Prepare the state return and original W-2s for a single filer with one or two employers who was a full-year resident, part-year resident or nonresident of Pennsylvania.</p>}
+      {!current ? <p role="status">{hold ?? "In State Return, confirm your account information through today and your expected filing date."}</p> :
         <fieldset disabled={pending}>
           <legend>Confirm your Pennsylvania print details</legend>
           <label>Daytime telephone <input type="tel" value={daytimeTelephone} onChange={event => { edit(); setPhone(event.target.value); }} /></label>
@@ -139,15 +184,17 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
           <label><input type="checkbox" checked={confirmed} onChange={event => { setPrepared(null); setConfirmed(event.target.checked); }} />
             I checked my telephone and suffix against my paper return details.</label>
           <button type="button" className="utility-button" disabled={!usable || pending} onClick={() => void prepare()}>
-            {pending ? "Preparing Pennsylvania papers…" : "Prepare PA-40 and W-2"}
+            {pending ? "Preparing Pennsylvania papers…" : retiree ? "Prepare PA-40 and 1099-R" : "Prepare PA-40 and W-2"}
           </button>
         </fieldset>}
       {error && <p role="alert">{error}</p>}
       {latest && <>
-        <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>
-        <p><a href={latest.pa40} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
+        {latest.retireeRefund
+          ? <p>Print both files, sign and date page two of the PA-40, and attach the original Form 1099-R Copy B to the state return.</p>
+          : <p>Print every file. Sign and date page two and include {latest.w2s.length > 1 ? "each W-2 and the compensation statement page" : "the W-2"} with the state return.</p>}
+        <p><a href={latest.pa40} onClick={guardRetireeDownload} download="2025-PA-40.pdf">Download PA-40</a>{latest.w2s.map((w2, index) => <span key={w2}> · <a href={w2}
           download={latest.w2s.length > 1 ? `2025-PA-W-2-${index + 1}.pdf` : "2025-PA-W-2.pdf"}>Download original W-2{latest.w2s.length > 1 ? ` ${index + 1}` : ""}</a></span>)}</p>
-        {latest.pensionCopyB && <p><a href={latest.pensionCopyB} download="2025-PA-1099-R.pdf">Download original 1099-R</a></p>}
+        {latest.pensionCopyB && <p><a href={latest.pensionCopyB} onClick={guardRetireeDownload} download="2025-PA-1099-R.pdf">Download original 1099-R</a></p>}
         {latest.pensionPhotocopies.map(payer => <p key={payer}>Attach a copy of the Form 1099-R from {payer} with your PA-40, even though Pennsylvania excludes this pension.</p>)}
         {latest.w2Reconciliation && <p>The PA-40 file includes the W-2 Reconciliation Worksheet.</p>}
         {latest.scheduleA && <p>The PA-40 file includes PA Schedule A for interest income.</p>}

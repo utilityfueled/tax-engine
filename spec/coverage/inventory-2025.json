@@ -25348,6 +25348,29 @@
       ]
     },
     {
+      "key": "state/pa-ordinary-retiree-refund-paper",
+      "jurisdiction": "state",
+      "taxYear": 2025,
+      "sourceAuthority": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf",
+      "specPath": "spec/state/pa-ordinary-retiree-refund-paper.yaml",
+      "enginePath": "src/engine/state/pa-ordinary-return.ts",
+      "packetPath": "src/pdf/ordinary-retiree-paper-pa40.ts",
+      "implementationTestRefs": [
+        "tests/pdf/ordinary-retiree-paper-pa40.test.ts::prints a single Pennsylvania retiree and the full withholding refund in the physical PA-40 regions",
+        "tests/apps/web/saved-pennsylvania-retiree-refund-paper.test.ts::reopens a current saved retiree and returns the PA-40 with the identical payer Copy B"
+      ],
+      "implementationNote": "Private 2025 Pennsylvania PA-40 for the single full-year retiree with verified pension withholding and an original, voluntary refund claim.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/pa-ordinary-return",
       "jurisdiction": "state",
       "taxYear": 2026,
