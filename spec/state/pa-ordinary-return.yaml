@@ -75,8 +75,10 @@ lines:
     testRef: "tests/engine/state/pa-ordinary-return.test.ts::PA ordinary return reconciles exact final refund allocation"
   - line: "local-boundary"
     description: Actual local obligation is retained separately from state return
-    formula: Require actual complete residence/work jurisdiction sources and explicit separate local return obligations; return jurisdiction references as private source-bound boundary and unresolved local readiness blocker. Do not invent local rate, taxzero or not-subject status. Missing/unknown local facts stop composition.
+    formula: Require actual complete residence/work jurisdiction sources. Other cohorts retain the requirement to identify a separate local return. A 2025 single full-year resident with only the verified excluded employer pension and Social Security may instead document from the local collector that all reviewed jurisdictions require no local earned-income return. Require each actual jurisdiction, its evidence reference and a negative filing answer. No local tax amount or broader filing rule is inferred. Missing or contradictory local facts stop composition.
     testRef: "tests/engine/state/pa-ordinary-return.test.ts::PA ordinary return preserves explicit separate local obligations"
+    testRefs:
+      - "tests/engine/state/pa-retirement-methods.test.ts::admits documented no local return for a Pennsylvania pension refund"
   - line: "commitment"
     description: Typed packet digest binds all originals without leaking source data in audit
     formula: SHA256 combines unchanged ordinaryfacts sourcecommitment and complete new sourcepacket; return typed PA40/SP/REV/WPTC/form selectors, no cast to fullPAOrchestratorResult. Digest-only audit excludes private originals; pure computation never mutates caller input/facts.

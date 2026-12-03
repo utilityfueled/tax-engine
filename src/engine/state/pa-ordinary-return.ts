@@ -21,7 +21,7 @@ export type {PAOrdinaryReturnCompletionSources} from '@/models/pa-ordinary-retur
 import {sha256} from '@noble/hashes/sha2.js';
 import {bytesToHex} from '@noble/hashes/utils.js';
 import {calculateW2StateLocalSources} from '@/engine/forms/w2-state-local.js';
-import {mapPAOrdinaryLocalW2Boundary,type PAOrdinaryReportedLocalW2Row} from './pa-ordinary-local-w2-boundary.js';
+import {mapPAOrdinaryLocalW2Boundary,reconcilePAOrdinaryLocalObligations,type PAOrdinaryReportedLocalW2Row} from './pa-ordinary-local-w2-boundary.js';
 import type {TaxYearInput} from '@/models/inputs.js';
 import {PAResidencySourcesSchema} from '@/models/pa-residency.js';
 import type {CalculatedLine} from '@/models/outputs.js';
@@ -55,7 +55,7 @@ export interface PAOrdinaryReturnResult {
  wptcProcessing:{stage:'department-processing-reference';credit:Decimal;creditAppliedToTaxDue:Decimal;remainingTaxDueBeforePenalties:Decimal;additionalOverpaymentBeforePenalties:Decimal};
  refundDisposition:{refund:Decimal;nextYearCredit:Decimal;donations:Array<{code:string;amount:Decimal}>};
  voluntaryReciprocalRefund?:true;
- penaltyCode:'E'|'L'|'B'|null;localBoundary:{status:'separate_return_required';jurisdictions:Array<{name:string;sourceReference:string;returnRequired:boolean}>;reportedW2LocalRows?:PAOrdinaryReportedLocalW2Row[]};
+ penaltyCode:'E'|'L'|'B'|null;localBoundary:ReturnType<typeof reconcilePAOrdinaryLocalObligations>&{reportedW2LocalRows?:PAOrdinaryReportedLocalW2Row[]};
  readiness:{formStatus:'actual_2025_review_only'|'draft_2026_review_only';filingEligible:false;blockers:string[]};lines:CalculatedLine[];
 }
 const CreditMoney=Decimal.clone({precision:100,rounding:Decimal.ROUND_HALF_UP});
@@ -181,23 +181,10 @@ function completeCreditSources(input:TaxYearInput,sources:PAOrdinaryReturnComple
  if (nrk.status !== expectedNrkStatus || nrk.allReceivedStatementsReviewedConfirmed !== true || nrk.originalStatements.length) {
   fail('actual NRK-1 statement inventory must match the supported original and contain no additional statements');
  }
- const local = sources.local;
- ref(local.sourceReference);
- if (local.status !== 'separate_return_required' || local.allResidentAndWorkJurisdictionsReviewedConfirmed !== true
-   || !local.jurisdictions.some(row => row.returnRequired === true)) fail('actual complete local sources must identify a separate return');
- const localNames = new Set<string>();
- const jurisdictions = local.jurisdictions.map(row => {
-  ref(row.name);
-  ref(row.sourceReference);
-  const key = name(row.name);
-  const {returnRequired} = row;
-  if (returnRequired === null || localNames.has(key)) return fail('actual local jurisdiction obligation is unknown or duplicate');
-  localNames.add(key);
-  return {...row, returnRequired};
- });
- const reportedW2LocalRows = mapPAOrdinaryLocalW2Boundary(input, actualW2Rows, jurisdictions);
+ const localObligation = reconcilePAOrdinaryLocalObligations(input, sources.local);
+ const reportedW2LocalRows = mapPAOrdinaryLocalW2Boundary(input, actualW2Rows, localObligation.jurisdictions);
  const localBoundary: PAOrdinaryReturnResult['localBoundary'] = {
-  status: 'separate_return_required', jurisdictions,
+  ...localObligation,
   ...(reportedW2LocalRows.length ? {reportedW2LocalRows} : {}),
  };
  const relief=sources.lateFilingRelief;ref(relief.sourceReference);if(relief.status!=='no_actual_relief_records'||relief.allActualReliefSourcesReviewedConfirmed!==true||relief.originalAgencyRelief.length)fail('actual late-filing relief records require their separate source method'); return {residentCredit,reciprocalOhio,localBoundary,outsideResidencyAccounts,...(nonresidentHomePayments?(priorHome?{partYearHomePayments:nonresidentHomePayments}:{nonresidentHomePayments}):{})};
@@ -353,6 +340,6 @@ function composePAOrdinaryReturn(input:TaxYearInput,ordinaryRaw:unknown,completi
  if(pendingOIDOHAccount)audit.merge(pendingOIDOHAccount.lines);
  if(scheduleDC)audit.merge(scheduleDC.lines);
  audit.merge(income.lines);audit.merge(p.lines);audit.merge(scheduleSP.lines);audit.merge(rev1630.lines);audit.merge(workingCredit.lines);audit.merge(pa40.lines);
- const blockers=['review-only-not-qualified-for-filing','separate-local-return-required',...(income.nrk1Withholding===undefined?[]:['original-pa-nrk1-attachment-required']),...(year===2026?['final-2026-forms-unqualified']:[]),...(reciprocalOhio?['separate-ohio-it1040-reciprocal-refund-claim-required']:[]),...(workingCredit.credit.gt(0)?['filed-federal1040-copy-required-for-department-processing']:[])];
+ const blockers=['review-only-not-qualified-for-filing',...(localBoundary.status==='separate_return_required'?['separate-local-return-required']:[]),...(income.nrk1Withholding===undefined?[]:['original-pa-nrk1-attachment-required']),...(year===2026?['final-2026-forms-unqualified']:[]),...(reciprocalOhio?['separate-ohio-it1040-reciprocal-refund-claim-required']:[]),...(workingCredit.credit.gt(0)?['filed-federal1040-copy-required-for-department-processing']:[])];
  return {dependencyProof,actualBalancePayment,result:{taxYear:year,sourceCommitment:commitment,methodVersion:'pa-ordinary-return-v1',residencyStatus:income.residencyStatus,filingChoice:p.paFilingChoice,schoolDistrictCode:income.schoolDistrictCode,dependentChildren:p.spDependentChildren,timingStatus:p.timing.kind as 'filed'|'expected',...(income.employeeSources?{employeeSources:income.employeeSources}:{}),...(residentCredit?{residentCreditSources:residentCredit}:{}),...(reciprocalOhio?{reciprocalOhioRefund:reciprocalOhio}:{}),...(outsideResidencyAccounts.length?{otherStateAccountsOutsideResidency:outsideResidencyAccounts}:{}),...(pendingBusinessAccounts.length?{pendingBusinessAccounts}:{}),...(pendingOIDOHAccount?{pendingOIDOHAccount}:{}),...(scheduleDC?{scheduleDC}:{}),pa40,scheduleA:income.scheduleA,scheduleB:income.scheduleB,...(income.scheduleC?{scheduleC:income.scheduleC}:{}),...(income.scheduleD?{scheduleD:income.scheduleD}:{}),...(income.royaltySources?.scheduleE?{scheduleE:income.royaltySources.scheduleE}:{}),scheduleSP,rev1630,workingCredit,wptcProcessing:{stage:'department-processing-reference',credit:workingCredit.credit,creditAppliedToTaxDue:applied,remainingTaxDueBeforePenalties:zeroFloor(localMoney(pa40.taxDue).minus(applied)),additionalOverpaymentBeforePenalties:zeroFloor(localMoney(workingCredit.credit).minus(pa40.taxDue))},refundDisposition:{refund:p.refundRequested,nextYearCredit:p.nextYearCreditRequested,donations:p.donations},...(voluntaryReciprocalRefund ? {voluntaryReciprocalRefund:true} : {}),penaltyCode:rev1630.totalInterest.gt(0)?latePenalty.gt(0)?'B':'E':latePenalty.gt(0)?'L':null,localBoundary,readiness:{formStatus:year===2026?'draft_2026_review_only':'actual_2025_review_only',filingEligible:false,blockers},lines:audit.getLines()}};
 }

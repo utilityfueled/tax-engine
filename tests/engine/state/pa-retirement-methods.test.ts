@@ -202,6 +202,21 @@ it('holds a filed, expired or sub-dollar use-tax retiree refund claim', () => {
   for (const calculate of invalidScenarios) expect.soft(calculate).toThrow(/voluntary|use tax|claim period/);
 });
 
+it('admits documented no local return for a Pennsylvania pension refund', () => {
+  const f = retireeRefundFixture();
+  const local = { status: 'no_return_required' as const, sourceReference: 'Fictional collector guidance',
+    allResidentAndWorkJurisdictionsReviewedConfirmed: true,
+    jurisdictions: [{ name: 'Fictional residence jurisdiction', sourceReference: 'Fictional pension-only collector decision', returnRequired: false }] };
+  const result = calculatePAOrdinaryReturn(f.input, f.facts, { ...f.sources, local });
+  expect(result.localBoundary).toMatchObject({ status: 'no_return_required', jurisdictions: [{ returnRequired: false }] });
+  expect(result.refundDisposition.refund.toFixed()).toBe('100');
+  expect(() => calculatePAOrdinaryReturn(f.input, f.facts, { ...f.sources, local: { ...local, jurisdictions: [] } })).toThrow(/local/i);
+  const inconsistent = { ...local, jurisdictions: [{ ...local.jurisdictions[0], returnRequired: true }] };
+  expect(() => calculatePAOrdinaryReturn(f.input, f.facts, { ...f.sources, local: inconsistent })).toThrow(/local/i);
+  const other = paOrdinaryReturnFixture('resident');
+  expect(() => calculatePAOrdinaryReturn(other.input, other.facts, { ...other.sources, local })).toThrow(/local/i);
+});
+
 // Item 1: nonresidents (PA-40 IN 2025 p.42; TRC 301(k); PA PIT Guide "Retirement Income").
 it.each([
   ['an eligible code 7 defined benefit pension',
