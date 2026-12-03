@@ -4,7 +4,7 @@
  * the 2025 booklet before the run (the same amounts as the redacted review, tests/pdf/oh-mover-nonresident-official-review.test.ts).
  */
 import { readFile } from "node:fs/promises";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,11 +36,24 @@ async function saved(shape: OhioMoverPaperShape, options: { nrc?: boolean; state
 }
 
 function verify(packet: Uint8Array, status: "2" | "3", expected: Array<Record<string, string>>, pageList = pages) {
-  const dir = mkdtempSync(join(tmpdir(), "oh-mover-paper-cells-")), plan = join(dir, "plan.json");
+  const dir = mkdtempSync(join(tmpdir(), "oh-mover-paper-cells-"));
+  const plan = join(dir, "plan.json");
+  const printedPacket = join(dir, "packet.pdf");
   try {
-    writeFileSync(plan, JSON.stringify({ pages: pageList, status, expected }));
-    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-mover-paper-cells.py", bundlePath, nrcPath, plan], { input: packet });
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+    writeFileSync(plan, JSON.stringify({ pages: pageList, status, expected }), { flag: "wx", mode: 0o600 });
+    writeFileSync(printedPacket, packet, { flag: "wx", mode: 0o600 });
+    // A regular file gives the verifier EOF after the last PDF byte.
+    const input = openSync(printedPacket, "r");
+    try {
+      execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", [
+        "tests/pdf/verify-oh-mover-paper-cells.py", bundlePath, nrcPath, plan,
+      ], { stdio: [input, "pipe", "pipe"], timeout: 5_000, killSignal: "SIGKILL" });
+    } finally {
+      closeSync(input);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 it("prints the identified part-year return for a move into Ohio from a saved interview", async () => {
