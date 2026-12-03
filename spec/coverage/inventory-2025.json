@@ -9607,9 +9607,10 @@
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "implementationTestRefs": [
         "tests/apps/web/ordinary-unemployment-paper.test.ts::reconciles the current unemployment original before preparing either form",
-        "tests/apps/web/ordinary-unemployment-paper.test.ts::prepares the identified 1040 and Schedule 1 from a reopened unemployment interview"
+        "tests/apps/web/ordinary-unemployment-paper.test.ts::prepares the identified 1040 and Schedule 1 from a reopened unemployment interview",
+        "tests/apps/web/unemployment-original-paper.test.ts::matches each original revision and accepts only the worker's ordinary unemployment and withholding"
       ],
-      "implementationNote": "Saved W-2 and government benefit sources flow to the annual Form 1040 and Schedule 1.",
+      "implementationNote": "The saved W-2 and government benefit sources supply the annual Form 1040 and Schedule 1. The worker can retain a verified original Form 1099-G Copy B.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

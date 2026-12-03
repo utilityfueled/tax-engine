@@ -579,6 +579,15 @@ async function readPdf(file: File, detectOriginal: boolean, inspectState: false 
           reviewStatement = {kind:"1099-div",coverage:"needs-review",taxYear:null,label:"Form 1099-DIV recipient statement",
             notes:"Confirm the printed calendar year and enter the amounts from the recipient statement.",seededFactIds:[],detectedFacts:[]};
         }
+        if (pageNumber === 1 && pdf.numPages <= 2 && page.rotate === 0 && page.view.join(",") === "0,0,612,792.008"
+          && /1099-G/u.test(pageText) && /Copy B/u.test(pageText) && /Unemployment compensation/iu.test(pageText)
+          && /Federal income tax withheld/iu.test(pageText)) {
+          reviewStatement = {
+            kind: "1099-g", coverage: "needs-review", taxYear: null, label: "Form 1099-G recipient statement",
+            notes: "Confirm the printed calendar year and enter the government payments and withholding in the interview.",
+            seededFactIds: [], detectedFacts: [],
+          };
+        }
         // A personal SSA statement may have the same filename as a catalog sample.
         // Keep its year and financial boxes for explicit review against the original.
         if (pdf.numPages === 1 && page.rotate === 0

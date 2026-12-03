@@ -23,8 +23,9 @@ type SurfaceFactory = {
 };
 type Printed = { str: string; width: number; transform: number[] };
 export type RecipientCopyLayout = {
-  form: "1099-INT" | "1099-DIV";
+  form: "1099-INT" | "1099-DIV" | "1099-G";
   cells: RecipientCopyCell[];
+  pageHeight?: number;
   templateOperations: number;
   drawingSha256: string;
   templateTextItems: number;
@@ -74,7 +75,7 @@ function verifyTemplate(
     const operation = ops.fnArray[i];
     // A printed recipient copy can use the original widget appearance as a
     // form XObject anchored to that field's rectangle. Only admit text there.
-    if (layout.form === "1099-DIV") {
+    if (layout.form === "1099-DIV" || layout.form === "1099-G") {
       if (operation === code.transform && ops.fnArray[i + 1] === code.paintFormXObjectBegin && !inField) {
         const [a, b, c, d, x, y] = ops.argsArray[i] as number[];
         const [matrix, bounds] = ops.argsArray[i + 1] as [unknown, ArrayLike<number>];
@@ -156,7 +157,7 @@ function widgetLines(
     hold("A field is hidden, misplaced or unsupported.");
   const value = widget.fieldValue;
   if (flag) {
-    if (value !== "Off") hold("A corrected or FATCA box is marked.");
+    if (value !== "Off") hold("A checkbox that must be blank is marked.");
     return [];
   }
   const visible = widget.textContent ?? [];
@@ -208,7 +209,7 @@ export async function readRecipientCopy(file: File, layout: RecipientCopyLayout)
       const ops = await back.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
       if (
         back.rotate !== 0 ||
-        back.view.join(",") !== "0,0,612,792" ||
+        back.view.join(",") !== [0, 0, 612, layout.pageHeight ?? 792].join(",") ||
         back.userUnit !== 1 ||
         (await back.getAnnotations({ intent: "any" })).length ||
         ops.fnArray.length !== layout.instructions.templateOperations
@@ -218,7 +219,7 @@ export async function readRecipientCopy(file: File, layout: RecipientCopyLayout)
       verifyTemplate({ ...layout, ...layout.instructions }, hold, ops, pdfjs.OPS);
     } else if (pdf.numPages !== 1) hold("Choose one recipient Copy B.");
     const page = await pdf.getPage(1);
-    if (page.rotate !== 0 || page.view.join(",") !== "0,0,612,792" || page.userUnit !== 1)
+    if (page.rotate !== 0 || page.view.join(",") !== [0, 0, 612, layout.pageHeight ?? 792].join(",") || page.userUnit !== 1)
       hold("Choose the original upright letter-size Copy B.");
     const ops = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
     verifyTemplate(layout, hold, ops, pdfjs.OPS);
@@ -250,7 +251,7 @@ export async function readRecipientCopy(file: File, layout: RecipientCopyLayout)
         )
           hold("The printed and editable fields disagree.");
         const lines = native.length ? native : printed[i];
-        if (cell.flag && lines.length) hold("A corrected or FATCA box is marked.");
+        if (cell.flag && lines.length) hold("A checkbox that must be blank is marked.");
         const [l, b, r, t] = cell.rect;
         const inset = cell.flag ? 2 : 1;
         const [x, y] = viewport.convertToViewportPoint(l + inset, t - inset);

@@ -95,7 +95,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     if (!inputs) return { message: retirement ? "Confirm your original W-2, SSA-1099 and any senior deduction records." : business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
       ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
       : "Confirm your W-2 and federal paper return details in the guided interview." };
-    if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper, Boolean(inputs.paper.dividend))) {
+    if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
     try {

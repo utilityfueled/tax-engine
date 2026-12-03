@@ -3,6 +3,17 @@ taxYear: 2026
 irsReference: https://www.irs.gov/taxtopics/tc418
 notes: Use final 2025 instructions for the historical control. The final 2026 tax table is available. The general Form 1040 instructions remain pending.
 lines:
+  - line: "Government recipient Copy B"
+    description: "Match the worker's uploaded unemployment statement with the confirmed government payment."
+    formula: |
+      For calendar 2025 use official March 2024 Copy B; for 2026 use December 2026 Copy B.
+      Bind the exact original bytes in this return's browser cache to the confirmed year, payer name/TIN,
+      recipient name and full or officially truncated TIN, printed account number when present, Box 1 and Box 4 cents.
+      Reject corrected statements, marked Box 8 and other payment or state boxes. The 2026 layout includes family leave in Box 10.
+      Print unemployment on Schedule 1 line 7 and withholding on Form 1040 line 25b. Return the unchanged Copy B for records
+      both initially and after reopening. Leave the separately held paper statement path available.
+    irsRef: "https://www.irs.gov/pub/irs-prior/f1099g--2024.pdf, https://www.irs.gov/pub/irs-pdf/f1099g.pdf, https://www.irs.gov/taxtopics/tc418"
+    testRef: "tests/apps/web/unemployment-original-paper.test.ts::matches each original revision and accepts only the worker's ordinary unemployment and withholding"
   - line: "Schedule 1 lines 7 and 10; Form 1040 lines 8 and 25b"
     description: Recheck the one original government Form 1099-G after reopening the local return.
     formula: Match source year, revision, payer and taxpayer against the existing unemployment interview. Accept actual government benefits in Box 1 and withholding in Box 4, with no other payments or repayments. Confirm the taxpayer's W-2 and government statements are the only income and withholding sources. Require a new confirmation after any edit.

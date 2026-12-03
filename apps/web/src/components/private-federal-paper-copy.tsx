@@ -132,7 +132,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; dividendCopy?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8863?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; governmentCopy?: Uint8Array; dividendCopy?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8863?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const hsa = hasGuidedEmployerHsa(state);
   const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
@@ -154,7 +154,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
   const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : tuition ? prepareGuidedLlcReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
-  if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper, dividend))) return null;
+  if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper, dividend || government))) return null;
   const year = confirmed.paper.taxYear;
   const separate = one?.paper.originalW2.copyBDelivery === "separate-paper";
   const current = copy?.state === state && copy.workspace === workspace && copy.cacheWorkspaceId === cacheWorkspaceId ? copy : null;
@@ -344,6 +344,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
     {error && <p role="alert">{error}</p>}
     {current && <ul>
       <li><Download bytes={current.form1040} name={`form-1040-${year}.pdf`} label="Download Form 1040" /></li>
+      {current.governmentCopy && <li><Download bytes={current.governmentCopy} name={`form-1099-g-copy-b-${year}.pdf`} label="Download original Form 1099-G Copy B for your records" /></li>}
       {current.dividendCopy && <li><Download bytes={current.dividendCopy} name={`form-1099-div-copy-b-${year}.pdf`} label="Download original Form 1099-DIV Copy B" /></li>}
       {current.pensionCopyB ? <li><Download bytes={current.pensionCopyB} name={`form-1099-r-copy-b-${year}.pdf`} label="Download original Form 1099-R Copy B" /></li>
       : current.pensionCopyBDelivery === "separate-paper" && <li>Attach the payer’s original Form 1099-R Copy B showing federal tax withheld.</li>}

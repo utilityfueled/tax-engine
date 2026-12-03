@@ -115,6 +115,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   bankWithholdingRecipientLastFour?: string;
   ssaCopyDocumentId?: string;
   ssaAttachment?: FederalOrdinaryW2Attachment;
+  governmentCopyDocumentId?: string;
+  governmentAttachment?: FederalOrdinaryW2Attachment;
   dividendCopyDocumentId?: string;
   dividendAttachment?: FederalOrdinaryW2Attachment;
   bankCopyDocumentId?: string;
@@ -396,6 +398,12 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const adjustment = input?.adjustments;
   const government = hasGuidedUnemploymentPaperFacts(state)
     ? readUnemploymentPaperSource(state, draft, input?.form1099G) : undefined;
+  const governmentSelected = Boolean(draft.governmentCopyDocumentId || draft.governmentAttachment);
+  if (governmentSelected && (!government || employerIndex !== undefined || !draft.governmentAttachment ||
+    !draft.governmentCopyDocumentId || draft.governmentCopyDocumentId !== draft.governmentAttachment.documentId ||
+    !/^[a-f0-9]{64}$/u.test(draft.governmentAttachment.sha256))) {
+    throw new Error("Select and verify the original Form 1099-G for this unemployment return.");
+  }
   const senior = seniorClaim ? readGuidedSeniorProof(input?.schedule1A, draft.seniorEvidence) : undefined;
   if (draft.seniorEvidence && !senior) throw new Error("Reconcile your senior deduction records with the current return.");
   const overtime = hasGuidedOvertimePaperFacts(state) ? readGuidedOvertimeProof(input?.schedule1A, draft.overtimePayroll) : undefined;
@@ -483,6 +491,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(homeowner ? { homeowner } : {}),
     ...(cashGift ? { cashGift } : {}),
     ...(government ? { government } : {}),
+    ...(governmentSelected && draft.governmentAttachment ? { originalGovernmentCopy: draft.governmentAttachment } : {}),
     ...(traditional401k ? { traditional401k } : {}),
     ...(minimumTax ? { minimumTax } : {}),
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
@@ -536,6 +545,9 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
 ): GuidedFederalOrdinaryPaperDraft {
   const current = { ...draft, attachment };
   const sources = collect(state, current);
+  if (workspace && sources.government && !workspaceMatchesOrdinaryW2Original(workspace, sources, true)) {
+    throw new Error("Match each uploaded document to the original W-2 or Form 1099-G.");
+  }
   if (workspace && sources.dividend && !sources.bankInterest && !workspaceMatchesOrdinaryW2Original(workspace, sources, true)) {
     throw new Error("Match each uploaded document to its original W-2 or Form 1099-DIV.");
   }
@@ -1028,4 +1040,30 @@ function llcInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSour
 export function prepareGuidedLlcReturn(state: GuidedFlowState) {
   const paper = readConfirmedGuidedFederalPaperSources(state);
   return paper?.tuition ? llcInputs(state, paper, paper.tuition) : null;
+}
+
+export function governmentOriginalFacts(paper: GuidedFederalOrdinaryPaperSources) {
+  const government = paper.government;
+  if (!government || government.record.sourceFormRevision !== (paper.taxYear === 2025 ? "2024-03" : "2026-12")) {
+    throw new Error("Confirm the annual government Form 1099-G and the W-2.");
+  }
+  const source = government.record;
+  const employee = paper.originalW2.originalEmployee;
+  return {
+    taxYear: paper.taxYear, recipientName: [employee.firstName, employee.lastName].join(" "), recipientSsn: paper.ssn,
+    payer: String(source.payer), payerTin: String(source.payerTin), accountReference: government.reference,
+    benefit: String(source.unemploymentCompensation), withholding: String(source.federalWithheld),
+  };
+}
+
+export async function inspectSelectedGovernmentOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
+  cache: string | null, draft: GuidedFederalOrdinaryPaperDraft) {
+  const id = draft.governmentCopyDocumentId;
+  if (!id) return undefined;
+  const { governmentPaperDocuments, readGovernmentOriginal } = await import("./federal-government-paper-original");
+  if (!governmentPaperDocuments(workspace, state.taxYear).some(doc => doc.id === id)) {
+    throw new Error("Select the Form 1099-G with the confirmed calendar year.");
+  }
+  const paper = collect(state, { ...draft, governmentCopyDocumentId: undefined, governmentAttachment: undefined });
+  return (await readGovernmentOriginal(cache, id, governmentOriginalFacts(paper))).attachment;
 }

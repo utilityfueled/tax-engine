@@ -2,8 +2,9 @@
 import { hasGuidedLlc } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
+import { governmentPaperDocuments } from "@/lib/federal-government-paper-original";
 import { dividendPaperDocuments } from "@/lib/federal-dividend-paper-original";
-import { inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
+import { inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
 import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-covered-stock-sale";
@@ -133,10 +134,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       if (currentProbe.current !== probe) return;
       const checked = attachment ? { ...paper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : paper;
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
+      const governmentAttachment = await inspectSelectedGovernmentOriginal(state, workspace, cache, { ...checked, attachment });
       const dividendAttachment = await inspectSelectedDividendOriginal(state, workspace, cache, { ...checked, attachment });
       const ssaAttachment = await inspectSelectedSsaOriginal(state, workspace, cache, { ...checked, attachment });
       if (currentProbe.current !== probe) return;
-      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
+      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(governmentAttachment && { governmentAttachment }), ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original paper sources and try again.");
     } finally {
@@ -196,7 +198,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const plainWageWithholdingReview = isSingleWagePlanReturn(state, payroll.length) && !contributors.length
     && !draft.traditional401k && !dependentStudent && !minimumTaxCheck;
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources &&
-    (sources.bankInterest && !sources.dividend ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
+    (sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) : sources.bankInterest && !sources.dividend ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
       sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 
   return (
@@ -263,9 +265,19 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={draft.socialSecurity?.retirementOnlyConfirmed} onChange={retirementOnlyConfirmed=>edit({socialSecurity:{...draft.socialSecurity,retirementOnlyConfirmed}})} />
                 <BooleanFact label="My only income is this W-2 and my own retirement benefits. I use the standard deduction and have no disability, survivor, foreign, lump-sum or other benefits, dependents, other deductions, credits, additional taxes or payments except my withholding and any age-based deductions."
                   value={draft.socialSecurity?.noOtherItemsConfirmed} onChange={noOtherItemsConfirmed=>edit({socialSecurity:{...draft.socialSecurity,noOtherItemsConfirmed}})} />
-              </>              : hasGuidedUnemploymentPaperFacts(state) ? <BooleanFact
+              </>              : hasGuidedUnemploymentPaperFacts(state) ? <>
+                {governmentPaperDocuments(workspace, null).length > 0 && <p>Confirm the printed calendar year in Your Documents to select your original Form 1099-G.</p>}
+                <label className="guided-field"><span className="guided-field-label">Original Form 1099-G Copy B PDF</span>
+                  <select className="guided-input" value={draft.governmentCopyDocumentId ?? ""} onChange={e => edit({
+                    governmentCopyDocumentId: e.target.value || undefined, governmentAttachment: undefined, governmentReturnConfirmed: null,
+                  })}>
+                    <option value="">My original is outside this workspace</option>
+                    {governmentPaperDocuments(workspace, state.taxYear).map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                  </select>
+                </label>
+                <BooleanFact
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
-                value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} />
+                value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} /></>
               : hasGuidedCoveredStockSale(state) ? <CoveredStockSalePaperFields isLoss={hasGuidedStockLoss(state)} value={draft.coveredStockSale} onChange={coveredStockSale => edit({ coveredStockSale })} />
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
               <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
