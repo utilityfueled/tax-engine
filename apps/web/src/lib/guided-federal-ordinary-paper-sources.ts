@@ -21,7 +21,7 @@ import { hasGuidedCoveredStockSale, readCoveredStockSale, type CoveredStockSaleD
 import { calculateOrdinaryW2WithStockSale, digestCoveredStockSaleSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { BankCdPenaltyReportingSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
+import { BankCdPenaltyReportingSchema, OrdinaryBankInterestSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
@@ -41,6 +41,7 @@ import { calculateOrdinaryW2WithStudentLoan, digestOrdinaryStudentLoanSources, c
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { hasGuidedEmployerHsa } from "./guided-employer-hsa-original";
 import { parseGuidedCurrency } from "./guided-currency";
 import { buildDependents, buildTaxInputFromGuidedData } from "./guided-interview-bridge";
@@ -352,6 +353,12 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ? readBankInterestPaperSource(state, draft, input?.form1099Int, taxYear) : undefined;
   const secondBankInterest = bankInterest && input?.form1099Int?.length === 2
     ? readBankInterestPaperSource(state, draft, input.form1099Int, taxYear, 1) : undefined;
+  const singleBankSelected = employerIndex === undefined && Boolean(draft.bankCopyDocumentId || draft.bankAttachment);
+  if (singleBankSelected && (secondBankInterest || combinedInvestments || !OrdinaryBankInterestSchema.safeParse(bankInterest).success ||
+      !draft.bankAttachment || draft.bankCopyDocumentId !== draft.bankAttachment.documentId || !draft.bankCopyDocumentId ||
+      !/^[a-f0-9]{64}$/u.test(draft.bankAttachment.sha256))) {
+    throw new Error("Select and verify the original bank Form 1099-INT for this single domestic interest return.");
+  }
   const adjustment = input?.adjustments;
   const government = hasGuidedUnemploymentPaperFacts(state)
     ? readUnemploymentPaperSource(state, draft, input?.form1099G) : undefined;
@@ -447,6 +454,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(capitalDistributionException && combinedInvestments ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),
     ...(bankInterest ? { bankInterest } : {}),
+    ...(singleBankSelected && draft.bankAttachment ? { originalBank: draft.bankAttachment } : {}),
     ...(secondBankInterest ? { secondBankInterest } : {}),
     ...(business && businessProof ? {sideBusiness:{records:business,proof:businessProof}} : {}),
     ...(employerHsa ? {employerHsa} : {}),
@@ -484,10 +492,13 @@ function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
 }
 
 export function confirmGuidedFederalOrdinaryPaperDraft(
-  state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, attachment?: FederalOrdinaryW2Attachment,
+  state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, attachment?: FederalOrdinaryW2Attachment, workspace?: ReturnWorkspaceRecord,
 ): GuidedFederalOrdinaryPaperDraft {
   const current = { ...draft, attachment };
   const sources = collect(state, current);
+  if (workspace && sources.bankInterest && !sources.dividend && !workspaceMatchesOrdinaryW2Original(workspace, sources)) {
+    throw new Error("Match each uploaded document to its original W-2 or bank statement before confirming.");
+  }
   if (sources.employerHsa) {
     const candidate = employerHsaInputs(state,sources,sources.employerHsa);
     calculateOrdinaryW2WithEmployerHsa(candidate.sources,candidate.workpaper,currentLocalCivilDate());
@@ -818,6 +829,18 @@ function bankInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSou
       taxpayerSsn: paper.ssn, record: paper.secondBankInterest }, twoBankStatementsConfirmed: draft?.twoBankStatementsConfirmed } : {}),
   };
   return { sources, workpaper, paper };
+}
+
+export async function inspectSingleEmployerBankOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cache: string | null,
+  draft: GuidedFederalOrdinaryPaperDraft) {
+  const id = draft.bankCopyDocumentId;
+  if (!id) return undefined;
+  const { bankPaperDocuments, checkBankCopy } = await import("./guided-two-employer-paper");
+  if (!bankPaperDocuments(workspace, state.taxYear).some(doc => doc.id === id)) throw new Error("Select the bank Form 1099-INT for this year.");
+  const paper = collect(state, { ...draft, bankCopyDocumentId: undefined, bankAttachment: undefined });
+  const bank = OrdinaryBankInterestSchema.safeParse(paper.bankInterest);
+  if (!bank.success || paper.secondBankInterest || paper.dividend) throw new Error("Select one domestic bank Form 1099-INT with box 1 interest only.");
+  return checkBankCopy(cache, id, { paper, sources: { bankInterest: bank.data } });
 }
 
 export function prepareGuidedFederalBankInterestReturn(state: GuidedFlowState) {

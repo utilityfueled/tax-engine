@@ -7,7 +7,7 @@ import { DomesticScheduleBAnswersSchema, OrdinaryBankInterestSchema, exceedsSche
 import { d } from "@/utils/decimal";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
 import { currentLocalCivilDate } from "@/utils/civil-date";
-import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments,
+import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments, prepareGuidedFederalBankInterestReturn,
   type FederalOrdinaryW2Attachment, type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { canConfirmJointEmployeePlans } from "./guided-traditional-401k-paper";
@@ -100,7 +100,11 @@ export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord,
     selected.every(id => eligible.some(doc => doc.id === id));
 }
 
-async function checkBankCopy(cache: string | null, id: string, current: ReturnType<typeof inputs>, expectedDigest?: string) {
+type BankCopySource = {
+  paper: Pick<ReturnType<typeof inputs>["paper"], "firstName" | "middleInitial" | "lastName" | "ssn" | "taxYear">;
+  sources: Pick<ReturnType<typeof inputs>["sources"], "bankInterest">;
+};
+export async function checkBankCopy(cache: string | null, id: string, current: BankCopySource, expectedDigest?: string) {
   const bank = current.sources.bankInterest;
   if (!bank) throw new Error("Confirm the bank interest entry before checking its original.");
   const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
@@ -125,8 +129,8 @@ export async function inspectTwoEmployerBankOriginal(state: GuidedFlowState, wor
 
 export async function readSavedBankCopy(state: GuidedFlowState, cache: string | null) {
   if (!state.federalOrdinaryPaperDraft?.bankAttachment) return;
-  const current = prepareGuidedTwoEmployerPaperReturn(state);
-  if (!current?.paper.originalBank) throw new Error("Reconfirm the bank Form 1099-INT on this two-employer return.");
+  const current = hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : prepareGuidedFederalBankInterestReturn(state);
+  if (!current?.paper.originalBank) throw new Error("Reconfirm the original bank Form 1099-INT on this return.");
   const { documentId, sha256: digest } = current.paper.originalBank;
   await checkBankCopy(cache, documentId, current, digest);
 }

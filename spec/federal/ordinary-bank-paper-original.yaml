@@ -16,3 +16,11 @@ lines:
       An unrecognized document or unavailable or conflicting source evidence
       requires review. Keep the bank statement with the taxpayer's records.
     testRef: "tests/apps/web/federal-bank-paper-original.test.ts::matches a filled official recipient Copy B under an arbitrary filename"
+  - line: "One employer, one domestic savings account"
+    formula: |
+      Select the employee Copy B and the single recipient bank Copy B, or
+      confirm the separately retained originals. Match the exact uploaded
+      bank statement to the confirmed year, taxpayer, payer and unrounded
+      interest. Reopen the same bytes before producing Form 1040, PA-40 or
+      Ohio IT 1040. Hold an extra upload, a changed source or a missing copy.
+    testRef: "tests/apps/web/single-bank-upload-paper.test.ts::prints the reopened return with both verified source documents"

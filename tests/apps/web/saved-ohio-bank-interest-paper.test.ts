@@ -102,3 +102,20 @@ it("the Ohio calculation uses the same two reported federal amounts as the filin
   const ohio = calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: calculateFederalTax(input) });
   expect([ohio.it1040.line1_federalAgi.toFixed(0), ohio.it1040.line22_totalAmountDue.toFixed(0)]).toEqual(["40000", "60"]);
 });
+
+
+// Spec: spec/federal/ordinary-bank-paper-original.yaml
+it("checks the exact uploaded bank Copy B again before releasing the Ohio return", async () => {
+  const { selectPrintedBank, printedBank } = await import("../../fixtures/ordinary-bank-copy-b");
+  const { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } = await import("@/lib/workspace-document-file-cache");
+  const workspace = createWorkspaceRecord("ohio-single-bank-upload");
+  workspace.returnSummary.targetTaxYear = 2025;
+  try {
+    const state = await selectPrintedBank(ohioPrivateBankGuided("5000", "60"), workspace);
+    const input = { ...args, workspace, cacheWorkspaceId: workspace.id, state };
+    const packet = await prepareSavedOhioW2PaperPacket(input);
+    expect(packet.amountDue).toBe("60");
+    await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId: "verified-bank-copy", file: await printedBank("4999.99") }]);
+    await expect(prepareSavedOhioW2PaperPacket(input)).rejects.toThrow(/has changed/);
+  } finally { await deleteCachedWorkspaceDocumentFiles(workspace.id); }
+});

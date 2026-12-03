@@ -327,3 +327,20 @@ it("keeps the two-bank part-year Pennsylvania packet held even when both origina
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
 });
+
+
+// Spec: spec/federal/ordinary-bank-paper-original.yaml
+it("reopens one employee and one uploaded bank Copy B before printing the PA-40", async () => {
+  const { selectPrintedBank, printedBank } = await import("../../fixtures/ordinary-bank-copy-b");
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const c = cases["resident ordinary bank interest"];
+  const prepared = await preparedInterest(c.shape, c.interest, { due: c.due });
+  try {
+    const state = await selectPrintedBank(prepared.state, prepared.workspace);
+    const input = { ...prepared, state };
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(input);
+    expect(packet.lines).toEqual({ ...c.page1, ...c.page2 });
+    await cacheWorkspaceDocumentFiles(input.workspace.id, [{ documentId: "verified-bank-copy", file: await printedBank("1234.55") }]);
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(input)).rejects.toThrow(/has changed/);
+  } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
+});

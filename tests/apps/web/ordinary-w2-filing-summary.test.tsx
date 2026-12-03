@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { FederalOrdinaryPaperSourceDetails } from "@/components/guided-interview/federal-ordinary-paper-source-details";
+import { ohioPrivateBankGuided } from "../../fixtures/oh-private-bank-interest-guided";
 import { ohioPrivateTwoW2Guided } from "../../fixtures/oh-private-two-w2-guided";
 import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
 import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
@@ -19,16 +20,17 @@ const original: WorkspaceDocumentRecord = {
 };
 
 it("guides the taxpayer to confirm the bank document year before offering the original", () => {
-  const state = ohioPrivateTwoW2Guided({ interest: "1500.01" });
-  const workspace = ensureWorkspace(localStorage, "bank-upload-year-help");
-  const bank = { ...original, id: "bank-upload", kind: "unknown" as const, name: "Annual statement.pdf", taxYear: undefined };
-  workspace.documents = [bank];
-  const render = () => renderToStaticMarkup(<FederalOrdinaryPaperSourceDetails state={state} workspace={workspace} onStateChange={() => {}} />);
-  expect(render()).toContain("Confirm document year");
-  expect(render()).not.toContain("Original bank Form 1099-INT PDF");
-  workspace.documents = [{ ...bank, taxYear: 2025 }];
-  expect(render()).not.toContain("Confirm document year");
-  expect(render()).toContain("Original bank Form 1099-INT PDF");
+  for (const state of [ohioPrivateTwoW2Guided({ interest: "1500.01" }), ohioPrivateBankGuided("5000", "60")]) {
+    const workspace = ensureWorkspace(localStorage, "bank-upload-year-help");
+    const bank = { ...original, id: "bank-upload", kind: "unknown" as const, name: "Annual statement.pdf", taxYear: undefined };
+    workspace.documents = [bank];
+    const render = () => renderToStaticMarkup(<FederalOrdinaryPaperSourceDetails state={state} workspace={workspace} onStateChange={() => {}} />);
+    expect(render()).toContain("Confirm document year");
+    expect(render()).not.toContain("Original bank Form 1099-INT PDF");
+    workspace.documents = [{ ...bank, taxYear: 2025 }];
+    expect(render()).not.toContain("Confirm document year");
+    expect(render()).toContain("Original bank Form 1099-INT PDF");
+  }
 });
 
 it("reconciles the reopened return to the original W-2 before showing its tax and settlement", () => {

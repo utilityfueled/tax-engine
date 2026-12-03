@@ -11,7 +11,7 @@ import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedOhioOverlay, buildGuidedStateOriginals } from "./guided-state-engine-inputs";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { readSingleW2CopyB } from "./verified-federal-w2-original";
-import { prepareGuidedTwoEmployerPaperReturn, readSavedHouseholdCopies, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
+import { prepareGuidedTwoEmployerPaperReturn, readSavedBankCopy, readSavedHouseholdCopies, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 import { d } from "@/utils/decimal.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
@@ -40,6 +40,7 @@ export async function prepareSavedOhioW2PaperPacket(args: {
   if (taxYear !== 2025 || state.segmentation.stateCode !== "OH" || !inWorkspace) {
     throw new Error("Confirm your 2025 single W-2 return, federal paper details and Ohio residency in this workspace.");
   }
+  if (sources?.originalBank) await readSavedBankCopy(state, args.cacheWorkspaceId);
   const draft = buildTaxInputFromGuidedData(state);
   if (!draft) throw new Error("Complete the W-2, taxpayer and Ohio state sections before preparing the state return.");
   const input = buildGuidedStateOriginals(TaxYearInputSchema.parse(draft), state);

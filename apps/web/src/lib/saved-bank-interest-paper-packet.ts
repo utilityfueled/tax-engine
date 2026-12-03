@@ -4,6 +4,7 @@ import { prepareOrdinaryBankInterestPaperPacket } from "@/pdf/ordinary-w2-paper-
 import { prepareGuidedFederalBankInterestReturn } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
+import { readSavedBankCopy } from "./guided-two-employer-paper";
 import { readSingleW2CopyB } from "./verified-federal-w2-original";
 
 export async function prepareSavedBankInterestPaperPacket(input: {
@@ -14,6 +15,7 @@ export async function prepareSavedBankInterestPaperPacket(input: {
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper)) {
     throw new Error("Confirm the current W-2 and bank statement for this return.");
   }
+  await readSavedBankCopy(input.state, input.cacheWorkspaceId);
   const original = confirmed.paper.originalW2;
   let copyB: Uint8Array | undefined;
   if (original.copyBDelivery === "uploaded-original") {
