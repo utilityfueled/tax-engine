@@ -64,7 +64,7 @@ for(const {width,bonus,profit,deduction} of [{width:1280,bonus:false,profit:'377
    // The actual navigation button synchronizes saved facts into advanced local
    // workspace. Unsupported-year UI must withhold export actions without HTTP.
    await page.getByRole('button',{name:'Switch to advanced mode',exact:true}).click();
-   await expect(page.getByText('2026 not supported yet',{exact:true})).toBeVisible();
+   await expect(page.getByText('2026 (limited federal calculations)',{exact:true})).toBeVisible();
    await expect(page.getByRole('region',{name:'Draft Return Bundle',exact:true})).toBeVisible();
    await expect(page.getByRole('button',{name:'Download Review PDF',exact:true})).toHaveCount(0);
    await expect(page.getByRole('button',{name:'Download Draft Filled Return PDF',exact:true})).toHaveCount(0);

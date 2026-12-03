@@ -101,7 +101,7 @@ for (const width of [1280, 390]) {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('button', { name: 'Switch to advanced mode', exact: true }).click();
-    await expect(page.getByRole('region', { name: 'Return Summary', exact: true })).toContainText('2026 not supported yet');
+    await expect(page.getByRole('region', { name: 'Return Summary', exact: true })).toContainText('2026 (limited federal calculations)');
     await expect(page.getByRole('button', { name: 'Download Draft Filled Return PDF', exact: true })).toHaveCount(0);
     expect(protectedRequests).toEqual([]);
     expect(requests.join('\n')).not.toContain(privateReference);

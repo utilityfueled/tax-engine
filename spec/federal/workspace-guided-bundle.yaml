@@ -18,3 +18,7 @@ lines:
     testRef: "apps/web/tests/workspace-guided-year.spec.ts::restores a guided-only year and blocks unknown or unsupported years at 1280px"
     testRefs:
       - "apps/web/tests/workspace-guided-year.spec.ts::restores a guided-only year and blocks unknown or unsupported years at 390px"
+  - line: "scoped-year-status"
+    description: "Describe the 2026 calculation coverage on the dashboard and in a reopened workspace"
+    formula: "Show limited federal calculations for 2026 and identify the general return calculation as pending. Preserve the stored year blocker and all draft, private rehearsal and filing controls. Other unsupported years retain their own notice."
+    testRef: "tests/apps/web/workspace-status-copy.test.ts::distinguishes limited 2026 federal calculations from a fully supported return"

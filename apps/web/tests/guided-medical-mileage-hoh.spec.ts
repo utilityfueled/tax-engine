@@ -53,7 +53,7 @@ for(const width of [1280,390]){
   await page.reload();await expect(page.getByRole('textbox',{name:'Home-upkeep costs paid by the primary taxpayer',exact:true})).toHaveValue('10,000');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:`test-results/medical-hoh-${width}.png`,fullPage:true});
-  await page.getByRole('button',{name:'Switch to advanced mode',exact:true}).click();await expect(page.getByRole('region',{name:'Return Summary',exact:true})).toContainText('2026 not supported yet');
+  await page.getByRole('button',{name:'Switch to advanced mode',exact:true}).click();await expect(page.getByRole('region',{name:'Return Summary',exact:true})).toContainText('2026 (limited federal calculations)');
   await expect(page.getByRole('button',{name:'Download Review PDF',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Download Draft Filled Return PDF',exact:true})).toHaveCount(0);
   expect(protectedRequests).toEqual([]);for(const secret of [privateRef,`synthetic-private-mileage-${width}`,'123-45-6789','333-44-5555','123 Main St'])expect(traffic.join('\n')).not.toContain(secret);
  });

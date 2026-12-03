@@ -16,6 +16,7 @@ import { loadGuidedFlowState } from "@/lib/guided-interview-flow";
 import {
   countGuidedSyntheticDocuments,
   countUploadedDocuments,
+  formatBlockedYearLabel,
   formatUnsupportedTaxYearNotice,
   formatWorkspaceTaxYearSummary,
   hasUnsupportedTaxYear,
@@ -250,7 +251,7 @@ export function RecentWorkspacesPanel({
                     }`}>
                       {guidedCompletionStatus?.statusLabel
                         ?? guidedSetupProgress?.statusLabel
-                        ?? (unsupportedTaxYear ? "Unsupported year" : formatStatusLabel(workspace.returnSummary.status))}
+                        ?? (unsupportedTaxYear ? formatBlockedYearLabel(workspace.returnSummary) : formatStatusLabel(workspace.returnSummary.status))}
                     </span>
                   </div>
                   {guidedSetupProgress ? (

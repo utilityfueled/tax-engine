@@ -74,7 +74,7 @@ function workspaceGuidedYearAt(viewport: { width: number; height: number }) {
         localStorage.setItem(key, JSON.stringify(flow));
       }, { id, taxYear });
       await page.reload();
-      await expect(year.locator("strong")).toHaveText(taxYear === null ? "not set yet" : "2026 not supported yet");
+      await expect(year.locator("strong")).toHaveText(taxYear === null ? "not set yet" : "2026 (limited federal calculations)");
       await expect(checklist.locator("li").filter({ hasText: "Check tax year and source facts" })).toContainText("blocked");
       await expect(checklist.locator("li").filter({ hasText: "Review summary and completed return" })).toContainText("blocked");
       const draftBundle = page.getByRole("region", { name: "Draft Return Bundle", exact: true });

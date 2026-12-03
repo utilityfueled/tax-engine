@@ -88,6 +88,10 @@ export function hasUnsupportedTaxYear(returnSummary: WorkspaceReturnSummary) {
   return getUnsupportedTaxYearBlocker(returnSummary) !== null;
 }
 
+export function formatBlockedYearLabel(returnSummary: WorkspaceReturnSummary) {
+  return returnSummary.targetTaxYear === 2026 ? "Limited 2026 support" : "Unsupported year";
+}
+
 export function formatWorkspaceTaxYearSummary(returnSummary: WorkspaceReturnSummary) {
   const targetTaxYear = returnSummary.targetTaxYear;
 
@@ -96,14 +100,18 @@ export function formatWorkspaceTaxYearSummary(returnSummary: WorkspaceReturnSumm
   }
 
   if (hasUnsupportedTaxYear(returnSummary)) {
-    return `${targetTaxYear} not supported yet`;
+    return targetTaxYear === 2026 ? "2026 (limited federal calculations)" : `${targetTaxYear} not supported yet`;
   }
 
   return String(targetTaxYear);
 }
 
 export function formatUnsupportedTaxYearNotice(returnSummary: WorkspaceReturnSummary) {
-  return getUnsupportedTaxYearBlocker(returnSummary)?.message ?? null;
+  const blocker = getUnsupportedTaxYearBlocker(returnSummary);
+  if (blocker && returnSummary.targetTaxYear === 2026) {
+    return "Some 2026 federal returns have estimates. Full-return calculation and public filing are pending.";
+  }
+  return blocker?.message ?? null;
 }
 
 export function formatWorkspaceCalculationStatus(
@@ -112,6 +120,11 @@ export function formatWorkspaceCalculationStatus(
 ) {
   if (!hasUnsupportedTaxYear(returnSummary) || returnSummary.targetTaxYear === null) {
     return `${supportedDocumentCount} document${supportedDocumentCount === 1 ? "" : "s"} ready for calculation`;
+  }
+
+  if (returnSummary.targetTaxYear === 2026) {
+    const matches = supportedDocumentCount === 1 ? "1 document matches a supported form" : `${supportedDocumentCount} documents match supported forms`;
+    return `${matches}. Full 2026 return calculation is pending.`;
   }
 
   return [
@@ -146,6 +159,10 @@ export function formatDocumentCoverageNote(
 
   if (coverage !== "supported" || !hasUnsupportedTaxYear(returnSummary) || returnSummary.targetTaxYear === null) {
     return null;
+  }
+
+  if (returnSummary.targetTaxYear === 2026) {
+    return "This form is supported for intake. Full 2026 return calculation is pending.";
   }
 
   return `This form is supported, but tax year ${returnSummary.targetTaxYear} cannot drive the engine yet. Latest supported year: ${latestEngineTargetYear}.`;

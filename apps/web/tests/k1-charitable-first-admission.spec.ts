@@ -76,7 +76,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       await page.screenshot({ path: testInfo.outputPath(`basis-first-admission-source-${viewport.width}.png`) });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.getByRole('button', { name: 'Switch to advanced mode', exact: true }).click();
-      await expect(page.getByRole('region', { name: 'Return Summary', exact: true })).toContainText('2026 not supported yet');
+      await expect(page.getByRole('region', { name: 'Return Summary', exact: true })).toContainText('2026 (limited federal calculations)');
       await expect(page.getByRole('button', { name: 'Download Review PDF', exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Download Draft Filled Return PDF', exact: true })).toHaveCount(0);
       await page.screenshot({ path: testInfo.outputPath(`basis-first-admission-year-gate-${viewport.width}.png`) });

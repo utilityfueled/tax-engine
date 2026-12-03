@@ -57,20 +57,32 @@ describe("workspace status copy", () => {
     }
   });
 
-  it("surfaces unsupported tax-year warnings in filer-facing copy", () => {
-    const returnSummary = createReturnSummary();
+  // Spec: workspace-guided-bundle.yaml#scoped-year-status.
+  it("distinguishes limited 2026 federal calculations from a fully supported return", () => {
+    const summary = createReturnSummary();
+    expect(hasUnsupportedTaxYear(summary)).toBe(true);
+    expect(formatWorkspaceTaxYearSummary(summary)).toBe("2026 (limited federal calculations)");
+    expect(formatUnsupportedTaxYearNotice(summary)).toBe("Some 2026 federal returns have estimates. Full-return calculation and public filing are pending.");
+    expect(formatWorkspaceCalculationStatus(1, summary)).toBe("1 document matches a supported form. Full 2026 return calculation is pending.");
+    expect(formatDocumentCoverageLabel("supported", summary)).toBe("supported form");
+    expect(formatDocumentCoverageNote("supported", summary)).toBe("This form is supported for intake. Full 2026 return calculation is pending.");
+    expect(summary.blockers[0].message).toContain("deterministic recompute");
+  });
+
+  it("preserves warnings for years without a scoped calculation", () => {
+    const returnSummary = createReturnSummary({ targetTaxYear: 2027, blockers: [{ ...createReturnSummary().blockers[0], message: "Tax year 2027 is not available for deterministic recompute yet. Latest supported engine year: 2025." }] });
 
     expect(hasUnsupportedTaxYear(returnSummary)).toBe(true);
-    expect(formatWorkspaceTaxYearSummary(returnSummary)).toBe("2026 not supported yet");
+    expect(formatWorkspaceTaxYearSummary(returnSummary)).toBe("2027 not supported yet");
     expect(formatUnsupportedTaxYearNotice(returnSummary)).toBe(
-      "Tax year 2026 is not available for deterministic recompute yet. Latest supported engine year: 2025."
+      "Tax year 2027 is not available for deterministic recompute yet. Latest supported engine year: 2025."
     );
     expect(formatWorkspaceCalculationStatus(1, returnSummary)).toBe(
-      "1 document matches supported forms but tax year 2026 cannot be calculated yet. Latest supported year: 2025."
+      "1 document matches supported forms but tax year 2027 cannot be calculated yet. Latest supported year: 2025."
     );
     expect(formatDocumentCoverageLabel("supported", returnSummary)).toBe("supported form");
     expect(formatDocumentCoverageNote("supported", returnSummary)).toBe(
-      "This form is supported, but tax year 2026 cannot drive the engine yet. Latest supported year: 2025."
+      "This form is supported, but tax year 2027 cannot drive the engine yet. Latest supported year: 2025."
     );
   });
 

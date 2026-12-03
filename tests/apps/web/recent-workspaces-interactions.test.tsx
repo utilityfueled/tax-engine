@@ -55,7 +55,7 @@ describe("saved-return lifecycle", () => {
     const unsupported = saved("unsupported"); unsupported.updatedAt = "invalid"; unsupported.returnSummary.targetTaxYear = 2026; unsupported.returnSummary.blockers = [{ id: "unsupported-tax-year", message: "2026 is not qualified.", sourceDocumentIds: [], relatedFactIds: [] }];
     const guided = saved("answers"); guided.documents[0].id = "guided:answers"; guided.guidedCompletion = { completedSectionCount: 1, totalSectionCount: 2, skippedSectionCount: 1, needsReviewSectionCount: 0 };
     mocks.list.mockResolvedValue(listing([unsupported, guided])); await render();
-    for (const text of ["Unsupported year", "timestamp unavailable", "2026 is not qualified", "guided answers saved", "1 guided section still needs review", "1 doc"]) expect(container.textContent).toContain(text);
+    for (const text of ["Limited 2026 support", "timestamp unavailable", "Full-return calculation and public filing are pending.", "guided answers saved", "1 guided section still needs review", "1 doc"]) expect(container.textContent).toContain(text);
     expect(container.querySelector('a[aria-label="Continue tax return unsupported"]')?.getAttribute("href")).toBe("/returns/unsupported");
   });
   it("shows an explicit storage notice ahead of the sign-in fallback", async () => {

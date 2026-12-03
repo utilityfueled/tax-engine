@@ -33,6 +33,7 @@ import {
   countUploadedSupportedDocuments,
   formatDocumentCoverageLabel,
   formatDocumentCoverageNote,
+  formatBlockedYearLabel,
   formatUnsupportedTaxYearNotice,
   formatWorkspaceCalculationStatus,
   formatWorkspaceTaxYearSummary,
@@ -1177,7 +1178,7 @@ export function ReturnWorkspaceScreen({
     ? summarizeGuidedSetupProgress(persistedGuidedFlowState)
     : null;
   const advancedStatusLabel = unsupportedTaxYear
-    ? "Unsupported year"
+    ? formatBlockedYearLabel(workspace.returnSummary)
     : canPresentCompletedBundle && !hasBlockingActions
       ? "Ready to review"
     : guidedCompletionStatus?.statusLabel
@@ -1838,7 +1839,7 @@ export function ReturnWorkspaceScreen({
                 <p className="panel-text section-heading">Issues to resolve</p>
                 <ul className="stack-list">
                   {workspace.returnSummary.blockers.map((blocker) => (
-                    <li key={blocker.id}>{blocker.message}</li>
+                    <li key={blocker.id}>{blocker.id === "unsupported-tax-year" ? unsupportedTaxYearNotice : blocker.message}</li>
                   ))}
                 </ul>
               </>
