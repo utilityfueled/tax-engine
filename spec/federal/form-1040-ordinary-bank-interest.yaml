@@ -18,6 +18,9 @@ lines:
       bond premium, savings-bond exclusion, foreign account or foreign trust
       Schedule B trigger. Apply the $1,500 threshold to the exact cents before
       IRS whole-dollar rounding. Omit Schedule B only within this scope.
+      When Schedule B is included, tell the taxpayer
+      to attach the printed schedule behind Form 1040. Omit that instruction
+      when this return has no Schedule B.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf; https://www.irs.gov/pub/irs-prior/i1040sb--2026.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source"
   - line: "9, 11a-b, 15, 16, 25a, 33, 34-37"

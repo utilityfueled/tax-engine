@@ -1,6 +1,9 @@
 /** Spec: federal/ordinary-w2-qualified-dividend-paper.yaml. */
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import {expect,it} from "vitest";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
 import {parseGuidedFlowState} from "@/lib/guided-interview-flow";
@@ -80,6 +83,8 @@ it("prints Schedule B for ordinary dividends over the threshold and keeps the qu
     assert.ok(restored);
     const workspace = createWorkspaceRecord("ordinary-dividends-schedule-b");
     workspace.returnSummary.targetTaxYear = year;
+    const instructions = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: restored, workspace}));
+    expect(instructions).toContain("Attach the printed Schedule B behind Form 1040.");
     const request = {state:restored, workspace, cacheWorkspaceId:null, template:await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough:"2026-12-02"};
     await expect(prepareSavedQualifiedDividendPaperPacket(request)).rejects.toThrow(/Schedule B/);
     const packet = await prepareSavedQualifiedDividendPaperPacket({...request, scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`)});

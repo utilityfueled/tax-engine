@@ -1,7 +1,10 @@
 /** Spec: spec/federal/form-1040-ordinary-bank-interest.yaml. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { calculateOrdinaryW2Form1040, calculateOrdinaryW2WithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
@@ -179,6 +182,8 @@ it("attaches the identified Schedule B only above the exact threshold", async ()
     workspace.returnSummary.targetTaxYear = year;
     const args = { state: restored, workspace, cacheWorkspaceId: null, template: await readFile(`forms/blank/${year}/f1040.pdf`),
       observedThrough: "2026-12-02" };
+    const instructions = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, { state: restored, workspace }));
+    expect(instructions.includes("Attach the printed Schedule B behind Form 1040.")).toBe(amount !== "1500.00");
     if (amount === "1500.00") {
       const low = await prepareSavedBankInterestPaperPacket(args);
       expect(low.scheduleB).toBeUndefined();
