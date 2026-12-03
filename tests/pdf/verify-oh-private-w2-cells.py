@@ -50,7 +50,8 @@ if "--joint" in sys.argv:
         expected[1].update({"L9": total, "L10": net, "L13": net, "L14": withholding, "L17": withholding,
                             "L19": withholding, "L23": refund, "L26": refund})
         if pay:
-            expected[1].update({"L20": "100", "L21": "0", "L22": "100", "L23": "", "L24": "", "L26": ""})
+            interest = sys.argv[sys.argv.index("--interest") + 1] if "--interest" in sys.argv else "0"
+            expected[1].update({"L20": "100", "L21": interest, "L22": str(100 + int(interest)), "L23": "", "L24": "", "L26": ""})
         second_wages = "14250" if credit else "15000"
         expected[2].update({"SchedW_A": withholding, "SchedW_B_L1_PS": "P", "SchedW_B_L1_EIN": "907000621",
                             "SchedW_B_L1_OHID": "07100421", "SchedW_B_L1_WAGE": "20000", "SchedW_B_L1_FITW": "1200",

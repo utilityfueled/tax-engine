@@ -36,6 +36,9 @@ export function OhioPaymentDetails({ data, onChange, taxYear, originalInput }: {
     const [confirmationError, setConfirmationError] = useState<string | null>(null);
     function update(path: Path, value: unknown) {
         const copy = structuredClone(current);
+        if (path[0] === 'currentTiming' || (path[0] === 'remainingTaxPayment' && ['status', 'date', 'amountAppliedToTax'].includes(String(path[1])))) {
+            delete copy.remainingTaxPayment.noAssessmentAndFullElectronicPaymentConfirmed;
+        }
         write(copy, path, value);
         copy.sourceFactsConfirmed = false;
         setConfirmationError(null);
@@ -156,6 +159,9 @@ export function OhioPaymentDetails({ data, onChange, taxYear, originalInput }: {
       {text('Remaining-tax payment source reference', ['remainingTaxPayment', 'sourceReference'])}
       {read(current, ['remainingTaxPayment', 'status']) !== '' && read(current, ['remainingTaxPayment', 'status']) !== 'no_remaining_tax' && <div className="grid gap-3 md:grid-cols-2">{text('Remaining-tax payment date', ['remainingTaxPayment', 'date'], 'date')}{text('Amount applied to remaining tax', ['remainingTaxPayment', 'amountAppliedToTax'])}</div>}
       {read(current, ['remainingTaxPayment', 'status']) === 'actual_payment' && <>{choice('Actual remaining-tax account owner', ['remainingTaxPayment', 'accountHolder'], ownerOptions)}{receipt(['remainingTaxPayment', 'original'], true)}</>}
+      {taxYear === 2025 && originalInput?.taxpayer.filingStatus === 'married_filing_jointly' && originalInput.w2s.length === 2
+        && read(current, ['remainingTaxPayment', 'status']) === 'expected_payment' && String(read(current, ['remainingTaxPayment', 'date']) ?? '') > '2026-04-15'
+        && confirmed('Our current Ohio account shows no assessment or prior payment for this balance. We will pay the full tax and interest electronically on the filing date.', ['remainingTaxPayment', 'noAssessmentAndFullElectronicPaymentConfirmed'])}
       {confirmed('These remaining-tax payment facts match current records', ['remainingTaxPayment', 'sourceFactsConfirmed'])}
     </fieldset>
     <fieldset className="space-y-3"><legend className="font-medium">Use tax and refund elections</legend><div className="grid gap-3 md:grid-cols-2">

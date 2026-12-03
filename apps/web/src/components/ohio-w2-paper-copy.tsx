@@ -128,7 +128,9 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     {latest && <>
       <p><a href={latest.url} download="2025-Ohio-IT1040-and-Withholding.pdf">Download Ohio IT 1040 and Schedule of Withholding</a></p>
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
-      {latest.amountDue === "0"
+      {late && latest.amountDue !== "0"
+        ? <p>Balance due: ${latest.amountDue}, including interest through {String(timing?.expectedDate)}. Pay the full amount electronically on that date. Ohio may assess a separate late-payment penalty.</p>
+        : latest.amountDue === "0"
         ? <p>{latest.refund === "0" ? "No payment is required and Ohio will not issue a refund." : `Requested refund: $${latest.refund}.`}</p>
         : <p>Balance due: ${latest.amountDue} (IT 1040 line 22), due by April 15, 2026. Pay by electronic check or card at tax.ohio.gov/pay, or by check or money order payable to &quot;Ohio Treasurer of State&quot; with an Ohio Universal Payment Coupon (OUPC); write the tax year, &quot;IT 1040&quot; and the last four digits of your SSN on the memo line. Do not mail cash.</p>}
       <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount === 7 ? "seven" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>

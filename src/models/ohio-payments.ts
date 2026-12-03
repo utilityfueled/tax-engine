@@ -21,7 +21,7 @@ export const OhioPaymentFactsSchema = z.object({
     ]),
     remainingTaxPayment: z.discriminatedUnion('status', [
         z.object({ status: z.literal('no_remaining_tax'), sourceReference: ref, sourceFactsConfirmed: z.literal(true) }).strict(),
-        z.object({ status: z.literal('expected_payment'), sourceReference: ref, sourceFactsConfirmed: z.literal(true), date, amountAppliedToTax: money }).strict(),
+        z.object({ status: z.literal('expected_payment'), sourceReference: ref, sourceFactsConfirmed: z.literal(true), date, amountAppliedToTax: money, noAssessmentAndFullElectronicPaymentConfirmed: z.literal(true).optional() }).strict(),
         z.object({ status: z.literal('actual_payment'), sourceReference: ref, sourceFactsConfirmed: z.literal(true), date, amountAppliedToTax: money, accountHolder: owner, original: z.object({ accountName: ref, accountSsn: ref, taxYear: z.number().int(), returnType: z.literal('it1040'), kind: z.literal('balance'), date, amount: money, confirmationNumber: ref }).strict() }).strict()
     ]),
     currentTiming: z.discriminatedUnion('kind', [

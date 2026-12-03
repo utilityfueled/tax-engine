@@ -138,7 +138,8 @@ function raw(data: OhioPaymentDraft, original: RawFields): unknown {
         priorReturn: prior.status === 'no_return' ? { status: prior.status, sourceReference: prior.sourceReference } : prior,
         priorCreditCarryforward: carry.status === 'none' ? { status: carry.status, sourceReference: carry.sourceReference } : carry,
         currentTiming: timing.kind === 'filed' ? { kind: timing.kind, filedDate: timing.filedDate, asOfDate: timing.asOfDate } : { kind: timing.kind, expectedDate: timing.expectedDate, asOfDate: timing.asOfDate },
-        remainingTaxPayment: remaining.status === 'no_remaining_tax' ? { status: remaining.status, sourceReference: remaining.sourceReference, sourceFactsConfirmed: remaining.sourceFactsConfirmed } : remaining.status === 'expected_payment' ? { status: remaining.status, sourceReference: remaining.sourceReference, sourceFactsConfirmed: remaining.sourceFactsConfirmed, date: remaining.date, amountAppliedToTax: remaining.amountAppliedToTax } : remaining,
+        remainingTaxPayment: remaining.status === 'no_remaining_tax' ? { status: remaining.status, sourceReference: remaining.sourceReference, sourceFactsConfirmed: remaining.sourceFactsConfirmed } : remaining.status === 'expected_payment' ? { status: remaining.status, sourceReference: remaining.sourceReference, sourceFactsConfirmed: remaining.sourceFactsConfirmed, date: remaining.date, amountAppliedToTax: remaining.amountAppliedToTax,
+            ...(remaining.noAssessmentAndFullElectronicPaymentConfirmed == null ? {} : { noAssessmentAndFullElectronicPaymentConfirmed: remaining.noAssessmentAndFullElectronicPaymentConfirmed }) } : remaining,
         filingExtension: data.filingExtension, paymentExtension: data.paymentExtension, returnKind: data.returnKind,
         specialMethod: 'regular', balanceFacts: data.balanceFacts,
     });

@@ -1,5 +1,5 @@
 import { ohioMoverReciprocity } from './oh-mover-reciprocity.js';
-import { OHIO_LATE_W2_REFUND } from './oh-late-ordinary-w2-refund.js';
+import { OHIO_LATE_W2_REFUND, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
 import { readOhioResidentCreditSource, type OhioResidentCreditSourceContext } from "./oh-resident-credit-source.js";
 import type { OhioSchoolDistrictSourceProjection } from './oh-sd-100-sources.js';
 /**
@@ -566,6 +566,21 @@ export function calculateOhioResidentReturn(
     underpaymentPenalty = itsd2210.line17_totalPenalty;
   }
 
+  const lateJointBalance = input.paymentMethodVersion === OHIO_LATE_JOINT_W2_BALANCE;
+  let lateInterest = input.latePaymentInterest;
+  if (lateJointBalance) {
+    const payoff = input.paymentTaxCoverage;
+    const paid = payoff?.date;
+    const principal = firstPass.line8c_totalTax.minus(credits.line40_totalNonrefundableCredits).minus(d(input.ohioWithholding));
+    if (!input.paymentSourceDigest || input.filingStatus !== 'married_filing_jointly' || payoff?.status !== 'expected_payment'
+      || !paid || paid <= '2026-04-15' || paid > '2026-12-31' || paid !== input.paymentTiming?.asOfDate || paid !== input.paymentTiming.valuationDate
+      || !d(payoff.amountAppliedToTax).eq(principal) || principal.lte(1) || principal.gt(500)) {
+      throw new Error('The confirmed original payment must cover the remaining Ohio tax on the filing date.');
+    }
+    const days = (Date.parse(paid + 'T00:00:00Z') - Date.UTC(2026, 3, 15)) / 86_400_000;
+    lateInterest = roundDollar(principal.times('0.07').times(days).div(365));
+  }
+
   // Step 4: IT 1040 final pass — with real nonrefundable credits + penalty
   const it1040 = calculateOhioIT1040({
     taxYear: input.taxYear,
@@ -584,12 +599,12 @@ export function calculateOhioResidentReturn(
     refundableCredits:
       input.refundableCredits ?? credits.line47_totalRefundableCredits,
     amendedPriorOverpayment: input.amendedPriorOverpayment,
-    latePaymentInterest: input.latePaymentInterest,
+    latePaymentInterest: lateInterest,
     creditCarryforward: input.creditCarryforward,
     donations: input.donations,
   });
 
-  if (input.paymentMethodVersion === OHIO_LATE_W2_REFUND) {
+  if (input.paymentMethodVersion === OHIO_LATE_W2_REFUND || lateJointBalance) {
     const residence = input.residency;
     const owner = residence?.owners[0];
     const joint = input.filingStatus === 'married_filing_jointly';
@@ -599,13 +614,14 @@ export function calculateOhioResidentReturn(
       || (joint && (spouse?.accountHolder !== 'spouse' || spouse.status !== 'full_year_resident'))
       || !credits.line40_totalNonrefundableCredits.eq(admittedCredit)
       || residence.schoolDistrictStatus !== 'no_ohio_taxing_district_residency' || residence.businessSources || residence.residentCreditSources
-      || residence.reciprocalWageSources || input.schoolDistricts?.length || it1040.line26_refund.lte(1)
-      || !it1040.line26_refund.eq(it1040.line14_ohioWithholding.minus(it1040.line13_totalLiability))
+      || residence.reciprocalWageSources || input.schoolDistricts?.length
+      || (lateJointBalance ? !it1040.line22_totalAmountDue.eq(d(input.paymentTaxCoverage?.amountAppliedToTax).plus(d(lateInterest)))
+        : it1040.line26_refund.lte(1) || !it1040.line26_refund.eq(it1040.line14_ohioWithholding.minus(it1040.line13_totalLiability)))
       || [adjustments.line14_totalAdditions, adjustments.line47_totalDeductions, it1040.line6_taxableBusinessIncome,
         it1040.line9_nonrefundableCredits.minus(admittedCredit), it1040.line11_underpaymentPenalty, it1040.line12_useTax,
         it1040.line15_estimatedPayments, it1040.line16_refundableCredits, it1040.line18_amendedPriorOverpayment,
-        it1040.line21_latePaymentInterest, it1040.line24_creditCarryforward, it1040.line25_donations].some(amount => !amount.isZero())) {
-      throw new Error('Ohio late refund requires a full-year resident with one W-2 whose withholding exceeds all tax.');
+        it1040.line21_latePaymentInterest.minus(lateJointBalance ? d(lateInterest) : 0), it1040.line24_creditCarryforward, it1040.line25_donations].some(amount => !amount.isZero())) {
+      throw new Error(lateJointBalance ? 'The late Ohio joint balance requires two full-year residents and only confirmed wage sources.' : 'Ohio late refund requires a full-year resident with one W-2 whose withholding exceeds all tax.');
     }
   }
   if(input.paymentSourceDigest){

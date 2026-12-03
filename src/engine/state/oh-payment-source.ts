@@ -1,6 +1,6 @@
 /** Spec: state/ohio-payments.yaml. Source projection, not a payment override. */
 import Decimal from 'decimal.js';
-import { lateW2RefundAccount, OHIO_LATE_W2_REFUND } from './oh-late-ordinary-w2-refund.js';
+import { lateW2RefundAccount, OHIO_LATE_W2_REFUND, lateJointW2BalanceAccount, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
 import { calculateForm1099OID } from '@/engine/forms/form-1099-oid.js';
 import { assertW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -26,7 +26,7 @@ function name(value: string) { return value.trim().replace(/\s+/g, ' ').toUpperC
 export interface OhioPaymentSourceProjection {
     facts: OhioPaymentFacts;
     sourceDigest: string;
-    methodVersion: 'ohio-it1040-calendar-endpoint-payment-sources-v1' | 'ohio-it1040-actual-dated-payment-sources-v1' | typeof OHIO_LATE_W2_REFUND;
+    methodVersion: 'ohio-it1040-calendar-endpoint-payment-sources-v1' | 'ohio-it1040-actual-dated-payment-sources-v1' | typeof OHIO_LATE_W2_REFUND | typeof OHIO_LATE_JOINT_W2_BALANCE;
     /** Present only after complete actual dated source admission; never an override. */
     datedPayments?: ReadonlyArray<{ date: string; amount: Decimal }>;
     estimatedPayments: Decimal;
@@ -62,7 +62,10 @@ export function buildOhioPaymentSource(taxInput: TaxYearInput, raw: unknown): Oh
     if (timing.kind === 'filed' ? valued > asOf : valued < asOf)
         fail('filed/expected timing contradicts its as-of date');
     const late = valued > '2026-04-15';
-    if (valued < '2026-01-01' || (late && (valued > '2030-04-15' || !lateW2RefundAccount(taxInput, facts))))
+    const lateBalance = late && lateJointW2BalanceAccount(taxInput, facts);
+    if (facts.remainingTaxPayment.status === 'expected_payment' && facts.remainingTaxPayment.noAssessmentAndFullElectronicPaymentConfirmed && !lateBalance)
+        fail('the late balance statement requires current two-earner records and a 2026 payment date');
+    if (valued < '2026-01-01' || (late && (valued > '2030-04-15' || (!lateBalance && !lateW2RefundAccount(taxInput, facts)))))
         fail('actual late or early-year timing needs its separate method');
     const owners = new Map<'primary' | 'spouse', {
         firstName: string;
@@ -129,7 +132,7 @@ export function buildOhioPaymentSource(taxInput: TaxYearInput, raw: unknown): Oh
         fail('actual dated interval payment method requires actual settlement evidence, not an expected payment');
     if (payoff.status !== 'no_remaining_tax') {
         const paid = actualDate(payoff.date);
-        if (paid < '2025-01-01' || paid > '2026-04-15' || paid !== '2026-04-15' && !dated)
+        if (!lateBalance && (paid < '2025-01-01' || paid > '2026-04-15' || paid !== '2026-04-15' && !dated))
             fail('actual dated interval payment method is required');
         if (payoff.status === 'expected_payment') {
             if (paid < asOf)
@@ -204,7 +207,7 @@ export function buildOhioPaymentSource(taxInput: TaxYearInput, raw: unknown): Oh
         fail('actual prior elected carryforward availability is unknown');
     const estimated = schedule.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
     const datedPayments = dated ? [...schedule, ...(payoff.status === 'actual_payment' ? [{ date: payoff.date, amount: new Decimal(payoff.amountAppliedToTax) }] : [])] : undefined;
-    const methodVersion = late ? OHIO_LATE_W2_REFUND : dated
+    const methodVersion = lateBalance ? OHIO_LATE_JOINT_W2_BALANCE : late ? OHIO_LATE_W2_REFUND : dated
         ? 'ohio-it1040-actual-dated-payment-sources-v1' : 'ohio-it1040-calendar-endpoint-payment-sources-v1';
     return { facts, sourceDigest: digest({ original: input, facts }), methodVersion, datedPayments, estimatedPayments: estimated, estimatedPaymentSchedule: schedule, priorYearTaxLiability: priorLiability, priorYearTimelyFiled: timely, useTax: new Decimal(facts.balanceFacts.useTax), creditCarryforward: new Decimal(facts.balanceFacts.outgoingCarryforward), donations: new Decimal(facts.balanceFacts.donations), latePaymentInterest: new Decimal(0), valuationDate: valued, asOfDate: asOf, timingKind: timing.kind };
 }

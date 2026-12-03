@@ -19,7 +19,7 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { saveAndReopen } from "./pa-private-paper-sources";
 
-function workingCouple(secondWages = "15000", due = false, firstWages = "20000") {
+function workingCouple(secondWages = "15000", due = false, firstWages = "20000", late?: { date: string; confirmed?: boolean; principal?: string; paymentDate?: string; asOfDate?: string }) {
   const single = ohioPrivateTwoW2Guided();
   const { state, draft } = jointWageInterview(2025);
   state.segmentation.stateCode = "OH";
@@ -53,12 +53,13 @@ function workingCouple(secondWages = "15000", due = false, firstWages = "20000")
   for (const [owner, wages] of [[primary, first.wages], [spouse, second.wages]] as const) {
     Object.assign(required(required(owner.amounts).wages), { federalAmount: wages, residentAmount: wages });
   }
-  const today = due ? "2026-04-15" : currentLocalCivilDate();
+  const today = late?.date ?? (due ? "2026-04-15" : currentLocalCivilDate());
   const ohioResidency = confirmGuidedOhioResidencyFacts(input, { ...residence, owners: [primary, spouse] });
   const ohioPayments = confirmGuidedOhioPaymentFacts(input, { ...required(prior.ohioPayments),
-    currentTiming: { kind: "expected", asOfDate: today, expectedDate: today },
-    ...(due ? { remainingTaxPayment: { status: "expected_payment", sourceReference: "Scheduled April 15 payment", sourceFactsConfirmed: true,
-      amountAppliedToTax: "100", date: today } } : {}),
+    currentTiming: { kind: "expected", asOfDate: late?.asOfDate ?? today, expectedDate: today },
+    ...(due ? { remainingTaxPayment: { status: "expected_payment", sourceReference: "Current Ohio account and planned electronic payment", sourceFactsConfirmed: true,
+      amountAppliedToTax: late?.principal ?? "100", date: late?.paymentDate ?? today,
+      ...(late?.confirmed ? { noAssessmentAndFullElectronicPaymentConfirmed: true } : {}) } } : {}),
     specialFacts: { farmingFishingIncome: "known_none", militaryDisasterRelief: "known_none" } });
   const { firstName, lastName, ssn, dateOfBirth } = input.taxpayer.primary;
   const ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(input, { ...enteredOhioHeaderDraft(),
@@ -76,8 +77,8 @@ function workingCouple(secondWages = "15000", due = false, firstWages = "20000")
   return { state, paper, today };
 }
 
-it("prints the two spouses qualifying wages and settles the joint return", async () => {
-  for (const [wages, due, refund] of [["15000", false, "212"], ["14250", false, "263"], ["15000", true, "0"]] as const) {
+it.each([["15000", false, "212"], ["14250", false, "263"], ["15000", true, "0"]] as const)(
+  "prints both spouses’ wages with second-spouse wages %s and balance-due election %s", async (wages, due, refund) => {
     const { state, paper, today } = workingCouple(wages, due);
     const workspace = createWorkspaceRecord("oh-working-couple");
     workspace.returnSummary.targetTaxYear = 2025;
@@ -89,11 +90,10 @@ it("prints the two spouses qualifying wages and settles the joint return", async
       "forms/blank/2025/oh-it1040-bundle.pdf", "--working", ...(due ? ["--balance"] : []), "--joint",
       new Decimal(20000).plus(wages).toFixed(), "primary"], { input: result.packet });
     await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...paper, additionalCopies: [{ ...paper.additionalCopies[0], ssn: paper.ssn }] } })).rejects.toThrow(/employee/i);
-  }
-}, 30_000);
+  });
 
-it("requires at least $500 of qualifying income from both spouses", async () => {
-  for (const [wages, refund, pages] of [["499", "144", 4], ["500", "212", 7]] as const) {
+it.each([["499", "144", 4], ["500", "212", 7]] as const)(
+  "calculates the joint credit when the second spouse earns %s", async (wages, refund, pages) => {
     const family = workingCouple(wages, false, new Decimal(35000).minus(wages).toFixed());
     const workspace = createWorkspaceRecord("oh-joint-income-threshold");
     workspace.returnSummary.targetTaxYear = 2025;
@@ -102,5 +102,29 @@ it("requires at least $500 of qualifying income from both spouses", async () => 
     const packet = await prepareSavedOhioW2PaperPacket(args);
     expect([packet.refund, packet.pageCount]).toEqual([refund, pages]);
     await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...family.paper, additionalCopies: [] } })).rejects.toThrow();
+  });
+
+it.each([["2026-04-16", "0"], ["2026-12-03", "4"], ["2026-12-31", "5"]] as const)(
+  "prints the Ohio balance with interest through %s", async (date, dayInterest) => {
+    const family = workingCouple("15000", true, "20000", { date, confirmed: true });
+    const workspace = createWorkspaceRecord("oh-joint-late-balance");
+    workspace.returnSummary.targetTaxYear = 2025;
+    const result = await prepareSavedOhioW2PaperPacket({ state: saveAndReopen(workspace.id, family.state), workspace,
+      cacheWorkspaceId: null, paper: family.paper, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), observedThrough: date });
+    expect(result.amountDue).toBe(new Decimal(100).plus(dayInterest).toFixed());
+    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-private-w2-cells.py",
+      "forms/blank/2025/oh-it1040-bundle.pdf", "--working", "--balance", "--interest", dayInterest, "--joint", "35000", "primary"], { input: result.packet });
+  });
+
+it("requires a current unassessed balance and payment of the entire tax on the filing date", async () => {
+  expect(() => workingCouple("15000", true, "20000", { date: "2026-12-03" })).toThrow(/late|assessment/);
+  expect(() => workingCouple("15000", true, "20000", { date: "2027-01-01", confirmed: true })).toThrow(/late|2026/);
+  for (const mismatch of [{ asOfDate: "2026-12-02" }, { paymentDate: "2026-12-04" }]) {
+    expect(() => workingCouple("15000", true, "20000", { date: "2026-12-03", confirmed: true, ...mismatch })).toThrow(/late|timing/);
   }
-}, 30_000);
+  const family = workingCouple("15000", true, "20000", { date: "2026-12-03", confirmed: true, principal: "99" });
+  const workspace = createWorkspaceRecord("oh-joint-incomplete-balance");
+  workspace.returnSummary.targetTaxYear = 2025;
+  await expect(prepareSavedOhioW2PaperPacket({ state: saveAndReopen(workspace.id, family.state), workspace,
+    cacheWorkspaceId: null, paper: family.paper, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), observedThrough: family.today })).rejects.toThrow(/remaining Ohio tax|amount|payment/);
+});

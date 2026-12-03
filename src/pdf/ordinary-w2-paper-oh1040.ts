@@ -142,8 +142,10 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   const due = it.line13_totalLiability.minus(it.line14_ohioWithholding);
   // Spec #balance-due: a balance of more than $1 and at most $500 (R.C. 5747.09: no estimated-payment interest penalty at
   // or below $500), paid in full with the return; larger balances need the IT/SD 2210 method.
+  const interest = twoEarners && payments.remainingTaxPayment.status === "expected_payment" && payments.remainingTaxPayment.noAssessmentAndFullElectronicPaymentConfirmed
+    ? it.line21_latePaymentInterest : d(0);
   const balanceOk = balance && payments.remainingTaxPayment.status === "expected_payment" && due.gt(1) && due.lte(500)
-    && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due);
+    && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due.plus(interest));
   const noExchange = !balance && due.abs().lte(1) && it.line22_totalAmountDue.isZero() && it.line26_refund.isZero();
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
   if (!federal.agi.eq(income) || !federal.adjustmentsToIncome.isZero() || !ohio.nonresidentCreditResult?.fullResidentOnly
@@ -151,7 +153,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     || !(refundOk || balanceOk || noExchange) || !ordinaryCreditsOnly
     || [ohio.scheduleOfAdjustments.line14_totalAdditions, ohio.scheduleOfAdjustments.line47_totalDeductions,
       it.line16_refundableCredits, it.line11_underpaymentPenalty,
-      it.line12_useTax, it.line15_estimatedPayments, it.line18_amendedPriorOverpayment, it.line21_latePaymentInterest,
+      it.line12_useTax, it.line15_estimatedPayments, it.line18_amendedPriorOverpayment, it.line21_latePaymentInterest.minus(interest),
       it.line24_creditCarryforward, it.line25_donations].some(value => !value.isZero())) {
     if (balance && due.gt(500)) throw new Error("An Ohio balance above $500 needs the IT/SD 2210 interest penalty worksheet, which this paper return does not include.");
     throw new Error("This Ohio return needs another schedule, payment or refund choice before it can be printed.");
