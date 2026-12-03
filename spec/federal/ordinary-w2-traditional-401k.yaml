@@ -57,3 +57,16 @@ lines:
       either contribution type. Keep the confirmation in private return storage.
     irsRef: "https://www.irs.gov/publications/p571; https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/forms-pubs/about-form-8880"
     testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens a 403(b) employee's wages and verifies the plan's annual limits"
+  - line: "governmental-457b-roth-only"
+    description: "An employee's single governmental 457(b) plan with only designated Roth salary deferrals"
+    formula: |
+      Leave Box 1 unchanged. Code EE records the employee's designated Roth salary
+      contributions to a governmental 457(b). Require the employer plan statement
+      to confirm these were the only contributions, within includible compensation,
+      with zero employer contributions and no corrective distributions or catch-up.
+      Keep the regular $23,500 (2025) and $24,500 (2026) caps. Require an exact
+      cents match to the separately confirmed plan total. Other plan codes,
+      including G (which can include employer contributions), require separate
+      reconciliation. Keep all ordinary Form 8880 eligibility and distribution checks.
+    irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/retirement-plans/issue-snapshot-section-457b-plan-of-governmental-and-tax-exempt-employers-catch-up-contributions"
+    testRef: "tests/apps/web/ordinary-w2-traditional-401k.test.ts::reopens governmental Roth-only 457(b) wages after checking separate plan records"

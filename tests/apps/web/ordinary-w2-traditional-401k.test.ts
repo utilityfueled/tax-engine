@@ -131,3 +131,34 @@ it("holds a 403(b) employee above the combined annual base limit by one cent", (
     } })).toThrow(/annual elective deferral/);
   }
 });
+
+it("reopens governmental Roth-only 457(b) wages after checking separate plan records", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, entry, draft } = employee(year);
+    Object.assign(entry, { box12CodeD: "", box12CodeEE: "3000", socialSecurityWages: "55000",
+      socialSecurityWithheld: "3410", medicareWages: "55000", medicareWithheld: "797.50" });
+    const plan = { ...draft.traditional401k, plan: "governmental-457b-roth-only" as const, ordinaryRoth457ContributionsConfirmed: true };
+    const confirm = () => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: plan });
+    state.federalOrdinaryPaperDraft = confirm();
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const prepared = prepareGuidedFederalOrdinaryPaperReturn(reopened);
+    expect(prepared?.workpaper.traditional401k).toMatchObject({ plan: plan.plan, totalElectiveDeferrals: "3000.00" });
+    expect(prepared?.sources.w2.wages).toBe("55000");
+    const workspace = createWorkspaceRecord("municipal-employee");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedOrdinaryW2PaperSpecimen({ state: reopened, workspace, observedThrough: "2026-12-03",
+      template: await readFile(`forms/blank/${year}/f1040.pdf`) });
+    expect(packet.lines).toMatchObject({ "1a": "55000", "16": year === 2025 ? "4475" : "4423", "25a": "4400", "37": year === 2025 ? "75" : "23" });
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: { ...plan, ordinaryRoth457ContributionsConfirmed: false } })).toThrow();
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow();
+    entry.box12CodeG = "0.01";
+    expect(confirm).toThrow();
+    entry.box12CodeG = "";
+    const limit = year === 2025 ? "23500" : "24500";
+    entry.box12CodeEE = plan.totalElectiveDeferrals = limit;
+    expect(confirm()).toBeDefined();
+    entry.box12CodeEE = plan.totalElectiveDeferrals = new Decimal(limit).plus("0.01").toString();
+    expect(confirm).toThrow();
+  }
+});

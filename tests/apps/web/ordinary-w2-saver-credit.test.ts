@@ -150,3 +150,20 @@ it("counts a 403(b) employee's pre-tax and Roth contributions once on Form 8880"
   const packet = calculateOrdinaryW2Form1040WithSaverCredit(prepared.sources, prepared.workpaper, "2026-12-03");
   expect(packet.form1040.lines).toMatchObject({ "1a": "35000", "20": "100", "34": "25" });
 });
+
+it("counts just the governmental employee's confirmed Roth-only deferrals on Form 8880", () => {
+  const { state, draft } = saver(2025);
+  const entry = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(entry);
+  Object.assign(entry, { box12CodeD: "", box12CodeEE: "1000", socialSecurityWages: "35000",
+    socialSecurityWithheld: "2170", medicareWages: "35000", medicareWithheld: "507.50" });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, traditional401k: { ...draft.traditional401k, plan: "governmental-457b-roth-only", ordinaryRoth457ContributionsConfirmed: true },
+  });
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const prepared = prepareGuidedFederalSaverCreditReturn(reopened);
+  assert.ok(prepared);
+  const packet = calculateOrdinaryW2Form1040WithSaverCredit(prepared.sources, prepared.workpaper, "2026-12-03");
+  expect(packet.form1040.lines).toMatchObject({ "1a": "35000", "20": "100", "34": "25" });
+});

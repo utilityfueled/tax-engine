@@ -3,7 +3,8 @@ import { Traditional401kWorkpaperSchema, ordinaryPlanPayrollFields, verifyOrdina
 import type { GuidedFlowState } from "./guided-interview-flow";
 
 export interface GuidedTraditional401kDraft {
-  plan?: "" | "traditional-non-simple-401k" | "non-simple-401k-with-designated-roth" | "traditional-403b" | "403b-with-designated-roth" | "other";
+  plan?: "" | "traditional-non-simple-401k" | "non-simple-401k-with-designated-roth" | "traditional-403b" | "403b-with-designated-roth" | "governmental-457b-roth-only" | "other";
+  ordinaryRoth457ContributionsConfirmed?: boolean | null;
   annualAdditionsWithinLimitConfirmed?: boolean | null;
   planSourceReference?: string;
   totalElectiveDeferrals?: string;
