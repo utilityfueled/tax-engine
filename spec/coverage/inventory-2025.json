@@ -22916,6 +22916,25 @@
       ]
     },
     {
+      "key": "state/pa-2026-commuter-wage-estimate",
+      "jurisdiction": "state",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/determining-residency",
+      "specPath": "spec/state/pa-2026-commuter-wage-estimate.yaml",
+      "enginePath": "src/engine/state/pa-2026-commuter-wage-estimate.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "state/pa-2026-farmer-estimated-tax",
       "jurisdiction": "state",
       "taxYear": 2026,

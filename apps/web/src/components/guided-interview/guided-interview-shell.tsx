@@ -113,6 +113,7 @@ import { SectionOtherTaxes } from "./section-other-taxes";
 import { SectionPayments } from "./section-payments";
 import { SectionReview } from "./section-review";
 import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-source-details";
+import { PACommuterEstimate } from "./pa-commuter-estimate";
 import { SectionStateReturn } from "./section-state-return";
 import { ReturnHelpDock } from "../return-help-dock";
 
@@ -519,6 +520,11 @@ function SectionContent({
     case "personal-info":
       return (
         <>
+          {state.taxYear === 2026 && state.segmentation.filingStatus === "single" && state.segmentation.stateCode === "PA"
+            && state.sectionData["personal-info"]?.stateResidency === "nonresident" && state.sectionData["personal-info"]?.state?.toUpperCase() === "NY"
+            && state.sectionData["personal-info"]?.dependentCountConfirmedForYear === 2026 && !workspace.documents.length && <button className="utility-button" type="button" onClick={() => onJumpToSection("state-return")}>
+              Estimate Pennsylvania tax from pay statements
+            </button>}
           <SectionPersonalInfo
             data={getSectionData(state, "personal-info")}
             filingStatus={state.segmentation.filingStatus}
@@ -815,6 +821,8 @@ function SectionContent({
       return (
         <SectionStateReturn
           currentWorkspaceId={workspace.storageMode === "local-browser" ? workspace.id : undefined}
+          commuterEstimate={state.segmentation.stateCode === "PA" && state.taxYear === 2026 && state.segmentation.filingStatus === "single" ?
+            <PACommuterEstimate state={state} hasAnnualDocuments={workspace.documents.length > 0} onChange={data => onStateChange(updateSectionData(state, "state-return", data))} /> : undefined}
           stateCode={state.segmentation.stateCode as SupportedStateCode}
           originalInput={originalInput}
           ordinaryOriginalInput={stateProjection.ordinaryOriginalInput}

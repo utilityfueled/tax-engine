@@ -1,0 +1,33 @@
+form: "Pennsylvania 2026 nonresident commuter payroll projection"
+fullName: "2026 Pennsylvania income tax and withholding estimate for a New York resident with two on-site jobs"
+taxYear: 2026
+reference: "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/determining-residency"
+sources:
+  - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf"
+  - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"
+  - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness"
+  - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"
+  - "https://www.irs.gov/irb/2025-45_IRB"
+  - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+notes: |
+  In-year planning based on two real, identified year-to-date payroll statements. Each statement must cover
+  all 2026 pay from its employer through the review date. Enter the remaining wages and withholding expected
+  through December 31 separately, including an explicit zero. The full-year New York resident works entirely
+  on site in NY for one employer and in PA for the other. NY has no PA wage reciprocity. Only ordinary cash wages
+  with identical federal and state taxable bases are admitted. No other income, losses, deductions, credits,
+  carryovers, estimated payments, use tax or other PA return items. An actual final W-2 follows year-end review.
+  Whole dollar reporting follows the PA-40 instructions as a projection convention. No quarterly installment,
+  penalty, interest, local tax, NY tax, remittance or 2026 filing-copy calculation.
+lines:
+  - line: "source"
+    description: "Separate wages physically earned in Pennsylvania from wages earned only in New York"
+    formula: "Validate two distinct payroll employers and dated 2026 records, review date no later than today, and explicit amounts for actual and expected pay. PA taxable compensation = round(sum of PA actual and expected ordinary wages). NY wages stay outside the PA base."
+    testRef: "tests/engine/state/pa-2026-commuter-wage-estimate.test.ts::keeps each jurisdiction and future pay separate"
+  - line: "tax"
+    description: "Pennsylvania income tax on projected compensation"
+    formula: "Round PA taxable compensation × 0.0307 to whole dollars. Require single, no qualifying or claimed children and worldwide ordinary wages at least $19,540 before rounding (Rev. Proc. 2025-32 section 4.06). WPTC is zero when federal EIC is zero. Worldwide income also exceeds the single no-child PA Schedule SP maximum $8,750."
+    testRef: "tests/engine/state/pa-2026-commuter-wage-estimate.test.ts::guards actual dates, income limits and unsupported forecasts"
+  - line: "difference"
+    description: "Compare Pennsylvania income tax to Pennsylvania payroll withholding"
+    formula: "Round the sum of actual and expected PA withholding only. Positive difference from tax is projected excess withholding, negative difference is the magnitude of projected shortfall. With PA wages $24,000 + $3,000, the projected tax is $829. PA withholding $750 + $90 yields $11 excess; $700 + $90 yields $39 shortfall."
+    testRef: "tests/engine/state/pa-2026-commuter-wage-estimate.test.ts::calculates a shortfall, an exact match and cent rounding"

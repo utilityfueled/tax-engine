@@ -1524,6 +1524,7 @@ export const emptyStateEstimatedPayment: StateEstimatedPaymentEntry = {
 };
 
 export interface StateReturnData {
+  pa2026CommuterWages?: import("@/engine/state/pa-2026-commuter-wage-estimate").PACommuterDraft;
   paMarriedOrdinarySources?: import('@/models/pa-married-ordinary-sources').PAMarriedOrdinarySources;
   /** Year of a deductible payment in the last confirmed paired PA inventory. */
   lastConfirmedPAMarriedPaymentYear?: number;
