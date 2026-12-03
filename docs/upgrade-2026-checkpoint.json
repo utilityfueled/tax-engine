@@ -28,7 +28,7 @@
     "finalEarnedIncomeCreditAuthorityEvidence": "activeContinuation.dec03FinalEarnedIncomeCreditAuthority",
     "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
     "paDelawareCommuterRecoveryEvidence": "activeContinuation.dec03PaDelawareCommuterRecovery",
-    "currentCombinedCandidate": "activeContinuation.dec03CurrentRecoveryRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03OhioPrintVerifierRelease",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -693,6 +693,13 @@
       "nativeScanBindingSha256": "7e2c53c3e5eada40566144c9a7eee04457be1c24e1f951753248dc9dba2b7b34",
       "nativeScanDisposition": "The 199 advisory matches are identical to the previous ARM64 scan. Seventy high matches cover 24 advisories. The recorded Debian Trixie snapshot has no fixed version for these high matches. No owner acceptance or expiry has been recorded.",
       "supplementalTests": {"source": "b3e6dbd2a26ac72d872dc6b76dd47c3b403f53d4", "result": "Nine integrated focused tests and lint passed. W-2 row edits preserved federal withholding and exact state/local cents. Pennsylvania joint paper controls held an incomplete packet and cleared both download links when the payment choice changed. Selected instrumentation hit 39 of 44 W-2 and 11 of 11 Pennsylvania joint UI functions. Full coverage remains unverified on this test revision."}
+    },
+    "dec03OhioPrintVerifierRelease": {
+      "source": "c21d1352a5344627d9db00a85f6c521d8e7f53a1",
+      "status": "The exact-source full release checks started with the same public samples, coverage thresholds and PostgreSQL ledger checks. The queued b3e6dbd2a run was superseded before any controller launched.",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/c21d1352a5344627d9db00a85f6c521d8e7f53a1/schedule.log",
+      "olderRunFailure": "The 30b3ad9c6 Ohio bank packet test's own Python subprocess was blocked in read-all on stdin for more than 20 minutes and was stopped. The failure and sampled stack were retained. The independent physical assertions now read a completed file with a 15-second bound.",
+      "review": "Both affected suites passed in concurrent check runs. One run passed 11 tests and an instance with adjacent tests passed 21. ESLint reported zero errors. Independent review confirmed the page lists and all strict field assertions stayed identical."
     },
     "dec03CurrentIntegratedCommuterRelease": {
       "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
