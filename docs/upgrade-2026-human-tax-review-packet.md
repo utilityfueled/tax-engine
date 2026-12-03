@@ -47,6 +47,18 @@ annual instructions and tax tables still identify 2025.
   [Final Schedule 3](https://www.irs.gov/pub/irs-pdf/f1040s3.pdf) ·
   [Form 1062](https://www.irs.gov/forms-pubs/about-form-1062).
 
+### First filing case for independent review
+
+Prepare three separate 2026 paper returns for the same fictional single wage earner born January 1, 1980. The taxpayer lived and worked in the United States all year, has a valid SSN, has no dependents and cannot be claimed by another taxpayer. The taxpayer takes the standard deduction. One ordinary employee W-2 shows $35,000 in Boxes 1, 3 and 5, $2,170 in Box 4 and $507.50 in Box 6. There is no other income, tax, credit, adjustment or payment. The federal withholding in Box 2 changes in each case.
+
+| Case | Box 2 withholding | Taxpayer’s payment or refund choice |
+| --- | ---: | --- |
+| A | $2,000 | Mail a check for the full balance, if any. |
+| B | $2,500 | Request the full refund in checking. After reopening, direct the full refund to a single savings account. |
+| C | $2,023 | Attach the employee's separate paper Copy B. |
+
+Before examining application output, record the annual revisions used, taxable income, the tax-table row and filing-status column, the entries on both pages of Form 1040, the settlement lines that should be blank and any required attachment. Then compare the independently prepared returns with both distributions’ downloaded filing copies after reopening. If the annual general instructions are still pending, identify the decisions that require their publication. The final December 1 tax table and the final Form 1040 are available. [2026 Publication 1040](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) · [2026 Form 1040](https://www.irs.gov/pub/irs-prior/f1040--2026.pdf) · [IRS Form 1040 instructions](https://www.irs.gov/instructions/i1040gi).
+
 ### December 1 ordinary W-2 settlements
 
 Record the expected amounts and the official revision used for each case
@@ -59,9 +71,9 @@ before comparing them with the draft implementation.
   tax table. Complete lines 22–24c, 25a, 25d, 33, 34, 35a and 37 for
   three separate Box 2 amounts of $2,200.49, $1,999.50 and $2,022.50.
   Where there is an overpayment, the taxpayer requests the entire refund.
-  Record which settlement lines should be blank. The private candidate
-  is bound to the August 19 draft and must be checked again on the final
-  form. [IRS draft Form 1040](https://www.irs.gov/pub/irs-dft/f1040--dft.pdf) ·
+  Record which settlement lines should be blank. These rounding controls
+  were first prepared with the August draft. Use the final form for the
+  independent comparison. [2026 Form 1040](https://www.irs.gov/pub/irs-prior/f1040--2026.pdf) ·
   [Candidate scope](../spec/federal/form-1040-2026-settlement-draft.yaml).
 - **Ohio IT 1040 and SD 100.** A single full-year resident under age 65
   lives in Hillsdale LSD, district 0302. The synthetic 2026 Finder record
