@@ -1,6 +1,7 @@
 {
   "resume": {
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
+    "singleWorkerBlindnessEvidence": "activeContinuation.dec03SingleWorkerBlindness",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Complete federal paper publisher and form approvals and independent review for the exercised single and joint returns. Confirm the final 2026 general instructions once issued.",
@@ -470,6 +471,16 @@
     ]
   },
   "activeContinuation": {
+    "dec03SingleWorkerBlindness": {
+      "source": "eea73845100554d2f0080bcc9d1be9ce7a150705",
+      "irsSources": ["https://www.irs.gov/publications/p501", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"],
+      "tests": "37 focused guided, engine and official PDF tests passed for 2025 and 2026. Optimized web build passed.",
+      "selfHost": "2026 single wage worker with $35,000 wages and $2,500 withholding. The two printed returns show blindness, $18,150 deduction, $1,777 tax and $723 refund, verified across 136 cells and boxes. The original W-2 matched on both downloads.",
+      "hosted": "A signed-in local PostgreSQL rehearsal confirmed and reopened the return and kept the private download closed.",
+      "receipt": ".local/upgrade-evidence/dec03-blind-w2/verified.json",
+      "sha256": "087e294243a810754b91bbf352e02871cd2f29678514b34306206a8568ab11a7",
+      "open": "Private rehearsal evidence. The usual publisher, final instructions, external hosted and independent review gates remain."
+    },
     "dec02ProtectedSingleAndJoint": {
       "source": "08b6349e3",
       "result": "Four single W-2 and married savings sessions on one protected Preview. Both years passed 28 actual fresh/reopened downloads, four sign-outs and exact cleanup. The 2026 table on that deployed build was provisional.",
