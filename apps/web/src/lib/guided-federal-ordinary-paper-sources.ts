@@ -62,6 +62,7 @@ export type FederalOrdinaryW2CopyBDelivery = "uploaded-original" | "separate-pap
 
 export interface GuidedFederalOrdinaryPaperDraft {
   seniorRetiree?: import("./guided-single-senior-retiree").GuidedSeniorRetireeDraft;
+  socialSecurityOnly?: import("./saved-social-security-only-paper").GuidedSocialSecurityOnlyPaperDraft;
   copyBDelivery: FederalOrdinaryW2CopyBDelivery | "";
   paperStatutoryEmployee?: boolean | null;
   copyBDocumentId: string;

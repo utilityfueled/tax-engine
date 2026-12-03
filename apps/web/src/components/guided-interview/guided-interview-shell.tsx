@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { hasConflictingProvisionalRetirementDocuments, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
 import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
@@ -124,6 +125,9 @@ import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-sour
 import { PACommuterEstimate } from "./pa-commuter-estimate";
 import { SectionStateReturn } from "./section-state-return";
 import { ReturnHelpDock } from "../return-help-dock";
+
+const SocialSecurityOnlyPaperSourceDetails = dynamic(() => import("./social-security-only-paper-source-details")
+  .then(module => module.SocialSecurityOnlyPaperSourceDetails));
 
 function SectionProgressBar({
   state,
@@ -508,6 +512,7 @@ function SectionContent({
   workspace,
   documentCacheWorkspaceId,
   documentAnalysisOwnerScopeKey,
+  privatePaperRehearsal,
   onUploadDocuments,
   onStateChange,
   guidedPreview,
@@ -521,6 +526,7 @@ function SectionContent({
   workspace: ReturnWorkspaceRecord;
   documentCacheWorkspaceId?: string | null;
   documentAnalysisOwnerScopeKey?: string | null;
+  privatePaperRehearsal?: boolean;
   onUploadDocuments?: (files: File[]) => Promise<string>;
   onStateChange: (next: GuidedFlowState) => void;
   guidedPreview: GuidedPreviewMetrics | null;
@@ -825,6 +831,9 @@ function SectionContent({
           onJumpToSection={onJumpToSection}
           onScheduleBPartThreeChange={draft => onStateChange(updateGuidedScheduleBPartThree(state, draft))}
         >
+          {privatePaperRehearsal && state.taxYear === 2025 && state.segmentation.incomeTypes.length === 1 &&
+            state.segmentation.incomeTypes[0] === "social-security" && <SocialSecurityOnlyPaperSourceDetails state={state} workspace={workspace}
+              documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />}
           <SeniorRetireePaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />
           <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
@@ -889,6 +898,7 @@ function InterviewPhase({
   workspace,
   documentCacheWorkspaceId,
   documentAnalysisOwnerScopeKey,
+  privatePaperRehearsal,
   onUploadDocuments,
   onFinish,
 }: {
@@ -901,6 +911,7 @@ function InterviewPhase({
   workspace: ReturnWorkspaceRecord;
   documentCacheWorkspaceId?: string | null;
   documentAnalysisOwnerScopeKey?: string | null;
+  privatePaperRehearsal?: boolean;
   onUploadDocuments?: (files: File[]) => Promise<string>;
   onFinish: () => void;
 }) {
@@ -1037,6 +1048,7 @@ function InterviewPhase({
             workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId}
             documentAnalysisOwnerScopeKey={documentAnalysisOwnerScopeKey}
+            privatePaperRehearsal={privatePaperRehearsal}
             onUploadDocuments={onUploadDocuments}
             onStateChange={onStateChange}
             guidedPreview={guidedPreview}
@@ -1325,6 +1337,7 @@ export function GuidedInterviewShell({
   guidedDraft,
   documentCacheWorkspaceId,
   documentAnalysisOwnerScopeKey,
+  privatePaperRehearsal,
 }: {
   workspace: ReturnWorkspaceRecord;
   onExitGuided: () => void;
@@ -1340,6 +1353,7 @@ export function GuidedInterviewShell({
   guidedDraft?: GuidedFlowStorageTarget | null;
   documentCacheWorkspaceId?: string | null;
   documentAnalysisOwnerScopeKey?: string | null;
+  privatePaperRehearsal?: boolean;
 }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const draftTarget = guidedDraft === undefined ? workspace.id : guidedDraft;
@@ -1516,6 +1530,7 @@ export function GuidedInterviewShell({
           workspace={workspace}
           documentCacheWorkspaceId={documentCacheWorkspaceId}
           documentAnalysisOwnerScopeKey={documentAnalysisOwnerScopeKey}
+          privatePaperRehearsal={privatePaperRehearsal}
           onUploadDocuments={uploadGuidedDocuments}
           onFinish={handleFinishReview}
         />

@@ -417,6 +417,8 @@ function resolveDownloadFileName(
 }
 
 const PrivateOhioSeniorRetireePaperCopy = dynamic(() => import("./private-ohio-senior-retiree-paper-copy").then(module => module.PrivateOhioSeniorRetireePaperCopy));
+const PrivateSocialSecurityOnlyPaperCopy = dynamic(() => import("./private-social-security-only-paper-copy")
+  .then(module => module.PrivateSocialSecurityOnlyPaperCopy));
 const PrivateSeniorRetireePaperCopy = dynamic(() => import("./private-senior-retiree-paper-copy").then(module => module.PrivateSeniorRetireePaperCopy));
 const PrivateFederalPaperCopy = dynamic(() => import("./private-federal-paper-copy").then(module => module.PrivateFederalPaperCopy));
 const OhioW2PaperCopy = dynamic(() => import("./ohio-w2-paper-copy").then(module => module.OhioW2PaperCopy));
@@ -1102,6 +1104,7 @@ export function ReturnWorkspaceScreen({
         <GuidedInterviewShell
           workspace={workspace}
           guidedDraft={guidedDraft}
+          privatePaperRehearsal={privatePaperRehearsal}
           documentCacheWorkspaceId={documentCacheWorkspaceId}
           documentAnalysisOwnerScopeKey={localWorkspaceEditingEnabled ? undefined : ownerScopeKey}
           beforeGuidedWrite={localWorkspaceEditingEnabled ? () => {
@@ -1397,6 +1400,8 @@ export function ReturnWorkspaceScreen({
           {persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
             ? <OrdinaryW2FilingSummary state={persistedGuidedFlowState} workspace={workspace} /> : null}
           {privatePaperRehearsal && persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear && <>
+            {persistedGuidedFlowState.federalOrdinaryPaperDraft?.socialSecurityOnly?.confirmation && <PrivateSocialSecurityOnlyPaperCopy
+              state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />}
             <PrivateSeniorRetireePaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
             <PrivateFederalPaperCopy state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />
             {persistedGuidedFlowState.taxYear === 2025 && persistedGuidedFlowState.segmentation.stateCode === "OH" && <>

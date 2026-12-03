@@ -20,3 +20,18 @@ lines:
   - line: "Identified annual copy"
     formula: "Print the confirmed taxpayer and address and the reconciled amounts on the pinned 2025 Form 1040. Match the refund election to the computed refund. Include Schedule 1-A if claimed. Keep the worksheet and SSA-1099 as records. There is no W-2, pension, payment voucher or other form in this cohort."
     testRef: "tests/engine/forms/ordinary-social-security-only-refund.test.ts::prints the actual SSA withholding and refund on the official 2025 Form 1040"
+  - line: "Private saved SSA-1099 and first original return"
+    formula: |
+      Require an affirmative review of all 2025 income, taxes, deductions and
+      payments through December 31 and confirmation that this is the first
+      original 2025 return. Require a fresh no-prior-filing affirmation for each
+      preparation and keep that affirmation out of the saved return. Recheck
+      the taxpayer, standard deduction, sole
+      current-year SSA-1099 and its saved digest before printing. Hold unexpected
+      current-year or unresolved originals. Ignore training and known prior
+      years. Reopen the identified 1040, any eligible Schedule 1-A, and the
+      unchanged SSA-1099 saved separately for records.
+    testRef: "tests/apps/web/saved-social-security-only-paper.test.ts::reopens the saved SSA-only refund and prints the identified 1040 with the unchanged original"
+    testRefs:
+      - "tests/apps/web/saved-social-security-only-paper.test.ts::holds conflicting originals, stale facts and an unreviewed original filing"
+      - "tests/apps/web/saved-social-security-only-paper.test.ts::requires a fresh no-prior-filing affirmation for the current saved return and source"
