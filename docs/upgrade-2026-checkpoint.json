@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "a6e51cca2",
+    "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,41 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "jointStudentAotc": {
+        "source": "672d77484",
+        "verified": "The married couple reopened the actual federal filing copies on self-host. The $2,500 American Opportunity Credit comprised $1,500 nonrefundable and $1,000 refundable. Form 1040 showed $2,354 refunded for 2025 and $2,457 provisionally for 2026. The signed-in local host reopened the same data. Checked 418 positions and marks in the paper packets. The 2026 refundable path still needs final Schedule 3-A and annual instructions.",
+        "receipt": ".local/upgrade-evidence/dec03-joint-aotc/verified.json",
+        "sha256": "04dc663bbf313ede40a6c7912a7bb3393f94bb91afedaa32331e59831995fec4"
+      },
+      "ohioResidentWithPAWithholding": {
+        "source": "26096b319",
+        "verified": "The employee’s reopened 2025 federal copy showed $75 due on $35,000 of wages. The private PA-40 sought $1,075 withheld in error and left the penalty line blank under the voluntary refund rule. Both distributions restored the same return. The Pennsylvania claim also needs the resident-state return copy.",
+        "receipt": ".local/upgrade-evidence/dec03-pa-voluntary-reciprocal/summary.json",
+        "sha256": "a4ac5428d0c3d340d33ec45ae58d19f490015482badc781e1e95b6a4d46e730b"
+      },
+      "ordinaryW2HouseholdAnswer": {
+        "source": "313365616",
+        "verified": "The ordinary interview now records the qualifying-child answer separately from dependency. Rehearsed the $23 balance, $477 refund and zero-balance returns on optimized self-host, including a recovery import. The signed-in local host saved and reopened the W-2 return.",
+        "receipt": ".local/upgrade-evidence/dec03-w2-eic-child-source/verified.json",
+        "sha256": "6d28cc9e1c073ed63d76124e3768ae55920ba4ce21d4275e330b9e2b978adeaa"
+      },
+      "partTimeStudentAotc": {
+        "source": "5859e9a30",
+        "verified": "An independent student with $12,000 wages and $600 of withholding reopened a $1,600 federal refund for either year, including a $1,000 refundable American Opportunity Credit. The printed earned income credit box followed the age test for a confirmed childless worker below the credit cutoff. The 2026 print remains a rehearsal.",
+        "receipt": ".local/upgrade-evidence/dec03-low-wage-aotc/verified.json",
+        "sha256": "42a81e8a52d049b0842b47204145ec8379b054d9e2d06fee87edb5b70a5f258d"
+      },
+      "integratedReleaseA9ee": {
+        "source": "a9ee813a3",
+        "verified": "All 21 frozen checks passed. Unit and coverage each passed 34,200 cases with 96 skips. Branch coverage was 88.82%. Chromium passed 676 cases with five audited skips. The later 264fcd293 run had one unit timeout in the two-year employer case. 1c1c8331f runs the same assertions per year at the original timeout. The verification of 672d77484 is running separately.",
+        "receipt": ".local/upgrade-evidence/dec01-release-verification/a9ee813a3579765f00ee2b55aadef81fba37c39c/release-outcome.json",
+        "sha256": "540e76f6bccfd19c3293cfb1f6023496699a43e7153c17a8f8b831c6777341f5"
+      },
+      "currentNativeWageRehearsal": {
+        "source": "26096b319",
+        "workflowRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47184336052",
+        "status": "Native Linux AMD64 and ARM64 queued at initial readback."
+      },
       "firstDegreeStudent": {
         "source": "a6e51cca2",
         "verified": "With $35,000 wages, $2,000 withheld and $4,000 eligible tuition, the private federal copies showed a $2,425 refund for 2025 and a provisional $2,477 for 2026. The original W-2 and Form 8863 reopened. The refundable 2026 claim still needs final Schedule 3-A and annual instructions.",
