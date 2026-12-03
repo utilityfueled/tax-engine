@@ -412,6 +412,11 @@ describe.each([2025, 2026] as const)("Two domestic banks in %i", year => {
     const saved = reopened.sectionData["income-investments"];
     assert.ok(saved);
     const entries = saved.interestEntries;
+    entries[1].payerTin = "9-87654321";
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(reopened, checked)).toThrow(/bank|payer/i);
+    entries[1].payerTin = "987654321";
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(reopened, checked)).not.toThrow();
+    entries[1].payerTin = "98-7654321";
     entries[1].interestIncome = "999";
     expect(prepareGuidedFederalBankInterestReturn(reopened)).toBeNull();
     entries[1].payerTin = record.payerTin;

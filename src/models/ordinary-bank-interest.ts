@@ -16,20 +16,21 @@ export const OrdinaryBankInterestSchema = z.strictObject({
 
 type OrdinaryBankStatement = z.infer<typeof OrdinaryBankInterestSchema>;
 
+const bankEmployerId = z.string().trim().regex(/^\d{2}-?\d{7}$/u)
+  .refine(value => value.replace("-", "") !== "000000000");
+
 export function haveDistinctBankPayers(first: OrdinaryBankStatement, second: OrdinaryBankStatement): boolean {
-  const firstTin = first.payerTin?.replace("-", "") ?? "";
-  const secondTin = second.payerTin?.replace("-", "") ?? "";
-  const payerTin = /^(?!0{9}$)\d{9}$/u;
+  const firstTin = bankEmployerId.safeParse(first.payerTin);
+  const secondTin = bankEmployerId.safeParse(second.payerTin);
   return Boolean(first.accountReference && second.accountReference) &&
-    payerTin.test(firstTin) && payerTin.test(secondTin) && firstTin !== secondTin &&
+    firstTin.success && secondTin.success && firstTin.data.replace("-", "") !== secondTin.data.replace("-", "") &&
     first.payer.toLowerCase() !== second.payer.toLowerCase();
 }
 
 export const JointOrdinaryBankInterestSchema = OrdinaryBankInterestSchema.extend({
   accountHolder: z.enum(["primary", "spouse"]),
   accountReference: z.string().trim().min(1),
-  payerTin: z.string().trim().regex(/^\d{2}-?\d{7}$/u)
-    .refine(value => value.replace("-", "") !== "000000000"),
+  payerTin: bankEmployerId,
 });
 
 export const SingleFilerBankInterestSchema = OrdinaryBankInterestSchema.extend({

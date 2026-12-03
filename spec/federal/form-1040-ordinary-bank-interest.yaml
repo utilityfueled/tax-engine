@@ -87,6 +87,8 @@ lines:
     formula: |
       Confirm both personally owned, same-year Forms 1099-INT, including distinct
       payer names, taxpayer identification numbers and original references.
+      Enter each bank's nine-digit employer identification number as nine
+      digits or with a single hyphen after the first two digits.
       Each must identify its account and have only positive Box 1 interest.
       Add both Box 1 amounts with cents. Use the unrounded total for the
       greater-than-$1,500 Schedule B test and round the sum once on Form 1040.
