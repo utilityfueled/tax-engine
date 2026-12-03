@@ -1,7 +1,7 @@
 /** Exercise the ordinary self-host entry and inspect the actual 2026 filing copy. */
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { URL } from "node:url";
@@ -295,7 +295,52 @@ async function filingCopy(page, source, withholding, bank, separatePaper) {
   return { ...result, voucherCells: paymentFields.length, voucherSha256: hash(voucher) };
 }
 
-async function rehearse(browser, withholding, { banks, separatePaper = false } = {}) {
+async function restoreUploadedReturn(browser, page, id, source, withholding) {
+  const password = randomBytes(24).toString("base64url");
+  await page.goto(origin);
+  const card = page.getByRole("listitem").filter({ hasText: "Tax Return " + id });
+  await card.getByText("Back up this return", { exact: true }).click();
+  await card.getByLabel(/Backup password/).fill(password);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), card.getByRole("button", { name: "Download encrypted backup" }).click(),
+  ]);
+  const archive = await readFile(await download.path());
+  await download.delete();
+  const envelope = JSON.parse(archive.toString("utf8"));
+  assert.equal(envelope.format, "tax-engine-encrypted-recovery");
+  assert.equal(envelope.cipher, "AES-256-GCM");
+  assert.ok(typeof envelope.ciphertext === "string" && envelope.ciphertext.length > 0);
+
+  const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: "block" });
+  try {
+    let foreignRequests = 0, pageErrors = 0;
+    await context.route(url => ["https:", "http:"].includes(url.protocol) && url.origin !== origin, async route => {
+      foreignRequests++;
+      await route.abort();
+    });
+    const restored = await context.newPage();
+    restored.on("pageerror", () => pageErrors++);
+    await restored.goto(origin);
+    await restored.getByText("Restore an encrypted backup", { exact: true }).click();
+    await expect(restored.getByRole("link", { name: /^Continue tax return / })).toHaveCount(0);
+    const controls = restored.locator("details").filter({ has: restored.getByText("Restore an encrypted backup", { exact: true }) });
+    await controls.locator('input[type="file"]').setInputFiles({ name: "return.recovery.json", mimeType: "application/json", buffer: archive });
+    await controls.getByLabel(/Backup password/).fill(password);
+    await controls.getByRole("button", { name: "Restore as new local return" }).click();
+    await expect(controls.getByRole("status")).toContainText("Restored 1 original document");
+    await controls.getByRole("link", { name: "Open restored return" }).click();
+    await expect(restored).toHaveURL(url => url.origin === origin && url.search === "?local=1" &&
+      /^\/returns\/[\w-]+$/u.test(url.pathname) && url.pathname !== "/returns/" + id);
+    const filing = await filingCopy(restored, source, withholding, undefined, false);
+    assert.equal(foreignRequests, 0);
+    assert.equal(pageErrors, 0);
+    return { originalDocuments: 1, newLocalReturn: true, filing };
+  } finally {
+    await context.close();
+  }
+}
+
+async function rehearse(browser, withholding, { banks, separatePaper = false, checkBackup = false } = {}) {
   const source = await employeeCopy(withholding);
   if (separatePaper) {
     const original = (await PDFDocument.load(source)).getForm();
@@ -329,15 +374,16 @@ async function rehearse(browser, withholding, { banks, separatePaper = false } =
     }, id);
     assert.equal(verified, true, "The reopened return must retain the separately checked paper W-2");
   }
+  const recovered = checkBackup ? await restoreUploadedReturn(browser, page, id, source, withholding) : undefined;
   assert.equal(foreignRequests, 0);
   assert.equal(pageErrors, 0);
   await context.close();
-  return { year: 2026, filingStatus: "single", wages: "35000", tax: "2023", withholding, first, reopened };
+  return { year: 2026, filingStatus: "single", wages: "35000", tax: "2023", withholding, first, reopened, recovered };
 }
 
 const browser = await chromium.launch();
 try {
-  const due = await rehearse(browser, "2000");
+  const due = await rehearse(browser, "2000", { checkBackup: true });
   const refund = await rehearse(browser, "2500", { banks: [
     { routing: "021000021", account: "000TEST-ONE", type: "checking" },
     { routing: "021000021", account: "000TEST-TWO", type: "savings" },
