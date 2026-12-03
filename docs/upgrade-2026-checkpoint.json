@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "498d9cd4f",
+    "latestScopedApplicationCommit": "9ec8f60d8",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,21 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "ohioFamily": {
+        "source": "9ec8f60d8",
+        "receipt": ".local/upgrade-evidence/dec03-oh-joint-child-paper/summary.json",
+        "result": "Full-year Ohio couple with two W-2s and one child in 2025. Both W-2 copies, federal Form 1040 and Schedule 8812, and nine Ohio pages reopened. $1,954 federal and $340 Ohio refunds, including $151 Ohio joint credit."
+      },
+      "twoBankRecovery": {
+        "source": "562524deb",
+        "receipt": ".local/upgrade-evidence/dec03-two-banks-recovery/summary.json",
+        "result": "Both encrypted backups restored into separate empty browser profiles. Across original, reopened, restored and restored-reopened phases, 32 actual forms, vouchers and employee copies matched the dated evidence."
+      },
+      "twoBankHosted": {
+        "source": "562524deb",
+        "receipt": ".local/upgrade-evidence/dec03-two-banks-review/hosted/hosted-2026-loopback-receipt.json",
+        "result": "Stock hosted on local Postgres preserved the two original bank entries, W-2 file and employer plan after reopening in each year. Public download gate remained closed."
+      },
       "twoBanks": {
         "source": "562524deb",
         "receipt": ".local/upgrade-evidence/dec03-two-banks/summary.json",
