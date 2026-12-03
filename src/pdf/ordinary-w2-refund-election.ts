@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { d } from "@/utils/decimal.js";
 
 /** For the in-memory paper rendering call only. Bank fields must never enter the saved return. */
 const electionSchema = z.strictObject({
@@ -16,7 +17,7 @@ export function readOrdinaryW2RefundElection(raw: unknown, year: number, fullRef
   const election = electionSchema.safeParse(raw);
   if (!election.success) throw new Error("Check the direct-deposit account type, bank numbers and confirmation.");
   const { taxYear, refundAmount, routingNumber } = election.data;
-  if (taxYear !== year || refundAmount !== fullRefund) throw new Error("Confirm the full refund for this return and tax year.");
+  if (taxYear !== year || refundAmount !== fullRefund) throw new Error("Confirm the refund amount for this return and tax year.");
   const weights = [3, 7, 1] as const;
   const check = [...routingNumber].reduce((sum, digit, index) => sum + Number(digit) * weights[index % 3], 0);
   if (check % 10 !== 0) throw new Error("Check the nine-digit routing number against your bank's direct-deposit instructions.");
@@ -30,7 +31,23 @@ const estimatedTaxCreditSchema = z.strictObject({
   confirmed: z.literal(true),
 });
 
-export type OrdinaryW2CreditElection = z.infer<typeof estimatedTaxCreditSchema>;
+const splitCreditSchema = estimatedTaxCreditSchema.extend({ refundRemainder: z.literal(true) });
+export type OrdinaryW2CreditElection = z.infer<typeof estimatedTaxCreditSchema> & { refundRemainder?: true };
+
+export function remainingRefundAfterCredit(overpayment: string, credit: string): string | undefined {
+  if (!/^[1-9]\d*$/u.test(credit) || !/^[1-9]\d*$/u.test(overpayment) || d(credit).gte(overpayment)) return undefined;
+  return d(overpayment).minus(credit).toFixed(0);
+}
+
+export function confirmedSplitOverpayment(raw: unknown, taxYear: number, overpayment?: string) {
+  const parsed = splitCreditSchema.safeParse(raw);
+  if (!parsed.success || !overpayment || parsed.data.taxYear !== taxYear || parsed.data.estimatedTaxYear !== taxYear + 1) {
+    throw new Error("Confirm the amount to apply to next year's estimated tax on this return.");
+  }
+  const refund = remainingRefundAfterCredit(overpayment, parsed.data.amount);
+  if (!refund) throw new Error("The partial estimated tax credit must be less than the total overpayment.");
+  return { credit: parsed.data.amount, refund };
+}
 
 /** This election is printed on the current return only. */
 export function confirmedEstimatedTaxCredit(raw: unknown, taxYear: number, overpayment: string | undefined): string {

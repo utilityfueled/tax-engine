@@ -90,3 +90,29 @@ it("discards bank details when the worker elects to credit the full overpayment"
     await panel.dispose();
   }
 });
+
+it("requires reconfirmation after changing how much of a refund goes to estimated tax", async () => {
+  const prepare = vi.fn();
+  const panel = await mountGuidedPanel(<PrivateW2RefundElection year={2025} refundAmount="425" pending={false}
+    onPrepare={prepare} onCredit={vi.fn()} onEdit={vi.fn()} />);
+  try {
+    await panel.change("Amount to apply to 2026 estimated tax (optional)", "100");
+    await panel.change("Routing number", "021000021");
+    await panel.change("Account number", "0012-b");
+    await panel.change("Account type", "savings");
+    const confirmation = [...panel.container.querySelectorAll("label")]
+      .find(label => label.textContent?.includes("I checked both bank numbers"))?.querySelector("input");
+    if (!confirmation) throw new Error("Deposit confirmation missing");
+    await act(async () => confirmation.click());
+    await panel.change("Amount to apply to 2026 estimated tax (optional)", "200");
+    expect(confirmation.checked).toBe(false);
+    expect(panel.container.textContent).toContain("deposit $225");
+    await act(async () => confirmation.click());
+    await panel.click("Prepare federal paper copies");
+    expect(prepare).toHaveBeenCalledExactlyOnceWith(
+      { taxYear: 2025, refundAmount: "225", routingNumber: "021000021", accountNumber: "0012-b", accountType: "savings", confirmed: true },
+      { taxYear: 2025, estimatedTaxYear: 2026, amount: "200", confirmed: true, refundRemainder: true },
+    );
+    expect(panel.control("Account number").value).toBe("");
+  } finally { await panel.dispose(); }
+});

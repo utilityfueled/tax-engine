@@ -30,7 +30,7 @@ import { renderEnhancedSeniorSchedule1A, renderQualifiedOvertimeSchedule1A } fro
 import { renderOrdinaryChildlessEicSchedule3A } from "./ordinary-childless-eic-schedule-3a.js";
 import { renderOrdinaryW2SaverCreditAttachments } from "./ordinary-w2-saver-credit-paper.js";
 import { renderOrdinarySchedule1 } from "./single-educator-schedule-1.js";
-import { confirmedEstimatedTaxCredit, type OrdinaryW2CreditElection, readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
+import { confirmedEstimatedTaxCredit, confirmedSplitOverpayment, type OrdinaryW2CreditElection, readOrdinaryW2RefundElection, type OrdinaryW2RefundElection } from "./ordinary-w2-refund-election.js";
 import { renderOrdinaryFamilyScheduleEic } from "./ordinary-family-schedule-eic.js";
 import { renderOrdinaryFamilySchedule8812 } from "./ordinary-family-schedule-8812.js";
 import { ordinary1040MonetaryPages, ordinary1040WidgetName } from "./ordinary-1040-monetary-fields.js";
@@ -192,6 +192,11 @@ async function renderPaperForm({ paper, name, template, jointSpouse, withholding
 
 function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<typeof checkPaperForm>) {
   const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
+  if (input.creditElection?.refundRemainder) {
+    const { credit, refund } = confirmedSplitOverpayment(input.creditElection, result.taxYear, result.lines["34"]);
+    if (!input.refundElection || result.lines["35a"] !== undefined) throw new Error("Confirm a single deposit for the remainder of the overpayment.");
+    return renderPaperForm(checked, { ...result, lines: { ...result.lines, "35a": refund, "36": credit } }, input.refundElection);
+  }
   if (input.creditElection !== undefined) {
     if (input.refundElection !== undefined || result.lines["35a"] !== undefined) {
       throw new Error("The same overpayment cannot be refunded and fully applied to estimated tax.");

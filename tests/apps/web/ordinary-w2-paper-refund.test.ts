@@ -149,3 +149,24 @@ it("prints the full overpayment on line 36 with no refund or bank fields", async
       .rejects.toThrow();
   }
 });
+
+it("prints a partial estimated tax credit and deposits the exact remainder", async () => {
+  for (const year of [2025, 2026] as const) {
+    const input = await refundCase(year), final = year === 2025;
+    const overpayment = final ? "425" : "477", deposited = final ? "325" : "377";
+    const creditElection = { taxYear: year, estimatedTaxYear: year + 1, amount: "100", confirmed: true as const, refundRemainder: true as const };
+    const refundElection = { ...election(year), refundAmount: deposited };
+    const packet = await prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection, refundElection });
+    const [rows] = await printedRows(packet.form1040, [2]);
+    expect(cell(rows, 504, final ? 300 : 258, 72)).toBe(overpayment);
+    expect(cell(rows, 504, final ? 288 : 246, 72)).toBe(deposited);
+    const line = rows.find(item => item.str.trim() === "36" && item.transform[4] > 340)!;
+    expect(line).toBeDefined();
+    expect(cell(rows, line.transform[4] + 17, line.transform[5] - 2, 97, 7)).toBe("100");
+    expect(cell(rows, 180, final ? 265 : 223, 245)).toBe(refundElection.accountNumber);
+    for (const amount of ["0", "99", "100.25", overpayment, "600"]) {
+      await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection: { ...creditElection, amount }, refundElection })).rejects.toThrow();
+    }
+    await expect(prepareSavedOrdinaryW2PaperSpecimen({ ...input, creditElection })).rejects.toThrow();
+  }
+});

@@ -61,3 +61,16 @@ lines:
       The 2026 result remains provisional pending final annual Form 1040 instructions and tax table.
     irsRef: "https://www.irs.gov/instructions/i1040gi"
     testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints the full overpayment on line 36 with no refund or bank fields"
+  - line: "partial-estimated-tax-credit"
+    description: "Deposit part of the overpayment and apply the remainder to next year's estimated tax"
+    formula: |
+      Keep the full overpayment on line 34. A single worker who confirms a positive
+      whole-dollar amount less than the overpayment for the following year's
+      estimated tax enters it on line 36. Line 35a equals line 34 minus line 36.
+      Require a confirmed domestic account for exactly the line 35a amount.
+      For wages of $35,000 and withholding of $2,500, a $100 credit leaves
+      $325 of $425 refundable in 2025 and $377 of $477 refundable in 2026.
+      The split and bank details are entered for the current print and must be
+      reconfirmed after reopening. The 2026 general instructions remain pending.
+    irsRef: "https://www.irs.gov/instructions/i1040gi; https://www.irs.gov/pub/irs-pdf/f1040.pdf"
+    testRef: "tests/apps/web/ordinary-w2-paper-refund.test.ts::prints a partial estimated tax credit and deposits the exact remainder"

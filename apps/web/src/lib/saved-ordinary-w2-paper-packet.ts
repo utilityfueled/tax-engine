@@ -20,7 +20,7 @@ function requireConfirmedPaperReturn(input: SavedOrdinaryW2PaperInput) {
   if (!confirmed || confirmed.paper.taxYear !== input.workspace.returnSummary.targetTaxYear) {
     throw new Error("Confirm the current return's federal paper details before preparing its Form 1040.");
   }
-  return { ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: input.refundElection !== undefined },
+  return { ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: input.refundElection !== undefined && !input.creditElection?.refundRemainder },
     refundElection: input.refundElection, creditElection: input.creditElection };
 }
 

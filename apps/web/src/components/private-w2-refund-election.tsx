@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { readOrdinaryW2RefundElection, type OrdinaryW2CreditElection, type OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
+import { readOrdinaryW2RefundElection, remainingRefundAfterCredit, type OrdinaryW2CreditElection, type OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election.js";
 
 interface Props {
   year: 2025 | 2026;
   refundAmount: string;
   pending: boolean;
-  onPrepare: (election: OrdinaryW2RefundElection) => void;
+  onPrepare: (election: OrdinaryW2RefundElection, credit?: OrdinaryW2CreditElection) => void;
   onCredit?: (election: OrdinaryW2CreditElection) => void;
   onEdit: () => void;
 }
@@ -17,6 +17,9 @@ const empty = { routingNumber: "", accountNumber: "", accountType: "", confirmed
 export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare, onCredit, onEdit }: Props) {
   const [draft, setDraft] = useState(empty);
   const [applyToEstimatedTax, setApplyToEstimatedTax] = useState(false);
+  const [creditAmount, setCreditAmount] = useState("");
+  const partial = Boolean(onCredit && creditAmount && !applyToEstimatedTax);
+  const deposit = partial ? remainingRefundAfterCredit(refundAmount, creditAmount) : refundAmount;
   const [error, setError] = useState("");
 
   function edit(patch: Partial<typeof empty>) {
@@ -27,20 +30,29 @@ export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare
 
   function prepare() {
     try {
-      const election = readOrdinaryW2RefundElection({ ...draft, taxYear: year, refundAmount }, year, refundAmount);
+      if (!deposit) {
+        setError("Enter a whole-dollar estimated tax credit smaller than your overpayment.");
+        return;
+      }
+      const election = readOrdinaryW2RefundElection({ ...draft, taxYear: year, refundAmount: deposit }, year, deposit);
       setDraft(empty);
       setError("");
-      onPrepare(election);
+      if (partial) {
+        onPrepare(election, { taxYear: year, estimatedTaxYear: year + 1, amount: creditAmount, confirmed: true, refundRemainder: true });
+      } else {
+        onPrepare(election);
+      }
     } catch {
       setError("Check your routing number, account number and account type, then confirm the deposit instructions.");
     }
   }
 
   return <fieldset disabled={pending}>
-    <legend>{onCredit && applyToEstimatedTax ? `Apply your $${refundAmount} overpayment to estimated tax` : `Direct deposit of your full $${refundAmount} refund`}</legend>
+    <legend>{onCredit && applyToEstimatedTax ? `Apply your $${refundAmount} overpayment to estimated tax` : partial ? `Allocate your $${refundAmount} overpayment` : `Direct deposit of your full $${refundAmount} refund`}</legend>
     {onCredit && <label>
       <input type="checkbox" checked={applyToEstimatedTax} onChange={event => {
         setApplyToEstimatedTax(event.target.checked);
+        setCreditAmount("");
         setDraft(empty);
         setError("");
         onEdit();
@@ -53,6 +65,14 @@ export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare
         Prepare Form 1040 with the estimated tax credit
       </button>
     </> : <>
+      {onCredit && <label className="guided-field">
+        <span className="guided-field-label">Amount to apply to {year + 1} estimated tax (optional)</span>
+        <input className="guided-input" autoComplete="off" inputMode="numeric" value={creditAmount}
+          onChange={event => { setCreditAmount(event.target.value); edit({}); }} />
+      </label>}
+      {partial && <p>{deposit
+        ? `Apply $${creditAmount} to ${year + 1} and deposit $${deposit}. Once you file, you cannot change the estimated tax election.`
+        : "Enter a whole-dollar amount greater than zero and smaller than the overpayment."}</p>}
       <p>Use the direct-deposit details from your financial institution. These details are printed on the PDF and must be entered again after reopening.</p>
       <div className="guided-form-grid">
         <label className="guided-field">
@@ -77,10 +97,10 @@ export function PrivateW2RefundElection({ year, refundAmount, pending, onPrepare
       <label>
         <input type="checkbox" checked={draft.confirmed} onChange={event => edit({ confirmed: event.target.checked })} />
         {" "}I checked both bank numbers and the account type. This U.S. account is in my name, accepts direct deposits,
-        and has received fewer than three federal tax refund deposits this calendar year. Deposit my full refund here.
+        and has received fewer than three federal tax refund deposits this calendar year. {partial && deposit ? `Deposit the remaining $${deposit} here.` : "Deposit my full refund here."}
       </label>
       {error && <p role="alert">{error}</p>}
-      <button type="button" disabled={!draft.confirmed || pending} onClick={prepare}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>
+      <button type="button" disabled={!draft.confirmed || !deposit || pending} onClick={prepare}>{pending ? "Preparing forms…" : "Prepare federal paper copies"}</button>
     </>}
   </fieldset>;
 }
