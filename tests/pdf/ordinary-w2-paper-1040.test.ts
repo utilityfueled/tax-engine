@@ -258,6 +258,33 @@ describe.each([2025, 2026] as const)("complete ordinary paper form %i", taxYear 
 });
 
 
+it("prints the privately confirmed filing-calendar-year IP PIN in the six primary signature-area boxes", async () => {
+  const { prepareOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
+  for (const year of [2025, 2026] as const) {
+    const input = await papers(year);
+    const paper = { ...input.paper, ipPinAssigned: true, ipPinAtPrint: true };
+    const privateIpPin = { digits: "037182", filingCalendarYearConfirmed: true };
+    const packet = await prepareOrdinaryW2PaperPacket({ ...input, paper, privateIpPin });
+    const [back] = await printedRows(packet.form1040, [2]);
+    const [blank] = await printedRows(input.template, [2]);
+    const y = year === 2025 ? 126 : 114;
+    const cell = (rows: typeof back, x: number, low: number, width: number, height = 12) => rows
+      .filter(r => r.transform[4] >= x && r.transform[4] < x + width && r.transform[5] >= low && r.transform[5] < low + height)
+      .map(r => r.str).join("").trim();
+    for (let i = 0; i < 6; i++) expect(cell(back, 504 + 12*i, y, 12)).toBe(privateIpPin.digits[i]);
+    const spouseY = year === 2025 ? 96 : 90, designeeY = year === 2025 ? 180.5 : 155.5;
+    for (const low of [spouseY, designeeY]) expect(cell(back, 504, low, 72)).toBe(cell(blank, 504, low, 72));
+    expect(cell(back, 36, y, 273, 13)).toBe(cell(blank, 36, y, 273, 13)); // handwritten signature / date
+    expect(packet.employeeCopyB).toEqual(input.copyB);
+    for (const bad of [undefined, { ...privateIpPin, digits: "03718" }, { ...privateIpPin, digits: "12345a" },
+      { ...privateIpPin, digits: "1234567" }, { ...privateIpPin, filingCalendarYearConfirmed: false }]) {
+      await expect(prepareOrdinaryW2PaperPacket({ ...input, paper, privateIpPin: bad })).rejects.toThrow();
+    }
+    await expect(prepareOrdinaryW2PaperPacket({ ...input, privateIpPin })).rejects.toThrow();
+    await expect(prepareOrdinaryW2PaperPacket({ ...input, paper: { ...paper, ipPinAtPrint: false }, privateIpPin })).rejects.toThrow();
+  }
+});
+
 it("requires the same confirmed original, taxpayer and annual blank", async () => {
   const { prepareOrdinaryW2PaperPacket } = await import("@/pdf/ordinary-w2-paper-1040.js");
   const inputs = await papers(2025);

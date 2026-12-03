@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React, { type ComponentProps } from "react";
+import React, { act, type ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
@@ -15,6 +15,7 @@ import { exportWorkspaceRecovery, importWorkspaceRecovery } from "@/lib/workspac
 import { ensureWorkspace } from "@/lib/workspace-storage";
 import { buildProviderInterviewAssistRequest } from "@/lib/provider-interview-request";
 import { GuidedInterviewShell } from "@/components/guided-interview/guided-interview-shell";
+import { PrivateFederalPaperCopy } from "@/components/private-federal-paper-copy";
 import { ReturnWorkspaceScreen } from "@/components/return-workspace-screen";
 import { ordinaryW2Interview as fixture, ordinaryW2PaperFacts as paperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { mountGuidedPanel } from "./guided-panel-dom";
@@ -151,6 +152,65 @@ it("collects and restores private paper answers through the ordinary guided cont
     expect(panel.control("I checked the original Copy B against the W-2 information entered above.").value).toBe("");
   } finally {
     await panel.dispose();
+  }
+});
+
+it("keeps an assigned PIN in the private print panel and invalidates pending and reopened copies", async () => {
+  const state = fixture(2025);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...paperFacts(2025), ipPinAssigned: true, ipPinAtPrint: true,
+  });
+  const workspace = ensureWorkspace(localStorage, "private-pin-ui");
+  workspace.returnSummary.targetTaxYear = 2025;
+  workspace.documents = [];
+  expect(readGuidedFederalOrdinaryPaperSources(state)).toBeNull(); // Existing state paper routes
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)?.paper).toMatchObject({ ipPinAssigned: true, ipPinAtPrint: true });
+  const { readFile } = await import("node:fs/promises");
+  const template = await readFile("forms/blank/2025/f1040.pdf");
+  let releaseBlank: (() => void) | undefined;
+  const fetchBlank = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+    await new Promise<void>(resolve => { releaseBlank = resolve; });
+    return new Response(template);
+  });
+  const render = () => <PrivateFederalPaperCopy state={state} workspace={workspace} cacheWorkspaceId={null} />;
+  const panel = await mountGuidedPanel(render());
+  try {
+    const pin = needed(panel.container.querySelector<HTMLInputElement>('input[type="password"]'));
+    const confirm = needed(panel.container.querySelector<HTMLInputElement>('input[type="checkbox"]'));
+    const input = async (value: string) => act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(pin, value);
+      pin.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await input("047832");
+    await panel.click("Prepare federal paper copies");
+    expect(fetchBlank).not.toHaveBeenCalled();
+    await act(async () => { confirm.click(); });
+    await panel.click("Prepare federal paper copies");
+    expect(fetchBlank).toHaveBeenCalledTimes(1);
+    await input("046931");
+    expect(confirm.checked).toBe(false);
+    await act(async () => {
+      needed(releaseBlank)();
+      // Await completion of the real template rendering before inspecting its stale result.
+      await vi.dynamicImportSettled();
+    });
+    await vi.waitFor(() => expect([...panel.container.querySelectorAll("button")].find(button => button.textContent === "Prepare federal paper copies")?.disabled).toBe(false));
+    expect(panel.container.querySelector("a[download]")).toBeNull();
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    const password = "synthetic-pin-backup";
+    const archive = await exportWorkspaceRecovery(localStorage, workspace.id, password);
+    const restored = await importWorkspaceRecovery(localStorage, archive, password);
+    const reopened = needed(loadGuidedFlowState(localStorage, restored.workspaceId));
+    expect(reopened.federalOrdinaryPaperDraft?.ipPinAtPrint).toBe(true);
+    for (const projection of [reopened, guidedFlowForReviewPdfRequest(reopened), buildProviderInterviewAssistRequest(workspace)]) {
+      expect(JSON.stringify(projection)).not.toMatch(/047832|046931/);
+    }
+    await panel.render(<PrivateFederalPaperCopy state={reopened} workspace={{ ...workspace, id: restored.workspaceId }} cacheWorkspaceId={null} />);
+    expect(needed(panel.container.querySelector<HTMLInputElement>('input[type="password"]')).value).toBe("");
+    expect(needed(panel.container.querySelector<HTMLInputElement>('input[type="checkbox"]')).checked).toBe(false);
+  } finally {
+    await panel.dispose();
+    fetchBlank.mockRestore();
   }
 });
 

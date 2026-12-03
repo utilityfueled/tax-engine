@@ -10,6 +10,16 @@ notes: |
   2025 instructions and table for the positive control. The taxpayer must
   sign and date the printed return and attach the employee Copy B.
 lines:
+  - line: "Primary taxpayer Identity Protection PIN"
+    description: "Print a single wage earner's assigned six-digit IP PIN only on the identified paper Form 1040."
+    formula: |
+      Keep only the assignment and the taxpayer's selection of private print-time entry in the interview.
+      For both 2025 and 2026 require exactly six ASCII digits, including leading zeroes, and confirmation
+      that this is the PIN issued for the calendar year the taxpayer will actually file, including a prior-year return.
+      Print the primary taxpayer's six signature-area cells. Keep the signature, date, designee and spouse PIN blank.
+      Enter the PIN again after reopening. A change to the PIN or confirmation invalidates any prepared download.
+    irsRef: "https://www.irs.gov/identity-theft-fraud-scams/frequently-asked-questions-about-the-identity-protection-personal-identification-number-ip-pin#q14-where-do-i-enter-the-ip-pins-on-my-tax-return-updated-may-16-2024"
+    testRef: "tests/pdf/ordinary-w2-paper-1040.test.ts::prints the privately confirmed filing-calendar-year IP PIN in the six primary signature-area boxes"
   - line: "Federal paper software source identification"
     description: "Identify the publisher of a qualified computer-prepared individual return."
     formula: |
@@ -61,7 +71,7 @@ lines:
       regular and total tax, withholding, payments and balance due to the
       original W-2 and applicable annual computation. Keep the signature
       and date available for handwriting. Limit the initial packet to a
-      taxpayer with no assigned IP PIN and no positive refund, estimated
+      taxpayer with no positive refund, estimated
       tax penalty, paid preparer, third-party designee or required schedules.
       Require a confirmed, content-bound original Copy B for the download
       containing both documents. Keep the original Copy B bytes unchanged.

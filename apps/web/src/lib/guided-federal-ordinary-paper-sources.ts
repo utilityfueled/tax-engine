@@ -72,6 +72,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   presidentialElectionFund: boolean | null;
   thirdPartyDesignee: boolean | null;
   ipPinAssigned: boolean | null;
+  ipPinAtPrint?: boolean;
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
   withholdingReview?: OrdinaryWithholdingReviewDraft;
@@ -451,11 +452,13 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const occupation = text(draft.occupation);
   const existingMainHome = guidedFederalOrdinaryMainHome(state);
   const usMainHomeMoreThanHalfYear = existingMainHome ?? draft.usMainHomeMoreThanHalfYear;
+  const privatePinAtPrint = draft.ipPinAssigned === true && draft.ipPinAtPrint === true && !joint && !headOfHousehold
+    && employerIndex === undefined && !traditional401k && !minimumTax && canChoosePrivatePrimaryIpPin(state);
   if (!occupation || typeof usMainHomeMoreThanHalfYear !== "boolean"
     || (existingMainHome !== null && draft.usMainHomeMoreThanHalfYear !== null && draft.usMainHomeMoreThanHalfYear !== existingMainHome)
     || (taxYear === 2026 && draft.workAuthorizedAtFiling !== true)
     || draft.digitalAssetAnswer !== false || typeof draft.presidentialElectionFund !== "boolean"
-    || draft.thirdPartyDesignee !== false || draft.ipPinAssigned !== false || draft.selfPrepared !== true || (!employerHsa && !pension && !homeowner && !cashGift && !retirement && !senior && !overtime && !eic && !eligibleCredit && !businessMode && !studentLoan && !educator && !bankInterest && !dividend && !stockSale && !government && employerIndex === undefined && draft.ordinaryReturnConfirmed !== true)) {
+    || draft.thirdPartyDesignee !== false || (draft.ipPinAssigned !== false && !privatePinAtPrint) || draft.selfPrepared !== true || (!employerHsa && !pension && !homeowner && !cashGift && !retirement && !senior && !overtime && !eic && !eligibleCredit && !businessMode && !studentLoan && !educator && !bankInterest && !dividend && !stockSale && !government && employerIndex === undefined && draft.ordinaryReturnConfirmed !== true)) {
     throw new Error("Answer each paper question. An IP PIN, a designee, a paid preparer, digital assets or different work status needs another path.");
   }
 
@@ -489,7 +492,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     taxYear, firstName, middleInitial, lastName, ssn, street, ...(apt ? { apt } : {}), city, state: addressState, zip,
     occupation, usMainHomeMoreThanHalfYear, ...(taxYear === 2026 ? { workAuthorizedAtFiling: true as const } : {}),
     digitalAssetAnswer: false as const, presidentialElectionFund: draft.presidentialElectionFund,
-    thirdPartyDesignee: false as const, ipPinAssigned: false as const, selfPrepared: true as const,
+    thirdPartyDesignee: false as const, ipPinAssigned: draft.ipPinAssigned, ...(draft.ipPinAssigned && { ipPinAtPrint: true as const }), selfPrepared: true as const,
     originalW2: {
       ...delivery, sourceTaxYear: taxYear, sourceReference, copyBConfirmed: true as const,
       employeeFirstName, employeeMiddleInitial, employeeLastName, employeeSsn,
@@ -602,8 +605,18 @@ export function readConfirmedGuidedFederalPaperSources(state: GuidedFlowState | 
   }
 }
 
-export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined) {
-  if (!state || hasGuidedEmployerHsa(state) || hasGuidedEmployerPension(state) || hasGuidedHomeowner(state) || hasGuidedOrdinaryCashGift(state) || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedCoveredStockSale(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state)) return null;
+function hasAdditionalFederalPaperFacts(state: GuidedFlowState) {
+  return hasGuidedEmployerHsa(state) || hasGuidedEmployerPension(state) || hasGuidedHomeowner(state) || hasGuidedOrdinaryCashGift(state) || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedCoveredStockSale(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state);
+}
+
+export function canChoosePrivatePrimaryIpPin(state: GuidedFlowState): boolean {
+  const wages = state.sectionData["income-w2"]?.entries.filter(isStartedW2);
+  return state.segmentation.filingStatus === "single" && wages?.length === 1 && !hasAdditionalFederalPaperFacts(state)
+    && !hasGuidedDependentStudentFacts(state) && !state.federalOrdinaryPaperDraft?.traditional401k && !state.federalOrdinaryPaperDraft?.minimumTax;
+}
+
+export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined, privateFederalFilingCopy = false) {
+  if (!state || hasAdditionalFederalPaperFacts(state) || (!privateFederalFilingCopy && state.federalOrdinaryPaperDraft?.ipPinAssigned)) return null;
   return readConfirmedGuidedFederalPaperSources(state);
 }
 
@@ -672,7 +685,7 @@ export function collectTwoEmployerOriginal(state: GuidedFlowState, draft: Guided
 
 /** Keep the wage-only entry point restricted to its confirmed original sources. */
 export function prepareGuidedFederalOrdinaryPaperReturn(state: GuidedFlowState | null | undefined) {
-  const paper = readGuidedFederalOrdinaryPaperSources(state);
+  const paper = readGuidedFederalOrdinaryPaperSources(state, true);
   if (!state || !paper) return null;
   try {
     const candidate = payrollInputs(state, paper);

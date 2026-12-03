@@ -19,7 +19,7 @@ import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-104
 import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { federalPaperAttachments } from "@/lib/federal-paper-attachments";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
@@ -111,7 +111,22 @@ function WagePaymentVoucher({ identity, amountOwed }: { identity: WageVoucherIde
   </details>;
 }
 
-export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: Props) {
+export function PrivateFederalPaperCopy(props: Props) {
+  const { state, workspace, cacheWorkspaceId } = props;
+  const identity = JSON.stringify([workspace.id, cacheWorkspaceId, state.taxYear, state.federalOrdinaryPaperDraft?.confirmation]);
+  return <PrivateFederalPaperSession key={identity} {...props} />;
+}
+
+function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Props) {
+  const pinInput = useRef<HTMLInputElement>(null);
+  const filingYearConfirmation = useRef<HTMLInputElement>(null);
+  const pinRevision = useRef(0);
+  function invalidatePinCopy() {
+    pinRevision.current++;
+    setCopy(null);
+    setError("");
+  }
+
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; dividendCopy?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
@@ -158,7 +173,14 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     return null;
   }
 
+  const needsIpPin = one?.paper.ipPinAssigned === true;
   async function prepare(refundElection?: OrdinaryW2RefundElection, creditElection?: OrdinaryW2CreditElection) {
+    const revision = ++pinRevision.current;
+    const privateIpPin = needsIpPin ? { digits: pinInput.current?.value ?? "", filingCalendarYearConfirmed: filingYearConfirmation.current?.checked === true } : undefined;
+    if (privateIpPin && (!/^[0-9]{6}$/u.test(privateIpPin.digits) || !privateIpPin.filingCalendarYearConfirmed)) {
+      setError("Enter your six-digit IRS IP PIN and confirm it was issued for the calendar year you will file.");
+      return;
+    }
     setPending(true);
     setCopy(null);
     setError("");
@@ -264,11 +286,15 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
       } else {
         const { prepareSavedOrdinaryW2PaperPacket, prepareSavedOrdinaryW2PaperSpecimen } = await import("@/lib/saved-ordinary-w2-paper-packet");
-        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection, creditElection })
-          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, cacheWorkspaceId: cacheWorkspaceId ?? "" });
+        const packet = separate ? await prepareSavedOrdinaryW2PaperSpecimen({ ...input, refundElection, creditElection, privateIpPin })
+          : await prepareSavedOrdinaryW2PaperPacket({ ...input, refundElection, creditElection, privateIpPin, cacheWorkspaceId: cacheWorkspaceId ?? "" });
+        if (revision !== pinRevision.current) return;
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+        if (pinInput.current) pinInput.current.value = "";
+        if (filingYearConfirmation.current) filingYearConfirmation.current.checked = false;
       }
     } catch (error) {
+      if (revision !== pinRevision.current) return;
       const cause = error instanceof Error ? error.cause : undefined;
       if (cause === "ordinary-w2-withholding-review") {
         setError("Complete the W-2 withholding review and confirm your federal paper sources again before preparing this balance due.");
@@ -286,6 +312,16 @@ export function PrivateFederalPaperCopy({ state, workspace, cacheWorkspaceId }: 
     <h3>Private paper rehearsal</h3>
     <p>{year === 2026 ? "The 2026 IRS tax table is final. Final Form 1040 instructions are pending. Use these copies only to check this test return."
       : "Use these copies to verify the printed 2025 test return. Independent filing review is pending."}</p>
+    {needsIpPin && <fieldset>
+      <legend>Identity Protection PIN for your paper Form 1040</legend>
+      <label>Six-digit IRS IP PIN
+        <input type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off"
+          ref={pinInput} onChange={() => { if (filingYearConfirmation.current) filingYearConfirmation.current.checked = false; invalidatePinCopy(); }} />
+      </label>
+      <label><input type="checkbox" ref={filingYearConfirmation} onChange={invalidatePinCopy} />
+        I checked that this PIN was issued for the calendar year I will file this return.</label>
+      <p>Use the PIN issued for that filing year even when filing a prior-year return. Enter it again each time you prepare a copy.</p>
+    </fieldset>}
     {refundAmount
       ? <PrivateW2RefundElection key={JSON.stringify([workspace.id, state.federalOrdinaryPaperDraft?.confirmation, refundAmount])}
           year={year} refundAmount={refundAmount} pending={pending} onPrepare={prepare}

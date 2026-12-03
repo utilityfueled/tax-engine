@@ -74,6 +74,20 @@ const separateCopyB = paperFacts.extend({
     copyBDocumentId: z.never().optional(), copyBDocumentSha256: z.never().optional(),
   }),
 });
+// Other paper paths retain the unassigned-only schema until independently qualified.
+const primaryPinMethod = { ipPinAssigned: z.boolean(), ipPinAtPrint: z.literal(true).optional() };
+const singleUploadedCopyB = uploadedCopyB.extend(primaryPinMethod);
+const singleSeparateCopyB = separateCopyB.extend(primaryPinMethod);
+export interface PrivateFilingIpPin {
+  digits: string;
+  filingCalendarYearConfirmed: boolean;
+}
+function primaryPinForPrint(paper: { ipPinAssigned: boolean; ipPinAtPrint?: true }, value: PrivateFilingIpPin | undefined) {
+  if (!paper.ipPinAssigned && !paper.ipPinAtPrint && value === undefined) return undefined;
+  if (paper.ipPinAssigned && paper.ipPinAtPrint && typeof value?.digits === "string"
+    && /^[0-9]{6}$/u.test(value.digits) && value.filingCalendarYearConfirmed === true) return value.digits;
+  throw new Error("Confirm the private six-digit IP PIN issued for the calendar year you will file.");
+}
 const sourceIdentity = z.object({ taxpayer: TaxpayerSchema, w2: W2Schema });
 const workpaperIdentity = z.object({ originalW2: z.object({ sourceReference: text }) });
 const normalized = (value: string) => value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -88,11 +102,14 @@ export interface OrdinaryW2PaperFormInput {
 
 type WagePaperFormInput = OrdinaryW2PaperFormInput & { readonly refundElection?: OrdinaryW2RefundElection; readonly creditElection?: OrdinaryW2CreditElection; readonly withholdingReview?: unknown };
 
-export interface OrdinaryW2PaperPacketInput extends WagePaperFormInput {
+type SingleWagePrintInput = WagePaperFormInput & { readonly privateIpPin?: PrivateFilingIpPin };
+
+export interface OrdinaryW2PaperPacketInput extends SingleWagePrintInput {
   readonly copyB: Uint8Array;
 }
 
-function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof paperFacts> & {
+function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: Omit<z.infer<typeof paperFacts>, "ipPinAssigned"> & {
+  ipPinAssigned: boolean;
   originalW2: z.infer<typeof uploadedCopyB>["originalW2"] | z.infer<typeof separateCopyB>["originalW2"];
 }, jointSpouse?: z.infer<typeof spousePaperFacts>) {
   const { taxpayer, w2 } = sourceIdentity.parse(input.sources);
@@ -116,7 +133,7 @@ function checkPaperForm(input: OrdinaryW2PaperFormInput, paper: z.infer<typeof p
   return { paper, name, template, jointSpouse };
 }
 
-async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanceTreatment }: ReturnType<typeof checkPaperForm> & { largeBalanceTreatment?: OrdinaryW2PenaltyTreatment },
+async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanceTreatment, primaryIpPin }: ReturnType<typeof checkPaperForm> & { primaryIpPin?: string; largeBalanceTreatment?: OrdinaryW2PenaltyTreatment },
   result: OrdinaryW2Form1040Result, refundElection?: OrdinaryW2RefundElection, childRecords: ReturnType<typeof calculateJointFamilyForm1040>["childRecords"] = [], primaryAgeBox = false) {
   const refund = refundElection === undefined ? undefined
     : readOrdinaryW2RefundElection(refundElection, paper.taxYear, result.lines["35a"]);
@@ -135,6 +152,7 @@ async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanc
     "Address_ReadOrder[0].f1_23": paper.state, "Address_ReadOrder[0].f1_24": paper.zip,
   })) if (value) write(pg(1, id + "[0]"), value);
   write(pg(2, paper.taxYear === 2026 ? "f2_45[0]" : "f2_40[0]"), paper.occupation);
+  if (primaryIpPin) write(pg(2, paper.taxYear === 2026 ? "f2_46[0]" : "f2_41[0]"), primaryIpPin);
   for (const [index, child] of childRecords.entries()) {
     const field = (row: number, id: string) => pg(1, `Table_Dependents[0].Row${row}[0].${id}[0]`);
     const dependentBox = (row: number, id: number) => form.getCheckBox(field(row, `Dependent${index+1}[0].c1_${id}`)).check();
@@ -192,8 +210,11 @@ async function renderPaperForm({ paper, name, template, jointSpouse, largeBalanc
     ...(largeBalanceTreatment === "irs-bill" && { irsMayBillPenalty: true as const }) };
 }
 
-function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<typeof checkPaperForm>) {
+function renderSingleWagePaper(input: SingleWagePrintInput, checked: ReturnType<typeof checkPaperForm> & { primaryIpPin?: string }) {
   const result = calculateOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
+  const workpaper = input.workpaper as { canonicalInputSha256: string; dependentStudent?: unknown; traditional401k?: unknown; minimumTax?: unknown };
+  const otherWageWorkpapers = workpaper.dependentStudent || workpaper.traditional401k || workpaper.minimumTax;
+  if (checked.primaryIpPin && otherWageWorkpapers) throw new Error("Private IP PIN entry is available for a single ordinary W-2 without additional federal workpapers.");
   if (input.creditElection?.refundRemainder) {
     const { credit, refund } = confirmedSplitOverpayment(input.creditElection, result.taxYear, result.lines["34"]);
     if (!input.refundElection || result.lines["35a"] !== undefined) throw new Error("Confirm a single deposit for the remainder of the overpayment.");
@@ -208,8 +229,7 @@ function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<ty
   }
   let largeBalanceTreatment: OrdinaryW2PenaltyTreatment | undefined;
   if (d(result.lines["37"]).gte(1000)) {
-    const workpaper = input.workpaper as { canonicalInputSha256: string; dependentStudent?: unknown; traditional401k?: unknown; minimumTax?: unknown };
-    if (workpaper.dependentStudent || workpaper.traditional401k || workpaper.minimumTax) {
+    if (otherWageWorkpapers) {
       throw new Error("Estimated tax review for this wage return is unavailable.", { cause: "unsupported-wage-penalty-treatment" });
     }
     largeBalanceTreatment = ordinaryW2PenaltyTreatment(result, checked.paper.originalW2.box2FederalWithholding, workpaper.canonicalInputSha256, input.withholdingReview);
@@ -219,16 +239,16 @@ function renderSingleWagePaper(input: WagePaperFormInput, checked: ReturnType<ty
 }
 
 /** Prepare the private specimen for a taxpayer who will attach their own physical Copy B. */
-export async function prepareOrdinaryW2PaperSpecimen(input: WagePaperFormInput) {
-  const paper = separateCopyB.parse(input.paper);
-  const checked = checkPaperForm(input, paper);
+export async function prepareOrdinaryW2PaperSpecimen(input: SingleWagePrintInput) {
+  const paper = singleSeparateCopyB.parse(input.paper);
+  const checked = { ...checkPaperForm(input, paper), primaryIpPin: primaryPinForPrint(paper, input.privateIpPin) };
   return { ...await renderSingleWagePaper(input, checked), copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
 /** Prepare the private Form 1040 and the verified, unchanged employee Copy B. */
 export async function prepareOrdinaryW2PaperPacket(input: OrdinaryW2PaperPacketInput) {
-  const paper = uploadedCopyB.parse(input.paper);
-  const checked = checkPaperForm(input, paper);
+  const paper = singleUploadedCopyB.parse(input.paper);
+  const checked = { ...checkPaperForm(input, paper), primaryIpPin: primaryPinForPrint(paper, input.privateIpPin) };
   const employeeCopyB = await verifiedCopyB(input.copyB, paper.originalW2.copyBDocumentSha256);
   return { ...await renderSingleWagePaper(input, checked), employeeCopyB };
 }
