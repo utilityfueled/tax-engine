@@ -1,6 +1,6 @@
 import type { OhioAmountBasis } from "./oh-reported-amount.js";
 import { ohioMoverReciprocity } from './oh-mover-reciprocity.js';
-import { OHIO_LATE_W2_REFUND, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
+import { OHIO_LATE_PA_COMMUTER_REFUND, OHIO_LATE_W2_REFUND, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
 import { readOhioResidentCreditSource, type OhioResidentCreditSourceContext } from "./oh-resident-credit-source.js";
 import type { OhioSchoolDistrictSourceProjection } from './oh-sd-100-sources.js';
 /**
@@ -607,7 +607,18 @@ export function calculateOhioResidentReturn(
     donations: input.donations,
   }, amountBasis);
 
-  if (input.paymentMethodVersion === OHIO_LATE_W2_REFUND || lateJointBalance) {
+  const lateWageRefund = input.paymentMethodVersion === OHIO_LATE_W2_REFUND;
+  if (input.paymentMethodVersion === OHIO_LATE_PA_COMMUTER_REFUND || (lateWageRefund && reciprocal)) {
+    // The reciprocal context has validated each W-2 and payment original. A late refund cannot absorb other Ohio income.
+    if (!reciprocal || !reciprocal.deduction.eq(reciprocal.federalAgi) || !it1040.line3_ohioAgi.isZero()
+      || !it1040.line13_totalLiability.isZero() || !it1040.line22_totalAmountDue.isZero()
+      || !it1040.line26_refund.gt(0) || !it1040.line26_refund.eq(reciprocal.withholding)
+      || !it1040.line14_ohioWithholding.eq(reciprocal.withholding) || !it1040.line24_creditCarryforward.isZero()
+      || !it1040.line25_donations.isZero() || !it1040.line21_latePaymentInterest.isZero()
+      || input.schoolDistricts?.length || input.residency?.schoolDistrictStatus !== "no_ohio_taxing_district_residency") {
+      throw new Error("The late Pennsylvania commuter refund requires supported reciprocal wages and only erroneous Ohio withholding.");
+    }
+  } else if (lateWageRefund || lateJointBalance) {
     const residence = input.residency;
     const owner = residence?.owners[0];
     const joint = input.filingStatus === 'married_filing_jointly';

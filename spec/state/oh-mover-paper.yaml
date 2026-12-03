@@ -13,12 +13,12 @@ notes: |
   order (IT 1040, schedules, then the IT NRC). The saved-interview entry point (apps/web/src/lib/saved-ohio-w2-paper-packet.ts)
   dispatches to it when the saved Ohio residency is part-year or nonresident, and needs the IT NRC blank.
   Admitted: 2025 single, one to seven W-2s, wages only; one Ohio period and one other-state period, or a full year in one
-  other state; the other state must be a recognized nonreciprocal state, or, for a part-year resident only, a reciprocity
+  other state. Full-year Pennsylvania residents with the complete one-W-2 reciprocal payroll and refund sources use line 14.
+  Other full-year nonresidents use a recognized nonreciprocal state. A part-year resident may move to or from a reciprocity
   state (IN, KY, MI, PA, WV), whose Ohio pay earned while living there goes on Schedule of Adjustments line 14 (booklet
   p.20) and adds that page after the IT 1040 when it is not 0 (round four item 6); each W-2 has one Ohio row (it may be below box 1)
   and only the other domicile state's row besides; Schedule of Credits lines 9 and 38 only; refund, exact withholding, or a balance of at
-  most $500. No payment is required for a balance of $1 or less. Everything else holds with a named message, including a reciprocity state (its line 14
-  method is on the review path only), a balance above $500 (IT/SD 2210), interest, pensions and business income.
+  most $500. No payment is required for a balance of $1 or less. Other cases hold, including a reciprocity claim with incomplete source records, a balance above $500 (IT/SD 2210), interest, pensions and business income.
   IT NRC pages (checked 2026-12-02 against the 2025 booklet): printed page 5, "Include all necessary schedules and
   worksheets."; printed page 36, Section II: "List every sole proprietorship or pass-through entity in which you held an
   ownership interest during the tax year."; printed page 37, Section III: "Complete a separate Section III for each sole
@@ -29,6 +29,18 @@ notes: |
   Spec #two-employers: a W-2 from an employer in the other state with no Ohio row has no Ohio Copy 2; only W-2s with an
   Ohio row are entered and listed on Schedule W, and a W-2 without one may show only the other state's rows.
 lines:
+  - line: full-year-pa-reciprocal-refund
+    description: Single full-year Pennsylvania resident seeking erroneous Ohio withholding on one qualifying Ohio employee W-2.
+    formula: >-
+      The 2025 Ohio IT 1040 booklet pages 5, 15, 17, 20 and 35 require the nonresident return, actual Ohio withholding
+      and the wage exclusion on Schedule of Adjustments line 14. Verify the full-year Pennsylvania domicile, employment,
+      all dated payroll and payment records through the existing reciprocal wage method. Round the total eligible wages
+      and actual Ohio withholding separately. Carry the deduction to IT 1040 line 2b, and exclude it from IT NRC column B.
+      Print the identified IT 1040, adjustments, credits, Schedule of Withholding and IT NRC Section I with the confirmed
+      original W-2 Copy 2. Outside income, special compensation, an incomplete original or a different reciprocal state
+      does not qualify for this refund-only packet. IT 1040 line 26 equals Ohio withholding; Pennsylvania withholding is excluded.
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the Pennsylvania resident's identified Ohio reciprocal wage refund and IT NRC"
+
   - line: "mover-in"
     description: "Mover into Ohio (VA to Ohio 7/1): IT 1040, Credits, Withholding and IT NRC from a saved interview"
     formula: "Line 1 61,000; exemption 2,150; line 5 58,850; tax 1,244; IT NRC 1b 36,600, line 18 24,400, .4000, credit 498; tax 746; withholding 800; refund 54."
@@ -66,8 +78,8 @@ lines:
       0, .0000, credit 0; withholding 1,200; refund 615. 9 pages: IT 1040, Schedule of Adjustments, Credits, Withholding, IT NRC.
     testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the Schedule of Adjustments page for a move to Pennsylvania with the Ohio job kept (reciprocity wages, line 14)"
   - line: "reciprocity-hold"
-    description: "A full-year resident of a reciprocity state is still refused on this paper path"
-    formula: "Full-year Pennsylvania resident with an Ohio row throws '... not a reciprocity state ...' (the reciprocal method is not on this paper)."
+    description: "A full-year resident of a reciprocity state needs the supported reciprocal source method"
+    formula: "A Pennsylvania mailing address or domicile period with an Ohio W-2, without the validated reciprocal wages and originals, is insufficient for a refund."
     testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::still refuses a full-year resident of a reciprocity state on the identified mover paper"
   - line: "nrc-blank"
     description: "The private paper form fetches the exact 2025 IT NRC blank"

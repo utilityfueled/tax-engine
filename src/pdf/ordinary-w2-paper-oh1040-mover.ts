@@ -48,18 +48,20 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   // Spec #reciprocity-mover: a part-year resident whose other home was a reciprocity state deducts the Ohio pay earned while
   // living there on Schedule of Adjustments line 14 (booklet p.20), so that page is added after the IT 1040 when it is not 0.
   const reciprocityMove = partYear && OHIO_RECIPROCAL_STATES.has(otherState);
+  const paCommuter = owner?.status === "nonresident" && otherState === "PA" && !!residence?.reciprocalWageSources
+    && input.w2s.length === 1 && !input.form1099Int?.length;
   if (taxpayer.taxYear !== 2025 || taxpayer.filingStatus !== "single" || taxpayer.spouse || taxpayer.dependents.length
     || !input.w2s.length || input.w2s.length > 7
     || input.w2s.some(item => item.accountHolder !== "primary" || item.taxYear !== 2025 || !item.stateLocalSources)
     || input.standardDeductionFacts?.primaryCanBeClaimedAsDependent !== false || input.standardDeductionFacts.primaryDeathDate
     || !residence || residence.owners.length !== 1 || !owner || !(owner.status === "part_year_resident" || owner.status === "nonresident")
-    || residence.residentCreditSources || residence.businessSources || residence.reciprocalWageSources
-    || otherPeriods.length !== 1 || !(isOhioNonreciprocalOtherState(otherState) || reciprocityMove)
+    || residence.residentCreditSources || residence.businessSources || (residence.reciprocalWageSources && !paCommuter)
+    || otherPeriods.length !== 1 || !(isOhioNonreciprocalOtherState(otherState) || reciprocityMove || paCommuter)
     || (partYear ? !ohioPeriod || !input.ohioReturnHeaderSources : ohioPeriod || otherPeriods[0]?.from !== "2025-01-01" || otherPeriods[0]?.to !== "2025-12-31")
     || input.ohioSchoolDistrict || !payments || payments.returnKind !== "original"
     || payments.currentTiming.kind !== "expected" || payments.filingExtension.kind !== "none" || payments.paymentExtension.kind !== "none"
     || payments.paymentRows.length || !(payments.remainingTaxPayment.status === "no_remaining_tax" || balance)) {
-    throw new Error("Complete the 2025 single part-year or nonresident Ohio wage return (one move, or a full year in one other state that is not a reciprocity state), current payment records and Ohio residence sources.");
+    throw new Error("Complete the 2025 single part-year or nonresident Ohio wage return (one move, or a full year in one other state that is not a reciprocity state, or an eligible Pennsylvania commuter with confirmed reciprocal employment originals), current payment records and Ohio residence sources.");
   }
   const ssn = paper.ssn.trim().replaceAll("-", "");
   const phone = paper.telephone.trim().replace(/[ ()-]/gu, "");
@@ -104,11 +106,12 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
   const ohio = calculateOhioResidentReturnFromFederal({ taxInput: input, federalResult: federal });
   const it = ohio.it1040, credits = ohio.scheduleOfCredits, nrc = ohio.nonresidentCreditResult, adjustments = ohio.scheduleOfAdjustments;
   // Line 14 is the only adjustment: the reciprocity-period Ohio pay, rounded once (spec state/oh-mover-reciprocity.yaml).
-  const line14 = reciprocityMove ? ohioMoverReciprocity(residence)?.deduction ?? d(0) : d(0);
+  // The canonical Ohio return above independently validates the commuter's employer, payroll, domicile and withholding.
+  const totalWages = input.w2s.reduce((sum, item) => sum.plus(item.wages), d(0));
+  const line14 = paCommuter ? roundDollar(totalWages) : ohioMoverReciprocity(residence)?.deduction ?? d(0);
   const adjustmentsOk = adjustments.line14_totalAdditions.isZero() && adjustments.line14_reciprocityWages.eq(line14)
     && adjustments.line47_totalDeductions.eq(line14) && it.line2b_deductions.eq(line14);
   const adjustmentsPage = !line14.isZero();
-  const totalWages = input.w2s.reduce((sum, item) => sum.plus(item.wages), d(0));
   const totalWithheld = ohioRows.reduce((sum, row) => sum.plus(roundDollar(d(row.withheld))), d(0));
   // Spec #credits: the exemption credit (line 9) and the IT NRC credit (line 38) only; line 40 = 10 + 38 = IT 1040 line 9.
   const creditsOk = credits.line10_totalFirstBatch.eq(credits.line9_exemptionCredit) && credits.line36_totalSecondBatch.isZero()
@@ -124,6 +127,8 @@ export async function prepareOhioMoverW2PaperPacket(args: { input: TaxYearInput;
     && d(payments.remainingTaxPayment.amountAppliedToTax).eq(due) && it.line26_refund.isZero() && it.line22_totalAmountDue.eq(due);
   const noExchange = !balance && due.abs().lte(1) && it.line22_totalAmountDue.isZero() && it.line26_refund.isZero();
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
+  if (paCommuter && (!refundOk || !it.line3_ohioAgi.isZero() || !it.line13_totalLiability.isZero() || !nrc?.line1.isZero()
+    || !it.line26_refund.eq(totalWithheld))) throw new Error("Confirm the full Ohio withholding refund on the Pennsylvania commuter’s wage-only return.");
   if (!federal.agi.eq(totalWages) || !federal.adjustmentsToIncome.isZero() || !nrcOk || !creditsOk || !adjustmentsOk
     || ohio.sd100 || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld) || !(refundOk || balanceOk || noExchange)
     || [it.line16_refundableCredits, it.line11_underpaymentPenalty, it.line12_useTax, it.line15_estimatedPayments,

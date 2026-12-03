@@ -9,6 +9,15 @@ notes: |
   Do not subtract an assumed penalty from the overpayment requested on line 26.
   https://codes.ohio.gov/ohio-revised-code/section-5747.15
 lines:
+  - line: late-pa-reciprocal-refund
+    description: An original Pennsylvania commuter claim for actual Ohio withholding, after April 15, 2026 and within four years.
+    formula: >-
+      Under the original return and no-remaining-tax payment method, require one ordinary employee W-2, full-year Pennsylvania
+      domicile, complete reciprocal employment and payroll originals, no other income or adjustments, no local reporting, no estimated
+      payments or refund elections and zero Ohio liability. The W-2 may also show a Pennsylvania state row in either order.
+      Request only the Ohio withholding on IT 1040 line 26. A separate discretionary penalty is not presumed on the return.
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints a December reciprocal withholding refund and holds later or unsubstantiated claims"
+
   - line: "resident-overtime-refund"
     description: "Late original with wage withholding exceeding the Ohio tax, including a federal FLSA deduction"
     formula: |

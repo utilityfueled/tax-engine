@@ -1,6 +1,6 @@
 /** Spec: state/ohio-payments.yaml. Source projection, not a payment override. */
 import Decimal from 'decimal.js';
-import { lateW2RefundAccount, OHIO_LATE_W2_REFUND, lateJointW2BalanceAccount, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
+import { latePACommuterRefundAccount, OHIO_LATE_PA_COMMUTER_REFUND, lateW2RefundAccount, OHIO_LATE_W2_REFUND, lateJointW2BalanceAccount, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
 import { calculateForm1099OID } from '@/engine/forms/form-1099-oid.js';
 import { assertW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { sha256 } from '@noble/hashes/sha2.js';
@@ -26,7 +26,7 @@ function name(value: string) { return value.trim().replace(/\s+/g, ' ').toUpperC
 export interface OhioPaymentSourceProjection {
     facts: OhioPaymentFacts;
     sourceDigest: string;
-    methodVersion: 'ohio-it1040-calendar-endpoint-payment-sources-v1' | 'ohio-it1040-actual-dated-payment-sources-v1' | typeof OHIO_LATE_W2_REFUND | typeof OHIO_LATE_JOINT_W2_BALANCE;
+    methodVersion: 'ohio-it1040-calendar-endpoint-payment-sources-v1' | 'ohio-it1040-actual-dated-payment-sources-v1' | typeof OHIO_LATE_PA_COMMUTER_REFUND | typeof OHIO_LATE_W2_REFUND | typeof OHIO_LATE_JOINT_W2_BALANCE;
     /** Present only after complete actual dated source admission; never an override. */
     datedPayments?: ReadonlyArray<{ date: string; amount: Decimal }>;
     estimatedPayments: Decimal;
@@ -65,7 +65,9 @@ export function buildOhioPaymentSource(taxInput: TaxYearInput, raw: unknown): Oh
     const lateBalance = late && lateJointW2BalanceAccount(taxInput, facts);
     if (facts.remainingTaxPayment.status === 'expected_payment' && facts.remainingTaxPayment.noAssessmentAndFullElectronicPaymentConfirmed && !lateBalance)
         fail('the late balance statement requires current two-earner records and a 2026 payment date');
-    if (valued < '2026-01-01' || (late && (valued > '2030-04-15' || (!lateBalance && !lateW2RefundAccount(taxInput, facts)))))
+    const lateResidentRefund = late && !lateBalance && lateW2RefundAccount(taxInput, facts);
+    const lateCommuterRefund = late && !lateBalance && !lateResidentRefund && latePACommuterRefundAccount(taxInput, facts);
+    if (valued < '2026-01-01' || (late && (valued > '2030-04-15' || (!lateBalance && !lateResidentRefund && !lateCommuterRefund))))
         fail('actual late or early-year timing needs its separate method');
     const owners = new Map<'primary' | 'spouse', {
         firstName: string;
@@ -207,7 +209,7 @@ export function buildOhioPaymentSource(taxInput: TaxYearInput, raw: unknown): Oh
         fail('actual prior elected carryforward availability is unknown');
     const estimated = schedule.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
     const datedPayments = dated ? [...schedule, ...(payoff.status === 'actual_payment' ? [{ date: payoff.date, amount: new Decimal(payoff.amountAppliedToTax) }] : [])] : undefined;
-    const methodVersion = lateBalance ? OHIO_LATE_JOINT_W2_BALANCE : late ? OHIO_LATE_W2_REFUND : dated
+    const methodVersion = lateBalance ? OHIO_LATE_JOINT_W2_BALANCE : lateCommuterRefund ? OHIO_LATE_PA_COMMUTER_REFUND : late ? OHIO_LATE_W2_REFUND : dated
         ? 'ohio-it1040-actual-dated-payment-sources-v1' : 'ohio-it1040-calendar-endpoint-payment-sources-v1';
     return { facts, sourceDigest: digest({ original: input, facts }), methodVersion, datedPayments, estimatedPayments: estimated, estimatedPaymentSchedule: schedule, priorYearTaxLiability: priorLiability, priorYearTimelyFiled: timely, useTax: new Decimal(facts.balanceFacts.useTax), creditCarryforward: new Decimal(facts.balanceFacts.outgoingCarryforward), donations: new Decimal(facts.balanceFacts.donations), latePaymentInterest: new Decimal(0), valuationDate: valued, asOfDate: asOf, timingKind: timing.kind };
 }

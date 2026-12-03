@@ -8,6 +8,7 @@ import type { OhioResidentReturnInput } from './oh-return.js';
 import type { OhioResidencyFacts } from '@/models/ohio-residency.js';
 import { ohioNrcCategories } from '@/models/ohio-residency.js';
 import { Ohio2025ReciprocalWageSourcesSchema } from '@/models/ohio-reciprocal-wage-sources.js';
+import { latePACommuterRefundAccount, OHIO_LATE_W2_REFUND, OHIO_LATE_PA_COMMUTER_REFUND } from './oh-late-ordinary-w2-refund.js';
 import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { calculateOhioITNRC } from './oh-it-nrc.js';
 import { buildOhioPaymentSource } from './oh-payment-source.js';
@@ -103,6 +104,8 @@ export function calculateOhioReciprocalWageSourceWithPayment(taxInput:TaxYearInp
   if(periods.length!==1||periods[0]?.from!=='2025-01-01'||periods[0]?.to!=='2025-12-31'||periods[0]?.domicileState!=='PA'||domicile.from!=='2025-01-01'||domicile.to!=='2025-12-31'||identity(domicile.name)!==identity(person.firstName+' '+person.lastName)||tin(domicile.ssn)!==tin(person.ssn))fail('complete actual current PA domicile originals differ');
   const paymentOriginal = input.ohioPayments;
   const payments = buildOhioPaymentSource(input, paymentOriginal);
+  if ((payments.methodVersion === OHIO_LATE_W2_REFUND || payments.methodVersion === OHIO_LATE_PA_COMMUTER_REFUND)
+    && !latePACommuterRefundAccount(input, payments.facts)) fail('late reciprocal refund requires one ordinary W-2 and no other income sources');
   if(payments.facts.remainingTaxPayment.status!=='no_remaining_tax'||payments.facts.paymentRows.length||!payments.estimatedPayments.isZero()||!payments.useTax.isZero()||!payments.creditCarryforward.isZero()||!payments.donations.isZero()||!payments.latePaymentInterest.isZero())fail('actual zero remaining-tax and complete account/refund elections required');
   if(day(domicile.documentDate)>day(payments.asOfDate)||day(domicile.documentDate)<day('2025-01-01'))fail('actual documentary evidence must exist by current as-of');
   const values=employers.flatMap(employer=>[employer.serviceOriginal.totalCompensation,...employer.payrollRows.flatMap(row=>[row.wages,row.ohioWithheld])]).concat(input.w2s.map(w2=>w2.wages));

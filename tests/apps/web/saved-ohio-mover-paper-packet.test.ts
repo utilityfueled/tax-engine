@@ -16,6 +16,9 @@ import { required } from "../../fixtures/guided-oh-resident-credit-complete";
 import { ohioPrivateMoverGuided, paperMoverIntoOhio, paperMoverIntoOhioInspector, paperMoverIntoOhioTwoEmployers, paperMoverOutOfOhio, paperMoverOutOfOhioTwoEmployers,
   paperNewYorkNonresident, type OhioMoverPaperShape } from "../../fixtures/oh-private-mover-guided";
 
+import { prepareOhioMoverW2PaperPacket } from "@/pdf/ordinary-w2-paper-oh1040-mover";
+import { reciprocalOhioWageFixture, explicitlyReplaceReciprocalW2, rebindReciprocalOuter } from "../../fixtures/oh-reciprocal-wage-sources";
+
 const bundlePath = "forms/blank/2025/oh-it1040-bundle.pdf", nrcPath = "forms/blank/2025/oh-it-nrc.pdf";
 const pages = [["bundle", 0], ["bundle", 1], ["bundle", 6], ["bundle", 7], ["bundle", 10], ["bundle", 11], ["nrc", 0]];
 const person = { TP_FN: "JORDAN", TP_MI: "A", TP_LN: "EXAMPLE", TP_SSN: "111223333", L4_EXEMPT: "1", L2A: "", L2B: "" };
@@ -260,4 +263,61 @@ it("still refuses a full-year resident of a reciprocity state on the identified 
     rows: [{ state: "PA", id: "71000435", wages: "70200", withheld: "2155.14" }, { state: "OH", id: "07100435", wages: "14040", withheld: "350" }],
     mailing: { street: "9 FICTIONAL HILL ROAD", city: "Erie", state: "PA", zip: "16501" } };
   await expect(saved(shape)).rejects.toThrow("not a reciprocity state");
+});
+
+async function paCommuterPacket() {
+  const originals = reciprocalOhioWageFixture("60000.25", "2000.60", false);
+  const w2 = required(originals.input.w2s[0]);
+  const stateRows = required(w2.stateLocalSources).stateRows;
+  required(stateRows.find(row => row.state === "PA")).withheld = "1842.01";
+  w2.stateTaxWithheld = "1842.01"; // PA is the first printed state row. Schedule W must use Ohio's row.
+  required(stateRows.find(row => row.state === "OH")).employerStateID = "51667788";
+  explicitlyReplaceReciprocalW2(originals);
+  return {
+    input: originals.input, template: await readFile(bundlePath), nrcTemplate: await readFile(nrcPath),
+    paper: { firstName: "Casey", middleInitial: "", lastName: "Reciprocal", ssn: "900-70-0611", employerEin: "90-7000611", ohioEmployerID: "51667788",
+      wages: "60000.25", federalWithheld: "0", stateWages: "60000.25", stateWithheld: "2000.60", street: "611 Fictional Source Lane",
+      apartment: "", city: "Pittsburgh", state: "PA", zip: "15201", telephone: "4125550123", confirmed: true }
+  };
+}
+
+it("prints the Pennsylvania resident's identified Ohio reciprocal wage refund and IT NRC", async () => {
+  const args = await paCommuterPacket();
+  const result = await prepareOhioMoverW2PaperPacket(args);
+  expect([result.refund, result.amountDue, result.pageCount, result.residency, result.otherState]).toEqual(["2001", "0", 9, "nonresident", "PA"]);
+  verify(result.packet, "3", [
+    { TP_SSN: "900700611", TP_FN: "CASEY", TP_LN: "RECIPROCAL", SD_NUM: "9999", PRIM_NON_RES_STATE: "PA", STATE: "PA", L1: "60000", L2B: "60000", L3: "0", L5: "0" },
+    { TP_SSN1: "900700611", L8A: "0", L9: "20", L10: "0", L14: "2001", L26: "2001" },
+    { SchedA_L14: "60000" }, { SchedA_L47: "60000" }, { SchedC_L9: "20" }, { SchedC_L38: "0", SchedC_L40: "20" },
+    { SchedW_A: "2001", SchedW_B_L1_OHID: "51667788", SchedW_B_L1_WAGE: "60000", SchedW_B_L1_OHWAGE: "60000", SchedW_B_L1_OHIT: "2001" }, {},
+    { ssn: "900700611", "prim-start": "", "prim-end": "", "1a": "60000", "1b": "0", "16b": "0", "17b": "0", "18b": "0", "19": ".0000", "20": "0" }
+  ], [["bundle",0],["bundle",1],["bundle",2],["bundle",3],["bundle",6],["bundle",7],["bundle",10],["bundle",11],["nrc",0]]);
+});
+
+it("holds a PA commuter with other Ohio-source income or incomplete employment originals", async () => {
+  const gambling = await paCommuterPacket();
+  gambling.input.formW2G = [{ payer: "Fictional Ohio Lottery", accountHolder: "primary", reportableWinnings: "5000",
+    federalWithheld: "0", state: "OH", stateWinnings: "5000", winningsCategory: "other_gambling" }];
+  rebindReciprocalOuter({ input: gambling.input, facts: required(gambling.input.ohioResidency), payments: required(gambling.input.ohioPayments) });
+  await expect(prepareOhioMoverW2PaperPacket(gambling)).rejects.toThrow(/other income originals/);
+  const args = await paCommuterPacket();
+  const source = required(args.input.ohioResidency?.reciprocalWageSources);
+  source.noOtherIncomeOrAdjustmentsConfirmed = false;
+  await expect(prepareOhioMoverW2PaperPacket(args)).rejects.toThrow();
+  const fresh = await paCommuterPacket();
+  required(fresh.input.ohioResidency?.reciprocalWageSources).payrollRows.pop();
+  await expect(prepareOhioMoverW2PaperPacket(fresh)).rejects.toThrow();
+});
+
+it("prints a December reciprocal withholding refund and holds later or unsubstantiated claims", async () => {
+  const args = await paCommuterPacket();
+  const account = required(args.input.ohioPayments);
+  const setDate = (date: string) => { account.currentTiming = { kind: "expected", asOfDate: date, expectedDate: date }; };
+  setDate("2026-12-03");
+  expect((await prepareOhioMoverW2PaperPacket(args)).refund).toBe("2001");
+  setDate("2030-04-16");
+  await expect(prepareOhioMoverW2PaperPacket(args)).rejects.toThrow();
+  setDate("2026-12-03");
+  required(args.input.ohioResidency?.reciprocalWageSources).noSpecialCompensationConfirmed = false;
+  await expect(prepareOhioMoverW2PaperPacket(args)).rejects.toThrow();
 });
