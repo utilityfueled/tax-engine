@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "7312cd85d",
+    "latestScopedApplicationCommit": "a6e51cca2",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,42 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "firstDegreeStudent": {
+        "source": "a6e51cca2",
+        "verified": "With $35,000 wages, $2,000 withheld and $4,000 eligible tuition, the private federal copies showed a $2,425 refund for 2025 and a provisional $2,477 for 2026. The original W-2 and Form 8863 reopened. The refundable 2026 claim still needs final Schedule 3-A and annual instructions.",
+        "receipt": ".local/upgrade-evidence/dec03-aotc-paper-worker/verified.json",
+        "sha256": "f02d33a0edba6a68b2f29c0b3701b793055aa5bf0a98ef9c92e054dd360fd3d6"
+      },
+      "residentPennsylvaniaLateRefund": {
+        "source": "3a82f9f33",
+        "verified": "The reopened 2025 PA-40 applied $1,200 withholding against $1,075 tax and a $5 late-filing penalty. The worker requested the remaining $120 on line 30. The Harrisburg local return is separate. The self-hosted and signed-in local rehearsals passed on the committed source.",
+        "receipt": ".local/upgrade-evidence/dec03-pa-refund-browser-3a82f9f33/qualification.json",
+        "sha256": "05f801396ec5519cc8e9e9a845c9c48f23d31a3fd93270794acbeeec7e11aeeb"
+      },
+      "protectedOhioWagesAndBank": {
+        "source": "ec923b9be",
+        "verified": "The signed-in protected Preview reopened the 2025 worker’s federal and Ohio filing copies, including Schedule B and the Ohio withholding schedule. The federal balance was $315 and the Ohio refund was $23. The Columbus city return is separate.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-oh-full-year-worker-bank/receipt.json",
+        "sha256": "233b7af78c43d0edc31f1a2035b265d6abf4ae1cc54e7200a4328c9f916f5034"
+      },
+      "paResidentWithOhioW2": {
+        "source": "264fcd293",
+        "verified": "The reopened 2025 federal return showed $5,075 due on $60,000 of wages. The Ohio nonresident return claimed a $2,001 refund. The signed-in local host restored the same workspace.",
+        "receipt": ".local/upgrade-evidence/dec03-reciprocal-federal-state-current/summary.json",
+        "sha256": "253a6981da89a320f9aa18fb28c6b0f3679a4415c424a02e7964aa677d85def8"
+      },
+      "singleWorkerWithUnemploymentOriginal": {
+        "source": "926b663ff",
+        "verified": "The original W-2 and 1099-G reopened with $2,250 combined federal withholding and a federal balance of $125 for 2025 or $73 for 2026. The 2025 public control uses the applicable IRS archive in commit `264fcd293`.",
+        "receipt": ".local/upgrade-evidence/dec03-uploaded-unemployment-integrated/summary.json",
+        "sha256": "60b373eeab56acec5bfd05d1f71267eb4a2ba69db1f70dfdeb68502df6bfad4e"
+      },
+      "integratedRelease9137": {
+        "source": "9137d2f1d",
+        "verified": "All 21 local release checks passed. Unit and coverage each passed 34,176 tests with 96 skips. Chromium passed 676 with five audited skips. Both PostgreSQL checks passed 44 cases. Branch coverage was 88.82%. The newer 264fcd293 release is running separately.",
+        "receipt": ".local/upgrade-evidence/dec01-release-verification/9137d2f1d37d6cab82f4ccf80d5ddbaaeea49f75/release-outcome.json",
+        "sha256": "54783b5d804698acac760116ca7993802cb0da63a3c4d085a3560de1ad7df4c2"
+      },
       "wageAndOriginalSocialSecurity": {
         "source": "0a88825a4",
         "verified": "Single worker with $35,000 wages, $20,000 benefits and $2,500 combined withholding. Both original statements, the benefits worksheet, Schedule 1-A and identified Form 1040 reopened in self-host. A signed-in local PostgreSQL workspace reopened the same totals. Tax was $2,777 in 2025 or $2,719 in 2026.",
@@ -549,6 +585,24 @@
         "source": "f63fde162",
         "status": "The immutable full unit run had 34,113 passes, 44 failures and 96 skips. Failures cover exact AGI, Ohio source fingerprints and Ohio exact eligibility thresholds. Recheck on the integrated corrections.",
         "receipt": ".local/upgrade-evidence/dec01-release-verification/f63fde1621803b0413b45e5804a760dc8a0ec3df/frozen-app-checks/unit.log"
+      },
+      "protectedPennsylvaniaFullYear": {
+        "verified": "A 2025 full-year employee reopened identified federal and PA returns and original W-2. Pennsylvania tax and withholding were each $1,075. The $5 due was the post-deadline penalty. The local earned-income return is a separate obligation.",
+        "receipt": ".local/upgrade-evidence/dec03-protected-pa-full-year-worker/receipt.json",
+        "sha256": "0a51dbf30d6936e263d81fc3aada288bdacc6e4f6719145b1e02b551bb2f843d",
+        "source": "ec923b9be"
+      },
+      "workerRefundWithoutBank": {
+        "verified": "A 2026 one-W-2 taxpayer who chose to omit bank details reopened a $477 refund on both lines 34 and 35a. All 26 banking cells and both account type boxes were empty. Source custody was also checked on local authenticated hosting.",
+        "receipt": ".local/upgrade-evidence/dec03-worker-no-bank/verified.json",
+        "sha256": "999e213c0932ebdcff14fe34cd04ecb2dca3a152ff7fefc22d42ed3891d8597d",
+        "source": "4e2396d75"
+      },
+      "singleWorkerLifetimeLearning": {
+        "verified": "One eligible course and $2,000 of net expenses produced $400 of credit and a $325 refund in 2025 or $377 in 2026. Both self-host packets included identified Form 1040, Schedule 3, both Form 8863 pages, credit limit worksheet and the original W-2. The applicant retained the school statement and payment record. Both stock local hosted cases reopened.",
+        "receipt": ".local/upgrade-evidence/dec03-llc-paper-worker/verified.json",
+        "sha256": "76684d9f3462d14d97ad2478de0e8b7ffb1c768a3800481adae3209fb2207d29",
+        "source": "6ae39bbc2"
       },
       "protectedSingleRefund": {
         "verified": "On the protected Preview, $35,000 wages and $2,500 withholding produced $2,023 tax and a $477 direct deposit. Verified both annual 1040s and both original W-2s, fresh blank bank inputs on reopen and all 26 routing/account positions. Two saves, sign-out and test workspace cleanup.",
