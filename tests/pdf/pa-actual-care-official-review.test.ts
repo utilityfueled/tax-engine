@@ -70,16 +70,22 @@ it.each(['single','married','legacy']as const)('unredacted actual care public in
 
 const physicalAudit=String.raw`
 import sys,json,hashlib,re
+from io import BytesIO
+from pathlib import Path
 from pypdf import PdfReader
 from pypdf.generic import IndirectObject,DictionaryObject,StreamObject,ArrayObject
 cfg=json.loads(sys.argv[1]);source=PdfReader(cfg['source'],strict=True);out=[]
 for path in cfg['paths']:
- r=PdfReader(path,strict=True);seen=set();strings=[]
+ dc=path.endswith('-dc-review.pdf')
+ saved=Path(path).read_bytes()
+ r=PdfReader(BytesIO(saved),strict=True);seen=set();strings=[]
  def walk(x):
   if isinstance(x,IndirectObject):
    key=(x.idnum,x.generation)
    if key in seen:return
-   seen.add(key);v=x.get_object();assert v is not None;walk(v)
+   seen.add(key);v=x.get_object();assert v is not None
+   if dc and isinstance(v,DictionaryObject):assert v.get('/Subtype')!='/Widget'
+   walk(v)
   elif isinstance(x,DictionaryObject):
    for k,v in x.items():
     assert str(k) not in ['/JavaScript','/JS','/OpenAction','/AA','/EmbeddedFiles','/Filespec'];strings.append(str(k));walk(v)
@@ -95,18 +101,14 @@ for path in cfg['paths']:
  for oid in r.xref_objStm:walk(IndirectObject(oid,0,r))
  texts=[p.extract_text() or '' for p in r.pages]
  for t in texts:assert t.count('FOR REVIEW ONLY - NOT FOR FILING')==1
- raw='\n'.join(strings+texts)+open(path,'rb').read().decode('latin1','ignore')
+ raw='\n'.join(strings+texts)+saved.decode('latin1','ignore')
  lower=raw.lower()
  for marker in cfg['private']:
   assert marker.lower() not in lower, 'private marker in saved object graph'
   if re.fullmatch(r'[-.()\s\d]+',marker) and len(re.sub(r'\D','',marker))>=4:assert not re.search(r'[-.()\s]*'.join(re.sub(r'\D','',marker)),raw),'separated private marker'
- dc=path.endswith('-dc-review.pdf')
  if dc:
   assert len(r.pages)==1 and not r.get_fields() and '/AcroForm' not in r.trailer['/Root']
   assert not r.pages[0].get('/Annots')
-  for oid,gen in seen:
-   obj=IndirectObject(oid,gen,r).get_object()
-   if isinstance(obj,DictionaryObject):assert obj.get('/Subtype')!='/Widget'
   assert 'INSTRUCTIONS' not in texts[0]
   names=r.pages[0]['/Resources']['/XObject'];expected=cfg['ovals']
   actual=[hashlib.sha256(ref.get_object().get_data()).hexdigest()for name,ref in names.items() if str(name).startswith('/CareOval')]
