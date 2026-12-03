@@ -91,7 +91,12 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     || payments.paymentRows.length || !(payments.remainingTaxPayment.status === "no_remaining_tax" || balance)) {
     throw new Error("Complete the 2025 single resident Ohio wage return, current payment records and residential district sources.");
   }
-  const row = original.stateRows[0];
+  // The Ohio schedule includes only the Ohio row even when the same W-2 also reports Pennsylvania.
+  const rows = input.w2s.map(item => item.stateLocalSources?.stateRows.find(row => row.state === "OH"));
+  const [row] = rows;
+  const pennsylvaniaAndOhio = !joint && !school && input.w2s.length === 1 && !balance
+    && !input.form1099Int.length && args.overtimeForm1040Agi === undefined
+    && original.stateRows.length === 2 && original.stateRows.some(row => row.state === "PA");
   const amounts = [paper.wages, paper.federalWithheld, paper.stateWages, paper.stateWithheld];
   const ssn = paper.ssn.trim().replaceAll("-", ""), ein = paper.employerEin.trim().replaceAll("-", "");
   const phone = paper.telephone.trim().replace(/[ ()-]/gu, "");
@@ -102,7 +107,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   if (!paper.confirmed || !upper(paper.firstName) || !upper(paper.lastName) || !/^[A-Z]?$/u.test(upper(paper.middleInitial))
     || !canonicalEmployee || name !== upper(printedGiven) || upper(paper.lastName) !== upper(canonicalEmployee.lastName)
     || !/^\d{9}$/u.test(ssn) || ssn !== canonicalEmployee.ssn.replaceAll("-", "") || !/^\d{9}$/u.test(ein) || ein !== w2.employer.ein.replaceAll("-", "")
-    || original.stateRows.length !== 1 || (!school && original.localRows.length) || row?.state !== "OH" || row.employerStateIDStatus !== "reported"
+    || (original.stateRows.length !== 1 && !pennsylvaniaAndOhio) || (!school && original.localRows.length) || row?.state !== "OH" || row.employerStateIDStatus !== "reported"
     || !/^\d{8,9}$/u.test(paper.ohioEmployerID) || row.employerStateID !== paper.ohioEmployerID
     || !amounts.every(value => /^\d+(?:\.\d{1,2})?$/u.test(value))
     || !d(paper.wages).eq(w2.wages) || !d(paper.federalWithheld).eq(w2.federalWithheld)
@@ -110,7 +115,6 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
     || !d(row.wages).eq(w2.wages) || !d(row.withheld).gt(0)) {
     throw new Error("Confirm your original 2025 Ohio W-2 Copy 2 and match its employee, employer and wage boxes to the return.");
   }
-  const rows = input.w2s.map(item => item.stateLocalSources?.stateRows[0]);
   for (const [index, copy] of copies.entries()) {
     const item = input.w2s[index], sources = item?.stateLocalSources, copyRow = rows[index];
     const copyEin = copy.employerEin.trim().replaceAll("-", "");
@@ -173,7 +177,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   const refundOk = !balance && it.line26_refund.gt(1) && it.line26_refund.eq(it.line14_ohioWithholding.minus(it.line13_totalLiability));
   if (!federal.agi.eq(income) || !federal.adjustmentsToIncome.isZero() || !ohio.nonresidentCreditResult?.fullResidentOnly
     || Boolean(ohio.sd100) !== Boolean(school) || ohio.residentCredit || !it.line14_ohioWithholding.eq(totalWithheld)
-    || !(refundOk || balanceOk || noExchange) || !ordinaryCreditsOnly
+    || !(refundOk || balanceOk || noExchange) || (pennsylvaniaAndOhio && !refundOk) || !ordinaryCreditsOnly
     || [ohio.scheduleOfAdjustments.line14_totalAdditions, ohio.scheduleOfAdjustments.line47_totalDeductions,
       it.line16_refundableCredits, it.line11_underpaymentPenalty,
       it.line12_useTax, it.line15_estimatedPayments, it.line18_amendedPriorOverpayment, it.line21_latePaymentInterest.minus(interest),

@@ -39,12 +39,12 @@ export function hasOrdinaryOhioSchoolWageSources(input: TaxYearInput): boolean {
   return ordinaryOhioWageSources(input, "school");
 }
 
-/** Checks the federal and printed W-2 inventory for a late payment record. The reciprocal calculation separately proves domicile and service. */
-export function hasOrdinaryPACommuterW2Sources(input: TaxYearInput): boolean {
-  return input.w2s.length === 1 && !input.form1099Int.length && ordinaryOhioWageSources(input, "pa-commuter");
+/** Checks the federal and printed W-2 inventory for a late Ohio refund. The return calculation separately proves domicile. */
+export function hasOrdinaryOhioPennsylvaniaW2Sources(input: TaxYearInput): boolean {
+  return input.w2s.length === 1 && !input.form1099Int.length && ordinaryOhioWageSources(input, "oh-pa");
 }
 
-type OhioWageScope = "single" | "joint" | "school" | "pa-commuter";
+type OhioWageScope = "single" | "joint" | "school" | "oh-pa";
 
 function ordinaryOhioWageSources(input: TaxYearInput, scope: OhioWageScope): boolean {
   const joint = scope === "joint", school = scope === "school";
@@ -83,7 +83,7 @@ function ordinaryOhioW2(w2: TaxYearInput["w2s"][number], scope: OhioWageScope): 
     stateWages: _stateWages, stateTaxWithheld: _stateTax, localWages, localTaxWithheld, locality, localityName, ...otherBoxes } = w2;
   const rows = stateLocalSources?.stateRows ?? [];
   const state = rows.find(entered => entered.state === "OH");
-  const pa = scope === "pa-commuter" ? rows.find(entered => entered.state === "PA") : undefined;
+  const pa = scope === "oh-pa" ? rows.find(entered => entered.state === "PA") : undefined;
   if (pa && !new Decimal(pa.wages).eq(wages)) return false;
   const localRows = stateLocalSources?.localRows ?? [];
   const row = localRows[0];

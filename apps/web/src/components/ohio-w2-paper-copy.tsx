@@ -48,6 +48,9 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   // Spec state/oh-w2-paper-extensions.yaml#saved-two-employers: a second employer confirmed on the federal path.
   // A mover's W-2 from an employer in the other state has no Ohio row and no Ohio Copy 2 (spec state/oh-mover-paper.yaml#two-employers).
   const wageEntries = state.sectionData["income-w2"]?.entries ?? [];
+  const stateRows = wageEntries[0]?.stateLocalSources?.stateRows;
+  const dualStateWage = wageEntries.length === 1 && stateRows?.length === 2 &&
+    stateRows.some(row => row.state === "OH") && stateRows.some(row => row.state === "PA");
   const twoEmployers = wageEntries.length === 2 && wageEntries.every(entry => entry.state === "OH" || entry.stateLocalSources?.stateRows.some(row => row.state === "OH"));
   // Spec state/oh-mover-paper.yaml: a part-year resident or nonresident also needs the IT NRC page.
   const residency = state.sectionData["personal-info"]?.stateResidency;
@@ -126,7 +129,8 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     <label key={key}>{label} <input autoComplete="off" value={paper[key]} onChange={event => edit(key, event.target.value)} /></label>;
   return <section aria-label="Private Ohio paper return">
     <h3>2025 Ohio IT 1040</h3>
-    {state.segmentation.filingStatus === "mfj" ? <p>{twoEmployers ? "Enter each employee’s original Ohio Copy 2 in the same order as on the federal return. If you qualify for the joint filing credit, the packet includes a statement of each spouse’s wages." : "For a married couple claiming a refund who lived together in Ohio all year, with one W-2 and no income for the other spouse. Enter the employee’s Ohio Copy 2."} Both spouses must sign and date page two.</p> : <p>For a full-year resident with one or two Ohio W-2s and a refund, or a balance of $500 or less paid with the return. You can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>}
+    {state.segmentation.filingStatus === "mfj" ? <p>{twoEmployers ? "Enter each employee’s original Ohio Copy 2 in the same order as on the federal return. If you qualify for the joint filing credit, the packet includes a statement of each spouse’s wages." : "For a married couple claiming a refund who lived together in Ohio all year, with one W-2 and no income for the other spouse. Enter the employee’s Ohio Copy 2."} Both spouses must sign and date page two.</p> : <p>For a full-year resident with one or two W-2s reporting Ohio withholding and a refund, or a balance of $500 or less paid with the return. You can include Box 1 interest from one domestic bank statement confirmed in the federal interview. Ohio mails paper-return refunds to the address on the return.</p>}
+    {dualStateWage && !mover && <p>For a W-2 that shows Ohio and Pennsylvania withholding, enter only the Ohio row below.</p>}
     {mover && <p>Part-year resident or nonresident: the return adds the IT NRC (nonresident credit) page with your Ohio residence dates. Enter Box 16 and Box 17 from the Ohio row of your W-2 only.</p>}
     <fieldset disabled={pending}>
       <legend>Your employer-issued 2025 W-2 Copy 2 for Ohio</legend>
@@ -182,6 +186,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
         ? <p>{latest.refund === "0" ? "No payment is required and Ohio will not issue a refund." : `Requested refund: $${latest.refund}.`}</p>
         : <p>Balance due: ${latest.amountDue} (IT 1040 line 22), due by April 15, 2026. Pay by electronic check or card at tax.ohio.gov/pay, or by check or money order payable to &quot;Ohio Treasurer of State&quot; with an Ohio Universal Payment Coupon (OUPC); write the tax year, &quot;IT 1040&quot; and the last four digits of your SSN on the memo line. Do not mail cash.</p>}
       <p>Print all {latest.pageCount === 4 ? "four" : latest.pageCount === 7 ? "seven" : latest.pageCount} pages. Sign and date IT 1040 page two and place each employer-issued Copy 2 after the last page. Leave the pages unstapled.</p>
+      {dualStateWage && !mover && <p>If claiming a refund of Pennsylvania withholding, attach a copy of the filed Ohio IT 1040 pages one and two to your PA-40. Keep the Ohio schedules with your Ohio return.</p>}
     </>}
   </section>;
 }

@@ -72,6 +72,22 @@ export async function prepareSavedOhioW2PaperPacket(args: {
     const { copyBDocumentId, copyBDocumentSha256 } = sources.originalW2;
     const original = args.cacheWorkspaceId && await readSingleW2CopyB(state, args.cacheWorkspaceId, copyBDocumentId, copyBDocumentSha256);
     if (!original) throw new Error("Restore the original employee W-2 confirmed in this workspace.");
+    const stateRows = input.w2s[0]?.stateLocalSources?.stateRows;
+    if (!input.ohioSchoolDistrict && !isOhioMoverPaperReturn(input) && stateRows?.length === 2
+      && stateRows.some(row => row.state === "PA")) {
+      const { inspectOhioW2PaperOriginal } = await import("./uploaded-document-detection");
+      const actual = await inspectOhioW2PaperOriginal(original, true);
+      const pennsylvania = actual?.otherStateRows[0];
+      if (!actual || !pennsylvania || actual.localRows.length || stateRows.some(row => {
+        const ohio = row.state === "OH";
+        const position = actual.statePrintedRow ?? 1;
+        return row.printedRow !== (ohio ? position : 3 - position)
+          || row.state !== (ohio ? "OH" : pennsylvania.state) || row.employerStateIDStatus !== "reported"
+          || row.employerStateID !== (ohio ? actual.employerStateId : pennsylvania.employerStateId)
+          || !d(row.wages).eq(ohio ? actual.stateWages : pennsylvania.wages)
+          || !d(row.withheld).eq(ohio ? actual.stateWithholding : pennsylvania.withheld);
+      })) throw new Error("Match both printed state rows on your uploaded 2025 W-2 before preparing Ohio.");
+    }
     await reconcileSchoolWithholding(original, 0);
   } else if (two) {
     const copies = await readSavedHouseholdCopies(state, args.cacheWorkspaceId, two.paper.originalW2s);

@@ -43,7 +43,7 @@ type StateW2CopyB = {
   firstNameAndInitial: string; lastName: string; suffix: string; employeeSsn: string; employerEin: string;
   employerStateId: string; stateWages: string; stateWithholding: string; medicareWages: string;
   /** 2 only when the home-state row is printed first and the PA row second (a reciprocal refund claim). */
-  pennsylvaniaPrintedRow?: 2;
+  statePrintedRow?: 2;
   /** The second Box 15-17 row when the employer printed one (for example a commuter's home-state row). */
   otherStateRows: Array<{ state: string; employerStateId: string; wages: string; withheld: string }>;
   /** Box 18-20 rows as printed; they do not change PA-40 line 1a. */
@@ -436,20 +436,19 @@ function readStateW2CopyB(
     row([["Box18_ReadOrder[0].f2_37[0]", [361, 480.002, 445.4, 492.001], parseAmount], ["Box19_ReadOrder[0].f2_39[0]", [447.4, 480.002, 524.6, 492.001], parseAmount], ["f2_41[0]", [526.6, 480.002, 574, 492.001]]]),
     row([["Box18_ReadOrder[0].f2_38[0]", [361, 455.998, 445.4, 467.999], parseAmount], ["Box19_ReadOrder[0].f2_40[0]", [447.4, 455.998, 524.6, 467.999], parseAmount], ["f2_42[0]", [526.6, 455.998, 574, 467.999]]]),
   ];
-  // A reciprocal-state resident's W-2 may print the home-state row first and the PA row second (PA-40 IN 2025 page 11).
-  // The inspection admits that order only for the confirmed reciprocal claim of that home state.
+  // A W-2 may print the requested state on either row. Each caller qualifies the other state.
   const first = [state, employerStateId, stateWages, stateWithholding];
-  const swapped = wanted === "PA" && state !== "PA" && second?.[0] === "PA";
-  const [paState, paId, paWages, paWithheld] = swapped && second ? second : first;
+  const swapped = state !== wanted && second?.[0] === wanted;
+  const [targetState, targetId, targetWages, targetWithheld] = swapped && second ? second : first;
   const otherStateRows = swapped ? [first] : second ? [second] : [];
   if (otherStateRows.some(([code, , wages, withheld]) => !code || !/^[A-Z]{2}$/u.test(code) || code === wanted || !wages || !withheld)) return;
   const localRows = locals.flatMap(cellsOfRow => cellsOfRow ? [cellsOfRow] : []);
   if (localRows.some(([wages, withheld, name]) => !wages || !withheld || name === null)) return;
-  if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || paState !== wanted || !paId
+  if (!firstNameAndInitial || !lastName || suffix === null || !ssn || !ein || targetState !== wanted || !targetId
     // Box 5 may exceed Box 16 (the PA-40 W-2 RW then reconciles it) or fall below it (PA-40 IN page 10 uses Box 16).
-    || !paWages || !medicareWages || !paWithheld) return;
-  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId: paId, stateWages: paWages, stateWithholding: paWithheld, medicareWages,
-    ...(swapped ? { pennsylvaniaPrintedRow: 2 as const } : {}),
+    || !targetWages || !medicareWages || !targetWithheld) return;
+  return { firstNameAndInitial, lastName, suffix, employeeSsn: ssn, employerEin: ein, employerStateId: targetId, stateWages: targetWages, stateWithholding: targetWithheld, medicareWages,
+    ...(swapped ? { statePrintedRow: 2 as const } : {}),
     otherStateRows: otherStateRows.map(([code, id, wages, withheld]) => ({ state: code ?? "", employerStateId: id ?? "", wages: wages ?? "", withheld: withheld ?? "" })),
     localRows: localRows.map(([wages, withheld, name]) => ({ wages: wages ?? "", withheld: withheld ?? "", name: name ?? "" })) };
 }
@@ -669,18 +668,22 @@ export async function inspectPennsylvaniaW2PaperOriginal(file: File, options: { 
   const { w2CopyB } = await readPdf(file, true, "PA");
   if (w2CopyB?.taxYear !== 2025 || !w2CopyB.stateOriginal || !w2CopyB.wages || !w2CopyB.withheld) return null;
   // A PA row printed second is read only for the confirmed reciprocal refund claim of the state printed first.
-  const read = w2CopyB.stateOriginal;
-  if (read.pennsylvaniaPrintedRow === 2 && read.otherStateRows[0]?.state !== options.reciprocalState) return null;
+  const { statePrintedRow, ...read } = w2CopyB.stateOriginal;
+  if (statePrintedRow === 2 && read.otherStateRows[0]?.state !== options.reciprocalState) return null;
   const { medicareWages, stateWages } = w2CopyB.stateOriginal;
   if (!options.medicareAboveStateWages && new Decimal(medicareWages).gt(stateWages)) return null;
-  return { ...w2CopyB.stateOriginal, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+  return { ...read, ...(statePrintedRow === 2 ? { pennsylvaniaPrintedRow: statePrintedRow } : {}),
+    wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
 }
 
-/** The Ohio school paper return uses the Ohio employer row and all printed school withholding rows. */
-export async function inspectOhioW2PaperOriginal(file: File) {
+/** Read a sole Ohio row for school withholding, or the complete Ohio–Pennsylvania pair for a resident refund. */
+export async function inspectOhioW2PaperOriginal(file: File, requirePennsylvaniaRow = false) {
   const { w2CopyB } = await readPdf(file, true, "OH");
   const original = w2CopyB?.stateOriginal;
-  return w2CopyB?.taxYear === 2025 && original && !original.otherStateRows.length ? original : null;
+  if (w2CopyB?.taxYear !== 2025 || !original) return null;
+  const otherStates = original.otherStateRows;
+  const matches = requirePennsylvaniaRow ? otherStates.length === 1 && otherStates[0]?.state === "PA" : otherStates.length === 0;
+  return matches ? original : null;
 }
 
 export async function extractPdfTextFromFile(file: File) {

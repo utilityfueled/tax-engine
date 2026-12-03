@@ -16,6 +16,7 @@ import {lookupOhio2025RegisteredDistrict, ohio2025DistrictCounties} from './oh-s
 import {d,min} from '@/utils/decimal.js';
 const columbusHeaderRow={county:'FRANKLIN',district:'2503',printedPage:50};
 const akronHeaderRow={county:'SUMMIT',district:'7701',printedPage:49};
+const youngstownHeaderRow={county:'MAHONING',district:'5014',printedPage:56};
 const hillsdaleHeaderRow={county:'ASHLAND',district:'0302',printedPage:51};
 function fail(message:string):never{throw Error(`Ohio actual return header sources: ${message}`);}
 /** Same defined-field semantics as canonical Ohio validators, after native lossless original replay. */
@@ -140,6 +141,8 @@ function calculateHeader(input:TaxYearInput,raw:unknown,proof?:OhioSourceAdapter
  let expectedRow=columbusHeaderRow;
  if(partYearSchool)expectedRow=hillsdaleHeaderRow;
  else if(!partYear&&finder.districtCode===akronHeaderRow.district)expectedRow=akronHeaderRow;
+ else if(!partYear&&!partYearOrdinary&&!joint&&context.w2s.length===1&&facts.noBusinessIncomeConfirmed&&!facts.residentCreditSources
+   &&finder.districtCode===youngstownHeaderRow.district)expectedRow=youngstownHeaderRow;
  // The supported pair checks compatibility. Both independent county originals still determine the county.
  const {county:expectedCounty,district:expectedDistrict,printedPage}=expectedRow;
  if(finder.countyName.trim().toUpperCase()!==expectedCounty||county.countyName.trim().toUpperCase()!==expectedCounty)return fail('actual county originals require the separately supported county method');

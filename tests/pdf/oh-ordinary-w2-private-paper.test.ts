@@ -32,3 +32,23 @@ it("holds unmatched or incomplete Ohio state copies", async () => {
   await expect(prepareOhioW2PaperPacket({ input: { ...input, ohioReturnHeaderSources: undefined }, paper, template })).rejects.toThrow();
   await expect(prepareOhioW2PaperPacket({ input, paper, template: template.subarray(1) })).rejects.toThrow();
 });
+
+it("prints only the Ohio withholding from an Ohio and Pennsylvania W-2", async () => {
+  const input = ohioOrdinaryResidentOneW2Fixture();
+  const w2 = input.w2s[0]!;
+  const actual = w2.stateLocalSources!;
+  actual.stateReporting = "multiple";
+  actual.stateRows.push({ printedRow: 2, sourceReference: "Fictional PA row on original", state: "PA",
+    employerStateIDStatus: "reported", employerStateID: "00000001", wages: "35000", withheld: "1074.50" });
+  const { ohioReturnHeaderSources, ohioResidency, ohioPayments, ...federal } = input;
+  ohioResidency.originalFederalSources = structuredClone(federal);
+  ohioPayments.originalFederalSources = structuredClone(federal);
+  ohioReturnHeaderSources.originalFederalSources = structuredClone(federal);
+  ohioReturnHeaderSources.originalOhioResidencySources = structuredClone(ohioResidency);
+  ohioReturnHeaderSources.originalOhioPaymentSources = structuredClone(ohioPayments);
+  const result = await prepareOhioW2PaperPacket({ input, template, paper });
+  expect(result).toMatchObject({ amountDue: "0", refund: "78", pageCount: 4 });
+  execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-private-w2-cells.py", templatePath],
+    { input: result.packet });
+  await expect(prepareOhioW2PaperPacket({ input, template, paper: { ...paper, stateWithheld: "1074.50" } })).rejects.toThrow(/Copy 2/);
+});

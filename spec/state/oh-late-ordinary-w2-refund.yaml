@@ -53,3 +53,15 @@ lines:
       residence check. On December 3, 2026, $35,000 wages and $5,001 bank interest
       give $667 liability. With $1,000 withheld, line 26 requests $333.
     testRef: "tests/apps/web/saved-ohio-bank-interest-paper.test.ts::prints a late full-year resident refund with the current bank and tax account originals"
+
+  - line: "resident-oh-pa-reciprocal-refund"
+    description: Late original with one W-2 reporting the same wages in Ohio and Pennsylvania for a full-year Ohio resident.
+    formula: |
+      With confirmed full-year Ohio residence, allow both printed state rows
+      in either order for an ordinary withholding-only wage refund. Count all
+      wages only once and carry only actual Ohio withholding to lines 14 and
+      19. Do not claim a resident credit for Pennsylvania tax withheld in error.
+      Keep the existing no-remaining-tax, source verification and claim-window
+      checks. For $35,000 wages, $600 Ohio withholding and $1,074.50 Pennsylvania
+      withholding, the December 3, 2026 claim requests $78 on line 26.
+    testRef: "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::uses the resident refund method for a late Ohio return with Pennsylvania withholding"

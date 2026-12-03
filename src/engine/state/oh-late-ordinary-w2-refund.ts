@@ -1,5 +1,5 @@
 /** Spec: spec/state/oh-late-ordinary-w2-refund.yaml. */
-import { hasOrdinaryPACommuterW2Sources, hasOrdinaryOhioSchoolWageSources, hasOrdinaryOhioW2Sources, hasOrdinaryOhioJointW2Sources } from "@/models/ohio-ordinary-bank-interest.js";
+import { hasOrdinaryOhioPennsylvaniaW2Sources, hasOrdinaryOhioSchoolWageSources, hasOrdinaryOhioW2Sources, hasOrdinaryOhioJointW2Sources } from "@/models/ohio-ordinary-bank-interest.js";
 import { OrdinaryOvertimeWorksheet } from "../forms/ordinary-w2-qualified-overtime.js";
 import Decimal from "decimal.js";
 import type { TaxYearInput } from "@/models/inputs.js";
@@ -24,7 +24,13 @@ export function lateJointW2BalanceAccount(input: TaxYearInput, facts: OhioPaymen
 
 export function lateW2RefundAccount(input: TaxYearInput, facts: OhioPaymentFacts): boolean {
   const { schedule1A, ...wageSources } = input;
-  if (!hasOrdinaryOhioW2Sources(wageSources) && (schedule1A || !hasOrdinaryOhioSchoolWageSources(wageSources)) && (schedule1A || !hasOrdinaryOhioJointW2Sources(wageSources))) return false;
+  const residence = input.ohioResidency;
+  const residentWithPennsylvaniaRow = !schedule1A && residence?.owners.length === 1 &&
+    residence.owners[0]?.status === "full_year_resident" && residence.owners[0].accountHolder === "primary" &&
+    input.w2s[0]?.stateLocalSources?.stateRows.length === 2 && hasOrdinaryOhioPennsylvaniaW2Sources(wageSources);
+  if (!residentWithPennsylvaniaRow && !hasOrdinaryOhioW2Sources(wageSources) &&
+    (schedule1A || !hasOrdinaryOhioSchoolWageSources(wageSources)) &&
+    (schedule1A || !hasOrdinaryOhioJointW2Sources(wageSources))) return false;
   if (schedule1A) {
     const worksheet = OrdinaryOvertimeWorksheet.safeParse(schedule1A);
     const w2 = input.w2s[0];
@@ -36,7 +42,7 @@ export function lateW2RefundAccount(input: TaxYearInput, facts: OhioPaymentFacts
 }
 
 export function latePACommuterRefundAccount(input: TaxYearInput, facts: OhioPaymentFacts): boolean {
-  return hasOrdinaryPACommuterW2Sources(input) && originalWageRefundAccount(facts);
+  return hasOrdinaryOhioPennsylvaniaW2Sources(input) && originalWageRefundAccount(facts);
 }
 
 function originalWageRefundAccount(facts: OhioPaymentFacts): boolean {

@@ -82,3 +82,24 @@ it("keeps unsupported schedules and unreconciled overtime out of the late wage r
     expect(lateW2RefundAccount({ ...input, schedule1A: { ...worksheet, ...change } }, input.ohioPayments)).toBe(false);
   }
 });
+
+it("uses the resident refund method for a late Ohio return with Pennsylvania withholding", () => {
+  const input = late("2026-12-03");
+  const source = input.w2s[0]!.stateLocalSources!;
+  source.stateReporting = "multiple";
+  source.stateRows.push({ ...source.stateRows[0]!, state: "PA", printedRow: 2,
+    employerStateID: "00000001", withheld: "1074.50", sourceReference: "Pennsylvania row of the same W-2" });
+  const { ohioResidency, ohioPayments, ohioReturnHeaderSources, ...federal } = input;
+  ohioResidency.originalFederalSources = structuredClone(federal);
+  ohioPayments.originalFederalSources = structuredClone(federal);
+  ohioReturnHeaderSources.originalFederalSources = structuredClone(federal);
+  ohioReturnHeaderSources.originalOhioResidencySources = structuredClone(ohioResidency);
+  ohioReturnHeaderSources.originalOhioPaymentSources = structuredClone(ohioPayments);
+
+  expect(buildOhioPaymentSource(input, ohioPayments).methodVersion).toBe("ohio-2025-late-original-w2-refund");
+  const { it1040 } = run(input);
+  expect(it1040.line13_totalLiability.toFixed()).toBe("522");
+  expect(it1040.line14_ohioWithholding.toFixed()).toBe("600");
+  expect(it1040.line21_latePaymentInterest.toFixed()).toBe("0");
+  expect(it1040.line26_refund.toFixed()).toBe("78");
+});

@@ -12,6 +12,13 @@ import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { required } from "../../fixtures/guided-oh-resident-credit-complete";
 import { printedRows } from "../../pdf/printed-page-text";
+import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { confirmGuidedW2StateLocalSources } from "@/lib/guided-w2-state-local-facts";
+import { confirmGuidedOhioPaymentFacts } from "@/lib/guided-ohio-payment-facts";
+import { confirmGuidedOhioReturnHeaderSources } from "@/lib/guided-ohio-return-header-sources";
+import { TaxYearInputSchema } from "@/models/inputs";
+import { confirmCurrentOhioWorkspaceOriginals } from "../../fixtures/oh-workspace-actual-originals";
+import { ohioId, paId, reciprocalW2 } from "../../fixtures/pa-oh-reciprocal-paper";
 
 const copy2 = { firstName: "Jordan", middleInitial: "A", lastName: "Example", ssn: "111-22-3333", employerEin: "90-7000612",
   ohioEmployerID: "071004129", wages: "35000.00", federalWithheld: "2000.00", stateWages: "35000.00", stateWithheld: "600.00",
@@ -104,6 +111,54 @@ it.each([
       await deleteCachedWorkspaceDocumentFiles(workspace.id);
       await expect(prepareSavedOhioW2PaperPacket(input)).rejects.toThrow(/Restore the original/);
     }
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(workspace.id);
+  }
+});
+
+it.each([false, true])("checks both state rows on the Ohio resident's saved reciprocal W-2", async (paFirst) => {
+  const observed = "2026-12-03";
+  const state = ohioPrivateW2Guided();
+  const data = required(state.sectionData["state-return"]);
+  const header = required(data.ohioReturnHeaderSources);
+  const entry = required(state.sectionData["income-w2"]?.entries[0]);
+  const ohio = { ...required(entry.stateLocalSources?.stateRows[0]), employerStateID: ohioId };
+  const pennsylvania = { ...ohio, state: "PA", employerStateID: paId, withheld: "1074.50" };
+  const rows = paFirst ? [pennsylvania, ohio] : [ohio, pennsylvania];
+  const first = required(rows[0]);
+  Object.assign(entry, { employerEin: "12-3456789", stateTaxReporting: "multiple", state: first.state,
+    stateWages: first.wages, stateWithheld: first.withheld });
+  function confirmOriginals(paWithheld: string) {
+    entry.stateLocalSources = confirmGuidedW2StateLocalSources(required(buildGuidedW2SourceContext(state)), 0,
+      { ...required(entry.stateLocalSources), stateReporting: "multiple", stateRows: rows.map((row, index) => ({
+        ...row, printedRow: index === 0 ? 1 : 2, sourceReference: row.state + " printed original",
+        withheld: row.state === "PA" ? paWithheld : row.withheld,
+      })) });
+    confirmCurrentOhioWorkspaceOriginals(state);
+    const federal = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+    data.ohioPayments = confirmGuidedOhioPaymentFacts(federal, { ...required(data.ohioPayments),
+      currentTiming: { kind: "expected", asOfDate: observed, expectedDate: observed } });
+    data.ohioReturnHeaderSources = confirmGuidedOhioReturnHeaderSources(federal, header, data.ohioResidency, data.ohioPayments);
+  }
+  const { file, contents } = await reciprocalW2("600.00", paFirst);
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("reopened-multistate-ohio"), await prepareUploadableFiles([file]));
+  workspace.returnSummary.targetTaxYear = 2025;
+  const documentId = required(workspace.documents[0]).id;
+  await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+  try {
+    function reopen(paWithheld: string) {
+      if (paFirst) entry.stateWithheld = paWithheld;
+      confirmOriginals(paWithheld);
+      state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+        ...required(state.federalOrdinaryPaperDraft), copyBDelivery: "uploaded-original",
+        copyBDocumentId: documentId, sourceReference: "workspace-copy-b:" + documentId,
+      }, { documentId, sha256: createHash("sha256").update(contents).digest("hex") });
+      return required(parseGuidedFlowState(JSON.stringify(state)));
+    }
+    const args = { workspace, cacheWorkspaceId: workspace.id, paper: { ...copy2, employerEin: "12-3456789", ohioEmployerID: ohioId },
+      observedThrough: observed, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf") };
+    await expect(prepareSavedOhioW2PaperPacket({ ...args, state: reopen("1074.50") })).resolves.toMatchObject({ pageCount: 4, refund: "78" });
+    await expect(prepareSavedOhioW2PaperPacket({ ...args, state: reopen("1074.51") })).rejects.toThrow(/both printed state rows/i);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(workspace.id);
   }

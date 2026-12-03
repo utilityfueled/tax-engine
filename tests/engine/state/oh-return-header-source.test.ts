@@ -13,6 +13,7 @@ import {calculateOhioReturnHeaderSource} from '@/engine/state/oh-return-header-s
 import {ohioReturnHeaderFixture,withOhioAkronHeaderOriginals} from '../../fixtures/oh-return-header-sources';
 import {ohioReturnHeaderPublicReviewFixture} from '../../fixtures/oh-return-header-public-review';
 import {julyHeaderPacket} from '../../fixtures/oh-business-part-year-header';
+import {ohioOrdinaryResidentOneW2Fixture} from '../../fixtures/oh-ordinary-official-review';
 it('Ohio header derives actual2503 and FRAN without using mailing geography',()=>{
  const f=ohioReturnHeaderFixture(),before=structuredClone(f),r=calculateOhioReturnHeaderSource(f.input,f.header);
  expect(r.header).toEqual({schoolDistrictNumber:'2503',ohioCounty:'FRAN',residency:'resident'});expect(r.residentDays).toBe(365);expect(r.methodVersion).toBe('oh-2025-resident-header-v1');expect(r.sourceCommitment).toMatch(/^[a-f0-9]{64}$/);expect(f).toEqual(before);
@@ -162,4 +163,16 @@ it('Ohio header rejects coherent bogus county originals without inventing jurisd
 it('Ohio header retains other actual county originals as unsupported',()=>{
  const f=ohioReturnHeaderFixture();f.header.finderOriginal.countyName='Delaware';f.header.countyOriginal.countyName='Delaware';const before=structuredClone(f);
  expect(()=>calculateOhioReturnHeaderSource(f.input,f.header)).toThrow(/county|supported/i);expect(f).toEqual(before);
+});
+
+it('Ohio header derives actual 5014 and MAHO from full-year Youngstown originals',()=>{
+ const input=ohioOrdinaryResidentOneW2Fixture(),header=input.ohioReturnHeaderSources;
+ const address={street:'100 EXAMPLE AVENUE',city:'Youngstown',state:'OH',zip:'44503'};
+ header.residence.originalAddress=address;
+ Object.assign(header.finderOriginal,{originalAddress:address,districtCode:'5014',districtName:'Youngstown CSD',countyName:'Mahoning'});
+ Object.assign(header.countyOriginal,{originalAddress:address,countyName:'Mahoning'});
+ Object.assign(header.officialInventoryOriginal,{printedPage:56,districtCode:'5014',districtName:'Youngstown CSD'});
+ expect(calculateOhioReturnHeaderSource(input,header).header).toEqual({schoolDistrictNumber:'5014',ohioCounty:'MAHO',residency:'resident'});
+ expect(()=>calculateOhioReturnHeaderSource(input,{...header,countyOriginal:{...header.countyOriginal,countyName:'Trumbull'}})).toThrow(/county/i);
+ expect(()=>calculateOhioReturnHeaderSource(input,{...header,officialInventoryOriginal:{...header.officialInventoryOriginal,printedPage:57}})).toThrow(/district-list row/i);
 });

@@ -166,3 +166,14 @@ lines:
     description: "A shared current-context replay never repairs stale or missing originals"
     formula: "Preserve immutable qualified output and all original owner/year/payment/business/header confirmations, including same-money edits and retained fields; invalid originals remain rejected as before."
     testRef: "tests/apps/web/oh-header-single-replay.test.ts::Ohio header single replay preserves original output and source rejection parity"
+  - line: "youngstown-resident-header"
+    description: A full-year single Ohio resident's ordinary one-W-2 return with retained Youngstown residence records.
+    formula: |
+      Use the actual residential period and independent Finder and county
+      records. For a verified Youngstown CSD home in Mahoning County, match
+      2025 official booklet printed page 56 district 5014 (no district tax),
+      then print district 5014 and MAHO on IT 1040. The mailing city alone
+      does not verify a school district or county.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+    testRef: "tests/engine/state/oh-return-header-source.test.ts::Ohio header derives actual 5014 and MAHO from full-year Youngstown originals"

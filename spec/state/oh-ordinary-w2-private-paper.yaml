@@ -131,3 +131,27 @@ lines:
       - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
       - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
     testRef: "tests/apps/web/saved-ohio-two-earner-joint-paper.test.ts::prints the Ohio joint two-earner return and full dependent schedule"
+  - line: "reciprocal-pa-w2-withholding"
+    description: One Ohio resident W-2 reporting Ohio and Pennsylvania withholding on separate printed rows.
+    formula: |
+      The Ohio booklet pp. 17 and 47–48 directs filers to report only Ohio
+      amounts on the Schedule of Ohio Withholding. For a single full-year
+      Ohio resident with one W-2, no local rows or separate Ohio schedules
+      other than the ordinary withholding schedule, and a confirmed refund,
+      accept one Ohio and one Pennsylvania state row on the same original.
+      Reconcile the separately confirmed Copy 2 to the Ohio row and, when
+      the federal Copy B is uploaded, compare both rows to the retained source.
+      Pennsylvania withholding does not qualify for Ohio resident credit on
+      wages covered by reciprocity (Ohio booklet p. 40). For $35,000 in wages,
+      Ohio liability is $522. Only the $600 Ohio withholding transfers to
+      IT 1040 line 14, leaving $78 on line 26. The $1,074.50 Pennsylvania
+      withholding is handled separately on PA-40. For the Pennsylvania claim,
+      retain a copy of the filed two-page Ohio IT 1040 without its schedules.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
+      - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf#page=11"
+    testRef: "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints only the Ohio withholding from an Ohio and Pennsylvania W-2"
+  - line: "reciprocal-pa-w2-reopened-original"
+    description: Match both saved state rows to the uploaded original before printing Ohio withholding.
+    formula: Verify both printed rows' state, position, employer state ID, wages and withholding against the current confirmed original. Retain the unchanged bytes and hold printing when either row differs.
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::checks both state rows on the Ohio resident's saved reciprocal W-2"
