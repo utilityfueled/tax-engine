@@ -8,10 +8,22 @@ permissions:
 jobs:
   paper-return:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            machine: x86_64
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            machine: aarch64
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
       NEXT_TELEMETRY_DISABLED: 1
+      EXPECTED_MACHINE: ${{ matrix.machine }}
+      EXPECTED_IMAGE_ARCH: linux/${{ matrix.arch }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -23,17 +35,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm sample-docs:fetch irs-w2-2026
       - run: pnpm --filter @tax-engine/web exec playwright install --with-deps chromium
-      - name: Build the self-host image on native x86-64
+      - name: Build the self-host image on the native runner
         run: |
-          test "$(uname -sm)" = "Linux x86_64"
+          test "$(uname -sm)" = "Linux $EXPECTED_MACHINE"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t tax-engine:single-w2 .
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' tax-engine:single-w2)" = linux/amd64
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' tax-engine:single-w2)" = "$EXPECTED_IMAGE_ARCH"
       - name: Check the stock gate and reopen the identified filing copy
         shell: bash
         run: |
           set -euo pipefail
           image=$(docker image inspect --format '{{.Id}}' tax-engine:single-w2)
+          architecture=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' tax-engine:single-w2)
           origin=http://127.0.0.1:3109
           start_server() {
             docker run --detach --name tax-engine-single-w2 --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -55,10 +68,10 @@ jobs:
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
             const receipt=JSON.parse(readFileSync(process.argv[1], "utf8").trim().split("\n").at(-1));
-            writeFileSync("single-w2-receipt.json", JSON.stringify({ source:process.env.GITHUB_SHA, image:process.argv[2], architecture:"linux/amd64", stockBlankStatus:404, ...receipt },null,2));
-          ' "$RUNNER_TEMP/single-w2.log" "$image"
+            writeFileSync("single-w2-receipt.json", JSON.stringify({ source:process.env.GITHUB_SHA, image:process.argv[2], architecture:process.argv[3], stockBlankStatus:404, ...receipt },null,2));
+          ' "$RUNNER_TEMP/single-w2.log" "$image" "$architecture"
       - uses: actions/upload-artifact@v7
         with:
-          name: linux-amd64-single-w2-receipt
+          name: linux-${{ matrix.arch }}-single-w2-receipt
           path: single-w2-receipt.json
           if-no-files-found: error
