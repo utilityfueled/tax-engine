@@ -977,7 +977,7 @@ function InterviewPhase({
 
       if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
         // Let interactive elements receive their own native Enter activation.
-        if (e.target instanceof Element && e.target.closest('button, a[href], [role="button"], [contenteditable="true"]')) return;
+        if (e.target instanceof Element && e.target.closest('button, summary, a[href], [role="button"], [contenteditable="true"]')) return;
         e.preventDefault();
         handleAdvance();
       } else if (e.key === "Escape") {
@@ -1452,7 +1452,7 @@ export function GuidedInterviewShell({
           onChange={event => handleFlowStateChange(setInterviewTaxYear(flowState, event.target.value ? Number(event.target.value) : null))}>
           <option value="">Confirm the tax year</option>
           <option value="2025">2025 — filed in 2026</option>
-          <option value="2026">2026 — calculation not yet available</option>
+          <option value="2026">2026 — limited federal calculations</option>
         </select>
       </label>
       {flowState.taxYear == null && <p role="status">This saved interview has no confirmed year. Confirm it before calculating.</p>}

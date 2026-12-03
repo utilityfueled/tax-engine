@@ -16,5 +16,5 @@ lines:
     testRef: "tests/apps/web/guided-navigation-scroll.test.tsx::setup navigation reaches its destination without pending movement and retains real answers and focus"
   - line: "interview-section"
     description: "Navigate actual saved interview sections without moving the next control"
-    formula: "Different selected sections immediately reach top zero; the actual selected section and saved facts agree. Initial render, clicking the current section and editing a current field do not scroll or replace focused controls. Rapid separate section actions leave no pending smooth movement."
+    formula: "Different selected sections immediately reach top zero; the actual selected section and saved facts agree. Initial render, clicking the current section and editing a current field do not scroll or replace focused controls. Rapid separate section actions leave no pending smooth movement. Enter on a focused disclosure summary retains the native expand or collapse behavior without advancing the interview."
     testRef: "tests/apps/web/guided-navigation-scroll.test.tsx::interview navigation retains source state and focused controls at an immediate stable destination"

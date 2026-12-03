@@ -127,6 +127,14 @@ it.each([false, true])('interview navigation retains source state and focused co
     const entered = structuredClone(saved().sectionData);
     viewportTop = 1700;
     await jump('income-w2');
+    const details = [...panel.container.querySelectorAll('summary')].find(element => element.textContent === 'More W-2 boxes');
+    if (!details) throw new Error('Missing the original W-2 box disclosure');
+    details.focus();
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    await act(async () => { details.dispatchEvent(enter); });
+    expect(enter.defaultPrevented).toBe(false);
+    expect(route[saved().currentSectionIndex]?.id).toBe('income-w2');
+
     expect(viewportTop).toBe(0);
     expect(pendingMovements).toEqual([]);
     viewportTop = 2100;
@@ -140,6 +148,7 @@ it.each([false, true])('interview navigation retains source state and focused co
     expect(viewportTop).toBe(0);
     expect(pendingMovements).toEqual([]);
     expect(exit).not.toHaveBeenCalled();
+    expect(panel.container.querySelector('select option[value="2026"]')?.textContent).toBe('2026 — limited federal calculations');
     expect(panel.container.textContent).toContain('The 2026 rules and filing forms are not yet qualified.');
     expect(state).toEqual(original);
   } finally { await panel.dispose(); }
