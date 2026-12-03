@@ -204,7 +204,7 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::attaches the identified Schedule B only above the exact threshold",
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::requires actual annual foreign account and trust answers above the threshold"
       ],
-      "note": "One confirmed domestic bank payer above $1,500 with explicit Part III answers."
+      "note": "One or two confirmed domestic interest payers above $1,500 in total with annual Part III answers."
     },
     {
       "key": "federal/ordinary-w2-saver-credit-paper",
@@ -312,7 +312,7 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::binds bank statement facts and holds every unsupported source",
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040"
       ],
-      "note": "Private single W-2 and domestic bank interest return with no Schedule B trigger."
+      "note": "One W-2 and domestic interest from one or two original bank statements. The exact total determines whether Schedule B is needed."
     },
     {
       "key": "federal/form-1040-ordinary-unemployment",

@@ -3064,7 +3064,7 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints bank interest on the annual identified Form 1040",
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens both domestic bank statements and prints their combined interest (%s + %s)"
       ],
-      "implementationNote": "Private single W-2 and domestic bank interest return with no Schedule B trigger.",
+      "implementationNote": "One W-2 and domestic interest from one or two original bank statements. The exact total determines whether Schedule B is needed.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,
@@ -13188,7 +13188,7 @@
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::attaches the identified Schedule B only above the exact threshold",
         "tests/apps/web/ordinary-bank-interest-paper.test.ts::requires actual annual foreign account and trust answers above the threshold"
       ],
-      "implementationNote": "One confirmed domestic bank payer above $1,500 with explicit Part III answers.",
+      "implementationNote": "One or two confirmed domestic interest payers above $1,500 in total with annual Part III answers.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

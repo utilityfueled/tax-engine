@@ -32,7 +32,7 @@
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
     "applicationCommit": "3e9c65ac436d2b9d5be3121717f8aae9c689311b",
-    "latestScopedApplicationCommit": "b02ed0ac3",
+    "latestScopedApplicationCommit": "498d9cd4f",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
     "latestFocusedSchoolTabEvidenceKey": "activeContinuation.dec01FocusedSchoolTab",
@@ -476,6 +476,24 @@
       "receipt": ".local/upgrade-evidence/dec02-protected-w2-joint-successor/protected-paper-outcomes.json"
     },
     "dec03IntegratedFamilies": {
+      "twoBanks": {
+        "source": "562524deb",
+        "receipt": ".local/upgrade-evidence/dec03-two-banks/summary.json",
+        "filingCopy": "Sixteen files downloaded on self-host. Matched source Copy B, two payer rows, Schedule B totals and Form 1040 before and after reopening. Source interest of $800.49 plus $700.49 produced $1,501 on line 2b. With $55,000 wages and $4,400 withheld, $255 due in 2025 and $203 in 2026."
+      },
+      "twoEmployeePlans": {
+        "source": "498d9cd4f",
+        "receipt": ".local/upgrade-evidence/dec03-joint-wage-plans/summary.json",
+        "filingCopy": "Married workers with $90,000 combined wages and $15,000 each in a Roth and a traditional plan. With $6,200 withheld, $346 due in 2025 and $243 due in 2026. Physical self-host downloads and locally authenticated hosted summary verified before and after reopening."
+      },
+      "currentPackageAudit": {
+        "receipt": ".local/upgrade-evidence/dec03-dependency-refresh/pnpm-audit.json",
+        "result": "pnpm audit reported no advisories for 550 dependencies. Container and system package checks are tracked separately."
+      },
+      "paCommuterFullSuite": {
+        "receipt": ".local/upgrade-evidence/dec03-pa-2026-commuter-estimate/summary.json",
+        "result": "Final unchanged-timeout run passed 33,980 tests with 96 skips. The four independent Ohio household tests now report separately at 28c488ebf."
+      },
       "twoJobsAndOnePlan": {
         "source": "249a9c8ae",
         "receipt": ".local/upgrade-evidence/dec03-two-jobs-one-plan/summary.json",

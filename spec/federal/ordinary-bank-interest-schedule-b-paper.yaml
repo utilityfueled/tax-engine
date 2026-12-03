@@ -1,22 +1,23 @@
-form: "Schedule B for a single worker with wages and one domestic bank statement"
+form: "Schedule B for a single worker with wages and domestic bank statements"
 fullName: "Identified ordinary interest Schedule B and attached Form 1040"
 taxYear: 2026
 irsReference: "https://www.irs.gov/forms-pubs/about-schedule-b-form-1040"
 reviewStatus: "independent-review-pending"
 notes: |
   Both annual Schedule B forms are final. The 2025 control uses the final
-  Form 1040 tax table. The 2026 Form 1040 amount remains provisional.
+  Form 1040 instructions and tax table. The 2026 tax table is final. The
+  final general Form 1040 instructions and independent review remain outstanding.
 lines:
   - line: "1, 2, 4"
     description: "Report the bank's actual Box 1 interest and test the threshold before rounding."
     formula: |
-      A single payer with no other interest or dividends and no other Schedule B
-      triggers requires Schedule B when the unrounded bank statement exceeds
+      For one or two qualified domestic payers with only interest and no other
+      Schedule B triggers, attach Schedule B when total unrounded interest exceeds
       $1,500. Thus $1,500.00 stays on Form 1040 alone and $1,500.01 also needs
-      Schedule B. Print the taxpayer name and SSN, the actual payer on line
-      1, and its rounded Box 1 amount on lines 1, 2 and 4. With one domestic
-      bank and no excludable bond interest, line 4 carries to Form 1040 line
-      2b. Keep the original Box 1 cents when matching the statement.
+      Schedule B. Print the taxpayer name and SSN. List each payer and its
+      rounded interest separately on line 1. Sum the original amounts including
+      cents, then round the total for line 2. With no excludable bond interest,
+      line 4 carries that total to Form 1040 line 2b.
     irsRef: "https://www.irs.gov/pub/irs-prior/f1040sb--2025.pdf"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::attaches the identified Schedule B only above the exact threshold"
   - line: "7a, 7b, 8"
