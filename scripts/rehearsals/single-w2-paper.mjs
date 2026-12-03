@@ -129,6 +129,7 @@ async function enterReturn(page, source, withholding, separatePaper) {
     ["Do you want $3 to go to the Presidential Election Campaign Fund?", "false"], ["Do you want to name a third-party designee?", "false"],
     ["Did the IRS assign you an IP PIN to use for this return?", "false"], ["Are you preparing this return yourself?", "true"],
     ["I checked the original Copy B against the W-2 information entered above.", "true"],
+    ["Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?", "false"],
     ["I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments.", "true"],
   ]) await choice(question).selectOption(value);
   const confirm = button("Confirm federal paper sources");

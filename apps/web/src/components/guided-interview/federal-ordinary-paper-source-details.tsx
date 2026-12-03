@@ -382,7 +382,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
             </> : hasGuidedEducationPaper(state) ? <OrdinaryLlcPaperFields degree={hasGuidedAotc(state)} year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:hasGuidedAotc(state)?"american-opportunity":undefined}})}/> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
-            : <><BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
+            : <><BooleanFact label="Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?"
+              value={draft.hasQualifyingEicChild ?? null} onChange={hasQualifyingEicChild => edit({ hasQualifyingEicChild })} />
+              <BooleanFact label="I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments."
               value={draft.ordinaryReturnConfirmed} onChange={ordinaryReturnConfirmed => edit({ ordinaryReturnConfirmed })} />
               {state.taxYear && plainWageWithholdingReview && <OrdinaryWithholdingReview year={state.taxYear}
                 value={draft.withholdingReview} onChange={withholdingReview => edit({ withholdingReview })} />}

@@ -9633,7 +9633,8 @@
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::uses ordinary identity address and exact current Copy B amounts for both paper years",
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::holds conflicting incomplete changed and unsupported originals",
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores private paper answers through the ordinary guided controls",
-        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads"
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads",
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::requires the actual EIC child answer on a single wage-only return"
       ],
       "implementationNote": "The guided adapter builds confirmed source and workpaper inputs for the single-W-2 calculator in browser storage.",
       "specExists": true,

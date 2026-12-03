@@ -135,3 +135,13 @@ lines:
       or conflicting cell for review. Use zero only for a verified blank or zero.
     irsRef: "https://www.irs.gov/instructions/i8959; https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/taxtopics/tc608"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::checks %s on the original before confirmation and after reopening"
+  - line: "EIC qualifying child for the single wage-only return"
+    description: "Record the household answer separately from dependency and the election to claim credits."
+    formula: >-
+      For the ordinary single wage-only packet, ask whether the taxpayer has a qualifying child
+      for EIC, including a child the other parent claims as a dependent. A no-dependents answer
+      or a saved general confirmation does not answer this question. A positive or unknown answer
+      requires review before generating the childless wage-only filing copy. On reopen, keep a
+      previously confirmed answer only with its original federal facts.
+    irsRef: "2025 Form 1040 instructions, Child of divorced or separated parents and steps 1 through 4 for line 27a; https://www.irs.gov/instructions/i1040gi"
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::requires the actual EIC child answer on a single wage-only return"

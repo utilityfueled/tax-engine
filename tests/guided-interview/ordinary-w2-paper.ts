@@ -21,6 +21,6 @@ export function ordinaryW2PaperFacts(year: 2025 | 2026) {
     occupation: "Private synthetic job", usMainHomeMoreThanHalfYear: true,
     workAuthorizedAtFiling: year === 2026 ? true : null,
     digitalAssetAnswer: false, presidentialElectionFund: true, thirdPartyDesignee: false,
-    ipPinAssigned: false, selfPrepared: true, ordinaryReturnConfirmed: true,
+    ipPinAssigned: false, selfPrepared: true, ordinaryReturnConfirmed: true, hasQualifyingEicChild: false,
   };
 }

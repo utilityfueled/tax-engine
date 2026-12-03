@@ -137,6 +137,7 @@ it("collects and restores private paper answers through the ordinary guided cont
       ["Are you preparing this return yourself?", "true"],
       ["Is the statutory employee box marked in Box 13 of this W-2?", "false"],
       ["I checked the original Copy B against the W-2 information entered above.", "true"],
+      ["Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?", "false"],
       ["I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments.", "true"],
     ]) await panel.change(label, value);
     await panel.click("Confirm federal paper sources");
@@ -275,5 +276,20 @@ it("keeps private paper details out of the actual conventional review download r
     expect(JSON.stringify(body)).not.toContain("Private synthetic");
   } finally {
     await panel.dispose();
+  }
+});
+
+it("requires the actual EIC child answer on a single wage-only return", () => {
+  for (const year of [2025, 2026] as const) {
+    const state = fixture(year);
+    const draft = paperFacts(year);
+    for (const hasQualifyingEicChild of [true, null, undefined]) {
+      const changed = { ...draft, hasQualifyingEicChild };
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, changed)).toThrow(/qualifying child/i);
+    }
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, hasQualifyingEicChild: false });
+    expect(prepareGuidedFederalOrdinaryPaperReturn(state)).not.toBeNull();
+    const changed = { ...state.federalOrdinaryPaperDraft, hasQualifyingEicChild: true };
+    expect(prepareGuidedFederalOrdinaryPaperReturn({ ...state, federalOrdinaryPaperDraft: changed })).toBeNull();
   }
 });

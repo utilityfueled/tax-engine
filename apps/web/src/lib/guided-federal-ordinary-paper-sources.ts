@@ -78,6 +78,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   ipPinAtPrint?: boolean;
   selfPrepared: boolean | null;
   ordinaryReturnConfirmed: boolean | null;
+  hasQualifyingEicChild?: boolean | null;
   withholdingReview?: OrdinaryWithholdingReviewDraft;
   governmentReturnConfirmed?: boolean | null;
   traditional401k?: GuidedTraditional401kDraft;
@@ -472,11 +473,19 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const usMainHomeMoreThanHalfYear = existingMainHome ?? draft.usMainHomeMoreThanHalfYear;
   const privatePinAtPrint = draft.ipPinAssigned === true && draft.ipPinAtPrint === true && !joint && !headOfHousehold
     && employerIndex === undefined && !traditional401k && !minimumTax && canChoosePrivatePrimaryIpPin(state);
+  const ordinaryWageOnly = employerIndex === undefined && !tuition && !employerHsa && !pension && !homeowner
+    && !cashGift && !retirement && !senior && !overtime && !eic && !eligibleCredit && !businessMode
+    && !studentLoan && !educator && !bankInterest && !dividend && !stockSale && !government;
+  if (ordinaryWageOnly && draft.hasQualifyingEicChild !== false) {
+    throw new Error(draft.hasQualifyingEicChild
+      ? "Review the earned income credit with your qualifying child before preparing this return."
+      : "Answer whether you have a qualifying child for the earned income credit.");
+  }
   if (!occupation || typeof usMainHomeMoreThanHalfYear !== "boolean"
     || (existingMainHome !== null && draft.usMainHomeMoreThanHalfYear !== null && draft.usMainHomeMoreThanHalfYear !== existingMainHome)
     || (taxYear === 2026 && draft.workAuthorizedAtFiling !== true)
     || draft.digitalAssetAnswer !== false || typeof draft.presidentialElectionFund !== "boolean"
-    || draft.thirdPartyDesignee !== false || (draft.ipPinAssigned !== false && !privatePinAtPrint) || draft.selfPrepared !== true || (!tuition && !employerHsa && !pension && !homeowner && !cashGift && !retirement && !senior && !overtime && !eic && !eligibleCredit && !businessMode && !studentLoan && !educator && !bankInterest && !dividend && !stockSale && !government && employerIndex === undefined && draft.ordinaryReturnConfirmed !== true)) {
+    || draft.thirdPartyDesignee !== false || (draft.ipPinAssigned !== false && !privatePinAtPrint) || draft.selfPrepared !== true || (ordinaryWageOnly && draft.ordinaryReturnConfirmed !== true)) {
     throw new Error("Answer each paper question. An IP PIN, a designee, a paid preparer, digital assets or different work status needs another path.");
   }
 
