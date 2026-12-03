@@ -15,6 +15,11 @@ the latest application revision, exact-source runs and open dependencies. The
 
 ## Evidence by taxpayer and distribution
 
+The federal publisher inquiry is prepared and unsent. There is no known
+three-letter software source code. The inquiry asks the IRS to check for an
+existing assignment and confirm the paper-form and Form 1040-V submission steps.
+[IRS Revenue Procedure 2026-31](https://www.irs.gov/irb/2026-44_irb).
+
 - **A couple with one wage earner and one student.** The married couple reopened the actual federal filing copies on self-host. The $2,500 American Opportunity Credit comprised $1,500 nonrefundable and $1,000 refundable. Form 1040 showed $2,354 refunded for 2025 and $2,457 provisionally for 2026. The signed-in local host reopened the same data. Checked 418 positions and marks in the paper packets. The 2026 refundable path still needs final Schedule 3-A and annual instructions. Commit `672d77484`.
 - **An Ohio resident with Pennsylvania withholding.** The employee’s reopened 2025 federal copy showed $75 due on $35,000 of wages. The private PA-40 sought $1,075 withheld in error and left the penalty line blank under the voluntary refund rule. Both distributions restored the same return. The Pennsylvania claim also needs the resident-state return copy. Commit `26096b319`.
 - **A single W-2 with no EIC qualifying child.** The ordinary interview now records the qualifying-child answer separately from dependency. Rehearsed the $23 balance, $477 refund and zero-balance returns on optimized self-host, including a recovery import. The signed-in local host saved and reopened the W-2 return. Commit `313365616`.
