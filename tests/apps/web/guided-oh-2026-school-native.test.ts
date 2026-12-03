@@ -135,3 +135,43 @@ it.each(['2025', 'traditional', 'part_year', 'joint', 'self_employment', 'munici
 it('preserves exact cash zero, malformed grouping and unknown strings', () => { expect(normalizeOhio2026SchoolCash('0')).toBe('0'); expect(normalizeOhio2026SchoolCash('')).toBe(''); expect(normalizeOhio2026SchoolCash('1,0')).toBe('1,0'); expect(normalizeOhio2026SchoolCash('50,000.00')).toBe('50000.00'); const f = complete(); f.draft.employmentOriginals[0].serviceRows[0].wages = '1,0'; expect(() => confirmGuidedOhio2026SchoolSource(f.baseInput, f.draft)).toThrow(); expect(f.draft.employmentOriginals[0].serviceRows[0].wages).toBe('1,0'); });
 it('projects explicitly documented zero withholding and rejects unknown original withholding', () => { const f = ohio2026NativeOriginalFixture(), w = f.baseInput.w2s[0]; if (!w.stateLocalSources)
     throw Error('Actual original local rows required'); w.localTaxWithheld = '0'; w.stateLocalSources.localRows[0].withheld = '0'; const { stateLocalSources: _proof, ...actualW2 } = w; w.stateLocalSources.originalW2 = structuredClone(actualW2); const d = confirmGuidedOhio2026SchoolSource(f.baseInput, captureGuidedOhio2026SchoolOriginals(f.baseInput, enteredOhio2026SchoolDraft())); expect(buildGuidedOhio2026SchoolSource(f.baseInput, d)).toMatchObject({ schoolWithholding: '0', taxLiability: null, payments: null, filingQualified: false }); w.localTaxWithheld = ''; w.stateLocalSources.localRows[0].withheld = ''; const { stateLocalSources: _unknown, ...unknownW2 } = w; w.stateLocalSources.originalW2 = structuredClone(unknownW2); expect(() => confirmGuidedOhio2026SchoolSource(f.baseInput, captureGuidedOhio2026SchoolOriginals(f.baseInput, d))).toThrow(); expect(w.stateLocalSources.localRows[0].withheld).toBe(''); });
+
+it('binds a dated savings statement to the original school records after reopen and holds the annual federal paper copy', async () => {
+    const { buildGuidedOhio2026SchoolBankObservation, confirmGuidedOhio2026SchoolBankObservation, emptyOhio2026SchoolDraft } = await import('@/lib/guided-ohio-2026-school-sources');
+    const { ordinaryW2Interview, ordinaryW2PaperFacts } = await import('../../guided-interview/ordinary-w2-paper');
+    const { emptyStateReturnData, updateSectionData } = await import('@/lib/guided-interview-flow');
+    const { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn, guidedFlowForReviewPdfRequest } = await import('@/lib/guided-federal-ordinary-paper-sources');
+    const f = ohio2026NativeOriginalFixture();
+    const entered = enteredOhio2026SchoolDraft();
+    const cutoff = '2026-11-30';
+    entered.residence.through = cutoff;
+    const owner = entered.residency.owners[0], period = owner?.periods[0], payroll = entered.employmentOriginals[0]?.serviceRows[0];
+    if (!period || !owner?.amounts || !payroll) throw Error('Expected the retained fictional payroll and domicile originals.');
+    period.to = cutoff;
+    Object.assign(owner.amounts.interestDividends, { federalAmount: '1500.01', residentAmount: '1500.01' });
+    Object.assign(payroll, { to: cutoff, paymentDate: cutoff });
+    const statement = { statementReference: 'November cumulative interest', bankName: 'Fictional Savings', accountReference: 'Private savings 1',
+        recipientName: 'Private Employee', from: '2026-01-01', through: cutoff, interest: '1500.01', ordinaryDomesticConfirmed: true, noMoreIncomeOrChangesExpected: true };
+    entered.bankObservation = statement;
+    const captured = captureGuidedOhio2026SchoolOriginals(f.baseInput, entered);
+    const confirmed = confirmGuidedOhio2026SchoolBankObservation(f.baseInput, captured, '2026-12-03');
+    const restored = JSON.parse(JSON.stringify(confirmed));
+    expect(buildGuidedOhio2026SchoolBankObservation(f.baseInput, restored, '2026-12-04')).toMatchObject({ interest: '1500.01', schoolTaxBeforeCredits: '625', filingQualified: false });
+    expect(() => buildGuidedOhio2026SchoolSource(f.baseInput, restored)).toThrow();
+    expect(() => buildGuidedOhio2026SchoolBankObservation(f.baseInput, { ...restored, bankObservation: { ...statement, statementReference: 'Different November statement' } }, '2026-12-04')).toThrow(/stale/);
+    const federal = ordinaryW2Interview(2026);
+    const draft = ordinaryW2PaperFacts(2026);
+    federal.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(federal, draft);
+    expect(prepareGuidedFederalOrdinaryPaperReturn(federal)).not.toBeNull();
+    const stateFacts = { ...emptyStateReturnData, ohio2026SchoolSources: { ...emptyOhio2026SchoolDraft(), bankObservation: statement } };
+    const withObservation = updateSectionData(federal, 'state-return', stateFacts);
+    expect(withObservation.federalOrdinaryPaperDraft?.confirmation).toBeUndefined();
+    expect(prepareGuidedFederalOrdinaryPaperReturn(withObservation)).toBeNull();
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(withObservation, draft)).toThrow(/annual Form 1099-INT/);
+    expect(guidedFlowForReviewPdfRequest(withObservation)?.sectionData['state-return']?.ohio2026SchoolSources).toBeUndefined();
+    const removed = updateSectionData(withObservation, 'state-return', { ...stateFacts, ohio2026SchoolSources: emptyOhio2026SchoolDraft() });
+    expect(prepareGuidedFederalOrdinaryPaperReturn(removed)).toBeNull();
+    // Replay also screens older restored sessions that retained their former confirmation.
+    withObservation.federalOrdinaryPaperDraft = federal.federalOrdinaryPaperDraft;
+    expect(prepareGuidedFederalOrdinaryPaperReturn(withObservation)).toBeNull();
+});

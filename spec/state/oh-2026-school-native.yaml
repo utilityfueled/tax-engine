@@ -10,6 +10,8 @@ notes: |
   Scope is one full-year Ohio resident aged 18–64 filing single, with no
   dependents or other income and regular W-2 wages. Part-year, nonresident,
   joint, self-employment and special compensation require separate methods.
+  The separate year-to-date preparation path accepts one ordinary savings statement
+  and one actual W-2. It cannot produce an annual settlement.
 lines:
   - line: "actual-native-entry"
     description: "Provide selected2026 controls without treating2025 confirmation as a new source method"
@@ -98,3 +100,35 @@ lines:
     testRef: "tests/apps/web/oh-2026-school-native-saved.test.ts::reopens only current and observed Ohio traditional levy originals"
     testRefs:
       - "tests/apps/web/oh-2026-school-native.test.tsx::opens and confirms the Ohio traditional levy from the guided state section"
+  - line: "school-wage-and-bank-observation"
+    description: "A single resident saves one job and one personal savings statement through an actual 2026 cutoff."
+    formula: |
+      Require separately confirmed 2026 Finder, home, payroll, district withholding and
+      the primary owner's ordinary domestic USD savings statement covering January 1
+      through the same observed date. Ohio observed income is the combined wages and
+      taxable interest actually available. For the annual estimate use the sum
+      of the separate rounded wages and taxable interest lines of Form 1040.
+      At $38,500.49 in wages and $1,500.49 in interest, the $40,000 Ohio income
+      retains the $2,400 exemption. Limit the estimated earned district base to
+      employee compensation; a traditional district includes ordinary savings interest
+      in modified AGI, then subtracts the enacted personal exemption. Only display
+      a tax estimate using the annual rules if the resident explicitly expects no other income or
+      changes through December 31. If other income or changes are expected, retain the
+      actual wages, interest, and withholding and leave annual estimates unknown.
+      A December 31 cumulative statement can be reviewed only on or after that date.
+      Never substitute a bank statement for an annual
+      Form 1099-INT, treat the observation as a final return or infer settlement.
+      Adding, editing or removing this income evidence invalidates a prior federal
+      paper confirmation. A saved observation holds the annual federal paper path.
+      Keep all savings originals and their retained confirmation snapshot out of the review PDF request.
+      For $35,000 wages and $1,500.01 interest, combined income rounds to $36,500.
+      The $2,400 exemption leaves a $34,100 traditional base and $341 at Talawanda's
+      1%; the earned base at Amanda-Clearcreek is $35,000 and the levy is $700 at 2%.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5748.01"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+      - "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"
+    testRef: "tests/engine/state/oh-2026-school-bank-observation.test.ts::reconciles the Ohio wage and savings observation to the correct district base"
+    testRefs:
+      - "tests/engine/state/oh-2026-school-bank-observation.test.ts::uses the separate federal income lines at the Ohio exemption boundary"
+      - "tests/apps/web/guided-oh-2026-school-native.test.ts::binds a dated savings statement to the original school records after reopen and holds the annual federal paper copy"

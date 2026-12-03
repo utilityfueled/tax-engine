@@ -3334,6 +3334,9 @@ export function updateSectionData(
   } : undefined;
   const ohio2026SchoolChanged=incomingStateReturn&&guidedSourceValuesChanged(ohio2026SchoolActualValues(ohioStateReturn?.ohio2026SchoolSources),ohio2026SchoolActualValues(incomingStateReturn.ohio2026SchoolSources));
   const incomingSchool = incomingStateReturn?.ohio2026SchoolSources;
+  const changedSavingsObservation = incomingStateReturn && guidedSourceValuesChanged(
+    ohioStateReturn?.ohio2026SchoolSources?.bankObservation, incomingSchool?.bankObservation,
+  );
   // The traditional levy stops before payments. Earned-school settlement still depends on the IT 1040 account.
   const independentOhioPayments = incomingSchool?.traditionalLevy && incomingSchool.residence.finder.taxBase === 'traditional'
     ? { ohioPayments: undefined } : {};
@@ -3395,9 +3398,9 @@ export function updateSectionData(
   const nextState: GuidedFlowState = {
     ...state,
     ...(addedLlcSources ? { factsVersion: LLC_YEAR_FACTS_VERSION } : {}),
-    ...(state.federalOrdinaryPaperDraft?.confirmation && sectionId !== "state-return"
+    ...(state.federalOrdinaryPaperDraft?.confirmation && (changedSavingsObservation || (sectionId !== "state-return"
       && (guidedSourceValuesChanged(state.sectionData[sectionId as keyof SectionDataMap], data)
-        || (sectionId === "personal-info" && formerPersonal?.dependentCountConfirmedForYear !== nextPersonal?.dependentCountConfirmedForYear)) ? {
+        || (sectionId === "personal-info" && formerPersonal?.dependentCountConfirmedForYear !== nextPersonal?.dependentCountConfirmedForYear)))) ? {
         federalOrdinaryPaperDraft: { ...state.federalOrdinaryPaperDraft, confirmation: undefined },
       } : {}),
     sectionData: {

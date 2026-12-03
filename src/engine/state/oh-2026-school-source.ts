@@ -4,7 +4,8 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { TaxpayerSchema, StandardDeductionFactsSchema, type TaxYearInput } from '@/models/inputs.js';
 import { OhioResidencyFactsSchema, ohioNrcCategories } from '@/models/ohio-residency.js';
-import { Ohio2026SchoolSourcesSchema } from '@/models/ohio-2026-school-sources.js';
+import { calculateOhio2026Baseline } from './oh-2026-baseline.js';
+import { Ohio2026SchoolSourcesSchema, OhioSchoolSavingsStatementSchema } from '@/models/ohio-2026-school-sources.js';
 import { calculateW2StateLocalSources } from '@/engine/forms/w2-state-local.js';
 import { lookupOhio2026SchoolDistrict, OHIO_2026_SCHOOL_CATALOG } from './oh-2026-school-catalog.js';
 const Exact = Decimal.clone({ precision: 128, rounding: Decimal.ROUND_HALF_UP });
@@ -73,7 +74,34 @@ export function readOhio2026TraditionalSchoolOriginals(input: TaxYearInput, raw:
     return { districtCode: district.code, rate: district.rate, residentCompensation: wages };
 }
 
-function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allowSenior: boolean, taxBase: 'earned' | 'traditional', observedThrough?: string) {
+/** Through-date records support a before-credit estimate only, without opening annual settlement. */
+export function calculateOhio2026SchoolBankObservation(input: TaxYearInput, raw: unknown, statement: unknown, observedOn: string) {
+    const bank = OhioSchoolSavingsStatementSchema.parse(statement);
+    const sources = Ohio2026SchoolSourcesSchema.parse(raw);
+    const person = input.taxpayer.primary;
+    const matchesName = bank.recipientName.trim().replace(/\s+/g, ' ').toUpperCase() ===
+        [person.firstName, person.lastName].map(part => part.trim()).join(' ').toUpperCase();
+    const interest = cash(bank.interest);
+    if (!matchesName || bank.from !== '2026-01-01' || bank.through < bank.from || bank.through > '2026-12-31' ||
+        day(bank.through) > day(observedOn) || interest.lte(0))
+        fail('Enter the primary taxpayer’s actual 2026 savings statement, positive interest and completed coverage dates.');
+    if (input.w2s.length !== 1 || input.ohioPayments || input.ohioResidency?.unemploymentPaymentSource || input.ohioResidency?.unemploymentPaymentSchedule)
+        fail('The estimate supports one ordinary Ohio employer and one savings account.');
+    const { district, wages, withheld } = qualifyOhio2026SchoolSource(input, sources, false, sources.residence.finder.taxBase, observedOn, { through: bank.through, interest });
+    const reportedWages = wages.toDecimalPlaces(0);
+    const combined = reportedWages.plus(interest.toDecimalPlaces(0));
+    const observed = { through: bank.through, districtCode: district.code, districtName: district.name, taxBase: district.taxBase, rate: district.rate,
+        wages: wages.toFixed(), interest: interest.toFixed(), combinedIncome: combined.toFixed(), schoolWithholding: withheld.toFixed(), filingQualified: false as const };
+    if (!bank.noMoreIncomeOrChangesExpected) return { ...observed, exemptions: null, stateTaxBeforeCredits: null, schoolTaxableIncome: null, schoolTaxBeforeCredits: null };
+    const baseline = calculateOhio2026Baseline({ taxYear: 2026, filingStatus: 'single', ohioAdjustedGrossIncome: combined.toFixed(), eligibleExemptions: 1,
+        businessIncomeDeduction: '0', qualifyingCapitalGainsAndPayrollDeduction: '0', taxableBusinessIncome: '0', precedingCredits: '0', primaryQualifyingIncome: wages.toFixed() });
+    const schoolBase = district.taxBase === 'earned' ? reportedWages : baseline.taxableNonbusinessIncome;
+    return { ...observed, exemptions: baseline.exemptions.toFixed(), stateTaxBeforeCredits: baseline.nonbusinessTax.toFixed(),
+        schoolTaxableIncome: schoolBase.toFixed(), schoolTaxBeforeCredits: schoolBase.times(district.rate).toFixed(0) };
+}
+
+function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allowSenior: boolean, taxBase: 'earned' | 'traditional', observedThrough?: string, observation?: { through: string; interest: Decimal }) {
+    const coverageEnd = observation?.through ?? '2026-12-31';
     const { scheduleBPartThree: _disclosure, ...input } = taxInput;
     const parsed = Ohio2026SchoolSourcesSchema.safeParse(raw), taxpayer = TaxpayerSchema.strict().safeParse(input.taxpayer), resident = OhioResidencyFactsSchema.safeParse(input.ohioResidency), standard = StandardDeductionFactsSchema.strict().safeParse(input.standardDeductionFacts);
     if (!parsed.success || !taxpayer.success || !resident.success || !standard.success)
@@ -111,7 +139,7 @@ function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allow
     const lookupDate = day(f.lookupDate);
     if (observedThrough !== undefined && lookupDate > day(observedThrough))
         fail('actual Finder lookup date cannot be after the observation date');
-    if (r.from !== '2026-01-01' || r.through !== '2026-12-31' || f.lookupDate < '2026-01-01' || t.address.state !== 'OH' || digest(r.originalAddress) !== digest(t.address) || digest(f.originalAddress) !== digest(t.address))
+    if (r.from !== '2026-01-01' || r.through !== coverageEnd || f.lookupDate < '2026-01-01' || t.address.state !== 'OH' || digest(r.originalAddress) !== digest(t.address) || digest(f.originalAddress) !== digest(t.address))
         fail('actual full-year Ohio address and year-specific Finder original required');
     const district = lookupOhio2026SchoolDistrict(2026, r.districtCode);
     if (!district || district.taxBase !== taxBase || f.districtCode !== district.code || f.districtName !== district.name || f.rate !== district.rate || f.taxBase !== district.taxBase)
@@ -181,19 +209,19 @@ function qualifyOhio2026SchoolSource(taxInput: TaxYearInput, raw: unknown, allow
                 fail('duplicate original payroll');
             documentIds.add(`id:${id}`);
             documentIds.add(`ref:${ref}`);
-            if (from !== next || to < from || row.to > '2026-12-31' || row.paymentDate > '2026-12-31' || paid < to || row.serviceState !== 'OH')
+            if (from !== next || to < from || row.to > coverageEnd || row.paymentDate > coverageEnd || paid < to || row.serviceState !== 'OH')
                 fail('complete current2026 ordinary Ohio payroll periods required');
             originalWages = originalWages.plus(cash(row.wages));
             next = to + 86400000;
         }
-        if (next !== day('2027-01-01') || !originalWages.eq(cash(w.wages)))
+        if (next !== day(coverageEnd) + 86400000 || !originalWages.eq(cash(w.wages)))
             fail('complete actual original payroll wages differ');
         wages = wages.plus(originalWages);
     }
     if (!owner.amounts || !owner.stateAdditions || !owner.stateDeductions || owner.stateAdditions.length || owner.stateDeductions.length)
         fail('complete actual zero state adjustments required');
     for (const category of ohioNrcCategories) {
-        const a = owner.amounts[category], expected = category === 'wages' ? wages : new Exact(0);
+        const a = owner.amounts[category], expected = category === 'wages' ? wages : category === 'interestDividends' && observation ? observation.interest : new Exact(0);
         if (!cash(a.federalAmount).eq(expected) || !cash(a.residentAmount).eq(expected) || !cash(a.nonresidentOhioAmount).isZero())
             fail('actual full-year wage categories differ');
     }

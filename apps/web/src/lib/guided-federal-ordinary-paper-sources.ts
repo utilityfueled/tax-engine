@@ -240,6 +240,9 @@ export function hasGuidedEducatorPaperFacts(state: GuidedFlowState): boolean {
 }
 
 function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, employerIndex?: 0 | 1, joint = false, headOfHousehold = false) {
+  if (state.sectionData["state-return"]?.ohio2026SchoolSources?.bankObservation) {
+    throw new Error("Enter the annual Form 1099-INT and remove the year-to-date Ohio savings observation before preparing federal paper copies.");
+  }
   const taxYear = state.taxYear;
   if ((taxYear !== 2025 && taxYear !== 2026) || !canCollectGuidedFederalOrdinaryPaperSources(state) || (joint ? state.segmentation.filingStatus !== "mfj" : state.segmentation.filingStatus !== (headOfHousehold ? "hoh" : "single"))) {
     throw new Error("This paper source check supports a single filer with one ordinary W-2.");
@@ -905,7 +908,14 @@ export function prepareGuidedFederalEducatorPaperReturn(state: GuidedFlowState) 
 export function guidedFlowForReviewPdfRequest(state: GuidedFlowState | null): GuidedFlowState | null {
   if (!state) return null;
   const { federalOrdinaryPaperDraft: _privatePaper, ...review } = state;
-  return { ...review, sectionData: { ...review.sectionData, "personal-info": withoutPrivateShortAccountingPeriod(review.sectionData["personal-info"]) } };
+  const sections = { ...review.sectionData, "personal-info": withoutPrivateShortAccountingPeriod(review.sectionData["personal-info"]) };
+  const stateReturn = sections["state-return"];
+  if (stateReturn?.ohio2026SchoolSources) {
+    // The federal review PDF has no use for the private school sources or prior confirmation snapshots.
+    const { ohio2026SchoolSources: _privateSchool, ...otherStateFacts } = stateReturn;
+    sections["state-return"] = otherStateFacts;
+  }
+  return { ...review, sectionData: sections };
 }
 
 function employerHsaInputs(state:GuidedFlowState,paper:GuidedFederalOrdinaryPaperSources, employerHsa:NonNullable<GuidedFederalOrdinaryPaperSources["employerHsa"]>) {

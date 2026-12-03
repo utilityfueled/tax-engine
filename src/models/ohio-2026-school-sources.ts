@@ -17,3 +17,10 @@ export const Ohio2026SchoolSourcesSchema = z.object({
         localRows: z.array(z.object({ printedRow: z.number().int().min(1).max(2), sourceReference: ref, classification: z.literal('school_district'), districtCode: code }).strict()).max(1) }).strict()).min(1).max(20),
 }).strict();
 export type Ohio2026SchoolSources = z.infer<typeof Ohio2026SchoolSourcesSchema>;
+
+/** A dated deposit statement with interest available to its owner, before an annual 1099-INT. */
+export const OhioSchoolSavingsStatementSchema = z.strictObject({
+    statementReference: ref, bankName: ref, accountReference: ref, recipientName: ref,
+    from: date, through: date, interest: z.string().regex(/^\d{1,15}(?:\.\d{1,2})?$/),
+    ordinaryDomesticConfirmed: z.literal(true), noMoreIncomeOrChangesExpected: z.boolean(),
+});
