@@ -78,6 +78,9 @@ it("checks the original Ohio retirement amount before transferring the reported 
   expect(() => reportedFederalRetirementResult(input, reported, {asOfDate: "2026-04-10"})).toThrow(/current/);
   const redacted = redactReviewIdentifiers(reported);
   expect(reportedFederalRetirementResult(redactReviewIdentifiers(input), redacted)).toBe(redacted);
+  const otherSsn = {...input, taxpayer: {...input.taxpayer, primary: {...input.taxpayer.primary, ssn: "900-00-1234"}}};
+  expect(redactReviewIdentifiers(otherSsn)).toEqual(redactReviewIdentifiers(input));
+  expect(() => reportedFederalRetirementResult(redactReviewIdentifiers(otherSsn), redacted)).toThrow(/current/);
   const changedIdentity = {...input, taxpayer: {...input.taxpayer, primary: {...input.taxpayer.primary, lastName: "Changed"}}};
   expect(() => reportedFederalRetirementResult(changedIdentity, reported)).toThrow(/current|stale/);
   expect(() => reportedFederalRetirementResult(input, {...reported, totalTax: reported.totalTax.plus(1)})).toThrow(/current|stale/);

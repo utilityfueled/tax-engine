@@ -281,7 +281,7 @@ export function requiresOhioSchoolScheduleAPaymentProof(input: TaxYearInput): bo
     || !knownZero(payments.account?.priorCreditApplied);
 }
 
-import { federalRetirementProof, retirementCalculationDigest } from "./federal-retirement-reporting.js";
+import { federalRetirementProof, originalRetirementInputDigest, retirementCalculationDigest } from "./federal-retirement-reporting.js";
 import { redactReviewIdentifiers } from "@/pdf/redact-review-identifiers.js";
 
 interface FederalCalculationContext {
@@ -315,6 +315,7 @@ function retirementFederalMaterial(result: TaxReturnResult) {
 function bindRetirementCalculation(input: TaxYearInput, result: TaxReturnResult, context?: FederalCalculationContext): TaxReturnResult {
   const reported = context?.retirementIncomeReporting === "whole-dollars";
   if (!fractionalRetirementIncome(result) || !reported && context?.asOfDate === undefined) return result;
+  if (reported && originalRetirementInputDigest(input)) throw new Error("The original retirement sources are required before redacting this paper calculation.");
   const bound: TaxReturnResult = reported ? {...result, retirementIncomeReporting: "whole-dollars"} : result;
   const federal = retirementFederalMaterial(bound);
   const token = Object.freeze({});
@@ -335,7 +336,7 @@ function currentRetirementProof(input: TaxYearInput, result: TaxReturnResult, co
   const federal = retirementCalculationDigest(retirementFederalMaterial(result));
   if (!proof || proof.reported !== reported || context?.asOfDate !== undefined && context.asOfDate !== proof.asOfDate
     || !(source === proof.source && (federal === proof.result || federal === proof.redactedResult)
-      || source === proof.redactedSource && federal === proof.redactedResult)) {
+      || source === proof.redactedSource && originalRetirementInputDigest(input) === proof.source && federal === proof.redactedResult)) {
     throw new Error("The federal retirement calculation differs from the current original return.");
   }
   return proof;
