@@ -73,7 +73,7 @@ lines:
       refund-claim window and preserves the department's separate penalty notice.
     sources:
       - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
-    testRef: "tests/apps/web/saved-ohio-joint-w2-paper.test.ts::reopens the 2025 Ohio joint one-earner return"
+    testRef: "tests/apps/web/saved-ohio-joint-w2-paper.test.ts::reopens the 2025 Ohio joint one-earner return for %s wages of $%s"
   - line: "joint-two-earners"
     description: "A full-year resident married couple with one ordinary Ohio W-2 each"
     formula: |

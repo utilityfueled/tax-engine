@@ -73,17 +73,17 @@ function family(earner: "primary" | "spouse", wages: string) {
   };
   return { state, paper, today };
 }
-it("reopens the 2025 Ohio joint one-earner return", async () => {
-  for (const earner of ["primary", "spouse"] as const) for (const wages of ["35000", "34250"]) {
-    const { state, paper, today } = family(earner, wages), workspace = createWorkspaceRecord("oh-joint-" + earner); workspace.returnSummary.targetTaxYear = 2025;
-    const args = { state: saveAndReopen(workspace.id, state), workspace, cacheWorkspaceId: null, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), observedThrough: today, paper };
-    const result = await prepareSavedOhioW2PaperPacket(args);
-    expect([result.refund, result.pageCount]).toEqual(wages === "35000" ? ["144", 4] : ["204", 6]);
-    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", [
-      "tests/pdf/verify-oh-private-w2-cells.py", "forms/blank/2025/oh-it1040-bundle.pdf", "--joint", wages, earner,
-    ], { input: result.packet });
-    await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...paper, ssn: earner === "primary" ? "234-56-7888" : "111-22-3333" } })).rejects.toThrow(/employee|identity/i);
-  }
+it.each([
+  ["primary", "35000"], ["primary", "34250"], ["spouse", "35000"], ["spouse", "34250"],
+] as const)("reopens the 2025 Ohio joint one-earner return for %s wages of $%s", async (earner, wages) => {
+  const { state, paper, today } = family(earner, wages), workspace = createWorkspaceRecord("oh-joint-" + earner); workspace.returnSummary.targetTaxYear = 2025;
+  const args = { state: saveAndReopen(workspace.id, state), workspace, cacheWorkspaceId: null, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"), observedThrough: today, paper };
+  const result = await prepareSavedOhioW2PaperPacket(args);
+  expect([result.refund, result.pageCount]).toEqual(wages === "35000" ? ["144", 4] : ["204", 6]);
+  execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", [
+    "tests/pdf/verify-oh-private-w2-cells.py", "forms/blank/2025/oh-it1040-bundle.pdf", "--joint", wages, earner,
+  ], { input: result.packet });
+  await expect(prepareSavedOhioW2PaperPacket({ ...args, paper: { ...paper, ssn: earner === "primary" ? "234-56-7888" : "111-22-3333" } })).rejects.toThrow(/employee|identity/i);
 });
 
 it("holds a stale household, missing second residence, unconfirmed no-income spouse or changed tax year", async () => {
