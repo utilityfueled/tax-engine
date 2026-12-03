@@ -293,6 +293,7 @@ const dividendOriginals = z.union([
 
 const bankSourcesSchema = sourcesSchema.extend({bankInterest: SingleFilerBankInterestSchema, scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()});
 const bankWorkpaperSchema = workpaperSchema.omit({onlyOrdinaryWagesAndWithholdingConfirmed: true}).extend({
+  traditional401k: Traditional401kWorkpaperSchema.optional(),
   onlyWagesAndDomesticBankInterestConfirmed: z.literal(true),
   noScheduleBTriggersConfirmed: z.literal(true).optional(),
   noOtherScheduleBTriggersConfirmed: z.literal(true).optional(),
@@ -503,9 +504,20 @@ export function calculateOrdinaryW2WithBankInterest(rawSources: unknown, rawWork
       sources.bankInterest.taxYear !== originals.taxYear || JSON.stringify(record.record) !== JSON.stringify(sources.bankInterest)) {
     throw new Error("Reconcile the bank statement with the actual taxpayer, year and interest source.");
   }
+  if (originals.traditional401k) {
+    if (originals.traditional401k.planSourceReference === record.sourceReference) {
+      throw new Error("Identify the employer plan record separately from the bank statement.");
+    }
+    verifyOrdinaryW2TraditionalDeferral(originals.taxYear, sources.w2.wages, sources.w2,
+      originals.originalW2.sourceReference, originals.traditional401k);
+  }
   const form1040 = projectOrdinaryW2(sources, originals, observedThrough, {
     bankInterest: taxableInterest, earlyWithdrawalPenalty: penalty.gt(0) ? roundDollar(penalty) : undefined,
+    traditionalDeferral: Boolean(originals.traditional401k),
   });
+  if (originals.traditional401k && !saverCreditRateAtIncome("single", d(form1040.lines["11b"]), originals.taxYear).isZero()) {
+    throw new Error("Review eligibility and actual contributions on Form 8880 before preparing this return.");
+  }
   const adjustment = form1040.lines["10"];
   const schedule1 = penalty.gt(0) ? { lines: { "9": "0", "10": "0", "11": "0", "18": adjustment, "25": "0", "26": adjustment } } : undefined;
   return { ...form1040, schedule1 };

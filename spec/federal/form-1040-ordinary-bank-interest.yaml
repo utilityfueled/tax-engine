@@ -63,3 +63,19 @@ lines:
       required when the taxpayer has confirmed there is no other trigger.
     irsRef: "https://www.irs.gov/publications/p550; https://www.irs.gov/instructions/i1040gi"
     testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::prints a verified CD penalty with zero current-year interest after reopening"
+  - line: "employee-plan-and-savings"
+    description: "One single employee's ordinary employer retirement deferrals and domestic savings interest"
+    formula: |
+      Use W-2 Box 1 once. Reconcile the employee's separately identified annual
+      plan statement against the original W-2 codes and annual limits. Reconcile
+      the separately identified bank statement and apply the same Schedule B
+      threshold and reporting rules. Use the actual Form 1040 AGI, including
+      taxable interest and any supported CD penalty, to test the Saver's Credit
+      threshold. If Form 8880 might apply, require that separate calculation.
+      At $55,000 taxable wages, $250 domestic savings interest and $4,400 withheld,
+      the single worker owes $105 in 2025 or $53 in 2026. The $3,000 elective
+      deferral is already reflected in taxable wages. With no MAGI addbacks, a
+      single worker at $39,500 (2025) or $40,250 (2026) still needs the Form
+      8880 check. One dollar above that limit, the credit rate is zero.
+    irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/instructions/i1040sb; https://www.irs.gov/forms-pubs/about-form-8880; https://www.irs.gov/publications/p505"
+    testRef: "tests/apps/web/ordinary-bank-interest-paper.test.ts::reopens the employee's plan statement and savings interest as one return"

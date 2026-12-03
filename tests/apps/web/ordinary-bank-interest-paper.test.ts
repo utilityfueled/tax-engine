@@ -319,3 +319,49 @@ describe.each([2025, 2026] as const)("Bank time deposit for %i", year => {
     }
   });
 });
+
+it("reopens the employee's plan statement and savings interest as one return", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = interestCase(year, "250.00");
+    const w2 = state.sectionData["income-w2"]?.entries[0];
+    assert.ok(w2);
+    Object.assign(w2, { wages: "55000", federalWithheld: "4400", box12CodeD: "3000",
+      socialSecurityWages: "58000", socialSecurityWithheld: "3596", medicareWages: "58000", medicareWithheld: "841" });
+    const plan = { plan: "traditional-non-simple-401k" as const, planSourceReference: "Annual employer plan record",
+      totalElectiveDeferrals: "3000", onlyPlanConfirmed: true, noExcessOrCorrectiveDistributionsConfirmed: true };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: plan });
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const inputs = prepareGuidedFederalBankInterestReturn(reopened);
+    assert.ok(inputs);
+    expect(prepareGuidedFederalOrdinaryPaperReturn(reopened)).toBeNull();
+    const result = calculateOrdinaryW2WithBankInterest(inputs.sources, inputs.workpaper, "2026-12-03");
+    expect(result.lines).toMatchObject({ "1a": "55000", "2b": "250", "11b": "55250", "16": year === 2025 ? "4505" : "4453", "25a": "4400", "37": year === 2025 ? "105" : "53" });
+    const workspace = createWorkspaceRecord("employee-with-bank-interest");
+    workspace.returnSummary.targetTaxYear = year;
+    const packet = await prepareSavedBankInterestPaperPacket({ state: reopened, workspace, cacheWorkspaceId: null,
+      observedThrough: "2026-12-03", template: await readFile(`forms/blank/${year}/f1040.pdf`) });
+    const [front, back] = await printedRows(packet.form1040, [1, 2]);
+    expect([cell(front, 504, 330), cell(front, 504, 210), cell(front, 504, 30)]).toEqual(["55000", "250", "55250"]);
+    const previousYear = year === 2025;
+    expect([cell(back, 504, previousYear ? 636 : 624), cell(back, 504, previousYear ? 624 : 612),
+      cell(back, 504, previousYear ? 312 : 270), cell(back, 504, previousYear ? 228 : 198)])
+      .toEqual(previousYear ? ["39500", "4505", "4400", "105"] : ["39150", "4453", "4400", "53"]);
+    expect(() => calculateOrdinaryW2WithBankInterest(inputs.sources, { ...inputs.workpaper, traditional401k: undefined }, "2026-12-03")).toThrow();
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: { ...plan, planSourceReference: draft.bankStatementReference } })).toThrow();
+    Object.assign(w2, { wages: "35000", federalWithheld: "2000", socialSecurityWages: "38000", socialSecurityWithheld: "2356",
+      medicareWages: "38000", medicareWithheld: "551" });
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, traditional401k: plan })).toThrow(/retirement savings|Form 8880/i);
+    const bank = state.sectionData["income-investments"]?.interestEntries[0];
+    assert.ok(bank);
+    const thresholdInterest = year === 2025 ? "4500" : "5250";
+    state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: {
+      [year]: { hasForeignAccounts: false, hasForeignTrust: false },
+    } };
+    const scheduled = { ...draft, traditional401k: plan };
+    bank.interestIncome = thresholdInterest + ".49";
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, scheduled)).toThrow(/Form 8880/);
+    bank.interestIncome = thresholdInterest + ".50";
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, scheduled)).not.toThrow();
+  }
+});

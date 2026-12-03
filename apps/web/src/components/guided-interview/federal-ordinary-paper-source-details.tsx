@@ -25,7 +25,7 @@ import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
-import { isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
+import { canConfirmSingleEmployeePlan, isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
 import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fields";
 import { needsSingleWageMinimumTaxCheck } from "@/lib/guided-w2-minimum-tax";
 import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
@@ -285,7 +285,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           </div>
           {needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages) &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
-          {((isSingleWagePlanReturn(state, payroll.length) && ordinaryPlanPayrollFields.map(field => payroll[0]?.[field]).some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
+          {((canConfirmSingleEmployeePlan(state, payroll.length) && ordinaryPlanPayrollFields.map(field => payroll[0]?.[field]).some(amount => amount?.trim() && !/^0+(?:\.0+)?$/u.test(amount.trim()))) || draft.traditional401k) &&
             <Traditional401kPaperFields value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
           {(hasGuidedDependentStudentFacts(state) || draft.dependentStudent) && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
           {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields retirement={retirement} value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}

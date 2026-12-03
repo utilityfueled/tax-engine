@@ -496,7 +496,7 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
   } else if (sources.saverCredit) {
     const candidate = saverInputs(state, sources, sources.saverCredit);
     calculateOrdinaryW2Form1040WithSaverCredit(candidate.sources, candidate.workpaper, currentLocalCivilDate());
-  } else if (sources.traditional401k || sources.dependentStudent) {
+  } else if ((sources.traditional401k && !sources.bankInterest) || sources.dependentStudent) {
     const candidate = payrollInputs(state, sources);
     calculateOrdinaryW2Form1040(candidate.sources, candidate.workpaper, currentLocalCivilDate());
   }

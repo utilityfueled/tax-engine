@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { Traditional401kWorkpaperSchema, ordinaryPlanPayrollFields, verifyOrdinaryW2TraditionalDeferral, type OrdinaryPlanPayroll } from "@/engine/forms/ordinary-w2-traditional-401k";
 import type { GuidedFlowState } from "./guided-interview-flow";
+import { hasGuidedBankInterestPaperFacts } from "./guided-bank-interest-paper";
 
 export interface GuidedTraditional401kDraft {
   plan?: "" | "traditional-non-simple-401k" | "non-simple-401k-with-designated-roth" | "traditional-403b" | "403b-with-designated-roth" | "governmental-457b-roth-only" | "other";
@@ -17,11 +18,16 @@ export function isSingleWagePlanReturn(state: GuidedFlowState, wageCount: number
     && state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0;
 }
 
+export function canConfirmSingleEmployeePlan(state: GuidedFlowState, wageCount: number) {
+  return isSingleWagePlanReturn(state, wageCount) ||
+    (wageCount === 1 && !state.segmentation.lifeEvents.length && hasGuidedBankInterestPaperFacts(state));
+}
+
 export function readTraditional401kPlan(state: GuidedFlowState, wageCount: number, payroll: OrdinaryPlanPayroll & { wages: string }, originalReference: string, draft?: GuidedTraditional401kDraft) {
   if (!draft && ordinaryPlanPayrollFields.every(field => new Decimal(payroll[field] ?? "0").isZero())) return undefined;
   const recorded = draft?.totalElectiveDeferrals?.trim() ?? "";
   const checked = Traditional401kWorkpaperSchema.safeParse({ ...draft, totalElectiveDeferrals: recorded.replaceAll(",", "") });
-  if (!isSingleWagePlanReturn(state, wageCount) || !checked.success || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(recorded)) {
+  if (!canConfirmSingleEmployeePlan(state, wageCount) || !checked.success || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(recorded)) {
     throw new Error("Review the plan type, annual deferrals and corrections on the employer plan record.");
   }
   if (state.taxYear !== 2025 && state.taxYear !== 2026) throw new Error("Select the year of the employer plan record.");
