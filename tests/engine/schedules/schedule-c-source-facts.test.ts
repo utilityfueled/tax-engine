@@ -7,6 +7,18 @@ const facts=(input:ReturnType<typeof scheduleCSourceFixture>)=>(input.scheduleC!
 it('deducts classified actual aggregate interest once and conserves other expense reclassification',()=>{
  const input=scheduleCSourceFixture(),r=calculateScheduleC(input,input.scheduleC);expect(r.totalExpenses.toFixed()).toBe('1500');expect(r.netProfit.toFixed()).toBe('38500');expect(r.lines.find(x=>x.line==='16a')?.value.toFixed()).toBe('300.1');expect(r.lines.find(x=>x.line==='16b')?.value.toFixed()).toBe('699.9');expect(input.scheduleC!.expenses!.businessInterest).toBe('1000');
 });
+it('labels 2026 vehicle loan interest separately from other business interest', () => {
+  const input = scheduleCSourceFixture(2026);
+  const result = calculateScheduleC(input, input.scheduleC);
+  const vehicle = result.lines.find(({ line }) => line === '16b');
+  const other = result.lines.find(({ line }) => line === '16c');
+
+  expect(vehicle?.description).toBe('Vehicle loan interest');
+  expect(vehicle?.value.toFixed(2)).toBe('200.20');
+  expect(other?.description).toBe('Other business interest');
+  expect(other?.value.toFixed(2)).toBe('499.70');
+  expect(result.totalExpenses.toFixed(2)).toBe('1500.00');
+});
 it('rejects missing interest eligibility classification and double count sources',()=>{
  const cases=[(p:typeof scheduleCSourceFacts)=>{p.sourceFactsConfirmed=false;},(p:typeof scheduleCSourceFacts)=>{p.sourceTaxYear=2024;},(p:typeof scheduleCSourceFacts)=>{p.interest.mortgageInterest='';},(p:typeof scheduleCSourceFacts)=>{p.interest.otherExpensesExcludingInterest='1500';},(p:typeof scheduleCSourceFacts)=>{p.interest.reclassification.remainingOtherExpenses='600';},(p:typeof scheduleCSourceFacts)=>{p.interest.grossReceiptsException.notTaxShelterConfirmed=false;},(p:typeof scheduleCSourceFacts)=>{p.interest.grossReceiptsException.noPriorDisallowedInterestOrPartnershipEbieConfirmed=false;},(p:typeof scheduleCSourceFacts)=>{p.interest.grossReceiptsException.history.pop();},(p:typeof scheduleCSourceFacts)=>{p.interest.grossReceiptsException.history[0].fullTaxYearConfirmed=false;},(p:typeof scheduleCSourceFacts)=>{p.interest.grossReceiptsException.history[0].grossReceipts='93000000.01';},(p:typeof scheduleCSourceFacts)=>{p.interest.noPersonalOrSchedule1AInterestConfirmed=false;},(p:typeof scheduleCSourceFacts)=>{p.interest.mortgageBank1098OrSimilarStatementConfirmed=false;}];
  for(const mutate of cases){const input=scheduleCSourceFixture();mutate(facts(input));expect(()=>calculateScheduleC(input,input.scheduleC)).toThrow(/interest|source|expense|receipts/i);}

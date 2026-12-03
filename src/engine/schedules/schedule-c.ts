@@ -350,8 +350,12 @@ export function calculateScheduleC(
     totalExpenses = add(totalExpenses, sources.interestTotal);
     expenseBreakdown["Business interest"]=sources.interestTotal;
     audit.record("Sched C","16a","Business mortgage interest reported on actual1098 or similar",sources.mortgage,"Actual eligible business mortgage source");
-    audit.record("Sched C","16b","Other business interest",input.taxpayer.taxYear===2026?sources.vehicle:sources.vehicle.plus(sources.other),"Actual source-year interest classification");
-    if(input.taxpayer.taxYear===2026)audit.record("Sched C","16c","Other business interest",sources.other,"Actual 2026 other-interest source");
+    if (input.taxpayer.taxYear === 2026) {
+      audit.record("Sched C", "16b", "Vehicle loan interest", sources.vehicle, "Actual 2026 vehicle loan interest source");
+      audit.record("Sched C", "16c", "Other business interest", sources.other, "Actual 2026 other-interest source");
+    } else {
+      audit.record("Sched C", "16b", "Other business interest", sources.vehicle.plus(sources.other), "Actual source-year interest classification");
+    }
   }
   totalExpenses = add(totalExpenses, addExpense("17", "Legal and professional", expenses.legalAndProfessional));
   totalExpenses = add(totalExpenses, addExpense("18", "Office expense", expenses.officeExpense));

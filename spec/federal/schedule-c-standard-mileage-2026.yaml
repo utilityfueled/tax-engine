@@ -15,9 +15,9 @@ sources:
   - url: "https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf"
     revision: "Final 2026 Schedule C, lines 9 and 43–47"
     retrieved: "2026-11-13"
-  - url: "https://www.irs.gov/pub/irs-dft/i1040sc--dft.pdf"
-    revision: "October 8 draft 2026 Schedule C instructions, line 9"
-    retrieved: "2026-11-13"
+  - url: "https://www.irs.gov/pub/irs-pdf/i1040sc.pdf"
+    revision: "Final 2026 Schedule C instructions, line 9 and lines 16a–16c"
+    retrieved: "2026-12-03"
 reviewStatus: "independent human review and filing qualification pending"
 lines:
   - line: "9"

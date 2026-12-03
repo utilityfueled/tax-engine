@@ -7,8 +7,12 @@ retrievedAt: "2026-11-20T10:58:54Z"
 notes: |
   Disabled physical candidate for the final annual form. Use one form per
   trade or business under which an insurance plan is established. Calculation
-  and original-source eligibility are specified in form-7206.yaml. The
-  instructions and parent form are separate qualification dependencies.
+  and original-source eligibility are specified in form-7206.yaml. The final
+  2026 instructions dated November 30 confirm the employer-subsidized coverage
+  exclusions by month, separate net earnings limits by business, and the
+  individual long-term care limit across all copies. Checked 2026-12-03 at
+  https://www.irs.gov/pub/irs-pdf/i7206.pdf. Parent form and complete-return
+  qualification are still required.
 lines:
   - line: "revision"
     description: "Pin the final one-page annual PDF"

@@ -8,9 +8,9 @@ notes: |
   or 1099 receipt reconciliation, mixed businesses, joint returns, and physical forms require
   separate methods. The full 2026 return remains unavailable. Publication 525
   explains the historical Schedule C and self-employment treatment. The final
-  2026 Schedule C identifies lines 1, 27b, 28 and 31 and Part V; the October 2026
-  draft instructions confirm the changed limitation. No draft qualification or
-  human signoff is implied. Retrieved 2026-11-13.
+  2026 Schedule C identifies lines 1, 27b, 28 and 31 and Part V. The final 2026
+  Schedule C instructions confirm the changed limitation. Independent review
+  and filing qualification remain pending. Instructions checked 2026-12-03.
 lines:
   - line: "original-sources"
     description: "Require current, complete and separate facts"
@@ -20,12 +20,12 @@ lines:
   - line: "1"
     description: "Gross wagering gains"
     formula: "Use actual gross taxable wagering gains as receipts without deduction of losing wagers or separately allowable expenses; the same amount enters line 7 in this exclusive activity."
-    irsRef: "2026 Schedule C line 1 and draft instructions line 1; IRS Publication 525, Gambling winnings"
+    irsRef: "2026 Schedule C line 1 and final instructions line 1; IRS Publication 525, Gambling winnings"
     testRef: "tests/engine/schedules/schedule-c-wagering-2026.test.ts::uses actual professional gains and applies the limitation once to the combined cost pool"
   - line: "27b"
     description: "Allowed wagering deduction"
     formula: "Limit 90 percent of the sum of actual losses and otherwise deductible expenses to actual gross taxable wagering gains. In the bounded method both amounts would otherwise enter Part V. Keep exact amounts through the limitation and net profit; a later physical output applies the supported reporting policy once."
-    irsRef: "26 USC 165(d)(1)-(2), P.L. 119-21 section 70114; draft 2026 Schedule C instructions, What's New and Part V"
+    irsRef: "26 USC 165(d)(1)-(2), P.L. 119-21 section 70114; final 2026 Schedule C instructions, What's New and Part V"
     testRef: "tests/engine/schedules/schedule-c-wagering-2026.test.ts::uses actual professional gains and applies the limitation once to the combined cost pool"
   - line: "31"
     description: "Net profit for subsequent calculations"
@@ -92,7 +92,7 @@ lines:
       review summaries and use nonfinancial labels when syncing fact answers.
       Use the canonical Schedule C calculation once, with no implied qualification
       for public results, AI review or filing.
-    irsRef: "26 USC 165(d); IRS Publication 525, Gambling winnings; 2026 Schedule C and draft instructions"
+    irsRef: "26 USC 165(d); IRS Publication 525, Gambling winnings; 2026 Schedule C and final instructions"
     testRef: "tests/apps/web/guided-professional-wagering.test.tsx::preserves confirmed professional ledger facts in the guided Schedule C input"
   - line: "guided Form W-2G originals"
     description: "Collect individual cash slot payments and their ledger entries locally"
