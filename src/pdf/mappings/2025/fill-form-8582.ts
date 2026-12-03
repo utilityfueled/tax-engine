@@ -1,3 +1,4 @@
+import { reportedFederalRetirementResult } from "@/engine/federal.js";
 import { assertPdfExportAllowed, markReviewPdf } from "../../export-policy.js";
 import { charitableReviewOriginalSourceInput, type PreparedCharitableReview } from "../../charitable-review-context.js";
 /**
@@ -362,6 +363,7 @@ async function appendSourceRows(doc: PDFDocument, result: Form8582Result, capita
 
 export async function fillForm8582(input: TaxYearInput, result: TaxReturnResult, blankPdfPath: string, charitableReview?: PreparedCharitableReview): Promise<PDFDocument> {
   assertPdfExportAllowed(input.taxpayer.taxYear, result.taxYear);
+  result = reportedFederalRetirementResult(input, result);
   const source = form8582ReviewSource(input, result, charitableReview), retained = source?.retained, capital = source?.capital;
   const cod = codPassiveCarryReference(result);
   const doc = await loadReviewTemplate(blankPdfPath, 2025), form = doc.getForm();

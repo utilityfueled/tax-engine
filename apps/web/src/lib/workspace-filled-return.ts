@@ -32,7 +32,7 @@ import {
   type TaxYearInput,
 } from "@/models/inputs.js";
 import { supportedStates } from "@/lib/guided-interview-flow";
-import { calculateFederalTax } from "@/engine/federal.js";
+import { calculateFederalTax, reportedFederalRetirementResult } from "@/engine/federal.js";
 import { calculatePAOrdinaryReturn } from "@/engine/state/pa-ordinary-return.js";
 import { preparePAOrdinaryReturnReview, isPAOrdinaryReturnResult } from "@/pdf/pa-ordinary-return-review-context.js";
 import { preparePALocalEITFinalReturnReview } from "@/pdf/fill-pa-local-eit-final-return.js";
@@ -720,7 +720,8 @@ export async function buildWorkspaceFilledReturnDownload(
   const form5329FirstHomeReview = resolved.taxInput.form5329FirstHomeSource
     ? prepareForm5329FirstHomeReview(resolved.taxInput) : undefined;
   const redactedTaxInput = redactReviewIdentifiers(resolved.taxInput);
-  const result = redactReviewIdentifiers(reportedOrdinaryWageResult(resolved.taxInput, completeResult));
+  const retirementResult = reportedFederalRetirementResult(resolved.taxInput, completeResult);
+  const result = redactReviewIdentifiers(reportedOrdinaryWageResult(resolved.taxInput, retirementResult));
   const blankFormsDir = await resolveBlankFormsDir();
   const tempRoot = await mkdtemp(join(tmpdir(), "tax-engine-filled-return-"));
   const outputDir = join(tempRoot, "filled");

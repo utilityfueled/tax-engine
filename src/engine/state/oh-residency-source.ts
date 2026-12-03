@@ -8,7 +8,7 @@ import { calculateOhioReciprocalWageSourceWithPayment, type OhioReciprocalWageCo
 import { calculateOhioCanonicalBusinessSource, readOhioCanonicalBusinessSource, type OhioCanonicalBusinessContext } from './oh-business-source.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { calculateFederalTax } from '@/engine/federal.js';
+import { calculateFederalTax, federalRetirementCalculationDate } from '@/engine/federal.js';
 import type { TaxYearInput, Taxpayer } from '@/models/inputs.js';
 import type { TaxReturnResult } from '@/models/outputs.js';
 import { OhioResidencyFactsSchema, ohioNrcCategories, type OhioResidencyFacts, type OhioNrcCategory } from '@/models/ohio-residency.js';
@@ -65,6 +65,13 @@ export function assertOhio2026PrimaryResidencyDeclaration(taxpayer: Pick<Taxpaye
 export function assertCurrentOhioFederalResult(fresh: TaxReturnResult, result: TaxReturnResult): void {
     if (!sameSourceMaterial(redactReviewIdentifiers(fresh), redactReviewIdentifiers(result)))
         fail('saved federal result is stale');
+}
+
+/** Source-bound Ohio checks use the original calculation, even when its paper view was supplied. */
+export function exactFederalResultForOhioSources(input: TaxYearInput, result: TaxReturnResult): TaxReturnResult {
+    if (result.retirementIncomeReporting !== "whole-dollars") return result;
+    const asOfDate = federalRetirementCalculationDate(input, result);
+    return calculateFederalTax(input, {asOfDate});
 }
 
 /** The adapter and its residency and district validation read these federal amounts and forms. */
@@ -202,7 +209,8 @@ export function resolveOhioResidencyReview(input: TaxYearInput, result: TaxRetur
     if (actual !== context.originalDigest && actual !== context.redactedDigest) {
         fail('current originals differ from prepared review');
     }
-    if (digest(redactReviewIdentifiers(result)) !== context.resultDigest) {
+    const exact = exactFederalResultForOhioSources(context.original, result);
+    if (digest(redactReviewIdentifiers(exact)) !== context.resultDigest) {
         fail('saved federal calculation differs from current original computation');
     }
     return structuredClone(context.original);

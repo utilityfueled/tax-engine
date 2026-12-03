@@ -2,7 +2,7 @@ import { ohio2025PrintedJointCreditPercent, ohio2025BundleHash as bundleHash, oh
 import {prepareOhioBusinessOfficialReview,stageOhioBusinessOfficialReview,writeOhioBusinessOfficialReview} from './fill-oh-business-official-review.js';
 import { prepareOhioResidentCreditOfficialReview, fillOhioResidentCreditOfficialReview } from './fill-oh-resident-credit-official-review.js';
 import { fillOhioSchoolDistrictOfficialReview } from './fill-oh-school-district-official-review.js';
-import {resolveOhioResidencyReview,type PreparedOhioResidencyReview} from "../../../engine/state/oh-residency-source.js";
+import {exactFederalResultForOhioSources,resolveOhioResidencyReview,type PreparedOhioResidencyReview} from "../../../engine/state/oh-residency-source.js";
 import {calculateOhioReturnHeaderSource,isOhioNonreciprocalOtherState,OHIO_RECIPROCAL_STATES} from "../../../engine/state/oh-return-header-source.js";
 import { ohioMoverReciprocity } from "../../../engine/state/oh-mover-reciprocity.js";
 import { assertPdfExportAllowed, markReviewPdf } from "../../export-policy.js";
@@ -291,6 +291,7 @@ async function renderOhioOrdinaryOfficialReview(
   if(!input.ohioResidency||!input.ohioPayments)return held('the Ohio residency and payment confirmations are not complete');
   if(Object.keys(overlay).length)return held('caller-supplied Ohio amounts replace the confirmed sources');
   const original=resolveOhioResidencyReview(input,federal,context);
+  federal = exactFederalResultForOhioSources(original, federal);
   // Recheck current sources at the same boundary even when the packet has already
   // calculated this exact return. Only the packet can supply its own calculation.
   const verified = packetCalculation && isDeepStrictEqual(packetCalculation.original, original)
@@ -371,7 +372,7 @@ async function renderOhioOrdinaryOfficialReview(
     return held('the residency owners or periods are outside one full-year or part-year primary period set');
   if(original.ohioSchoolDistrict)return held('the school district packet does not print IT 1040 review pages yet');
   if(!nrc||nrc.fullResidentOnly!==resident)return held('the IT NRC result disagrees with the residency status');
-  if(!federal.agi.eq(w2Wages.plus(interestTotal).plus(roundDollar(pensionTotal)).plus(taxableBenefits).plus(businessProfit).minus(halfSelfEmploymentTax)))
+  if(!federal.agi.eq(w2Wages.plus(interestTotal).plus(pensionTotal).plus(taxableBenefits).plus(businessProfit).minus(halfSelfEmploymentTax)))
     return held('federal AGI includes income other than the W-2, interest, pension, Social Security and Schedule C sources');
   if(!federal.adjustmentsToIncome.eq(halfSelfEmploymentTax))return held('federal adjustments other than the deductible half of self-employment tax are outside the method');
   if(!result.scheduleOfAdjustments.line14_totalAdditions.isZero())return held('Schedule of Adjustments additions are outside the method');
@@ -542,6 +543,7 @@ export async function fillOhioReferenceForms(
   const original = hasResidency || hasActualW2 || reviewContext !== undefined
     ? resolveOhioResidencyReview(taxInput, federalResult, reviewContext)
     : taxInput;
+  federalResult = exactFederalResultForOhioSources(original, federalResult);
   const residentCreditOfficialReview = prepareOhioResidentCreditOfficialReview(taxInput, federalResult, overlay, reviewContext);
   const businessOfficialReview = prepareOhioBusinessOfficialReview(taxInput, federalResult, overlay, reviewContext);
   const ohioInput = buildOhioResidentReturnInput(original, federalResult, overlay);

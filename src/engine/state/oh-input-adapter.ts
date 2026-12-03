@@ -8,9 +8,9 @@ import { readW2StateLocalRows } from '@/engine/forms/w2-state-local.js';
 import { assertCode3DisabilityPensionSources } from '@/engine/forms/form-1099-r-disability-source.js';
 import type {OhioPaymentFacts} from '@/models/ohio-payments.js';
 import type {OhioResidencyFacts} from "@/models/ohio-residency.js";
-import {assertCurrentOhioFederalResult, buildOhioResidencySource, sameOhioFederalAdapterMaterial} from "./oh-residency-source.js";
-import { calculateFederalTaxWithOhioSchoolProof, requiresOhioSchoolScheduleAPaymentProof } from "@/engine/federal.js";
-import { ownsOhioPendingFederalResult, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
+import {exactFederalResultForOhioSources, assertCurrentOhioFederalResult, buildOhioResidencySource, sameOhioFederalAdapterMaterial} from "./oh-residency-source.js";
+import { reportedFederalRetirementResult, calculateFederalTaxWithOhioSchoolProof, requiresOhioSchoolScheduleAPaymentProof } from "@/engine/federal.js";
+import { readOhioPreliminaryRetirementResult, ownsOhioPendingFederalResult, type OhioCurrentFederalCalculation } from './oh-source-adapter-invocation.js';
 /**
  * Ohio Input Adapter — bridges federal tax documents and results to Ohio engine input.
  * Spec: spec/state/oh-input-adapter.yaml
@@ -773,6 +773,7 @@ export function buildOhioResidentReturnInput(
   overlay: OhioOverlayInput = {},
   currentFederal?: OhioCurrentFederalCalculation,
 ): OhioResidentReturnInput {
+  federalResult = exactFederalResultForOhioSources(taxInput, federalResult);
   assertCode3DisabilityPensionSources(taxInput);
   // Spec: form-2555-all-foreign-capital-loss.yaml state-composition.
   if (taxInput.form2555?.sourceMapping?.rows.some(row => row.allForeignCapitalLoss !== undefined)) throw new Error("Ohio all-foreign capital loss requires its separate state source method");
@@ -822,6 +823,13 @@ export function buildOhioResidentReturnInput(
   assertQofStateMethod(taxInput, "Ohio");
   assertClaimOfRightStateMethod(taxInput, "Ohio");
   const digitalCapitalInput = calculateDigitalAssetStateSources(taxInput, "OH");
+  // The Schedule A preliminary adapter runs inside federal calculation. Use its bound preliminary
+  // reporting pass here so a fractional pension never starts another district-payment verification.
+  const sourceFederal = federalResult;
+  federalResult = federalResult.taxYear === 2025
+    && (!federalResult.iraDistributionsTaxable.isInteger() || !federalResult.pensionDistributionsTaxable.isInteger())
+    ? readOhioPreliminaryRetirementResult(taxInput, federalResult, currentFederal) ?? reportedFederalRetirementResult(taxInput, federalResult)
+    : federalResult;
   const filingStatus = mapFilingStatus(federalResult.filingStatus);
   const w2s = taxInput.w2s ?? [];
   const actualW2Rows = w2s.map((w2, index) => w2.stateLocalSources === undefined
@@ -1171,7 +1179,7 @@ export function buildOhioResidentReturnInput(
   // Spec: state/oh-school-source-same-invocation.yaml. Only this synchronous invocation owns this value.
   let currentSchoolProjection: OhioSchoolDistrictSourceProjection | undefined;
   const schoolSourceHandoff: OhioSchoolSourceHandoff | undefined =
-    schoolDistrictFacts && ownsOhioPendingFederalResult(taxInput, federalResult, currentFederal)
+    schoolDistrictFacts && ownsOhioPendingFederalResult(taxInput, sourceFederal, currentFederal)
       ? { w2: { input: taxInput, rows: actualW2Rows } }
       : undefined;
   let currentReciprocalPayment: ReturnType<typeof buildOhioResidencySource>['reciprocalPaymentSource'];
@@ -1184,7 +1192,7 @@ export function buildOhioResidentReturnInput(
       && hasOrdinaryOhioW2Sources(taxInput) && federalResult.agi.eq(federalResult.totalWages.plus(federalResult.totalInterest))) {
       adapted.federalAgi = roundDollar(federalResult.totalWages).plus(roundDollar(federalResult.totalInterest));
     }
-    const verified=buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal,schoolSourceHandoff);
+    const verified=buildOhioResidencySource(taxInput,sourceFederal,adapted,residency,currentFederal,schoolSourceHandoff);
     currentSchoolProjection=verified.schoolDistrictSource;
     currentReciprocalPayment=verified.reciprocalPaymentSource;
     adapted.residency=verified.facts;adapted.residencySourceDigest=verified.sourceDigest;

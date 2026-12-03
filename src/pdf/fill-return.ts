@@ -1,3 +1,4 @@
+import { reportedFederalRetirementResult } from "@/engine/federal.js";
 import { fillPAScheduleNRHOfficialReview, PA_SCHEDULE_NRH_TEMPLATE } from './mappings/2025/fill-pa-schedule-nrh-official-review.js';
 import type { PAScheduleNRHReviewFacts } from './pa-schedule-nrh-review-facts.js';
 import {fillPAOrdinaryScheduleB} from './mappings/2025/fill-pa-ordinary-schedule-b.js';
@@ -478,6 +479,7 @@ export async function fillReturn(
   options: FillReturnOptions,
 ): Promise<FillReturnResult> {
   assertPdfExportAllowed(input.taxpayer.taxYear, result.taxYear, options.purpose);
+  result = reportedFederalRetirementResult(input, result);
   const firstHomeReview = options.form5329FirstHomeReview
     ?? (requiresForm5329FirstHomeReview(input, result) ? prepareForm5329FirstHomeReview(input) : undefined);
   const hasUnreportedFirstHomeException = firstHomeReview !== undefined && assertForm5329FirstHomeReview(input, result, firstHomeReview);

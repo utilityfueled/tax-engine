@@ -64,9 +64,11 @@ function immutableSchoolInput(input: TaxYearInput): TaxYearInput | undefined {
 class CurrentFederalCalculation {
   readonly #input: TaxYearInput;
   readonly #result: TaxReturnResult;
+  readonly #reportedRetirement?: () => TaxReturnResult;
   readonly #origin: 'pending-header' | 'schedule-a';
 
-  constructor(input: TaxYearInput, result: TaxReturnResult, origin: 'pending-header' | 'schedule-a') {
+  constructor(input: TaxYearInput, result: TaxReturnResult, origin: 'pending-header' | 'schedule-a', reportedRetirement?: () => TaxReturnResult) {
+    this.#reportedRetirement = reportedRetirement;
     this.#input = input;
     this.#result = result;
     this.#origin = origin;
@@ -79,12 +81,20 @@ class CurrentFederalCalculation {
     return undefined;
   }
 
+  static reportedRetirement(input: TaxYearInput, result: TaxReturnResult, candidate?: CurrentFederalCalculation): TaxReturnResult | undefined {
+    return typeof candidate === "object" && candidate !== null && #input in candidate && candidate.#input === input && candidate.#result === result
+      ? candidate.#reportedRetirement?.() : undefined;
+  }
+
   static ownsPendingResult(input: TaxYearInput, result: TaxReturnResult, candidate: CurrentFederalCalculation | undefined): boolean {
     return typeof candidate === 'object' && candidate !== null && #input in candidate
       && candidate.#origin === 'pending-header' && candidate.#input === input && candidate.#result === result;
   }
 }
 export type OhioCurrentFederalCalculation = CurrentFederalCalculation;
+export function readOhioPreliminaryRetirementResult(input: TaxYearInput, result: TaxReturnResult, candidate?: OhioCurrentFederalCalculation): TaxReturnResult | undefined {
+  return CurrentFederalCalculation.reportedRetirement(input, result, candidate);
+}
 export function readOhioCurrentFederalCalculation(
   input: TaxYearInput, candidate: OhioCurrentFederalCalculation | undefined,
 ): TaxReturnResult | undefined {
@@ -100,12 +110,13 @@ export function ownsOhioPendingFederalResult(
 /** Spec: state/oh-sd-100-federal-schedule-a.yaml. A calculation supplies its own preliminary result. */
 export function verifyOhioSchoolScheduleAPayments(
   input: TaxYearInput, calculatePreliminary: (input: TaxYearInput) => TaxReturnResult,
+  calculateReportedRetirement?: (input: TaxYearInput) => TaxReturnResult,
 ) {
   const current = immutableSchoolInput(input);
   if (!current) throw Error('Ohio school district tax deductions require complete plain current originals.');
   const beforeSchoolDeduction = calculatePreliminary(current);
   const adapted = buildOhioResidentReturnInput(current, beforeSchoolDeduction, undefined,
-    new CurrentFederalCalculation(current, beforeSchoolDeduction, 'schedule-a'));
+    new CurrentFederalCalculation(current, beforeSchoolDeduction, 'schedule-a', calculateReportedRetirement && (() => calculateReportedRetirement(current))));
   if (!adapted.schoolDistrictSource || !current.ohioSchoolDistrict) {
     throw Error('Ohio school district tax deductions require reconciled current payment sources.');
   }

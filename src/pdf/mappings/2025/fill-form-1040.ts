@@ -1,3 +1,4 @@
+import { reportedFederalRetirementResult } from "@/engine/federal.js";
 import { reportedOrdinaryWageResult } from "@/engine/forms/form-1040-ordinary-reported-wages.js";
 /**
  * PDF filler for IRS Form 1040 (U.S. Individual Income Tax Return).
@@ -179,7 +180,7 @@ export async function fillForm1040(
   eicReview?: PreparedEicReview,
 ): Promise<PDFDocument> {
   assertPdfExportAllowed(input.taxpayer.taxYear, result.taxYear);
-  result = reportedOrdinaryWageResult(input, result);
+  result = reportedOrdinaryWageResult(input, reportedFederalRetirementResult(input, result));
   const electedCombatPay = resolveEicCombatPay(input);
   const auditedCombatPay = getLineValue(result, "1040", "1i");
   if (electedCombatPay === undefined ? auditedCombatPay !== undefined : !auditedCombatPay?.eq(electedCombatPay)) {

@@ -81,6 +81,8 @@ export type { UseTaxWorksheetResult } from "@/engine/state/il-use-tax.js";
 
 /** Complete tax return result */
 export interface TaxReturnResult {
+  /** Present when separately reported whole-dollar 1040 lines 4b and 5b feed dependent worksheets. */
+  retirementIncomeReporting?: "whole-dollars";
   taxYear: number;
   filingStatus: string;
 

@@ -16,9 +16,9 @@ HELPER = f"{ENGINE}/oh-school-stage-profile.diagnostic.ts"
 SOURCE_ENTRY_HELPER = "apps/web/tests/helpers/oh-school-source-entry.diagnostic.mjs"
 STAGE_IMPORT = "import { measureOhioSchoolStage } from './oh-school-stage-profile.diagnostic';\n"
 ORIGINAL_SHA256 = {
-    f"{ENGINE}/oh-source-adapter-invocation.ts": "1af31eb16f3ce72b9d2d788b4c17a66a0c55e664b384a8c93afda96dc19b3426",
-    f"{ENGINE}/oh-input-adapter.ts": "74ff33b0ccd4efef8bdd66bbe34e7672eeb4715431d822539367f12ed47e33bc",
-    f"{ENGINE}/oh-residency-source.ts": "7587d2c96bfe9caf37a238524c90e7da9288040408264821d5362a00bb046a22",
+    f"{ENGINE}/oh-source-adapter-invocation.ts": "ce6db4a1f376def134ed17acb1a28dfa7413efeefbef72d328b7ef81b5c56b76",
+    f"{ENGINE}/oh-input-adapter.ts": "310da93a650f38ba6a70d6747a09a37935b9939739ca64b8033ea5a47c5c4f15",
+    f"{ENGINE}/oh-residency-source.ts": "cb9d106a21121458a705371812153ca81e825e24a3ed086b8576307722cfaa82",
     TEST: "f4c4cd74b6572208f3f36b1125f35274179cc25c6135d93a3d3dab8ec05145eb",
 }
 
@@ -140,10 +140,10 @@ def stage_changes(load):
    ? measureOhioSchoolStage(0, () => buildOhioResidentReturnInput(input, federal, undefined, options.currentFederal))
    : buildOhioResidentReturnInput(input, federal, undefined, options.currentFederal);""".lstrip("\n"))).encode()
 
-    original = "    const verified=buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal,schoolSourceHandoff);"
+    original = "    const verified=buildOhioResidencySource(taxInput,sourceFederal,adapted,residency,currentFederal,schoolSourceHandoff);"
     changes[adapter] = (STAGE_IMPORT + replace_once(load(adapter), original, """
     const verified=measureOhioSchoolStage(1, () =>
-      buildOhioResidencySource(taxInput,federalResult,adapted,residency,currentFederal,schoolSourceHandoff));""".lstrip("\n"))).encode()
+      buildOhioResidencySource(taxInput,sourceFederal,adapted,residency,currentFederal,schoolSourceHandoff));""".lstrip("\n"))).encode()
 
     original = "        schoolDistrictSource = buildOhioSchoolDistrictSource(input, result, ohio, currentFederal, schoolSourceHandoff);"
     changes[residency] = (STAGE_IMPORT + replace_once(load(residency), original, """

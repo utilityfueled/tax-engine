@@ -281,16 +281,96 @@ export function requiresOhioSchoolScheduleAPaymentProof(input: TaxYearInput): bo
     || !knownZero(payments.account?.priorCreditApplied);
 }
 
+import { federalRetirementProof, retirementCalculationDigest } from "./federal-retirement-reporting.js";
+import { redactReviewIdentifiers } from "@/pdf/redact-review-identifiers.js";
+
+interface FederalCalculationContext {
+  asOfDate?: string;
+  retirementIncomeReporting?: "whole-dollars";
+}
+
+const reportedRetirementLines = Symbol("reportedRetirementLines");
+type FederalInputWithReportedRetirement = TaxYearInput & { [reportedRetirementLines]?: true };
+
+function fractionalRetirementIncome(result: TaxReturnResult): boolean {
+  return !result.iraDistributionsTaxable.isInteger() || !result.pensionDistributionsTaxable.isInteger();
+}
+
+interface RetirementCalculationProof {
+  asOfDate?: string;
+  reported: boolean;
+  source: string;
+  result: string;
+  redactedSource: string;
+  redactedResult: string;
+}
+const retirementProofs = new WeakMap<object, RetirementCalculationProof>();
+
+/** Additional state results are independently bound by their own paper adapters. */
+function retirementFederalMaterial(result: TaxReturnResult) {
+  const {stateReturns, ...federal} = result;
+  return stateReturns?.illinois ? {...federal, stateReturns: {illinois:stateReturns.illinois}} : federal;
+}
+
+function bindRetirementCalculation(input: TaxYearInput, result: TaxReturnResult, context?: FederalCalculationContext): TaxReturnResult {
+  const reported = context?.retirementIncomeReporting === "whole-dollars";
+  if (!fractionalRetirementIncome(result) || !reported && context?.asOfDate === undefined) return result;
+  const bound: TaxReturnResult = reported ? {...result, retirementIncomeReporting: "whole-dollars"} : result;
+  const federal = retirementFederalMaterial(bound);
+  const token = Object.freeze({});
+  retirementProofs.set(token, {asOfDate:context?.asOfDate, reported,
+    source:retirementCalculationDigest(input), result:retirementCalculationDigest(federal),
+    redactedSource:retirementCalculationDigest(redactReviewIdentifiers(input)),
+    redactedResult:retirementCalculationDigest(redactReviewIdentifiers(federal))});
+  Object.defineProperty(bound, federalRetirementProof, { value:token, enumerable:reported });
+  return bound;
+}
+
+function currentRetirementProof(input: TaxYearInput, result: TaxReturnResult, context?: FederalCalculationContext) {
+  const token: unknown = Reflect.get(result, federalRetirementProof);
+  const proof = token && typeof token === "object" ? retirementProofs.get(token) : undefined;
+  const reported = result.retirementIncomeReporting === "whole-dollars";
+  if (!proof && !reported) return undefined;
+  const source = retirementCalculationDigest(input);
+  const federal = retirementCalculationDigest(retirementFederalMaterial(result));
+  if (!proof || proof.reported !== reported || context?.asOfDate !== undefined && context.asOfDate !== proof.asOfDate
+    || !(source === proof.source && (federal === proof.result || federal === proof.redactedResult)
+      || source === proof.redactedSource && federal === proof.redactedResult)) {
+    throw new Error("The federal retirement calculation differs from the current original return.");
+  }
+  return proof;
+}
+
+/** Verify the calculation basis and the date originally used for a paper/state replay. */
+export function federalRetirementCalculationDate(input: TaxYearInput, result: TaxReturnResult): string | undefined {
+  return currentRetirementProof(input, result)?.asOfDate;
+}
+
+/** Recalculate dependent worksheets before carrying the reported 4b and 5b to a whole-dollar return. */
+export function reportedFederalRetirementResult(input: TaxYearInput, result: TaxReturnResult, context?: FederalCalculationContext): TaxReturnResult {
+  if (!fractionalRetirementIncome(result) && result.retirementIncomeReporting !== "whole-dollars" && !Reflect.has(result, federalRetirementProof)) return result;
+  const proof = currentRetirementProof(input, result, context);
+  if (proof?.reported) return result;
+  const asOfDate = proof?.asOfDate ?? context?.asOfDate;
+  if (proof ? retirementCalculationDigest(input) !== proof.source :
+    retirementCalculationDigest(retirementFederalMaterial(result)) !== retirementCalculationDigest(retirementFederalMaterial(calculateFederalTax(input, {asOfDate})))) {
+    throw new Error("The federal retirement calculation differs from the current original return.");
+  }
+  const reported = calculateFederalTax(input, {asOfDate, retirementIncomeReporting: "whole-dollars"});
+  return result.stateReturns ? {...reported, stateReturns: {...result.stateReturns, ...reported.stateReturns}} : reported;
+}
+
 /** Spec: state/oh-sd-100-federal-schedule-a.yaml. Resolve the local account before final deductions. */
-export function calculateFederalTax(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
+export function calculateFederalTax(input: TaxYearInput, context?: FederalCalculationContext): TaxReturnResult {
   if (!requiresOhioSchoolScheduleAPaymentProof(input)) return calculateFederalTaxReturn(input, context);
   return calculateFederalTaxWithOhioSchoolProof(input, context).federal;
 }
 
 /** Complete the federal calculation with the school projection verified in this invocation. */
-export function calculateFederalTaxWithOhioSchoolProof(input: TaxYearInput, context?: { asOfDate?: string }) {
+export function calculateFederalTaxWithOhioSchoolProof(input: TaxYearInput, context?: FederalCalculationContext) {
   const { current, payments, adapted, beforeSchoolDeduction } = verifyOhioSchoolScheduleAPayments(
-    input, current => calculateFederalTaxBeforeOhioSchoolScheduleA(current, context),
+    input, current => calculateFederalTaxBeforeOhioSchoolScheduleA(current, {asOfDate: context?.asOfDate}),
+    current => calculateFederalTaxBeforeOhioSchoolScheduleA(current, {...context, retirementIncomeReporting: "whole-dollars"}),
   );
   const finalInput = d(payments.estimatedPrincipal).isZero() && d(payments.appliedPriorCredit).isZero()
     ? current : withOhioSchoolCalculation(current, { phase: "final", payments });
@@ -298,7 +378,7 @@ export function calculateFederalTaxWithOhioSchoolProof(input: TaxYearInput, cont
 }
 
 /** For the private Ohio source replay only. Final settlement uses the completed deduction. */
-function calculateFederalTaxBeforeOhioSchoolScheduleA(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
+function calculateFederalTaxBeforeOhioSchoolScheduleA(input: TaxYearInput, context?: FederalCalculationContext): TaxReturnResult {
   return calculateFederalTaxReturn(withOhioSchoolCalculation(input, { phase: "preliminary" }), context);
 }
 
@@ -320,7 +400,14 @@ const educationRecaptureCalculation = Symbol("educationRecaptureCalculation");
 type FederalInputWithEducationRecapture = TaxYearInput & { [educationRecaptureCalculation]?: ReturnType<typeof calculateEducationCreditRecapture> };
 
 /** Spec: claim-of-right.yaml. Pub525 compares each method's tax for the year of repayment. */
-function calculateFederalTaxReturn(input: TaxYearInput, context?: { asOfDate?: string }): TaxReturnResult {
+function calculateFederalTaxReturn(input: TaxYearInput, context?: FederalCalculationContext): TaxReturnResult {
+  if (context?.retirementIncomeReporting !== "whole-dollars") return bindRetirementCalculation(input, calculateFederalTaxFromSources(input, context), context);
+  const marked: FederalInputWithReportedRetirement = {...input, [reportedRetirementLines]: true};
+  const result = calculateFederalTaxFromSources(marked, context);
+  return bindRetirementCalculation(input, result, context);
+}
+
+function calculateFederalTaxFromSources(input: TaxYearInput, context?: FederalCalculationContext): TaxReturnResult {
   if (duplicate2026ReturnTaxIdentifierIndexes(input.taxpayer).length) {
     throw new Error(HOUSEHOLD_TAX_IDENTIFIER_CONFLICT);
   }
@@ -2692,8 +2779,9 @@ function calculateFederalTaxCore(sourceInput: TaxYearInput, marketplace?: Market
   // later worksheets never use suspended rental losses as current deductions.
   // Form 1040 lines 4b and 5b each combine their own taxable payments before whole-dollar reporting.
   // Keep the exact distribution totals for retirement-specific basis and penalty computations.
-  const reportedTaxableIra = roundDollar(iraTaxable);
-  const reportedTaxablePension = roundDollar(pensionTaxable);
+  const wholeRetirementLines = (sourceInput as FederalInputWithReportedRetirement)[reportedRetirementLines];
+  const reportedTaxableIra = wholeRetirementLines ? roundDollar(iraTaxable) : iraTaxable;
+  const reportedTaxablePension = wholeRetirementLines ? roundDollar(pensionTaxable) : pensionTaxable;
   const passiveSourceAgi = sum(totalWages, totalInterestBeforeSavingsBondExclusion, totalDividends,
     reportedTaxableIra, reportedTaxablePension, capitalGainLoss, schedCNetProfit, schedFNetProfit, adjustedScheduleETotal, otherIncome)
     .minus(sched1.totalAdjustments).minus(k1Form1041Section67eDeductions);
