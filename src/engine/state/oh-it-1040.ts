@@ -7,7 +7,7 @@
  * income split and Schedule of Credits are handled by separate modules.
  */
 
-import { ohioReportedAmount } from "./oh-reported-amount.js";
+import { ohioInputAmount, type OhioAmountBasis } from "./oh-reported-amount.js";
 import Decimal from "decimal.js";
 import {
   OHIO_TAX_CONSTANTS,
@@ -147,7 +147,11 @@ function computeNonbusinessTax(
 // Main calculation
 // ---------------------------------------------------------------------------
 
-export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
+/** Select reported amounts when importing source figures onto a whole-dollar Ohio form. */
+export function calculateOhioIT1040(
+  input: OhioIT1040Input,
+  amountBasis: OhioAmountBasis = "exact",
+): OhioIT1040Result {
   const constants = OH_IT_1040_CONSTANTS[input.taxYear];
   if (!constants) {
     throw new Error(`Ohio IT 1040 constants not available for tax year ${input.taxYear}`);
@@ -156,11 +160,11 @@ export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
   const audit = new AuditTrail();
 
   // Line 1 — Federal AGI
-  const line1 = ohioReportedAmount(input.taxYear, input.federalAgi);
+  const line1 = ohioInputAmount(input.taxYear, input.federalAgi, amountBasis);
   audit.record("OH-IT-1040", "1", "Federal adjusted gross income", line1, "Federal 1040, line 11a");
 
   // Line 2a — Additions
-  const line2a = ohioReportedAmount(input.taxYear, input.additions);
+  const line2a = ohioInputAmount(input.taxYear, input.additions, amountBasis);
   audit.record(
     "OH-IT-1040", "2a",
     "Ohio Schedule of Adjustments — Additions",
@@ -169,7 +173,7 @@ export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
   );
 
   // Line 2b — Deductions
-  const line2b = ohioReportedAmount(input.taxYear, input.deductions);
+  const line2b = ohioInputAmount(input.taxYear, input.deductions, amountBasis);
   audit.record(
     "OH-IT-1040", "2b",
     "Ohio Schedule of Adjustments — Deductions",
@@ -188,7 +192,7 @@ export function calculateOhioIT1040(input: OhioIT1040Input): OhioIT1040Result {
   );
 
   // MAGI — Ohio AGI + business income deduction
-  const businessIncomeDeductionAmount = ohioReportedAmount(input.taxYear, input.businessIncomeDeduction);
+  const businessIncomeDeductionAmount = ohioInputAmount(input.taxYear, input.businessIncomeDeduction, amountBasis);
   const magi = line3.plus(businessIncomeDeductionAmount);
 
   // Line 4 — Exemptions

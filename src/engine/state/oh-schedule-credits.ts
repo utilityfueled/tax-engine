@@ -12,7 +12,7 @@
  * inputs with line-specific audit trail entries.
  */
 
-import { ohioReportedAmount } from "./oh-reported-amount.js";
+import { ohioInputAmount, ohioReportedAmount, type OhioAmountBasis } from "./oh-reported-amount.js";
 import Decimal from "decimal.js";
 import {
   OHIO_TAX_CONSTANTS,
@@ -391,7 +391,8 @@ function spousesMeetQualifyingIncomeThreshold(
 // ---------------------------------------------------------------------------
 
 export function calculateOhioScheduleOfCredits(
-  input: OhioScheduleOfCreditsInput
+  input: OhioScheduleOfCreditsInput,
+  amountBasis: OhioAmountBasis = "exact",
 ): OhioScheduleOfCreditsResult {
   const constants = OH_SCHEDULE_OF_CREDITS_CONSTANTS[input.taxYear];
   if (!constants) {
@@ -402,9 +403,9 @@ export function calculateOhioScheduleOfCredits(
 
   const audit = new AuditTrail();
 
-  const federalAgiVal = ohioReportedAmount(input.taxYear, input.federalAgi);
-  const magiVal = ohioReportedAmount(input.taxYear, input.magi);
-  const magiLessExemptionsVal = ohioReportedAmount(input.taxYear, input.magiLessExemptions);
+  const federalAgiVal = ohioInputAmount(input.taxYear, input.federalAgi, amountBasis);
+  const magiVal = ohioInputAmount(input.taxYear, input.magi, amountBasis);
+  const magiLessExemptionsVal = ohioInputAmount(input.taxYear, input.magiLessExemptions, amountBasis);
 
   // Line 1 — Tax liability before credits
   const line1 = d(input.taxBeforeCredits);
@@ -447,7 +448,7 @@ export function calculateOhioScheduleOfCredits(
   );
 
   // Line 2 — Retirement income credit
-  const retirementIncome = ohioReportedAmount(input.taxYear, input.retirementIncome);
+  const retirementIncome = ohioInputAmount(input.taxYear, input.retirementIncome, amountBasis);
   const line2 = line3.greaterThan(0)
     ? new Decimal(0)
     : getRetirementIncomeCredit(

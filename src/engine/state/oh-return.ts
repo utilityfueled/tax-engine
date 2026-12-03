@@ -1,3 +1,4 @@
+import type { OhioAmountBasis } from "./oh-reported-amount.js";
 import { ohioMoverReciprocity } from './oh-mover-reciprocity.js';
 import { OHIO_LATE_W2_REFUND, OHIO_LATE_JOINT_W2_BALANCE } from './oh-late-ordinary-w2-refund.js';
 import { readOhioResidentCreditSource, type OhioResidentCreditSourceContext } from "./oh-resident-credit-source.js";
@@ -274,8 +275,10 @@ export interface OhioResidentReturnResult {
 // Orchestrator
 // ---------------------------------------------------------------------------
 
+/** The combined workpaper uses the figures reported on the Ohio return. */
 export function calculateOhioResidentReturn(
   input: OhioResidentReturnInput,
+  amountBasis: OhioAmountBasis = "reported",
 ): OhioResidentReturnResult {
   // Step 1: Schedule of Adjustments
   const hasSourceQualifiedResidentCredit = (
@@ -359,7 +362,7 @@ export function calculateOhioResidentReturn(
     businessIncomeDeduction: adjustments.line15_businessIncomeDeduction,
     taxableBusinessIncome: adjustments.taxableBusinessIncome,
     // Zero credits in first pass — we need line 8c to compute them
-  });
+  }, amountBasis);
 
   const magiLessExemptions = firstPass.magi.minus(firstPass.line4_exemptions);
 
@@ -429,7 +432,7 @@ export function calculateOhioResidentReturn(
     refundableMotionPictureCredit: input.refundableMotionPictureCredit,
     filmTheaterCapitalImprovementCredit: input.filmTheaterCapitalImprovementCredit,
     ventureCapitalCredit: input.ventureCapitalCredit,
-  });
+  }, amountBasis);
 
   const nonresidentCreditResult=input.residency?calculateOhioITNRC({taxYear:input.taxYear,filingStatus:input.filingStatus,federalAgi:input.federalAgi,ohioAgi:firstPass.line3_ohioAgi,taxRemainingBeforeResidencyCredits:creditsPreview.line37_taxLessAllCredits,residencyFacts:reciprocal?.nrcFacts??mover?.nrcFacts??input.residency,businessSource:input.residencyBusinessSource}):null;
   const nonresidentCreditAmount=nonresidentCreditResult?.line20??input.nonresidentCredit;
@@ -518,7 +521,7 @@ export function calculateOhioResidentReturn(
     refundableMotionPictureCredit: input.refundableMotionPictureCredit,
     filmTheaterCapitalImprovementCredit: input.filmTheaterCapitalImprovementCredit,
     ventureCapitalCredit: input.ventureCapitalCredit,
-  });
+  }, amountBasis);
 
   // Step 3d: IT/SD 2210 — Compute underpayment penalty if requested
   let itsd2210: OhioITSD2210Result | null = null;
@@ -602,7 +605,7 @@ export function calculateOhioResidentReturn(
     latePaymentInterest: lateInterest,
     creditCarryforward: input.creditCarryforward,
     donations: input.donations,
-  });
+  }, amountBasis);
 
   if (input.paymentMethodVersion === OHIO_LATE_W2_REFUND || lateJointBalance) {
     const residence = input.residency;

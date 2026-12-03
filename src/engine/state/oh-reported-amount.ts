@@ -6,3 +6,10 @@ export function ohioReportedAmount(taxYear: number, amount: Decimal | string | n
   const value = d(amount);
   return taxYear === 2025 ? roundDollar(value) : value;
 }
+
+export type OhioAmountBasis = "exact" | "reported";
+
+/** Independent callers may supply exact source amounts or the amounts used to prepare an Ohio form. */
+export function ohioInputAmount(taxYear: number, amount: Decimal | string | number | undefined, basis: OhioAmountBasis): Decimal {
+  return basis === "reported" ? ohioReportedAmount(taxYear, amount) : d(amount);
+}

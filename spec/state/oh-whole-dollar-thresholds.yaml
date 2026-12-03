@@ -88,7 +88,7 @@ lines:
     formula: "Age 65 Table 1 multiple m; line 1 = round(m x 8,000.40); line 3 = line 1 / m rounds to 8,000 -> Table 2 $130 (unrounded about 8,000.4 took $200). Line 9 stays unrounded as the worksheet says."
     testRef: "tests/engine/state/oh-whole-dollar-thresholds.test.ts::OH 2025 lump sum retirement worksheet reads Table 2 from a whole-dollar line 3"
   - line: "independent-credit-inputs"
-    description: "Independent Ohio credit and IT 1040 inputs use the same 2025 reported amounts as the federal adapter."
+    description: "Independent Ohio credit and IT 1040 calculations in reported mode use the same 2025 amounts as the federal adapter."
     formula: |
       The 2025 IT 1040 uses whole-dollar entries on lines 1, 2a, 2b and the business income deduction added back for MAGI.
       At federal AGI 40,000.40 exactly one exemption is 2,400. On the Schedule of Credits, compare the reported whole-dollar
@@ -105,3 +105,14 @@ lines:
       to retirement, total 8,000.80; Ohio uses 8,001 for a 200 credit. Federal 1040 instructions assign these
       amounts to separate lines 4b and 5b, respectively. Each federal amount independently rounds to 4,000.
     testRef: "tests/engine/state/oh-independent-credit-inputs.test.ts::a pension and traditional IRA feed distinct federal lines and one Ohio retirement credit"
+  - line: "exact-magi-and-reported-form"
+    description: "Independent exact-MAGI comparisons and reported whole-dollar Ohio workpapers"
+    formula: |
+      The independent IT 1040 and Schedule of Credits calculators accept exact MAGI by default.
+      For 2025, the exemption and joint-filing credit require MAGI below $750,000 before exemptions.
+      An independent caller preparing a printed form selects reported amounts. The resident return
+      workpaper uses reported amounts by default and can explicitly use the exact convention.
+      Reported mode rounds each Ohio form input at its own line before testing thresholds.
+      Preserve the existing 2025 spouse qualifying-income worksheet and earlier-year rules.
+    irsRef: "https://codes.ohio.gov/ohio-revised-code/section-5747.025; https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+    testRef: "tests/engine/state/oh-independent-credit-inputs.test.ts::distinguishes exact MAGI from Ohio reported form inputs at the statutory ceiling"
