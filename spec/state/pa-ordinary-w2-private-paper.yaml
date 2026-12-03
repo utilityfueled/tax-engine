@@ -12,6 +12,19 @@ notes: |
   the printout. Leave signature space clear, preserving the state template
   print flags for screen-only buttons and instructions. A local income tax return may be required independently.
 lines:
+  - line: "resident-qualified-overtime"
+    description: "A full-year Pennsylvania employee with a qualified federal overtime deduction"
+    formula: |
+      Reconcile the one employee's 2025 W-2 to the payroll period and annual statement
+      supporting the Schedule 1-A FLSA premium. All wages, including the premium,
+      are already in Box 16. Use the full Pennsylvania compensation on PA-40 lines
+      1a and 1c. A $1,000 federal deduction and $35,000 of Box 16 wages yield
+      $35,000 of state compensation, $1,075 of PA tax, and $1,075 of withholding
+      from a $1,074.50 Box 17. Preserve the existing deadline and payment checks.
+    sources:
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/income-subject-withholding-estimated-payments-penalties-interest-other-additions"
+      - "https://www.irs.gov/pub/irs-drop/n-25-69.pdf"
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::includes the federal overtime premium in the reopened resident PA-40 compensation"
   - line: "resident-physical"
     description: "Print resident Single identity, whole-dollar compensation and zero settlement"
     formula: |

@@ -5,7 +5,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { TaxYearInputSchema } from "@/models/inputs.js";
 import { preparePennsylvaniaW2PaperPacket, type OrdinaryPennsylvaniaPaperIdentity, type PennsylvaniaPaperW2Statement } from "@/pdf/ordinary-w2-paper-pa40.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
-import { prepareGuidedEmployerPensionReturn, prepareGuidedFederalSocialSecurityReturn, prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
+import { prepareGuidedEmployerPensionReturn, prepareGuidedFederalSocialSecurityReturn, prepareGuidedEmployerHsaReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalSideBusinessReturn, readGuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { buildGuidedStateOriginals } from "./guided-state-engine-inputs";
@@ -19,7 +19,8 @@ type ConfirmedOriginal = { copyBDelivery: "uploaded-original"; copyBDocumentId: 
 
 /** The confirmed federal Copy B originals: one W-2, or two employers through the two-employer confirmation. */
 function confirmedOriginals(state: GuidedFlowState, workspace: ReturnWorkspaceRecord) {
-  const single = readGuidedFederalOrdinaryPaperSources(state);
+  const isResident = state.sectionData["state-return"]?.paResidencySources?.residency.status === "resident";
+  const single = readGuidedFederalOrdinaryPaperSources(state) ?? (isResident ? prepareGuidedFederalOvertimeReturn(state)?.paper : null);
   if (single) {
     return { taxYear: single.taxYear, occupation: single.occupation, originals: [single.originalW2] as ConfirmedOriginal[],
       inWorkspace: workspaceMatchesOrdinaryW2Original(workspace, single) };

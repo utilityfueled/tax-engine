@@ -20,7 +20,9 @@ import { QUALIFIED_FILING_SCENARIOS } from "@/pdf/filing-registry.js";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { completeHsaSources } from "../../guided-interview/complete-facts";
 import { paOrdinaryReturnFixture } from "../../fixtures/pa-ordinary-return";
-import { printedRows } from "../../pdf/printed-page-text";
+import { emptySchedule1AData } from "@/lib/guided-schedule-1-a-facts";
+import { prepareSavedOvertimePaperPacket } from "@/lib/saved-overtime-paper-packet";
+import { printed1040Amount, printedRows } from "../../pdf/printed-page-text";
 
 const stateId = "00000001";
 const documentName = "Fictional-original-2025-W-2.pdf";
@@ -30,6 +32,7 @@ const needed = <T,>(value: T | null | undefined): T => {
 };
 
 interface Variant {
+  overtimePremium?: string;
   /** FICA-exempt employee (for example the student exception): Boxes 3 to 6 blank. */
   ficaExempt?: boolean;
   /** Box 18-20 local row as the employer printed it. */
@@ -76,6 +79,17 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   if (variant.ficaExempt) Object.assign(entry, { socialSecurityWages: "0", socialSecurityWithheld: "0", medicareWages: "0", medicareWithheld: "0" });
   if (variant.local) Object.assign(entry, { localWages: variant.local.wages, localTaxWithheld: variant.local.withheld, localityName: variant.local.name });
   for (const key of W2_SOURCE_BOX12_FIELDS) entry[key] = "0";
+  if (variant.overtimePremium) {
+    state.segmentation.lifeEvents = ["additional-deductions"];
+    person.employmentValidSsnIssuedByDueDate = true;
+    state.sectionData["additional-deductions"] = { schedule1A: {
+      ...emptySchedule1AData, sourceTaxYear: "2025", sourceFactsConfirmed: true, allSourcesIncluded: true,
+      sourceReference: "Annual payroll record", excludedPuertoRicoIncome: "0", form4563Exclusion: "0",
+      employeeTips: [], businessTips: [], vehicleLoans: [], seniorOwners: [],
+      overtime: [{ owner: "primary", compensationSourceId: "formW2:0", qualifiedPremium: variant.overtimePremium,
+        compensationExcludedFromWages: "0", requiredByFlsa: true, reportingSourceReference: "Employer premium statement" }],
+    } };
+  }
   if (variant.hsa) {
     entry.box12CodeW = variant.hsa;
     state.segmentation.lifeEvents = ["hsa-contributions"];
@@ -117,6 +131,10 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
     ...ordinaryW2PaperFacts(2025), occupation: "Office clerk", copyBDelivery: "uploaded-original", copyBDocumentId: documentId,
     ...(variant.hsa ? { ordinaryReturnConfirmed: null, hsaReturnConfirmed: true } : {}),
+    ...(variant.overtimePremium ? { ordinaryReturnConfirmed: null, overtimePayroll: {
+      sourceTaxYear: "2025", statementDate: "2025-12-31", employerEin: entry.employerEin, employeeSsn: person.ssn,
+      qualifiedPremium: variant.overtimePremium, employerItemizedPremiumConfirmed: true, noOtherItemsExceptOvertimeConfirmed: true,
+    } } : {}),
   }, { documentId, sha256: bytesToHex(sha256(contents)) });
   const wires = new Map<string, string>();
   const storage = { getItem: (key: string) => wires.get(key) ?? null, setItem: (key: string, value: string) => wires.set(key, value),
@@ -282,6 +300,33 @@ it("prints the resident PA-40 from main's employer HSA return with code W left o
       "12": "1075", "13": "1075", "24": "1075", "25": "0", "28": "0", "29": "0" });
     expect(packet.wageStatement).toEqual(prepared.contents);
     expect((await PDFDocument.load(packet.pa40)).getPageCount()).toBe(2);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it("includes the federal overtime premium in the reopened resident PA-40 compensation", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  const prepared = await preparedWorkspace("private-pa-overtime", "1074.50", false, { overtimePremium: "1000" });
+  try {
+    const federal = await prepareSavedOvertimePaperPacket({ ...prepared, template: await readFile("forms/blank/2025/f1040.pdf"),
+      schedule1ATemplate: await readFile("forms/blank/2025/f1040s1a.pdf"),
+      refundElection: { taxYear: 2025, refundAmount: "45", accountType: "checking",
+        routingNumber: "021000021", accountNumber: "0001234500", confirmed: true } });
+    const [federalPage] = await printedRows(federal.form1040, [2]);
+    expect(printed1040Amount(federalPage, "16")).toBe("1955");
+    expect(printed1040Amount(federalPage, "35a")).toBe("45");
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket(prepared);
+    expect(packet.lines).toMatchObject({ "1a": "35000", "1c": "35000", "9": "35000", "11": "35000",
+      "12": "1075", "13": "1075", "28": "0" });
+    expect(Buffer.compare(packet.wageStatement, prepared.contents)).toBe(0);
+    const [front] = await printedRows(packet.pa40, [1]);
+    for (const bottom of [360, 318, 144, 101]) {
+      expect(front.filter(({ str, transform: [, , , , x, y] }) =>
+        str === "35000" && x >= 420 && x <= 555 && y >= bottom && y < bottom + 20)).toHaveLength(1);
+    }
+    prepared.state.federalOrdinaryPaperDraft!.overtimePayroll!.qualifiedPremium = "1010";
+    await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/confirm|original/i);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
   }
