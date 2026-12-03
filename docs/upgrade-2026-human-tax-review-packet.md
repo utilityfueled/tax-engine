@@ -16,7 +16,7 @@ PDF cannot substitute for the required human work.
 ### Single wage earner with the standard deduction
 
 Use the private packet at
-`.local/upgrade-evidence/dec03-protected-final-table-ec923/single-worker-independent-review.zip`.
+`.local/upgrade-evidence/dec03-protected-single-w2-even/three-settlements-independent-review.zip`.
 Start with each year's original employee Copy B and confirmed interview answers.
 Independently calculate wages, withholding, taxable income, tax and settlement.
 For the 2026 worker paying in full by check, also record the voucher amount,
@@ -27,6 +27,16 @@ row and instruction revision. The packet includes the final 2026 tax table.
 The final 2026 general instructions still need verification before filing sign-off.
 [IRS Form 1040 instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
 [IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
+
+Review the wage-earner case before the additional returns below. For the
+confirmed blind worker, independently determine the standard deduction and
+verify the taxpayer's checkbox and any required statement retained in the
+taxpayer's records. For the single 2025 Marketplace enrollee, reconcile both
+advance-payment variants from the original Form 1095-A against Form 8962 and
+the applicable Schedule 2 or 3. The [checklist](upgrade-2026-checkpoint.json)
+records the exact self-host and isolated hosted browser specimens.
+[IRS Publication 501](https://www.irs.gov/publications/p501) ·
+[IRS Form 8962](https://www.irs.gov/forms-pubs/about-form-8962).
 
 ### December 1 final federal form transfers
 

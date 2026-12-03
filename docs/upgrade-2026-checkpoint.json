@@ -4,6 +4,7 @@
     "singleWorkerBlindnessEvidence": "activeContinuation.dec03SingleWorkerBlindness",
     "ohioResidentDualWithholdingEvidence": "activeContinuation.dec03OhioResidentDualWithholding",
     "marketplacePaperEvidence": "activeContinuation.dec03MarketplacePaper",
+    "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
       "Complete federal paper publisher and form approvals and independent review for the exercised single and joint returns. Confirm the final 2026 general instructions once issued.",
@@ -473,6 +474,17 @@
     ]
   },
   "activeContinuation": {
+    "dec03BlankMortgagePlaceholder": {
+      "source": "3eab57bc6d22742031cb977c74f143674a84d84b",
+      "status": "Reopened 2025 and 2026 standard-deduction wage returns ignore empty legacy mortgage placeholders. A confirmed blank Form 1098 Box 11 or an explicitly entered zero still counts as a source fact.",
+      "checks": "41 independent focused tests, 29 main focused tests and 11 spec lines passed. No mortgage inventory entry changed.",
+      "receipt": ".local/upgrade-evidence/dec03-mortgage-placeholder/main-focus.log",
+      "nativeWageRehearsal": "https://github.com/utilityfueled/tax-engine/actions/runs/47199847444"
+    },
+    "dec03CurrentRecoveryContracts": {
+      "status": "66 focused previous-schema, workspace, encrypted state recovery and recovery controls tests passed. This is local test evidence.",
+      "receipt": ".local/upgrade-evidence/dec03-workspace-recovery-check/focused.log"
+    },
     "dec03OhPaPhysicalTestReuse": {
       "source": [
         "634e1999f6869f50fbaf9950947fac31801f9723",
@@ -492,7 +504,10 @@
       "receipt": ".local/upgrade-evidence/dec03-marketplace-filing-cohort/marketplace-rehearsal-summary.json",
       "sha256": "542a7ca5e2128a45e0f0b6ab8c3b1a7b9c729604f77b88c7901bcd47013e2c5d",
       "status": "2025 isolated self-host private paper both net credit and repayment, including Form 8962 and the applicable schedule, opened and reopened. Signed-in stock hosted saved/reopened and held the identified download. Exact main 42 focused tests and web typecheck passed, after 113 isolated targeted tests.",
-      "open": "Authenticated private hosted download and final 2026 Form 8962 and instructions."
+      "privateHostedReceipt": ".local/upgrade-evidence/dec03-marketplace-filing-cohort/optimized-23edb52c2/verified-private-hosted.json",
+      "privateHostedSha256": "e70526e20b3fb5c6f29d9144a5b833bddee57ccd29f616b01ccf203e8ce75152",
+      "privateHosted": "Exact optimized main build in isolated HTTPS reopened and downloaded both packets. 174 printed fields checked. Local production-profile startup required shared Redis configuration, so this remains local preview-profile evidence.",
+      "open": "Deployed hosted qualification and final 2026 Form 8962 and instructions."
     },
     "dec03SingleWorkerBlindness": {
       "source": "eea73845100554d2f0080bcc9d1be9ce7a150705",
