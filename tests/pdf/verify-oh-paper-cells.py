@@ -1,17 +1,16 @@
 """Check text appearances painted inside each real Ohio source widget (PDF points).
 
 Generalized copy of verify-oh-private-w2-cells.py for the additive paper extensions: argv[2] is a JSON file with
-"pages" (bundle page indexes) and "expected" (one {field: text} map per page). Spec:
+"pages" (bundle page indexes) and "expected" (one {field: text} map per page). argv[3] is the printed PDF. Spec:
 spec/state/oh-w2-paper-extensions.yaml.
 """
-import io
 import json
 import sys
 
 from pypdf import PdfReader
 
 blank = PdfReader(sys.argv[1], strict=True)
-filled = PdfReader(io.BytesIO(sys.stdin.buffer.read()), strict=True)
+filled = PdfReader(sys.argv[3], strict=True)
 plan = json.load(open(sys.argv[2]))
 pages, expected = plan["pages"], plan["expected"]
 assert len(filled.pages) == len(pages) == len(expected) and not filled.get_fields()

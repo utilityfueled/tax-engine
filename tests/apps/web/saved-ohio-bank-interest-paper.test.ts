@@ -1,12 +1,10 @@
 /** Spec: spec/state/oh-ordinary-interest-retirement-official-review.yaml#identified-resident-bank-interest. */
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { prepareSavedBankInterestPaperPacket } from "@/lib/saved-bank-interest-paper-packet";
 import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
 import { printedRows } from "../../pdf/printed-page-text";
+import { verifyOhioPaperCells } from "../../pdf/verify-ohio-paper-cells";
 import { calculateFederalTax } from "@/engine/federal";
 import { calculateOhioResidentReturnFromFederal } from "@/engine/state/oh-engine";
 import { TaxYearInputSchema } from "@/models/inputs";
@@ -25,19 +23,12 @@ const args = { workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null,
 
 function verifyOhioCells(packet: Uint8Array, agi: string, exemption: string, taxable: string, tax: string,
   withholding: string, due: string, refund: string) {
-  const dir = mkdtempSync(join(tmpdir(), "oh-bank-cells-"));
-  const plan = join(dir, "plan.json");
-  try {
-    writeFileSync(plan, JSON.stringify({ pages: [0, 1, 10, 11], expected: [
-      { TP_FN: "JORDAN", TP_SSN: "111223333", L1: agi, L3: agi, L4: exemption, L5: taxable, L7: taxable },
-      { L8C: tax, L13: tax, L14: withholding, L19: withholding, L20: due, L22: due, L23: refund, L26: refund },
-      { SchedW_A: withholding, SchedW_B_L1_EIN: "907000612", SchedW_B_L1_WAGE: "35000", SchedW_B_L1_FITW: "2000",
-        SchedW_B_L1_OHWAGE: "35000", SchedW_B_L1_OHIT: withholding, SchedW_B_L2_EIN: "" }, { TP_SSN1: "111223333" },
-    ] }));
-    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-paper-cells.py", templatePath, plan], { input: packet });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  verifyOhioPaperCells(templatePath, packet, [0, 1, 10, 11], [
+    { TP_FN: "JORDAN", TP_SSN: "111223333", L1: agi, L3: agi, L4: exemption, L5: taxable, L7: taxable },
+    { L8C: tax, L13: tax, L14: withholding, L19: withholding, L20: due, L22: due, L23: refund, L26: refund },
+    { SchedW_A: withholding, SchedW_B_L1_EIN: "907000612", SchedW_B_L1_WAGE: "35000", SchedW_B_L1_FITW: "2000",
+      SchedW_B_L1_OHWAGE: "35000", SchedW_B_L1_OHIT: withholding, SchedW_B_L2_EIN: "" }, { TP_SSN1: "111223333" },
+  ]);
 }
 
 it("prints the identified Ohio bank return before and after reopening", async () => {

@@ -1,11 +1,9 @@
 /** Spec: spec/state/oh-w2-paper-extensions.yaml (additive to spec/state/oh-ordinary-w2-private-paper.yaml). Expected cells derived by hand first. */
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { prepareOhioW2PaperPacket, type OhioW2PaperDetails } from "@/pdf/ordinary-w2-paper-oh1040";
 import { ohioResidentPaperFixture } from "../fixtures/oh-w2-paper-extensions";
+import { verifyOhioPaperCells } from "./verify-ohio-paper-cells";
 
 const templatePath = "forms/blank/2025/oh-it1040-bundle.pdf";
 const template = readFileSync(templatePath);
@@ -13,14 +11,6 @@ const person = { firstName: "Avery", middleInitial: "", lastName: "Payment", ssn
   street: "PO Box 761", apartment: "", city: "Columbus", state: "OH", zip: "43216", telephone: "614-555-0174", confirmed: true };
 const header = { TP_FN: "AVERY", TP_LN: "PAYMENT", TP_SSN: "900700311", ADDRESS1: "PO BOX 761", CITY: "COLUMBUS", STATE: "OH", ZIP: "43216",
   COUNTY: "FRAN", SD_NUM: "2503", L4_EXEMPT: "1" };
-
-function verify(packet: Uint8Array, pages: number[], expected: Array<Record<string, string>>) {
-  const dir = mkdtempSync(join(tmpdir(), "oh-paper-cells-")), plan = join(dir, "plan.json");
-  try {
-    writeFileSync(plan, JSON.stringify({ pages, expected }));
-    execFileSync(process.env.TAX_ENGINE_PDF_TEST_PYTHON ?? "python3", ["tests/pdf/verify-oh-paper-cells.py", templatePath, plan], { input: packet });
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-}
 
 it("prints two W-2 Copy 2 rows on the Schedule of Withholding and leaves 2a and 2b blank", async () => {
   // Box 1 20,000 + 15,000 = federal AGI 35,000 = IT 1040 lines 1 and 3; exemption 2,400 (MAGI at most 40,000);
@@ -34,7 +24,7 @@ it("prints two W-2 Copy 2 rows on the Schedule of Withholding and leaves 2a and 
     additionalCopies: [{ employerEin: "90-7000622", ohioEmployerID: "07100422", wages: "15000", federalWithheld: "800", stateWages: "15000", stateWithheld: "250" }] };
   const result = await prepareOhioW2PaperPacket({ input, paper, template });
   expect([result.refund, result.amountDue, result.pageCount]).toEqual(["78", "0", 4]);
-  verify(result.packet, [0, 1, 10, 11], [
+  verifyOhioPaperCells(templatePath, result.packet, [0, 1, 10, 11], [
     { ...header, L1: "35000", L2A: "", L2B: "", L3: "35000", L4: "2400", L5: "32600", L7: "32600" },
     { TP_SSN1: "900700311", L8A: "522", L8C: "522", L9: "0", L10: "522", L13: "522", L14: "600", L17: "600", L19: "600",
       L20: "", L21: "", L22: "", L23: "78", L26: "78" },
@@ -56,7 +46,7 @@ it("prints a balance due of at most $500 on lines 20 to 22 and leaves the overpa
     stateWages: "35000", stateWithheld: "300" };
   const result = await prepareOhioW2PaperPacket({ input, paper, template });
   expect([result.refund, result.amountDue, result.pageCount]).toEqual(["0", "222", 4]);
-  verify(result.packet, [0, 1, 10, 11], [
+  verifyOhioPaperCells(templatePath, result.packet, [0, 1, 10, 11], [
     { ...header, L1: "35000", L3: "35000", L4: "2400", L5: "32600", L7: "32600" },
     { L10: "522", L13: "522", L14: "300", L17: "300", L19: "300", L20: "222", L21: "0", L22: "222", L23: "", L24: "", L26: "" },
     { SchedW_A: "300", SchedW_B_L1_OHIT: "300" },
@@ -80,7 +70,7 @@ it("prints the Schedule of Credits pages for the exemption credit", async () => 
     stateWages: "29000", stateWithheld: "400" };
   const result = await prepareOhioW2PaperPacket({ input, paper, template });
   expect([result.refund, result.amountDue, result.pageCount]).toEqual(["63", "0", 6]);
-  verify(result.packet, [0, 1, 6, 7, 10, 11], [
+  verifyOhioPaperCells(templatePath, result.packet, [0, 1, 6, 7, 10, 11], [
     { ...header, L1: "29000", L3: "29000", L4: "2400", L5: "26600", L7: "26600" },
     { L8A: "357", L8C: "357", L9: "20", L10: "337", L13: "337", L14: "400", L19: "400", L23: "63", L26: "63" },
     { SchedC_L1: "357", SchedC_L9: "20", SchedC_L10: "20", SchedC_L11: "337" },
@@ -97,7 +87,7 @@ it("prints a resident's exact and one-dollar settlements on the correct side of 
       federalWithheld: "2000", stateWages: "35000", stateWithheld: withholding };
     const result = await prepareOhioW2PaperPacket({ input, paper, template });
     expect([result.amountDue, result.refund, result.pageCount]).toEqual(["0", "0", 4]);
-    verify(result.packet, [0, 1, 10, 11], [
+    verifyOhioPaperCells(templatePath, result.packet, [0, 1, 10, 11], [
       { ...header, L1: "35000", L5: "32600" },
       { L13: "522", L14: withholding, L19: withholding, L20: amountDue,
         L21: amountDue ? "0" : "", L22: amountDue, L23: overpayment, L26: overpayment },
