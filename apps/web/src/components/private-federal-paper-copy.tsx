@@ -1,8 +1,8 @@
 "use client";
 
 import { hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
-import { prepareGuidedEducationReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryEducationReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryEducationReturn, calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import {PAJointFamilyPaperCopy} from "./pa-joint-family-paper-copy";
 import type { PaperInstrument, WageVoucherIdentity } from "@/pdf/ordinary-w2-payment-voucher";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -51,7 +51,7 @@ interface Props {
   cacheWorkspaceId: string | null;
 }
 
-async function loadAnnualBlank(year: number, form: "f1040sd" | "f1040sd-draft" | "f2441" | "f2441-draft" | "f1040v" | "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8863" | "f8880" | "f8889") {
+async function loadAnnualBlank(year: number, form: "f1040sd" | "f1040sd-draft" | "f2441" | "f2441-draft" | "f1040v" | "f1040sa" | "f1040sa-draft" | "f1040sc" | "f1040sse" | "f1040s2" | "f8995" | "f8995-draft" | "f1040s1a" | "f1040s3a-draft" | "f1040" | "f1040s1" | "f1040sb" | "f1040s3" | "f1040s8" | "f1040sei" | "f8962" | "f8863" | "f8880" | "f8889") {
   const response = await fetch(`/api/workspace/paper-rehearsal-blank?year=${year}&form=${form}`, { cache: "no-store" });
   if (!response.ok) throw new Error("The private rehearsal blank is unavailable.");
   return new Uint8Array(await response.arrayBuffer());
@@ -132,7 +132,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; governmentCopy?: Uint8Array; dividendCopy?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8863?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; governmentCopy?: Uint8Array; dividendCopy?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8962?: Uint8Array; form8863?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const hsa = hasGuidedEmployerHsa(state);
   const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
@@ -142,6 +142,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
+  const marketplace = Boolean(state.sectionData.credits?.premiumTaxCredit);
   const tuition = hasGuidedEducationPaper(state);
   const business = hasGuidedSideBusinessPaperFacts(state);
   const loan = hasGuidedStudentLoanPaperFacts(state);
@@ -152,7 +153,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const government = hasGuidedUnemploymentPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
-  const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+  const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : marketplace ? prepareGuidedMarketplaceReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper, dividend || government))) return null;
   const year = confirmed.paper.taxYear;
@@ -165,6 +166,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
     const result = hsa ? calculateOrdinaryW2WithEmployerHsa(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : homeowner ? calculateOrdinaryW2WithHomeowner(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()) : retirement ? calculateOrdinaryW2WithRetirementBenefits(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : overtime ? calculateOrdinaryW2WithOvertime(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : childlessEic ? calculateOrdinaryW2WithChildlessEic(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
+      : marketplace ? calculateOrdinaryMarketplaceReturn(confirmed.sources,confirmed.workpaper,currentLocalCivilDate()).form1040
       : tuition ? calculateOrdinaryEducationReturn(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : saver ? calculateOrdinaryW2Form1040WithSaverCredit(confirmed.sources, confirmed.workpaper, currentLocalCivilDate()).form1040
       : business ? calculateOrdinaryW2WithSideBusiness(confirmed.sources,confirmed.workpaper,currentLocalCivilDate()).form1040
@@ -247,6 +249,15 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
         const schedule3ATemplate = year === 2026 ? await loadAnnualBlank(year, "f1040s3a-draft") : undefined;
         const packet = await prepareSavedChildlessEicPaperPacket({ ...input, schedule3ATemplate, refundElection, cacheWorkspaceId });
         setCopy({ state, workspace, cacheWorkspaceId, ...packet });
+      } else if (marketplace) {
+        const { prepareSavedMarketplacePacket } = await import("@/lib/saved-marketplace-paper-packet");
+        const candidate = prepareGuidedMarketplaceReturn(state);
+        if (!candidate || year !== 2025) throw new Error("Confirm the 2025 Marketplace records.");
+        const {credit} = calculateOrdinaryMarketplaceReturn(candidate.sources,candidate.workpaper,input.observedThrough);
+        const [form8962Template,scheduleTemplate] = await Promise.all([loadAnnualBlank(year,"f8962"),
+          credit.netPTC.gt(0) ? loadAnnualBlank(year,"f1040s3") : credit.excessAPTCRepayment.gt(0) ? loadAnnualBlank(year,"f1040s2") : undefined]);
+        const packet = await prepareSavedMarketplacePacket({...input,form8962Template,scheduleTemplate,refundElection,cacheWorkspaceId});
+        setCopy({ state,workspace,cacheWorkspaceId,...packet });
       } else if (tuition) {
         const { prepareSavedEducationPacket } = await import("@/lib/saved-llc-paper-packet");
         const [schedule3Template, form8863Template] = await Promise.all([loadAnnualBlank(year, "f1040s3"), loadAnnualBlank(year, "f8863")]);
@@ -324,6 +335,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
     }
   }
 
+  if (year === 2026 && marketplace) return <p>The final 2026 Form 8962 and its instructions are pending. You can save and reopen the Marketplace reconciliation.</p>;
   return <section aria-label="Private federal paper rehearsal">
     <h3>Private paper rehearsal</h3>
     <p>{year === 2026 ? "The 2026 IRS tax table is final. Final Form 1040 instructions are pending. Use these copies only to check this test return."

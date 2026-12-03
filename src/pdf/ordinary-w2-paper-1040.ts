@@ -1,3 +1,5 @@
+import { calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { renderMarketplaceAttachments } from "./ordinary-marketplace-paper.js";
 import { renderLlcAttachments } from "./ordinary-llc-paper.js";
 import { calculateOrdinaryEducationReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { SCHEDULE_D_FIELDS } from "./mappings/schedule-d-fields.js";
@@ -642,6 +644,21 @@ export async function prepareEmployerHsaPacket(input: WagePaperFormInput & { hsa
     originalAttachment(paper.originalW2,input.copyB),
   ]);
   return { ...federal, form8889, schedule1, employeeCopyB };
+}
+
+export async function prepareOrdinaryMarketplacePacket(input: WagePaperFormInput & {
+  form8962Template: Uint8Array; scheduleTemplate?: Uint8Array; copyB?: Uint8Array;
+}) {
+  const paper = z.union([uploadedCopyB, separateCopyB]).parse(input.paper);
+  if (paper.taxYear !== 2025) throw new Error("The final 2026 Form 8962 and its instructions are pending.");
+  const checked = checkPaperForm(input, paper);
+  const result = calculateOrdinaryMarketplaceReturn(input.sources, input.workpaper, input.observedThrough);
+  const [federal, attachments, employeeCopyB] = await Promise.all([
+    renderPaperForm(checked, result.form1040, input.refundElection),
+    renderMarketplaceAttachments(result.credit, result.region, checked.name + " " + paper.lastName, paper.ssn, input.form8962Template, input.scheduleTemplate),
+    originalAttachment(paper.originalW2,input.copyB),
+  ]);
+  return {...federal, ...attachments, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery};
 }
 
 export async function prepareOrdinaryEducationPacket(input: WagePaperFormInput & {

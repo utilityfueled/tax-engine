@@ -16,6 +16,7 @@ const attachmentOrder = [
   ["form8863", "Form 8863", "form-8863"],
   ["form8889", "Form 8889", "form-8889"],
   ["form8880", "Form 8880", "form-8880"],
+  ["form8962", "Form 8962", "form-8962"],
   ["form8995", "Form 8995", "form-8995"],
 ] as const;
 
@@ -33,7 +34,7 @@ const draft2026: Partial<Record<FormKey, { label: string; filename: string }>> =
 export function federalPaperAttachments(packet: Partial<Record<FormKey, Uint8Array>>, year: 2025 | 2026) {
   return attachmentOrder.flatMap(([key, form, filename]) => {
     const bytes = packet[key];
-    if (!bytes || (key === "schedule3A" && year === 2025)) return [];
+    if (!bytes || (key === "form8962" && year !== 2025) || (key === "schedule3A" && year === 2025)) return [];
     const draft = year === 2026 ? draft2026[key] : undefined;
     return [{ bytes, draft: Boolean(draft), name: `${draft?.filename ?? filename}-${year}.pdf`,
       label: "Download " + (draft?.label ?? form) }];

@@ -1,4 +1,6 @@
 import { meetsEicChildlessAgeTest } from "@/utils/eic-age.js";
+import { calculateForm8962 } from "./form-8962.js";
+import { marketplaceRecords, reconcileMarketplaceOriginal } from "@/models/ordinary-marketplace-paper.js";
 import { calculateDraftSchedule3A } from "../schedules/schedule-3-a-draft.js";
 import { ordinaryLlcClaim, reconcileLlcTuition } from "@/models/ordinary-lifetime-learning.js";
 import { calculateForm8863 } from "./form-8863.js";
@@ -1041,6 +1043,36 @@ const saverWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPayme
     distributionRecordsFrom: z.string(), distributionRecordsThrough: z.string(),
   }),
 });
+
+const marketplaceSources = sourcesSchema.extend({ marketplace: marketplaceRecords });
+const marketplaceWorkpaper = workpaperSchema.omit({ noOtherTaxDeductionsCreditsOrPaymentsConfirmed: true })
+  .extend({ noOtherItemsExceptMarketplaceConfirmed: z.literal(true) });
+
+export function digestOrdinaryMarketplaceSources(raw: unknown) {
+  return sourceDigest(marketplaceSources.parse(raw));
+}
+
+export function calculateOrdinaryMarketplaceReturn(raw: unknown, proof: unknown, observedThrough: string) {
+  const sources = marketplaceSources.parse(raw);
+  const originals = marketplaceWorkpaper.parse(proof);
+  const base = projectOrdinaryW2(sources, originals, observedThrough);
+  const { taxYear } = base;
+  const { facts, policy, sourceReference } = sources.marketplace;
+  if (sourceReference === originals.originalW2.sourceReference) throw new Error("Identify the Marketplace statement separately from the W-2.");
+  const agi = base.lines["11b"]!;
+  reconcileMarketplaceOriginal(sources.marketplace, taxYear, originals.originalW2.originalEmployee, agi);
+  const credit = calculateForm8962({taxYear, filingStatus: "single", form1095A: [policy], facts: {...facts, taxpayerModifiedAGI: agi}});
+  if (!credit.sourceFactsVerified) throw new Error("Complete the source-confirmed Marketplace reconciliation.");
+  const extra = credit.excessAPTCRepayment, net = credit.netPTC;
+  const tax = d(base.lines["16"]).plus(extra), paid = d(base.lines["25d"]).plus(net);
+  const balance = tax.minus(paid), refund = balance.isNegative() ? balance.negated().toFixed() : undefined;
+  const form1040 = {...base, lines: {...base.lines, "17": extra.gt(0) ? extra.toFixed() : undefined,
+    "18": tax.toFixed(), "22": tax.toFixed(), ...(taxYear === 2025 ? {"24":tax.toFixed()} : {"24a":tax.toFixed(),"24c":tax.toFixed()}),
+    "31": net.gt(0) ? net.toFixed() : undefined,
+    ...(net.gt(0) ? taxYear === 2025 ? {"32": net.toFixed()} : {"32a":net.toFixed(),"32c":net.toFixed()} : {}),
+    "33": paid.toFixed(), "34": refund, "35a": originals.fullRefundRequested ? refund : undefined, "37": balance.gt(0) ? balance.toFixed() : undefined}};
+  return { form1040, credit, region: facts.fplRegion! };
+}
 
 const llcSources = sourcesSchema.extend({ tuition: ordinaryLlcClaim });
 const jointEducationSources = jointWageSources.extend({w2s:z.tuple([twoEmployerW2]), tuition:ordinaryLlcClaim});

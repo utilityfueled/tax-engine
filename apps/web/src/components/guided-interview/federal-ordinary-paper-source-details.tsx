@@ -381,7 +381,17 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
               <BooleanFact label="I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments."
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
-            </> : hasGuidedEducationPaper(state) ? <OrdinaryLlcPaperFields degree={hasGuidedAotc(state)} year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:hasGuidedAotc(state)?"american-opportunity":undefined}})}/> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
+            </> : state.sectionData.credits?.premiumTaxCredit ? <fieldset><legend>Original Marketplace statement for the filing copy</legend>
+              {([["recipientName","Recipient full name on Form 1095-A"],["recipientSsn","Recipient SSN or last four digits as shown on Form 1095-A"],
+                ["enrolleeName","Sole covered individual's full name"],["enrolleeSsn","Sole covered individual's SSN or last four digits as shown"],["policyNumber","Policy number on the original Form 1095-A"],
+                ["annualPremium","Annual enrollment premium, line 33 column A"],["annualBenchmark","Annual benchmark premium, line 33 column B"],
+                ["annualAdvance","Annual advance credit, line 33 column C"]] as const).map(([key,label]) =>
+                <TextFact key={key} label={label} value={draft.marketplacePaper?.[key] ?? ""} onChange={value => edit({marketplacePaper:{...draft.marketplacePaper,[key]:value,confirmed:null}})} />)}
+              <BooleanFact label="Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?"
+                value={draft.hasQualifyingEicChild ?? null} onChange={hasQualifyingEicChild => edit({ hasQualifyingEicChild })} />
+              <BooleanFact label="I checked this original Marketplace policy against my twelve months of coverage. I was its only enrollee all year. My W-2 and this policy are my only federal items."
+                value={draft.marketplacePaper?.confirmed ?? null} onChange={confirmed => edit({marketplacePaper:{...draft.marketplacePaper,confirmed}})} />
+            </fieldset> : hasGuidedEducationPaper(state) ? <OrdinaryLlcPaperFields degree={hasGuidedAotc(state)} year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:hasGuidedAotc(state)?"american-opportunity":undefined}})}/> : childlessEic || overtime || senior ? null : saver ? <BooleanFact label="I checked my federal records. My only income and withholding are on this W-2 and my only credit is the retirement savings contributions credit. I have no dependents, adjustments or additional taxes or payments."
               value={draft.noOtherItemsExceptSaverCreditConfirmed} onChange={noOtherItemsExceptSaverCreditConfirmed => edit({ noOtherItemsExceptSaverCreditConfirmed })} />
             : <>{state.sectionData["personal-info"]?.standardDeductionFacts?.primaryBlind && <>
               <label>How did you confirm blindness on the last day of the tax year?

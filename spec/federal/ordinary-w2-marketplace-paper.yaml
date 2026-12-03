@@ -1,0 +1,22 @@
+form: "Single wage earner with one full-year Health Insurance Marketplace statement"
+taxYear: 2025
+description: "One full-year policy covering only the filer, the unadjusted standard deduction for a single filer, and no other income, deductions, credits or payments except W-2 withholding and the premium tax credit."
+irsReference: "Form 8962, 2025 instructions; 2026 IRS official forms and draft instructions."
+irs_instructions:
+  - https://www.irs.gov/pub/irs-prior/i8962--2025.pdf
+  - https://www.irs.gov/pub/irs-prior/f8962--2025.pdf
+  - https://www.irs.gov/pub/irs-prior/f1095a--2025.pdf
+  - https://www.irs.gov/pub/irs-dft/i8962--dft.pdf
+lines:
+  - line: "Form 8962 Part I, lines 1–8b"
+    formula: "Identify the policy recipient and sole enrollee as the primary taxpayer, matching the last four digits if the statement masks the SSN. Reconcile the original statement year, Marketplace, policy number, January–December coverage, premium, benchmark and advance amounts to the confirmed eligibility worksheet. Use the canonical household income and federal poverty guideline for the actual region. For a family of one in the contiguous states in 2025 the guideline is $15,060. Use the annual applicable figure table with its prescribed rounding, then report the annual and monthly contribution on lines 8a and 8b."
+    irsRef: "2025 Instructions for Form 8962, Part I and Tables 1–2."
+    testRef: "tests/apps/web/ordinary-marketplace-paper.test.ts::reconciles the original full-year policy with the worker and current wage return"
+    testRefs:
+      - "tests/apps/web/ordinary-marketplace-paper.test.ts::matches a truncated Marketplace SSN to the same taxpayer and rejects a different suffix"
+  - line: "Form 8962 Part II and III, lines 9–29"
+    formula: "Check No on line 9. If premiums and benchmark are unchanged and full-year eligibility is confirmed, use line 11. Otherwise reconcile each of lines 12–23. In either case use the canonical allowable credit and advance totals on lines 24 and 25. A positive line 26 goes to 2025 Schedule 3 lines 9 and 15 and Form 1040 lines 31, 32 and 33. Excess advances use the 2025 repayment limitation when applicable and continue from line 29 to Schedule 2 lines 1a and 3 and Form 1040 line 17. Compute the refund or amount owed using whole-dollar amounts. Preserve the different 2026 repayment rule and require final year-specific paper authority before releasing a 2026 filing copy."
+    irsRef: "2025 Instructions for Form 8962, lines 9–29; Instructions for 2025 Form 1040, lines 17 and 31."
+    testRef: "tests/apps/web/ordinary-marketplace-paper.test.ts::prints the identified Form 1040, Form 8962 and applicable schedule"
+    testRefs:
+      - "tests/apps/web/ordinary-marketplace-paper.test.ts::preserves the 2026 draft reconciliation but rejects a filing copy"

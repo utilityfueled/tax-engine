@@ -248,6 +248,16 @@
       "note": "Single wage earner with one eligible school. Includes Schedule 3, Form 8863 and the taxpayer’s credit limit worksheet."
     },
     {
+      "key": "federal/ordinary-w2-marketplace-paper",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-marketplace-paper.ts",
+      "testRefs": [
+        "tests/apps/web/ordinary-marketplace-paper.test.ts::prints the identified Form 1040, Form 8962 and applicable schedule",
+        "tests/apps/web/ordinary-marketplace-paper.test.ts::preserves the 2026 draft reconciliation but rejects a filing copy"
+      ],
+      "note": "One W-2 and one original full-year Marketplace policy for the single filer. Tests 2025 identified attachments and the unresolved 2026 filing gate."
+    },
+    {
       "key": "federal/ordinary-w2-saver-credit-paper",
       "enginePath": "src/engine/forms/form-8880.ts",
       "packetPath": "src/pdf/ordinary-w2-saver-credit-paper.ts",

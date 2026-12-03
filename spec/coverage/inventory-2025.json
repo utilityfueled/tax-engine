@@ -13850,6 +13850,29 @@
       ]
     },
     {
+      "key": "federal/ordinary-w2-marketplace-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2025,
+      "sourceAuthority": "Form 8962, 2025 instructions; 2026 IRS official forms and draft instructions.",
+      "specPath": "spec/federal/ordinary-w2-marketplace-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-marketplace-paper.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-marketplace-paper.test.ts::prints the identified Form 1040, Form 8962 and applicable schedule",
+        "tests/apps/web/ordinary-marketplace-paper.test.ts::preserves the 2026 draft reconciliation but rejects a filing copy"
+      ],
+      "implementationNote": "One W-2 and one original full-year Marketplace policy for the single filer. Tests 2025 identified attachments and the unresolved 2026 filing gate.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-w2-minimum-tax",
       "jurisdiction": "federal",
       "taxYear": null,

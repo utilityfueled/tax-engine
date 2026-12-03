@@ -2,8 +2,8 @@
 
 import Decimal from "decimal.js";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
-import { prepareGuidedEducationReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryEducationReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { calculateOrdinaryEducationReturn, calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerHsa, prepareGuidedEmployerHsaReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
@@ -70,6 +70,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const overtime = hasGuidedOvertimePaperFacts(state);
     const childlessEic = hasGuidedChildlessEicPaperFacts(state);
     const saver = hasGuidedSaverCreditPaperFacts(state);
+  const marketplace = Boolean(state.sectionData.credits?.premiumTaxCredit);
   const tuition = hasGuidedEducationPaper(state);
     const business = hasGuidedSideBusinessPaperFacts(state);
     const loan = hasGuidedStudentLoanPaperFacts(state);
@@ -78,7 +79,8 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const dividend = hasGuidedQualifiedDividendPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : marketplace ? prepareGuidedMarketplaceReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (!inputs && marketplace) return {message:"Confirm the original W-2, full-year Marketplace statement and twelve months of coverage before preparing Form 8962."};
     if (!inputs && tuition) return { message: "Confirm your original W-2, school Form 1098-T and payment ledger for the education credit." };
     if (!inputs && pension) return { message: "Confirm the original W-2, Form 1099-R and retirement account records in the guided interview." };
     if (!inputs && homeowner) return { message: "Review your Form 1098 and itemized deductions. Confirm sole ownership and assessment, payment with your own funds, and the original W-2 payroll amounts in federal paper return details." };
@@ -104,6 +106,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
       const result = hsa ? calculateOrdinaryW2WithEmployerHsa(inputs.sources, inputs.workpaper, observedThrough).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(inputs.sources, inputs.workpaper, observedThrough) : homeowner ? calculateOrdinaryW2WithHomeowner(inputs.sources, inputs.workpaper, observedThrough).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(inputs.sources, inputs.workpaper, observedThrough) : retirement ? calculateOrdinaryW2WithRetirementBenefits(inputs.sources,inputs.workpaper,observedThrough).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
         : overtime ? calculateOrdinaryW2WithOvertime(inputs.sources, inputs.workpaper, observedThrough).form1040
         : childlessEic ? calculateOrdinaryW2WithChildlessEic(inputs.sources, inputs.workpaper, observedThrough).form1040
+        : marketplace ? calculateOrdinaryMarketplaceReturn(inputs.sources,inputs.workpaper,observedThrough).form1040
         : tuition ? calculateOrdinaryEducationReturn(inputs.sources, inputs.workpaper, observedThrough).form1040
         : saver ? calculateOrdinaryW2Form1040WithSaverCredit(inputs.sources, inputs.workpaper, observedThrough).form1040
         : government ? calculateOrdinaryW2WithUnemployment(inputs.sources, inputs.workpaper, observedThrough).form1040
@@ -112,7 +115,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         : calculateOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
       const cdPenalty = bank && "cdPenalty" in inputs.workpaper && Boolean(inputs.workpaper.cdPenalty);
       const scheduleB = "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree);
-      return { result, tuition, americanOpportunity:hasGuidedAotc(state), attachDividend: Boolean(inputs.paper.dividend && new Decimal(inputs.paper.dividend.federalWithheld).gt(0)), cdPenalty, scheduleB, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
+      return { result, marketplace, tuition, americanOpportunity:hasGuidedAotc(state), attachDividend: Boolean(inputs.paper.dividend && new Decimal(inputs.paper.dividend.federalWithheld).gt(0)), cdPenalty, scheduleB, hsa, pension, homeowner, stockSale, business, loan, senior, overtime, educator, bank, government, saver, childlessEic, delivery: inputs.paper.originalW2.copyBDelivery };
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
@@ -171,6 +174,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
             {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
             {(summary.childlessEic || refundableFamily) && <div><dt>Earned income credit · line 27a</dt><dd>${lines["27a"]}</dd></div>}
+            {summary.marketplace && <><div><dt>Net premium tax credit · line 31</dt><dd>${lines["31"] ?? "0"}</dd></div><div><dt>Excess advance premium tax credit repayment · line 17</dt><dd>${lines["17"] ?? "0"}</dd></div></>}
             {summary.tuition && <div><dt>{summary.americanOpportunity ? "Nonrefundable American Opportunity Credit" : "Lifetime Learning Credit"} · line 20</dt><dd>${lines["20"]}</dd></div>}
             {summary.americanOpportunity && <div><dt>Refundable American Opportunity Credit · line 29</dt><dd>${lines["29"]}</dd></div>}
             {summary.saver && <>
@@ -198,6 +202,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
         </>
       ) : <p>{summary.message}</p>}
       {annualHold && summary.americanOpportunity && lines?.["29"] && lines["29"] !== "0" && <p>Refundable American Opportunity Credit also requires the final Schedule 3-A. The available schedule is a draft.</p>}
+      {annualHold && summary.marketplace && <p>The final 2026 Form 8962 and its instructions are pending. Keep your Marketplace statement with your records.</p>}
       {annualHold && summary.tuition && <p>The 2026 Form 8863 is final. Its annual instructions are pending.</p>}
       {annualHold && summary.stockSale && <p>The 2026 Schedule D is a draft. The final schedule is required for filing.</p>}
       <p>{annualHold
