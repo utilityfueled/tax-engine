@@ -112,3 +112,19 @@ lines:
       - "https://tax.ohio.gov/individual/file-now/school-district-income-tax-page"
       - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf"
     testRef: "tests/pdf/oh-school-district-private-paper.test.ts::prints the identified state and school refunds after reopening in %s"
+  - line: "timely-resident-school-balance"
+    description: "A confirmed full-year resident pays the 2025 district balance separately from the state return."
+    formula: |
+      SD 100 lines 16 and 18 show tax less net payments. With $35,000 of wages and
+      $1,500.01 taxable bank interest in district 2301, earned-income tax is $700.
+      $300 school withholding on each of two W-2s leaves $100 due while the IT 1040
+      refunds $37. Confirm no prior remittance and the exact planned full payment
+      no later than April 15, 2026. No 2210, interest, estimates or carryforward.
+      Keep lines 19–21 blank. Paper check payments use the original return OUPC
+      (page 5), completed in black ink, and the payment-included address on page 2.
+      A separately elected electronic payment uses Ohio's payment service and
+      the no-payment-enclosed address. A later as-of date requires a new settlement.
+    sources:
+      - "https://dam.assets.ohio.gov/image/upload/v1760476414/tax.ohio.gov/forms/ohio_individual/individual/2025/sd100-bundle.pdf#page=5"
+      - "https://dam.assets.ohio.gov/image/upload/v1767095693/tax.ohio.gov/forms/ohio_individual/individual/2025/it1040-booklet.pdf#page=58"
+    testRef: "tests/pdf/oh-school-district-private-paper.test.ts::prints the timely district balance and its elected payment instructions"

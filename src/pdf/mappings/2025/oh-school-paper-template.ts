@@ -4,7 +4,7 @@ import { PDFDocument, PDFName, PDFDict, PDFTextField, PDFCheckBox, PDFButton, PD
 
 const sourceHash = '4b065c66f85d9f732e52bc45c78f5ba2d9439c10a9ee1da5dbb95a35bea38a5e';
 const templateCounts: Record<string, number> = { '1380 0 R': 53, '1462 0 R': 53, '1296 0 R': 16 };
-export async function openOhioSchoolPaperTemplate(bytes: Uint8Array) {
+export async function openOhioSchoolPaperTemplate(bytes: Uint8Array, includePaymentCoupon = false) {
   if (bytesToHex(sha256(bytes)) !== sourceHash) throw new Error('Ohio school official source revision changed.');
   // Match the cooperative parser cadence used by the other review templates.
   const doc = await PDFDocument.load(bytes, { parseSpeed: ParseSpeeds.Medium });
@@ -31,6 +31,7 @@ export async function openOhioSchoolPaperTemplate(bytes: Uint8Array) {
   for (const [key, count] of Object.entries(templateCounts)) {
     if (removed[key] !== count) throw new Error('Ohio school template widget inventory changed.');
   }
+  const couponPage = includePaymentCoupon ? doc.getPage(4).ref : undefined;
   for (const field of form.getFields()) {
     if (field instanceof PDFButton || field instanceof PDFDropdown) {
       // Authoring controls and UPC-only selectors are never taxpayer source facts.
@@ -42,7 +43,13 @@ export async function openOhioSchoolPaperTemplate(bytes: Uint8Array) {
       form.acroForm.removeField(field.acroField); continue;
     }
     field.acroField.dict.delete(PDFName.of('AA')); field.acroField.dict.delete(PDFName.of('DV'));
-    if (field instanceof PDFTextField) field.setText('');
+    // The paper-check coupon uses the Department's published blank, including its
+    // printed tax year and vendor marks. Leave the taxpayer-entry boxes for black ink.
+    const printedCouponField = couponPage && field.acroField.getWidgets().every(widget =>
+      widget.P() === couponPage && (widget.getFlags() & 7) === 4);
+    if (field instanceof PDFTextField) {
+      if (!printedCouponField) field.setText('');
+    }
     else if (field instanceof PDFCheckBox) field.uncheck();
     else throw new Error('Unexpected Ohio school source field type.');
     for (const widget of field.acroField.getWidgets()) {

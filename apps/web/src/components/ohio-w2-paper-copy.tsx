@@ -50,11 +50,12 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
   // Spec state/oh-mover-paper.yaml: a part-year resident or nonresident also needs the IT NRC page.
   const residency = state.sectionData["personal-info"]?.stateResidency;
   const needsSchool = Boolean(state.sectionData["state-return"]?.ohioSchoolDistrict);
+  const schoolBalance = state.sectionData["state-return"]?.ohioSchoolDistrict?.payments.remainingTaxPayment.status === "expected_payment";
   const mover = residency === "part-year" || residency === "nonresident";
   const [second, setSecond] = useState(emptyCopy);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [prepared, setPrepared] = useState<{ school?: { url: string; refund: string }; url: string; refund: string; amountDue: string; pageCount: number; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
+  const [prepared, setPrepared] = useState<{ school?: { url: string; refund: string; amountDue: string; paymentMethod?: OhioW2PaperDetails["schoolPaymentMethod"] }; url: string; refund: string; amountDue: string; pageCount: number; state: GuidedFlowState; workspace: ReturnWorkspaceRecord } | null>(null);
   const request = useRef(0);
   useEffect(() => {
     setPaper(empty);
@@ -98,7 +99,7 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
         const pdfUrl = (bytes: Uint8Array) => URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: "application/pdf" }));
         const sd = "schoolReturn" in result ? result.schoolReturn : null;
         setPrepared({ state, workspace, refund: result.refund, amountDue: result.amountDue, pageCount: result.pageCount, url: pdfUrl(result.packet),
-          ...(sd ? { school: { url: pdfUrl(sd.packet), refund: sd.refund } } : {}) });
+          ...(sd ? { school: { url: pdfUrl(sd.packet), refund: sd.refund, amountDue: sd.amountDue, paymentMethod: sd.paymentMethod } } : {}) });
       }
     } catch (failure) {
       if (request.current === id) setError(failure instanceof Error ? failure.message : "Unable to prepare the Ohio return.");
@@ -136,7 +137,13 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
       <legend>Mailing address and telephone for your Ohio return</legend>
       {contact.map(input)}
       {needsSchool && <label><input type="checkbox" checked={paper.schoolWithholdingConfirmed ?? false} onChange={event => edit("schoolWithholdingConfirmed", event.target.checked)} />
-        I checked each printed W-2 school district, Box 18 wages and Box 19 withholding against my school records. I want the full school refund by mailed check.</label>}
+        I checked each printed W-2 school district, Box 18 wages and Box 19 withholding against my school records. {!schoolBalance && "I want the full school refund by mailed check."}</label>}
+      {schoolBalance && <label>How will you pay the school district balance?
+        <select value={paper.schoolPaymentMethod ?? ""} onChange={event => edit("schoolPaymentMethod", event.target.value)}>
+          <option value="">Choose a payment method</option><option value="paper-check">Check or money order with my return</option>
+          <option value="electronic">Pay Ohio electronically</option>
+        </select>
+      </label>}
       <label><input type="checkbox" checked={paper.confirmed} onChange={event => edit("confirmed", event.target.checked)} />
         I checked the mailing address and telephone. I have each original Ohio Copy 2 shown above and will include it after the state schedules.</label>
       <button type="button" className="utility-button" disabled={!paper.confirmed || pending} onClick={() => void prepare()}>
@@ -147,7 +154,13 @@ function OhioPrivatePaperForm({ state, workspace, cacheWorkspaceId }: Props) {
     {latest && <>
       <p><a href={latest.url} download="2025-Ohio-IT1040-and-Withholding.pdf">Download Ohio IT 1040 and Schedule of Withholding</a></p>
       {latest.school && <><p><a href={latest.school.url} download="2025-Ohio-SD100-and-School-Withholding.pdf">Download Ohio SD 100 and Schedule of School District Withholding</a></p>
-        <p>School district refund: ${latest.school.refund}. Sign and date SD 100 page two and mail the school return separately to the no-payment address printed on that page. Place copies of the employer statements showing school withholding after the school schedule.</p></>}
+        {latest.school.paymentMethod ? <>
+          <p>School district balance due on SD 100 line 18 is ${latest.school.amountDue}. Sign and date page two.</p>
+          {latest.school.paymentMethod === "paper-check"
+            ? <p>Complete and cut out the school district payment coupon on page five using black ink. Enter the amount due, your name, mailing address, SSN and district number. Make your check or money order payable to School District Income Tax. On the memo line write 2025, SD 100, the last four digits of your SSN and your district number. Mail the signed school return, coupon and payment together to the payment-included address on page two by April 15, 2026.</p>
+            : <p>Pay the full school district amount by the confirmed payment date at <a href="https://tax.ohio.gov/pay">Ohio’s payment service</a>. Mail the signed school return separately to the no-payment address printed on page two.</p>}
+          <p>Place the employer statements showing school withholding after the school schedule.</p>
+        </> : <p>School district refund: ${latest.school.refund}. Sign and date SD 100 page two and mail the school return separately to the no-payment address printed on that page. Place copies of the employer statements showing school withholding after the school schedule.</p>}</>}
       {late && <p>Ohio may assess a separate late-filing penalty after receiving your return.</p>}
       {late && latest.amountDue !== "0"
         ? <p>Balance due: ${latest.amountDue}, including interest through {String(timing?.expectedDate)}. Pay the full amount electronically on that date. Ohio may assess a separate late-payment penalty.</p>

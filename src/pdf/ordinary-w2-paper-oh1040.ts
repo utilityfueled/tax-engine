@@ -26,6 +26,7 @@ export interface OhioW2PaperDetails {
   additionalCopies?: OhioW2PaperCopy[];
   dependentRecordConfirmed?: boolean;
   schoolWithholdingConfirmed?: boolean;
+  schoolPaymentMethod?: "paper-check" | "electronic";
 }
 /** The employer and wage boxes of one more W-2 Copy 2; a joint return requires the other employee's original identity too. */
 export interface OhioW2PaperCopy {
@@ -54,7 +55,7 @@ export async function prepareOhioW2PaperPacket(args: { input: TaxYearInput; temp
   const { primary } = taxpayer;
   const school = input.ohioSchoolDistrict;
   if (school && (!args.schoolTemplate || !paper.schoolWithholdingConfirmed || args.joint))
-    throw new Error("Confirm the original W-2 school withholding and refund election and include the official SD 100.");
+    throw new Error("Confirm the original W-2 school withholding and school settlement and include the official SD 100.");
   const joint = args.joint;
   const twoEarners = Boolean(joint && input.w2s.length === 2);
   if (joint && (!hasOrdinaryOhioJointW2Sources(input) || residence?.owners.length !== 2

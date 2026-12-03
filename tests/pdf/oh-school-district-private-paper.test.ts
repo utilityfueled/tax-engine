@@ -113,3 +113,33 @@ it("holds the second uploaded Copy B when its printed school tax disagrees with 
     }
   } finally { await deleteCachedWorkspaceDocumentFiles(workspace.id); }
 });
+
+async function verifyTimelySchoolPayment(method: "paper-check" | "electronic") {
+  const state = ohioSchoolWagesAndBank("2301", false, true);
+  const workspace = createWorkspaceRecord("local-timely-school-payment");
+  workspace.returnSummary.targetTaxYear = 2025;
+  const template = await readFile("forms/blank/2025/oh-it1040-bundle.pdf");
+  const schoolTemplate = await readFile("forms/blank/2025/oh-sd100-bundle.pdf");
+  for (const current of [state, needed(parseGuidedFlowState(JSON.stringify(state)))]) {
+    const args = { state: current, workspace, cacheWorkspaceId: null, template, schoolTemplate, paper, observedThrough: "2026-04-15" };
+    await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/payment method/);
+    const chosen = { ...args, paper: { ...paper, schoolPaymentMethod: method } };
+    const packet = await prepareSavedOhioW2PaperPacket(chosen);
+    if (!("schoolReturn" in packet) || !packet.schoolReturn) throw new Error("School return required");
+    expect([packet.refund, packet.schoolReturn.refund, packet.schoolReturn.amountDue]).toEqual(["37", "0", "100"]);
+    expect((await PDFDocument.load(packet.schoolReturn.packet)).getPageCount()).toBe(method === "paper-check" ? 5 : 4);
+    const [second] = await printedRows(packet.schoolReturn.packet, [2]);
+    expect(second.filter(x => x.str.trim() === "100")).toHaveLength(2);
+    if (method === "paper-check") {
+      const [coupon] = await printedRows(packet.schoolReturn.packet, [5]);
+      expect(coupon.some(x => x.str.includes("Return Payment"))).toBe(true);
+      expect(coupon.some(x => x.str === "2025")).toBe(true);
+      expect(coupon.some(x => x.str.includes("182389"))).toBe(true);
+    }
+    await expect(prepareSavedOhioW2PaperPacket({ ...chosen, observedThrough: "2026-04-16" })).rejects.toThrow(/account through today/);
+  }
+}
+
+it("prints the timely district balance and its elected payment instructions", () => verifyTimelySchoolPayment("paper-check"));
+
+it("prints the original and reopened timely balance for separate electronic payment", () => verifyTimelySchoolPayment("electronic"));
