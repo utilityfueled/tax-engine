@@ -257,6 +257,15 @@
       "note": "Single senior with fully taxable pension, own Social Security benefits, and the standard deduction. 2025 private paper rehearsal."
     },
     {
+      "key": "federal/ordinary-social-security-only-refund",
+      "enginePath": "src/engine/forms/ordinary-social-security-only-refund.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "testRefs": [
+        "tests/engine/forms/ordinary-social-security-only-refund.test.ts::prints the actual SSA withholding and refund on the official 2025 Form 1040"
+      ],
+      "note": "2025 Form 1040 and applicable Schedule 1-A with one SSA-1099 and positive federal withholding. Private identified render only."
+    },
+    {
       "key": "federal/ordinary-w2-marketplace-paper",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-marketplace-paper.ts",

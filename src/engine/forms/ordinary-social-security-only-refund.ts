@@ -1,4 +1,4 @@
-/** Spec: spec/federal/ordinary-social-security-only-refund-paper.yaml */
+/** Spec: spec/federal/ordinary-social-security-only-refund.yaml */
 import { z } from "zod";
 import { getConstants } from "@/models/constants.js";
 import { TaxpayerSchema } from "@/models/inputs.js";
@@ -48,10 +48,11 @@ export function calculateOrdinarySocialSecurityOnlyRefund(raw: unknown) {
   const refund = withholding.toFixed();
   const form1040: OrdinaryW2Form1040Result = {
     taxYear, authority: { annualInstructions: "final", taxTable: regularIncomeTaxSource(constants) },
+    ...(standardFacts.primaryBlind ? { primaryBlind: true as const } : {}),
     lines: { "6a": roundDollar(d(retirement.statement.netBenefits)).toFixed(), "6b": "0", "9": "0", "11a": "0", "11b": "0",
       "12e": standard.standardDeduction.toFixed(), "13b": schedule1A ? enhancedDeduction.toFixed() : undefined,
       "14": standard.standardDeduction.plus(enhancedDeduction).toFixed(), "15": "0", "16": "0", "18": "0", "22": "0", "24": "0",
       "25b": refund, "25d": refund, "33": refund, "34": refund, "35a": refund },
   };
-  return { form1040, worksheet, exactWithholding, schedule1A };
+  return { form1040, worksheet, exactWithholding, schedule1A, seniorAge };
 }

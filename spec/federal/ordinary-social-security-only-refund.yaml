@@ -17,3 +17,6 @@ lines:
   - line: "Form 1040 25b, 25d, 33, 34 and 35a"
     formula: "Retain exact Box 6 withholding. Report it rounded to whole dollars and require a positive reported amount for this refund-only copy. The entire reported payment is the requested refund, with no balance, other payment or carryforward."
     testRef: "tests/engine/forms/ordinary-social-security-only-refund.test.ts::computes an identified Social Security-only refund from exact Box 6"
+  - line: "Identified annual copy"
+    formula: "Print the confirmed taxpayer and address and the reconciled amounts on the pinned 2025 Form 1040. Match the refund election to the computed refund. Include Schedule 1-A if claimed. Keep the worksheet and SSA-1099 as records. There is no W-2, pension, payment voucher or other form in this cohort."
+    testRef: "tests/engine/forms/ordinary-social-security-only-refund.test.ts::prints the actual SSA withholding and refund on the official 2025 Form 1040"

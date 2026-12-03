@@ -13582,6 +13582,27 @@
       ]
     },
     {
+      "key": "federal/ordinary-single-senior-retiree-amounts",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": null,
+      "specPath": null,
+      "enginePath": "src/engine/forms/ordinary-single-senior-retiree-amounts.ts",
+      "packetPath": null,
+      "specExists": false,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": false,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing spec coverage",
+        "Missing packet generation or inclusion rule",
+        "Missing complete spec-linked regression coverage",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-single-senior-retiree-paper",
       "jurisdiction": "federal",
       "taxYear": 2025,
@@ -13593,6 +13614,47 @@
         "tests/apps/web/ordinary-single-senior-retiree.test.ts::prints the tax and withholding on official Form 1040 and the enhanced deduction on Schedule 1-A"
       ],
       "implementationNote": "Single senior with fully taxable pension, own Social Security benefits, and the standard deduction. 2025 private paper rehearsal.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-social-security-only-2026-preview",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "2026 Publication 915 Worksheet 1 and Box 6, 2026 Form 1040, 2026 Schedule 1-A, and Revenue Procedure 2025-32 section 2.14.",
+      "specPath": "spec/federal/ordinary-social-security-only-2026-preview.yaml",
+      "enginePath": "src/engine/forms/ordinary-social-security-only-2026-preview.ts",
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
+      "key": "federal/ordinary-social-security-only-refund",
+      "jurisdiction": "federal",
+      "taxYear": null,
+      "sourceAuthority": "2025 Publication 915, Benefits not taxable; 2025 Form 1040 instructions, line 25b; 2025 Schedule 1-A, Part V",
+      "specPath": "spec/federal/ordinary-social-security-only-refund.yaml",
+      "enginePath": "src/engine/forms/ordinary-social-security-only-refund.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/engine/forms/ordinary-social-security-only-refund.test.ts::prints the actual SSA withholding and refund on the official 2025 Form 1040"
+      ],
+      "implementationNote": "2025 Form 1040 and applicable Schedule 1-A with one SSA-1099 and positive federal withholding. Private identified render only.",
       "specExists": true,
       "engineExists": true,
       "packetGenerationExists": true,

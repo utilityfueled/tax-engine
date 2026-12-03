@@ -1,4 +1,5 @@
 import { calculateOrdinarySeniorRetiree } from "@/engine/forms/ordinary-single-senior-retiree.js";
+import { calculateOrdinarySocialSecurityOnlyRefund } from "@/engine/forms/ordinary-social-security-only-refund.js";
 import { calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderMarketplaceAttachments } from "./ordinary-marketplace-paper.js";
 import { renderLlcAttachments } from "./ordinary-llc-paper.js";
@@ -512,17 +513,9 @@ async function schedule1PaperPacket(input: Schedule1PaperInput, calculation: Par
   return { ...return1040, schedule1, employeeCopyB, copyBDelivery: paper.originalW2.copyBDelivery };
 }
 
-/** Spec: spec/federal/ordinary-single-senior-retiree-paper.yaml */
-export async function prepareSingleSeniorRetireePaperForms(input: {
-  sources: Parameters<typeof calculateOrdinarySeniorRetiree>[0];
-  paper: unknown;
-  template: Uint8Array;
-  schedule1ATemplate: Uint8Array;
-  refundElection?: OrdinaryW2RefundElection;
-  refundWithoutBank?: RefundWithoutBank;
-}) {
+function check2025RetirementPaper(input: { taxpayer: unknown; paper: unknown; template: Uint8Array }) {
   const paper = paperFacts.parse(input.paper);
-  const taxpayer = TaxpayerSchema.parse(input.sources.taxpayer);
+  const taxpayer = TaxpayerSchema.parse(input.taxpayer);
   const name = [paper.firstName, paper.middleInitial].filter(Boolean).join(" ");
   if (paper.taxYear !== 2025 || paper.taxYear !== taxpayer.taxYear ||
       normalized(name) !== normalized(taxpayer.primary.firstName) ||
@@ -533,6 +526,19 @@ export async function prepareSingleSeniorRetireePaperForms(input: {
   }
   const template = Uint8Array.from(input.template);
   if (bytesToHex(sha256(template)) !== blanks[2025]) throw new Error("Unexpected Form 1040 revision.");
+  return { paper, name, template };
+}
+
+/** Spec: spec/federal/ordinary-single-senior-retiree-paper.yaml */
+export async function prepareSingleSeniorRetireePaperForms(input: {
+  sources: Parameters<typeof calculateOrdinarySeniorRetiree>[0];
+  paper: unknown;
+  template: Uint8Array;
+  schedule1ATemplate: Uint8Array;
+  refundElection?: OrdinaryW2RefundElection;
+  refundWithoutBank?: RefundWithoutBank;
+}) {
+  const { paper, name, template } = check2025RetirementPaper({ ...input, taxpayer: input.sources.taxpayer });
   const { form1040, worksheet, senior } = calculateOrdinarySeniorRetiree(input.sources);
   if (input.refundWithoutBank) confirmRefundWithoutBank(input.refundWithoutBank, 2025, form1040.lines["35a"]);
   const taxpayerName = [name, paper.lastName].join(" ");
@@ -543,6 +549,33 @@ export async function prepareSingleSeniorRetireePaperForms(input: {
     renderRetirementBenefitsWorksheet(2025, taxpayerName, worksheet),
   ]);
   return { ...form, schedule1A, benefitsWorksheet };
+}
+
+/** Spec: spec/federal/ordinary-social-security-only-refund.yaml */
+export async function prepareSocialSecurityOnlyRefundPaperForms(input: {
+  sources: { taxpayer: unknown };
+  paper: unknown;
+  template: Uint8Array;
+  schedule1ATemplate?: Uint8Array;
+  refundElection?: OrdinaryW2RefundElection;
+  refundWithoutBank?: RefundWithoutBank;
+}) {
+  const { paper, name, template } = check2025RetirementPaper({ ...input, taxpayer: input.sources.taxpayer });
+  const { form1040, worksheet, schedule1A, seniorAge } = calculateOrdinarySocialSecurityOnlyRefund(input.sources);
+  if (input.refundElection && input.refundWithoutBank) throw new Error("Choose one refund method.");
+  if (input.refundWithoutBank) confirmRefundWithoutBank(input.refundWithoutBank, 2025, form1040.lines["35a"]);
+  if (schedule1A && !input.schedule1ATemplate) throw new Error("Load the official Schedule 1-A for this return.");
+  const senior = schedule1A && {
+    magi: schedule1A.magi, excess: d(0), reduction: schedule1A.seniorPhaseoutReduction, allowed: schedule1A.seniorDeduction,
+  };
+  const taxpayerName = [name, paper.lastName].join(" ");
+  const [form, schedule, benefitsWorksheet] = await Promise.all([
+    renderPaperForm({ paper, name, template, confirmedRefundWithoutBank: input.refundWithoutBank ? true : undefined },
+      form1040, input.refundElection, [], seniorAge),
+    senior && input.schedule1ATemplate && renderEnhancedSeniorSchedule1A(2025, input.schedule1ATemplate, taxpayerName, paper.ssn, senior),
+    renderRetirementBenefitsWorksheet(2025, taxpayerName, worksheet),
+  ]);
+  return { ...form, schedule1A: schedule, benefitsWorksheet };
 }
 
 export async function prepareRetirementBenefitsPaperPacket(input:WagePaperFormInput & {schedule1ATemplate?:Uint8Array;copyB?:Uint8Array}) {
