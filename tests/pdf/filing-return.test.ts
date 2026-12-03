@@ -209,18 +209,21 @@ print(json.dumps({
     const copyB = (await syntheticAcroForm("copy-b", "Synthetic W-2 Copy B", "EMPLOYEE-COPY-B")).bytes;
     const original = copyB.slice();
     const digest = createHash("sha256").update(original).digest("hex");
-    const verify = vi.fn<QualifiedFilingOriginalDocument["verify"]>(async (bytes, input, result) => {
+    const verify = vi.fn<QualifiedFilingOriginalDocument["verify"]>(async bytes => {
       expect(bytes).toEqual(original);
-      expect(input.taxpayer.taxYear).toBe(2025);
-      expect(result.taxYear).toBe(2025);
       bytes.fill(0);
     });
     mocks.registry.synthetic = {
       ...scenario(),
-      selectOriginalDocuments: () => [{ id: "w2-copy-b", verify }],
+      selectOriginalDocuments: (input, result) => {
+        expect(input.taxpayer.taxYear).toBe(2025);
+        expect(result.taxYear).toBe(2025);
+        return [{ id: "w2-copy-b", verify }];
+      },
     };
     const packet = await buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic", { "w2-copy-b": copyB });
     expect(verify).toHaveBeenCalledOnce();
+    expect(verify.mock.calls[0]).toHaveLength(1);
     expect(verify.mock.invocationCallOrder[0]).toBeLessThan(mocks.read.mock.invocationCallOrder[0]);
     expect(packet.originalDocuments).toEqual([{ id: "w2-copy-b", sha256: digest, contents: original }]);
     expect((await PDFDocument.load(packet.contents)).getPageCount()).toBe(1);
@@ -249,6 +252,24 @@ print(json.dumps({
     expect(verify).toHaveBeenCalledOnce();
     expect(mocks.read).not.toHaveBeenCalled();
     expect(render).not.toHaveBeenCalled();
+  });
+  it("rejects hidden, symbol-keyed or accessor originals without reading them", async () => {
+    const copyB = Uint8Array.of(42);
+    const verify = vi.fn(async () => {});
+    const getter = vi.fn(() => copyB);
+    mocks.registry.synthetic = {
+      ...scenario(),
+      selectOriginalDocuments: () => [{ id: "w2-copy-b", verify }],
+    };
+    const hiddenRequired = Object.defineProperty({ extra: copyB }, "w2-copy-b", { value: copyB });
+    const extraSymbol = { "w2-copy-b": copyB, [Symbol("extra")]: copyB };
+    const accessor = Object.defineProperty({}, "w2-copy-b", { enumerable: true, get: getter });
+    for (const supplied of [hiddenRequired, extraSymbol, accessor]) {
+      await expect(buildFilingReturn(simpleW2Fixture, "synthetic", "/synthetic", supplied)).rejects.toThrow(/required original/i);
+    }
+    expect(getter).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
   });
   it("requires an explicit original list from the qualified scenario", async () => {
     const { selectOriginalDocuments: _missing, ...withoutOriginalList } = scenario();

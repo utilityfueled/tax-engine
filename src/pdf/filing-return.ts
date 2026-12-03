@@ -57,11 +57,12 @@ export async function buildFilingReturn(
   const requiredOriginals = scenario.selectOriginalDocuments?.(input, result);
   if (!Array.isArray(requiredOriginals)) throw new Error("Filing qualification requires an explicit original document list.");
   const originalIds = new Set(requiredOriginals.map(({ id }) => id));
-  if (originalIds.size !== requiredOriginals.length || Object.keys(suppliedOriginals).length !== originalIds.size) {
+  if (originalIds.size !== requiredOriginals.length || Reflect.ownKeys(suppliedOriginals).length !== originalIds.size) {
     throw new Error("Provide exactly the required original documents for this return.");
   }
   const originals = requiredOriginals.map(({ id, verify }) => {
-    const supplied = Object.hasOwn(suppliedOriginals, id) ? suppliedOriginals[id] : undefined;
+    const property = Object.getOwnPropertyDescriptor(suppliedOriginals, id);
+    const supplied: unknown = property?.enumerable ? property.value : undefined;
     if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !(supplied instanceof Uint8Array) || supplied.length === 0) {
       throw new Error("A required original document is missing or invalid.");
     }
@@ -69,7 +70,7 @@ export async function buildFilingReturn(
     return { id, contents, sha256: createHash("sha256").update(contents).digest("hex"), verify };
   });
   for (const original of originals) {
-    await original.verify(original.contents.slice(), input, result);
+    await original.verify(original.contents.slice());
   }
   const ids = scenario.selectForms(input, result);
   if (ids.length === 0 || new Set(ids).size !== ids.length) {

@@ -22,8 +22,8 @@ export interface QualifiedFilingForm {
 
 export interface QualifiedFilingOriginalDocument {
   readonly id: string;
-  /** Verify the actual source document and its facts against the current return, or throw. */
-  readonly verify: (contents: Uint8Array, input: TaxYearInput, result: TaxReturnResult) => Promise<void>;
+  /** Verify the original against the facts captured when selecting this document, or throw. */
+  readonly verify: (contents: Uint8Array) => Promise<void>;
 }
 
 export interface QualifiedFilingScenario {
@@ -39,7 +39,7 @@ export interface QualifiedFilingScenario {
   readonly validateCompleteInput: (source: Readonly<{ original: unknown; parsed: TaxYearInput }>) => void;
   /** Publisher-generated forms in filing order, derived from the independently checked result. */
   readonly selectForms: (input: TaxYearInput, result: TaxReturnResult) => readonly string[];
-  /** Required taxpayer originals in filing order. Return an empty list explicitly when none apply. */
+  /** Snapshot the facts each verifier needs during selection. Return an empty list when no originals apply. */
   readonly selectOriginalDocuments: (input: TaxYearInput, result: TaxReturnResult) => readonly QualifiedFilingOriginalDocument[];
 }
 

@@ -24,13 +24,15 @@ lines:
     formula: >
       Form 1040 calls for the applicable W-2 originals, and for W-2G and 1099-R when federal tax was withheld.
       A qualified scenario must select the required original documents from current validated taxpayer facts and calculation.
-      Require exactly that list and have the qualified scenario verify each saved original against those same facts before
-      reading templates or rendering. Return independent byte-for-byte copies with their SHA-256 digests, in attachment
+      Require exactly that list as ordinary own data properties. The scenario snapshots the facts needed by its document
+      verifier during selection, so the asynchronous verifier only receives original bytes. Verify before reading templates
+      or rendering. Return independent byte-for-byte copies with their SHA-256 digests, in attachment
       order, beside the publisher-generated packet. Never flatten or apply the publisher's source code to a taxpayer original.
       When no originals are required, the scenario must explicitly return an empty list.
     testRef: "tests/pdf/filing-return.test.ts::returns verified originals unchanged beside the publisher-generated packet"
     testRefs:
       - "tests/pdf/filing-return.test.ts::holds the paper packet for missing, extra or mismatched originals before reading templates"
+      - "tests/pdf/filing-return.test.ts::rejects hidden, symbol-keyed or accessor originals without reading them"
       - "tests/pdf/filing-return.test.ts::requires an explicit original list from the qualified scenario"
   - line: "compression-byte-compatibility"
     description: "PDF compression preserves bytes and reset semantics with native zero filling"
