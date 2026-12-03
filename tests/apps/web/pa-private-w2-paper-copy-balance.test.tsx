@@ -60,3 +60,18 @@ it('omits the payment confirmation for a one-dollar or no balance', async () => 
     }
   }
 });
+
+it("keeps a separate myPATH payment out of a late withholding refund", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 3, 12));
+  const { state, workspace } = savedState({ status: "no_remaining_tax" });
+  const facts = state.sectionData["state-return"]?.paOrdinaryReturnFacts;
+  if (!facts) throw new Error("Missing test facts");
+  Object.assign(facts.timing, { date: "2026-12-03", asOfDate: "2026-12-03" });
+  facts.disposition = { kind: "allocation", sourceReference: "Fictional $120 refund request", refundRequested: "120", nextYearCreditRequested: "0", donations: [] };
+  const panel = await mountGuidedPanel(<PennsylvaniaW2PaperCopy state={state} workspace={workspace} cacheWorkspaceId={workspace.id} templateURL="/blank.pdf" />);
+  try {
+    expect(panel.container.textContent).not.toContain("pay the $5 late filing penalty separately");
+    expect(panel.container.querySelectorAll("input[type=checkbox]")).toHaveLength(1);
+  } finally { await panel.dispose(); }
+});

@@ -557,3 +557,17 @@ lines:
       requiring an attachment. A changed account or dated record requires review.
     irsRef: "2025 PA-40 instructions, line 2 and Schedule A, https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     testRef: "tests/apps/web/pa-private-bank-interest-paper.test.ts::prints both identified accounts from the same bank on the resident PA-40"
+  - line: "PA-40 late original with withholding above tax and the filing penalty"
+    description: "Apply the late filing minimum once when the taxpayer already overpaid."
+    formula: |
+      When withholding fully paid the tax principal and the only assessed charge is the $5
+      original late filing penalty, enter L and $5 on line 27. Subtract line 12, line 25 and
+      line 27 from line 24 to obtain the positive line 29 overpayment. Print the confirmed
+      allocation on lines 30 and 31. The taxpayer makes no separate payment for a charge the
+      withholding covers. For $35,000 of wages, $1,075 tax and $1,200 withheld, line 29 is
+      $120. The taxpayer may request a $120 refund or divide that amount between refund and
+      next year's estimated tax. Use the ordinary return's existing minimum refund rule.
+    irsRef: "2025 PA-40 Instructions, printed pages 23–24 and 42; https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    testRef: "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints a late refund after applying the five-dollar filing penalty to withholding"
+    testRefs:
+      - "tests/apps/web/pa-private-w2-paper-copy-balance.test.tsx::keeps a separate myPATH payment out of a late withholding refund"

@@ -25301,7 +25301,8 @@
       "implementationTestRefs": [
         "tests/apps/web/pa-private-w2-paper-packet.test.ts::reopens one completed resident PA-40 with the identical original W-2",
         "tests/apps/web/pa-private-w2-paper-packet.test.ts::holds missing conflicting and replaced private Pennsylvania paper sources",
-        "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment"
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints the late filing minimum only with current timing and confirmed separate payment",
+        "tests/apps/web/pa-private-w2-paper-packet.test.ts::prints a late refund after applying the five-dollar filing penalty to withholding"
       ],
       "implementationNote": "Private 2025 single full-year resident PA-40 with a confirmed original, whole-dollar amounts and a separately elected late payment.",
       "specExists": true,

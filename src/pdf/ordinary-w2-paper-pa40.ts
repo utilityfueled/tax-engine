@@ -355,7 +355,9 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   }
   const late = facts.timing.date > "2026-04-15";
   const due = pa.taxDue, overpayment = pa.netOverpayment;
-  if (late ? !due.isZero() || !overpayment.isZero() || result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5) || !pa.totalAmountDue.eq(5)
+  const refundAfterPenalty = late && overpayment.gt(0) && pa.totalAmountDue.isZero();
+  if (late ? !due.isZero() || result.penaltyCode !== "L" || !pa.penaltiesAndInterest.eq(5)
+    || !(refundAfterPenalty || (overpayment.isZero() && pa.totalAmountDue.eq(5)))
     : !pa.penaltiesAndInterest.isZero() || !pa.totalAmountDue.eq(due)) {
     throw new Error("This Pennsylvania paper return needs a separate penalty calculation.");
   }
@@ -368,7 +370,7 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   if (refund.gt(0) && refund.lte(1)) {
     throw new Error("The department does not issue refunds of $1.00 or less. Apply this overpayment as a 2026 estimated credit instead.");
   }
-  if (paper.payment !== (late || due.gt(1) ? "mypath" : "none")) {
+  if (paper.payment !== (pa.totalAmountDue.gt(1) ? "mypath" : "none")) {
     throw new Error("Confirm the separate myPATH payment for a late return or a balance due, or confirm no payment due.");
   }
   const district = residence.residency;
@@ -425,7 +427,8 @@ export async function preparePennsylvaniaW2PaperPacket(args: {
   if (late) {
     writeLine("27", fields.line27, pa.penaltiesAndInterest.toFixed(0));
     writeLine("27-code", fields.line27Code, "L");
-  } else if (due.isZero()) {
+  }
+  if ((!late && due.isZero()) || refundAfterPenalty) {
     writeLine("29", fields.line29, overpayment.toFixed(0));
     if (refund.gt(0)) writeLine("30", fields.line30, refund.toFixed(0));
     if (credit.gt(0)) writeLine("31", fields.line31, credit.toFixed(0));

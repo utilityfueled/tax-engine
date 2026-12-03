@@ -20,6 +20,8 @@ interface PreparedCopy {
   pa40: string;
   w2s: string[];
   amountDue: string;
+  refund?: string;
+  credit?: string;
   pensionPhotocopies: string[];
   pensionCopyB?: string;
   necPhotocopies: Array<{ payer: string; amount: string }>;
@@ -75,7 +77,8 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
   const remaining = timing?.remainingTaxPayment;
   const balance = !late && (remaining?.status === "expected_payment" || remaining?.status === "actual_payment")
     && /^\d+(?:\.\d+)?$/u.test(remaining.amountAppliedToTax ?? "") && d(remaining.amountAppliedToTax ?? "0").gt(1) ? remaining.amountAppliedToTax : undefined;
-  const separatePayment = late || balance !== undefined;
+  const latePayment = late && stateReturn?.paOrdinaryReturnFacts?.disposition?.kind !== "allocation";
+  const separatePayment = latePayment || balance !== undefined;
   const usable = cacheWorkspaceId && current && confirmed && (!separatePayment || paySeparately);
   const latest = prepared?.state === state && prepared.workspace === workspace && prepared.asOf === asOf ? prepared : null;
   function edit() {
@@ -108,6 +111,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
       });
       if (request.current !== id) return;
       setPrepared({ state, workspace, asOf, pa40: pdfURL(packet.pa40), w2s: packet.wageStatements.map(pdfURL), amountDue: packet.payment.amountDue,
+        refund: packet.lines["30"], credit: packet.lines["31"],
         pensionCopyB: packet.pensionCopyB && pdfURL(packet.pensionCopyB), pensionPhotocopies: packet.pensionPhotocopies, necPhotocopies: packet.necPhotocopies,
         scheduleA: Boolean(packet.scheduleA), scheduleC: Boolean(packet.scheduleC), w2Reconciliation: Boolean(packet.w2rw),
         taxpayerAttachments: packet.reciprocalRefund?.attachments.filter(attachment => !attachment.provided).map(attachment => attachment.document) ?? [],
@@ -128,7 +132,7 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
           <legend>Confirm your Pennsylvania print details</legend>
           <label>Daytime telephone <input type="tel" value={daytimeTelephone} onChange={event => { edit(); setPhone(event.target.value); }} /></label>
           <label>Name suffix, if any <input value={suffix} onChange={event => { edit(); setSuffix(event.target.value); }} /></label>
-          {late && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
+          {latePayment && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
             I will pay the $5 late filing penalty separately through myPATH.</label>}
           {balance !== undefined && <label><input type="checkbox" checked={paySeparately} onChange={event => { edit(); setPaySeparately(event.target.checked); }} />
             I will pay the ${balance} balance due separately through myPATH by April 15, 2026.</label>}
@@ -152,6 +156,8 @@ export function PennsylvaniaW2PaperCopy({ state, workspace, cacheWorkspaceId, te
         {latest.residencyStatement && <p>The PA-40 file includes your statement of residence in the reciprocal state after the PA-40 pages.</p>}
         {latest.taxpayerAttachments.length > 0 && <><p>To claim the refund of Pennsylvania tax withheld, also include these documents of your own (PA-40 instructions, page 11):</p>
           <ul>{latest.taxpayerAttachments.map(document => <li key={document}>{document}</li>)}</ul></>}
+        {latest.refund && <p>PA-40 refund requested on line 30: ${latest.refund}.</p>}
+        {latest.credit && <p>Applied to 2026 estimated tax on line 31: ${latest.credit}.</p>}
         <p>PA-40 payment due: ${latest.amountDue}.{separatePayment && " Make your selected payment separately through myPATH."} Check your local earned income tax filing obligation separately.</p>
       </>}
     </section>

@@ -42,6 +42,7 @@ interface Variant {
   local?: { wages: string; withheld: string; name: string };
   /** W-2 Box 12 code W employer HSA contribution, confirmed through main's employer HSA federal paper step. */
   hsa?: string;
+  lateRefund?: { withheld: string; refund: string; credit: string };
   /** The local row printed on the attached original when it differs from the confirmed one. */
   printedLocal?: { wages: string; withheld: string; name: string };
 }
@@ -77,7 +78,7 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
   Object.assign(person, { addressLine1: "100 Example Avenue", addressLine2: "APT 12B", city: "Harrisburg", state: "PA", zip: "17101" });
   const entry = needed(needed(state.sectionData["income-w2"]).entries[0]);
   Object.assign(entry, { wages: "35000", federalWithheld: "2000", socialSecurityWages: "35000", socialSecurityWithheld: "2170",
-    medicareWages: "35000", allocatedTips: "0", state: "PA", stateTaxReporting: "single", stateWages: "35000", stateWithheld: "1074.50",
+    medicareWages: "35000", allocatedTips: "0", state: "PA", stateTaxReporting: "single", stateWages: "35000", stateWithheld: variant.lateRefund?.withheld ?? "1074.50",
     localWages: "0", localTaxWithheld: "0" });
   if (variant.ficaExempt) Object.assign(entry, { socialSecurityWages: "0", socialSecurityWithheld: "0", medicareWages: "0", medicareWithheld: "0" });
   if (variant.local) Object.assign(entry, { localWages: variant.local.wages, localTaxWithheld: variant.local.withheld, localityName: variant.local.name });
@@ -97,12 +98,14 @@ async function preparedWorkspace(workspaceId: string, printedWithholding = "1074
     localRows: variant.local ? [{ printedRow: 1, sourceReference: "Fictional actual local row", localityNameStatus: "reported",
       localityName: variant.local.name, wages: variant.local.wages, withheld: variant.local.withheld }] : [],
     stateRows: [{ printedRow: 1, sourceReference: "Fictional actual PA row", state: "PA", employerStateIDStatus: "reported",
-      employerStateID: stateId, wages: "35000", withheld: "1074.50" }],
+      employerStateID: stateId, wages: "35000", withheld: variant.lateRefund?.withheld ?? "1074.50" }],
   });
   const base = TaxYearInputSchema.parse(needed(buildTaxInputFromGuidedData(state)));
   const { input: fixtureInput, facts, sources } = paOrdinaryReturnFixture("resident");
   facts.timing.asOfDate = "2026-04-10";
   if (late) Object.assign(facts.timing, { date: "2026-12-02", asOfDate: "2026-12-01" });
+  if (variant.lateRefund) facts.disposition = { kind: "allocation", sourceReference: "Fictional signed refund election",
+    refundRequested: variant.lateRefund.refund, nextYearCreditRequested: variant.lateRefund.credit, donations: [] };
   const residence = fixtureInput.paResidencySources;
   residence.interest = [];
   Object.assign(residence.residency, { schoolDistrictCode: "22275", schoolDistrictName: "Harrisburg City" });
@@ -350,5 +353,23 @@ it("includes the federal overtime premium in the reopened resident PA-40 compens
     await expect(prepareSavedPennsylvaniaW2PaperPacket(prepared)).rejects.toThrow(/confirm|original/i);
   } finally {
     await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id);
+  }
+});
+
+it("prints a late refund after applying the five-dollar filing penalty to withholding", async () => {
+  const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
+  for (const [refund, credit] of [["120", "0"], ["80", "40"]]) {
+    const input = await preparedWorkspace("late-refund-" + refund, "1200.00", true, {
+      lateRefund: { withheld: "1200.00", refund, credit },
+    });
+    try {
+      const packet = await prepareSavedPennsylvaniaW2PaperPacket(input);
+      expect(packet.lines).toMatchObject({ "12": "1075", "13": "1200", "24": "1200", "27": "5", "27-code": "L", "28": "0", "29": "120", "30": refund });
+      if (credit === "0") expect(packet.lines["31"]).toBeUndefined();
+      else expect(packet.lines["31"]).toBe(credit);
+      expect(packet.payment).toEqual({ kind: "none", amountDue: "0" });
+      expect(packet.wageStatement).toEqual(input.contents);
+      await expect(prepareSavedPennsylvaniaW2PaperPacket({ ...input, paper: { ...input.paper, payment: "mypath" } })).rejects.toThrow(/payment/i);
+    } finally { await deleteCachedWorkspaceDocumentFiles(input.workspace.id); }
   }
 });
