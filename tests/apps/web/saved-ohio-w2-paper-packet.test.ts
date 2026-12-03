@@ -1,10 +1,15 @@
 /** Spec: spec/state/oh-ordinary-w2-private-paper.yaml. Fictional 2025 Copy 2. */
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { ohioPrivateW2Guided } from "../../fixtures/oh-private-w2-guided";
 import { expect, it } from "vitest";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
-import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { confirmGuidedFederalOrdinaryPaperDraft } from "@/lib/guided-federal-ordinary-paper-sources";
+import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
+import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
 import { required } from "../../fixtures/guided-oh-resident-credit-complete";
 import { printedRows } from "../../pdf/printed-page-text";
 
@@ -69,4 +74,35 @@ it("checks the preceding payroll records when an overtime worker claims a late O
   expect((await prepareSavedOhioW2PaperPacket(args)).refund).toBe("78");
   state.sectionData["additional-deductions"]!.schedule1A!.overtime![0]!.qualifiedPremium = "1000.01";
   await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/confirm/iu);
+});
+
+it.each([
+  { overrides: {}, error: null },
+  { overrides: { dependentCareBenefits: "1200.00" }, error: /Box 10/ },
+  { overrides: { employeeSsn: "222-33-4444" }, error: /employee|SSN/ },
+])("rechecks the employee and benefit boxes of the saved original before printing Ohio", async ({ overrides, error }) => {
+  const state = ohioPrivateW2Guided();
+  const bytes = await ordinaryW2CopyB(2025, { employerEin: copy2.employerEin, wages: copy2.wages, federalWithheld: copy2.federalWithheld, ...overrides });
+  const file = new File([bytes], "employee-copy-b.pdf", { type: "application/pdf" });
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("ohio-saved-original"), await prepareUploadableFiles([file]));
+  workspace.returnSummary.targetTaxYear = 2025;
+  const documentId = required(workspace.documents[0]).id;
+  await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+  try {
+    const proof = { documentId, sha256: createHash("sha256").update(bytes).digest("hex") };
+    const original = { ...required(state.federalOrdinaryPaperDraft), copyBDelivery: "uploaded-original" as const,
+      copyBDocumentId: documentId, sourceReference: "workspace-copy-b:" + documentId };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, original, proof);
+    const reopened = required(parseGuidedFlowState(JSON.stringify(state)));
+    const input = { state: reopened, workspace, cacheWorkspaceId: workspace.id, paper: copy2,
+      observedThrough: "2026-04-01", template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf") };
+    if (error) await expect(prepareSavedOhioW2PaperPacket(input)).rejects.toThrow(error);
+    else {
+      await expect(prepareSavedOhioW2PaperPacket(input)).resolves.toMatchObject({ pageCount: 4, refund: "78" });
+      await deleteCachedWorkspaceDocumentFiles(workspace.id);
+      await expect(prepareSavedOhioW2PaperPacket(input)).rejects.toThrow(/Restore the original/);
+    }
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(workspace.id);
+  }
 });

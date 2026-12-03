@@ -47,3 +47,13 @@ lines:
     description: Let a 2025 full-year resident in a verified non-taxing district answer the income coverage and business-income questions required for the return header.
     formula: Show the two original-source questions when non-taxing district residency has been selected; preserve unknown until the taxpayer answers. Reconfirm the residence, tax account and header after changes.
     testRef: "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return"
+  - line: "reopened-uploaded-payroll"
+    description: "Verify the original employee W-2 on a previously confirmed Ohio return."
+    formula: >-
+      Before printing the identified IT 1040 from an uploaded federal Copy B,
+      verify its saved digest, employee identity, employer and payroll boxes again under
+      the current federal source rules. A matching digest alone cannot establish that
+      an older confirmation included dependent-care benefits or the correct employee.
+      For two employers, check each original against its own confirmed payroll record.
+      The Ohio Copy 2 transcription and separately held physical copies retain their own checks.
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::rechecks the employee and benefit boxes of the saved original before printing Ohio"
