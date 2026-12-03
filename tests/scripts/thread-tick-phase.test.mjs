@@ -351,7 +351,31 @@ test('diagnostic source pins refresh without changing original budgets or collec
  assert.equal(school.caseCount,3);
  assert.equal(Object.hasOwn(school,'requestSourceLines'),false);
  assert.deepEqual(Object.values(school.bounds),[0,0,0,0]);
- const historicalAudit={...audit,files:{...preAdoptionFiles,
+ // The seven additional state files use one protected filled-return request per
+ // Ohio mover case. The other workflows calculate, reopen and download locally.
+ const newStateCases={
+  'oh-mover-into-ohio-review.spec.ts':2,'oh-private-bank-interest.spec.ts':2,
+  'pa-local-eit-native.spec.ts':2,'pa-mover-two-w2-paper.spec.ts':4,
+  'pa-oh-reciprocal-1b-refund.spec.ts':3,'pa-oh-reciprocal-2b-refund.spec.ts':3,
+  'pa-oh-reciprocal-keyboard-focus.spec.ts':1,
+ };
+ for(const [file,count] of Object.entries(newStateCases)){
+  const contract=audit.files[file],downloadsReview=file==='oh-mover-into-ohio-review.spec.ts';
+  assert.equal(contract.caseCount,count);
+  assert.deepEqual(contract.bounds,{'filled-return':downloadsReview?1:0,provider:0,'business-expense-analysis':0,'self-employment-income-analysis':0});
+  assert.deepEqual(contract.requestSourceLines,downloadsReview?[38]:[]);
+  assert.deepEqual(contract.skippedTitles,[]);
+  assert.equal(Object.hasOwn(contract,'bodyTimeoutMs'),false);
+ }
+ const oldFiles=Object.fromEntries(Object.entries(preAdoptionFiles).filter(([file])=>!Object.hasOwn(newStateCases,file)));
+ // Preserve the prior 178 per-file contracts and the full 664-case diagnostic manifest.
+ const predecessorFiles=Object.fromEntries(Object.entries(audit.files).filter(([file])=>!Object.hasOwn(newStateCases,file)));
+ assert.equal(sha(JSON.stringify(predecessorFiles)),'c9c7247c7664040d03fe493d89611f5edaf409818ec5aef9b3a77de5781cb261');
+ const predecessorCases={...cases,currentFullCaseCount:664,
+  currentFullCollectionSha256:'9636259d677645e1c75499edac3c8561a9b28d232e22783674a112ecabf62ee1',
+  auditSha256:'f1ca2d16ec5f1b688c64e68de97b9b2adbf5f5e9e15341de566db01823187d6e'};
+ assert.equal(sha(JSON.stringify(predecessorCases,null,2)+'\n'),'1472a742d50902ef52435557a4c8b995b3919ae3b5710526605ac047fa7ffb04');
+ const historicalAudit={...audit,files:{...oldFiles,
   'workspace-guided-year.spec.ts':{...guidedYear,requestSourceLines:[56,57,82,83,85]},
   'oh-2026-school-native.spec.ts':{...school,caseCount:2},
   'complete-local-lifecycle.spec.ts':{...lifecycle,caseCount:2,requestSourceLines:[110,197,204,242]},
@@ -359,8 +383,8 @@ test('diagnostic source pins refresh without changing original budgets or collec
   'workspace-upload.spec.ts':{...upload,caseCount:30},
  }};
  assert.equal(sha(JSON.stringify(project(historicalAudit,['sourceHashes']))),'f0b4f93c11260d72e39ea769b87028195048a765ef647e02fb316c1938312198');
- assert.equal(cases.currentFullCaseCount,664);
- assert.equal(cases.currentFullCollectionSha256,'9636259d677645e1c75499edac3c8561a9b28d232e22783674a112ecabf62ee1');
+ assert.equal(cases.currentFullCaseCount,681);
+ assert.equal(cases.currentFullCollectionSha256,'1cc7514301fd02b0b1423a4f73f3ef3903186212005a2e68bb457a9e8dbb33af');
  const previousCases={...cases,currentFullCaseCount:657,currentFullCollectionSha256:'c486b270fbc2136a6f6b11c3b0ae1c64c8e03107dc34fc5c77ed7f90aa355525'};
  assert.equal(sha(JSON.stringify(project(previousCases,['auditSha256','targetSourceSha256']))),'f5b67f03b7c03f5b92635aa2cb2725d0fdf04006509a0dab81f104580657d1bb');
  // The full-batch pin refers to its historical 655-case source selection.

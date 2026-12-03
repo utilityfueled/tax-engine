@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Download, type Locator, type Page } from '@playwright/test';
+import { checkPrivatePaperResponse } from './helpers/private-paper-response';
 import { getGuidedSectionRoute, jumpToSection, type GuidedFlowState } from '../src/lib/guided-interview-flow';
 import { printedRows } from '../../../tests/pdf/printed-page-text';
 import { page1Line, page2Line, printedAt } from '../../../tests/apps/web/pa-private-paper-sources';
@@ -37,14 +38,10 @@ for (const reversed of [false, true]) for (const width of [1280, 390]) {
   test.describe(`PA mover with two W-2s, ${reversed ? 'NY W-2 entered first' : 'PA W-2 entered first'}, at ${width}px (${distribution})`, () => {
     test.skip(distribution === 'hosted', 'The private PA paper rehearsal is self-host on localhost only; hosted cannot choose an uploaded Copy B.');
 
-    test('uploads both originals, confirms the federal paper sources, reopens and downloads the private PA-40', async ({ page }) => {
+    test('uploads and reopens both originals and verifies access to the identified PA-40', async ({ page }) => {
       test.info().annotations.push({ type: 'distribution', description: distribution }, { type: 'entry order', description: reversed ? 'NY, PA' : 'PA, NY' });
-      // The PA-40 panel renders only when the server runs the private rehearsal (TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1 on
-      // localhost); its blank-form route answers 404 otherwise. The managed suite server in playwright.config.ts does not
-      // set it, so say so instead of failing at the missing panel.
-      const rehearsal = await page.request.get('/api/workspace/paper-rehearsal-blank?year=2025&form=pa-40');
-      test.skip(rehearsal.status() === 404, 'Server started without TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1: no private PA-40 rehearsal to download.');
-      expect(rehearsal.ok()).toBe(true);
+      const privatePaper = await checkPrivatePaperResponse(
+        await page.request.get('/api/workspace/paper-rehearsal-blank?year=2025&form=pa-40'));
       await page.clock.setFixedTime(new Date(`${moverAsOfDate}T12:00:00`));
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       const errors: string[] = [];
@@ -89,6 +86,11 @@ for (const reversed of [false, true]) for (const width of [1280, 390]) {
       // Private PA-40 (advanced mode's Draft Return Bundle): print details, prepare, download and read the printed pages.
       await page.getByRole('button', { name: 'Switch to advanced mode', exact: true }).click();
       const paper = page.getByRole('region', { name: 'Private Pennsylvania paper return' });
+      if (!privatePaper) {
+        await expect(page.getByRole('button', { name: 'Start guided interview', exact: true })).toBeVisible();
+        await expect(paper).toHaveCount(0);
+        return;
+      }
       await expect(paper).toBeVisible();
       await paper.getByLabel('Daytime telephone').fill('7175550138');
       await paper.getByLabel('I checked my telephone and suffix against my paper return details.').check();

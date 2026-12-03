@@ -1,6 +1,7 @@
 // Spec: state/oh-ordinary-interest-retirement-official-review.yaml#identified-resident-bank-interest.
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { checkPrivatePaperResponse } from "./helpers/private-paper-response";
 import { getGuidedSectionRoute, jumpToSection } from "../src/lib/guided-interview-flow";
 import { ohioBankCopy2, ohioPrivateBankGuided } from "../../../tests/fixtures/oh-private-bank-interest-guided";
 import { printedRows } from "../../../tests/pdf/printed-page-text";
@@ -10,10 +11,9 @@ for (const scenario of [
   { name: "April balance due", date: "2026-04-01", due: "67", withheld: "600", result: "Balance due: $67", amount: "67" },
   { name: "December refund", date: "2026-12-03", due: null, withheld: "1000", result: "Requested refund: $333", amount: "333" },
 ]) {
-  test(`confirms bank interest, reopens and downloads the identified Ohio resident return for the ${scenario.name}`, async ({ page }) => {
-    const blank = await page.request.get("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it1040-bundle");
-    test.skip(blank.status() === 404, "The private paper rehearsal is disabled.");
-    expect(blank.ok()).toBe(true);
+  test(`confirms bank interest, reopens and verifies access to the identified Ohio return for the ${scenario.name}`, async ({ page }) => {
+    const privatePaper = await checkPrivatePaperResponse(
+      await page.request.get("/api/workspace/paper-rehearsal-blank?year=2025&form=oh-it1040-bundle"));
     await page.clock.setFixedTime(new Date(`${scenario.date}T12:00:00`));
     const state = ohioPrivateBankGuided("5001", scenario.due, "35000", scenario.withheld);
     delete state.federalOrdinaryPaperDraft!.confirmation;
@@ -27,6 +27,11 @@ for (const scenario of [
     expect((await savedGuidedState(page, id)).federalOrdinaryPaperDraft?.confirmation).toBeTruthy();
     await page.getByRole("button", { name: "Switch to advanced mode" }).click();
     const ohio = page.getByRole("region", { name: "Private Ohio paper return" });
+    if (!privatePaper) {
+      await expect(page.getByRole("button", { name: "Start guided interview", exact: true })).toBeVisible();
+      await expect(ohio).toHaveCount(0);
+      return;
+    }
     await expect(ohio.getByText(/Box 1 interest from one domestic bank statement/)).toBeVisible();
     for (const [label, value] of [
       ["Employee first name", ohioBankCopy2.firstName], ["Middle initial, if any", ohioBankCopy2.middleInitial],

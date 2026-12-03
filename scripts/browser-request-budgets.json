@@ -761,6 +761,7 @@
     "apps/web/tests/helpers/ohio-strict-native-kinds.ts": "c47310c0d64770abb6d0595232cb5abefa64759b10a2eb0dee77061bc15b9c6f",
     "apps/web/tests/helpers/ordinary-educator-paper.ts": "a75331f875d686450429ab525132076d91df496ece1da938bb4f3331740a8934",
     "apps/web/tests/helpers/pa-married-review-inspection.ts": "96505b1b359d765aeb12059a6567a40a2457e2680de897261648203a9c9ab0b8",
+    "apps/web/tests/helpers/private-paper-response.ts": "34b3252c157569bfcce3f6f38362d6b60eb72e5c17f4694e11cb88beb589e791",
     "apps/web/tests/helpers/renderer-scheduler.mjs": "5476a78639465fe763b490eb9dc172580042ab32f2bc88f9736f5749c81ca4fd",
     "apps/web/tests/helpers/rrta-paper-review-fixture.ts": "0c07708ce2ee4e088b04b1bdb3c9d38865512dc05e901efaab1c1a9e25634132",
     "apps/web/tests/helpers/rrta-paper-review-privacy.py": "24b4c39116ccb6712a96ad5ab23c301f578ab28c943367cac385e866f96ce9cc",
@@ -789,7 +790,7 @@
     "apps/web/tests/oh-business-native.spec.ts": "f2fd8513b115935a140efb26f4729d550c5f63a58385b07ad593e87e3545957e",
     "apps/web/tests/oh-business-part-year-native.spec.ts": "044ad8d1d5c3d8f2b2911bd22d937eb801fa7a7b80c5d27dc6cf9dfb76199f84",
     "apps/web/tests/oh-mover-into-ohio-review.spec.ts": "a9ef7ab2dfa22b8742149a72550205ac31c007d9987134e014dd42ecf53e0fbf",
-    "apps/web/tests/oh-private-bank-interest.spec.ts": "ae98b9f65d79c7621487dd6802fb49f098bb8e8bbadd254059fcc2ab32d5cb7c",
+    "apps/web/tests/oh-private-bank-interest.spec.ts": "f11061318315f32df78840cb09ff1c84060bec44c792975fd1df7aec4ddb6856",
     "apps/web/tests/oh-reciprocal-native.spec.ts": "80c6f6325ee4647de101f648dfb81b92f3ff0526f03ab3a87748cbe84d7ac6b0",
     "apps/web/tests/oh-resident-credit-native.spec.ts": "abcbdc9827518f0f72504a8ac5904b5d1bb0d051366f2cfd74a7ae12bfbd255c",
     "apps/web/tests/oh-school-district-native-geometry.spec.ts": "cba997a20792d32a2c199d95058949c3f6dca9d1d103113f3b448978433db7a4",
@@ -802,7 +803,7 @@
     "apps/web/tests/pa-married-native.spec.ts": "1b26eeb3e440311d37967124e21c1826b48f4e7f7fb4ddbc47478a7920f0ed0c",
     "apps/web/tests/pa-married-payment-native.spec.ts": "e751a71ffcaf315154fa7974b154dfa81a43aeae017e56dc452c3d8217462998",
     "apps/web/tests/pa-mi-native-history.spec.ts": "c775255187bd24cc188ea80dd6d58bcec0e6961fb39a8b216f47972fb0f20d6f",
-    "apps/web/tests/pa-mover-two-w2-paper.spec.ts": "4a0c145da8c35ec688ad989be463cdaaeaa5ed1a3afee42c7877338a905398cf",
+    "apps/web/tests/pa-mover-two-w2-paper.spec.ts": "0bd2c23f1bf995bcd36b5073883535613b067ee5637fc5c46773e811920bca44",
     "apps/web/tests/pa-oh-reciprocal-1b-refund.spec.ts": "bed273a90797a4a2611950415b0f78dcbded130c6c014ddb475086d35d65bfec",
     "apps/web/tests/pa-oh-reciprocal-2b-refund.spec.ts": "0ec430857d85533e48f4fc6feada13d3c22716996f5a824b9f03a5e8db3965d6",
     "apps/web/tests/pa-oh-reciprocal-keyboard-focus.spec.ts": "43e4ba69526870bd09b360f54b4e2735ab052ea588d33a4b6230a705b314c93a",
@@ -4787,6 +4788,92 @@
       },
       "requestSourceLines": [],
       "reviewBasis": "Desktop/mobile visibly enter all finite ordinary K3 original identities, explicit zero/calendar/entity-paid USD records and both source selections. Blank/zero edits revoke/reconfirm and reopen; explicit protected request observation asserts zero. No API/provider/PDF/explanation helper or request.",
+      "skippedTitles": []
+    },
+    "oh-mover-into-ohio-review.spec.ts": {
+      "caseCount": 2,
+      "bounds": {
+        "filled-return": 1,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [
+        38
+      ],
+      "reviewBasis": "Each viewport clicks Download Review PDF once through /api/workspace/filled-return. The saved-source and printed-amount checks make no other protected request.",
+      "skippedTitles": []
+    },
+    "oh-private-bank-interest.spec.ts": {
+      "caseCount": 2,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Confirms and reopens one federal W-2 and bank statement. The private-blank GET is outside the four protected POST scopes. Ohio filing copies are generated locally.",
+      "skippedTitles": []
+    },
+    "pa-local-eit-native.spec.ts": {
+      "caseCount": 2,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Enters Pennsylvania municipal wage and payment records, reviews local results and reloads the saved interview. No protected request.",
+      "skippedTitles": []
+    },
+    "pa-mover-two-w2-paper.spec.ts": {
+      "caseCount": 4,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Uploads two W-2s to the local workspace and confirms the saved sources. The private-blank GET and client-generated PA-40 and Copy B downloads make no protected POST.",
+      "skippedTitles": []
+    },
+    "pa-oh-reciprocal-1b-refund.spec.ts": {
+      "caseCount": 3,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Enters reciprocal wage and withholding records, checks guided local calculations, saves and reopens. No protected request.",
+      "skippedTitles": []
+    },
+    "pa-oh-reciprocal-2b-refund.spec.ts": {
+      "caseCount": 3,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Enters original Pennsylvania withholding and reciprocity sources, checks guided calculations and reopens. No protected request.",
+      "skippedTitles": []
+    },
+    "pa-oh-reciprocal-keyboard-focus.spec.ts": {
+      "caseCount": 1,
+      "bounds": {
+        "filled-return": 0,
+        "provider": 0,
+        "business-expense-analysis": 0,
+        "self-employment-income-analysis": 0
+      },
+      "requestSourceLines": [],
+      "reviewBasis": "Checks the confirmed local payroll record after moving keyboard focus. No protected request.",
       "skippedTitles": []
     }
   }
