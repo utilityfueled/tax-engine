@@ -1,3 +1,4 @@
+import { reportedOrdinaryWageResult } from "@/engine/forms/form-1040-ordinary-reported-wages.js";
 import {prepareRRTAPayrollReview,requiresRRTAPayrollReview} from '@/pdf/rrta-payroll-review-context';
 import {readGuidedRRTAPaperSources} from './guided-rrta-paper-sources';
 import {prepareForm2210Review,requiresForm2210ScheduleAiReview,hasSavedForm2210Review,type SavedForm2210Review} from '@/pdf/form-2210-review-context.js';
@@ -719,7 +720,7 @@ export async function buildWorkspaceFilledReturnDownload(
   const form5329FirstHomeReview = resolved.taxInput.form5329FirstHomeSource
     ? prepareForm5329FirstHomeReview(resolved.taxInput) : undefined;
   const redactedTaxInput = redactReviewIdentifiers(resolved.taxInput);
-  const result = redactReviewIdentifiers(completeResult);
+  const result = redactReviewIdentifiers(reportedOrdinaryWageResult(resolved.taxInput, completeResult));
   const blankFormsDir = await resolveBlankFormsDir();
   const tempRoot = await mkdtemp(join(tmpdir(), "tax-engine-filled-return-"));
   const outputDir = join(tempRoot, "filled");
@@ -761,7 +762,8 @@ export async function buildWorkspaceFilledReturnDownload(
     if (stateCode === "OH") {
       const ohioReferencePacket = await fillOhioReferenceForms(
         redactedTaxInput,
-        result,
+        // The Ohio source token verifies the original federal workpapers.
+        redactReviewIdentifiers(completeResult),
         outputDir,
         ohioSourceOverlay,
         ohioReview?.token,

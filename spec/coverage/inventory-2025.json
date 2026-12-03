@@ -3099,6 +3099,28 @@
       ]
     },
     {
+      "key": "federal/form-1040-ordinary-reported-wages",
+      "jurisdiction": "federal",
+      "taxYear": 2025,
+      "sourceAuthority": "https://www.irs.gov/instructions/i1040gi",
+      "specPath": "spec/federal/form-1040-ordinary-reported-wages.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-reported-wages.ts",
+      "packetPath": "src/pdf/mappings/2025/fill-form-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-reported-wages-download.test.ts::prints the $phase guided cover and actual 1040 for $wages"
+      ],
+      "implementationNote": "Checks the reported Form 1040 amounts on the 2025 review packet and its cover after reopening the guided workspace.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/form-1040-ordinary-unemployment",
       "jurisdiction": "federal",
       "taxYear": 2026,

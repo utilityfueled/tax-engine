@@ -1,3 +1,4 @@
+import { reportedOrdinaryWageResult } from "@/engine/forms/form-1040-ordinary-reported-wages.js";
 /**
  * Heavy preview computation — split from guided-interview-bridge so that the
  * tax engine + decimal.js are only loaded on-demand (dynamic import) instead
@@ -450,7 +451,7 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
       return null;
     }
     if (stateResult || separateMetrics) onSourceReplay?.();
-    const metrics=extractMetricsFromResult(result,stateResult);
+    const metrics = extractMetricsFromResult(reportedOrdinaryWageResult(taxInput, result), stateResult);
     return separateMetrics?{...metrics,state:separateMetrics}:metrics;
   } catch {
     return null;

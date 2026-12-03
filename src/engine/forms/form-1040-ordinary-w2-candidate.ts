@@ -1,3 +1,4 @@
+import { reportedWageAndSavingsLines, specialW2Boxes } from "./form-1040-ordinary-reported-wages.js";
 import type Decimal from "decimal.js";
 import { JointDaycareFacts, OrdinaryDaycareFacts, DaycareReceipt, DaycareEmployeeBenefits, calculateOrdinaryDaycare } from "./ordinary-daycare.js";
 import { EmployerHsaFacts, calculateEmployerHsa } from "./ordinary-employer-hsa.js";
@@ -368,11 +369,6 @@ export interface OrdinaryW2EducatorForm1040Result {
   schedule1: { lines: Readonly<Record<"9" | "10" | "11" | "25" | "26", string>> };
 }
 
-const specialW2Boxes = [
-  "socialSecurityTips", "allocatedTips", "box10DependentCareBenefits", "box12CodeW", "box12CodeP", "box12CodeQ",
-  "box12CodeD", "box12CodeE", "box12CodeF", "box12CodeG", "box12CodeH", "box12CodeS", "box12CodeAA",
-  "box12CodeBB", "box12CodeEE", "box12CodeT", "box12CodeTP", "box12CodeTT",
-] as const;
 
 function normalizeName(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
@@ -1190,8 +1186,9 @@ function projectOrdinaryW2(
       throw new Error("Form 1040 educator calculation requires the standard deduction after the itemized comparison.");
     }
   }
-  const reportedWages = roundDollar(wages);
-  const reportedInterest = roundDollar(bankInterest ?? d(0));
+  const { line1a: reportedWages, line2b: reportedInterest, line25a: payrollPaid, line25b: statementWithholding, withholding: payments } = reportedWageAndSavingsLines(
+    wages, bankInterest ?? d(0), withholding, government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? bankWithheld ?? d(0),
+  );
   const benefits = roundDollar(government?.taxableUnemployment ?? d(0));
   const reportedGain = roundDollar(d(longTermCapitalGain));
   const totalIncome = reportedWages.plus(pension?.taxable ?? 0).plus(retirement?.taxable ?? 0).plus(reportedInterest).plus(benefits).plus(roundDollar(d(dividend?.ordinary))).plus(reportedGain);
@@ -1207,9 +1204,6 @@ function projectOrdinaryW2(
     ? calculateCapitalGainsTax(taxable, d(dividend?.qualified), reportedGain, taxpayer.filingStatus, constants) : undefined;
   const tax = roundDollar(capital?.tax ?? calculateRegularIncomeTax(taxable, taxpayer.filingStatus, constants));
   if (minimumTax) checkOrdinaryW2MinimumTax(taxYear, agi, standard.standardDeduction, tax);
-  const payrollPaid = roundDollar(withholding);
-  const statementWithholding = roundDollar(government?.federalWithheld ?? pension?.withheld ?? retirement?.withheld ?? bankWithheld ?? d(0));
-  const payments = payrollPaid.plus(statementWithholding);
   const overpayment = payments.gt(tax) ? payments.minus(tax).toFixed() : undefined;
   const owing = tax.gt(payments) ? tax.minus(payments).toFixed() : undefined;
   const income = reportedWages.toFixed();
