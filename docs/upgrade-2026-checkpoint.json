@@ -650,6 +650,8 @@
     },
     "dec03FinalEarnedIncomeCreditAuthority": {
       "source": "e0af28ab795d21124e34c7e4b5a1a57fbb8e516c",
+      "rulePackMetadataSource": "16301017d8f2c786d8bd1c6e1ea6b73b715eefc0",
+      "rulePackMetadataChecks": "The new authority regression first failed on the missing final source. The four adjacent suites then passed 24 tests, and clean inventory and 11,473 spec references passed. The table reconciliations are recorded and full-year calculation and filing stay closed.",
       "authority": ["https://www.irs.gov/pub/irs-pdf/p596.pdf#page=22", "https://www.irs.gov/pub/irs-pdf/p596.pdf#page=28", "https://www.irs.gov/irb/2025-45_IRB"],
       "result": "The final Publication 596 table agreed with all 1,405 income intervals, 11,240 amounts and eight partial-table footnotes. The published Smith and Grey examples yielded zero and $6,807 respectively. Existing application calculation and qualification are unchanged. Final Form 1040 instructions and the referenced Schedule 3-A remain required.",
       "checks": "34 isolated and 7 integrated EIC tests passed. Exact clean spec inventory and spec validation passed. Browser budget metadata updated for the fixture reference hash.",
@@ -719,7 +721,10 @@
       "sha256": "76e80a60bccf2b2698f9fac8c97541627e08315b85ae7d7294a230800fa7ec37",
       "physicalReceiptSha256": "812aae850c3049896a0d74a63a76ea08bfa8973a7a277c387f787922a1e4223c",
       "checks": "39 exact integrated focused tests, 24 separate review tests, web typecheck, 11,472 spec references and clean generated inventory passed. Independent code review verified the withholding attachment rule and joint Schedule B questions.",
-      "status": "Private 2025 self-host Chromium uploaded and confirmed both originals and reopened the actual Form 1040, Schedule B, qualified dividend worksheet and both originals. $128,500 AGI, $97,000 taxable, $11,139 tax, $12,121 withholding and $982 refund. A third unresolved original held preparation. Signed-in hosted journey and optimized repeat are open. The 2026 cohort and public filing gates remain closed.",
+      "status": "Optimized self-host and signed-in local hosted Chromium with disposable PostgreSQL 16.14 and TLS uploaded and confirmed both originals and reopened the actual Form 1040, Schedule B, qualified dividend worksheet and both originals. $128,500 AGI, $97,000 taxable, $11,139 tax, $12,121 withholding and $982 refund. A third unresolved original held preparation. The deployed signed-in run, 2026 cohort and public filing gates remain open.",
+      "optimizedReceipt": ".local/upgrade-evidence/dec03-joint-w2-dividend/optimized/evidence.sha256",
+      "optimizedReceiptSha256": "5e236891081e5db2b3b6243869e640c55cd3b3a59cf2da6c009ce0bf7b0c29e0",
+      "optimizedRuntimeSource": "a98b1bdc88b7849f2e97ca1886b02cb214e8db11",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/295f9b607fb14dca396418f3b4dd46c75bec9c5a/schedule.log",
       "sources": [
         "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
@@ -734,7 +739,12 @@
       "databaseReceiptSha256": "d3f6995c651e69b71edef645e360292b18fd53c561567014a2821a0028025eee",
       "scanReceipt": ".local/upgrade-evidence/dec03-postgres16-trixie-native-qualification/native-c21d1352a-8wRhlJZ1/scan/scan-comparison.json",
       "scanReceiptSha256": "963333b8dc651bae2017a221307b29a2e9e80850e0495cd9b1b67e8fbe638434",
-      "result": "App-independent database comparison. Collation changed from libc version 2.36 to 2.41. Trixie had 438 package/advisory pairs, four Critical and 141 High, against 606, nine Critical and 138 High for exact Bookworm. No new Critical identifiers. Running Trixie on the same PGDATA, full two-platform application qualification and outstanding advisory disposition remain open. Compose remains pinned to the existing Bookworm image."
+      "appRecoverySource": "20beddc87b2cb3973ca8545dab4416f24e3f6ffd",
+      "appRecoveryArm64Receipt": ".local/upgrade-evidence/dec03-postgres16-trixie-app-recovery/native-20beddc87-sIa3DFRF/verified-receipt.json",
+      "appRecoveryArm64ReceiptSha256": "7cab28f4c00bf6356e12143742de9d29c43f0b92d273a00d3387b92006dba2ef",
+      "appRecoveryRosettaAmd64Receipt": ".local/upgrade-evidence/dec03-postgres16-trixie-app-recovery-amd64/native-20beddc87-7a6SKhKZ/verified-receipt.json",
+      "appRecoveryRosettaAmd64ReceiptSha256": "0381dbfbc260b0474eb5b8b1f7798493359bc5b0892046cc0999539d9dc9cc5f",
+      "result": "Collation changed from libc version 2.36 to 2.41. Trixie had 438 package/advisory pairs, four Critical and 141 High, against 606, nine Critical and 138 High for exact Bookworm. No new Critical identifiers. Both images passed the actual 11-table app recovery and migration suite on native Linux ARM64 and x86_64 under Rosetta, including $0.0000006 exact usage, idempotent replay, stale writer rejection and authenticated archive restoration. Direct PGDATA reuse, physical AMD64 and advisory disposition remain open. Compose still pins Bookworm."
     },
     "dec03CurrentIntegratedCommuterRelease": {
       "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
