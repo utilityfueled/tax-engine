@@ -694,6 +694,10 @@
       "nativeFreshSource": "95c8808658724d52a794f39d742f05daf17fbbd4",
       "nativeFreshReceipt": ".local/upgrade-evidence/dec03-pa-de-recovery-native-final-95c/native-95c880865-Us7a3V4o/evidence.sha256",
       "nativeFreshReceiptSha256": "81bf6933e763bd27f9c85764594adc6dd4ab4596b356fad649cdb9e78d624dbf",
+      "nativeIntegratedSource": "b58ac0ea96282bc22ac19a652cf6274da4d0d196",
+      "nativeIntegratedManifest": ".local/upgrade-evidence/dec03-native-integrated-b58/manifest.json",
+      "nativeIntegratedManifestSha256": "e7b13e8cad8dcb7b7a3133ebc36abed355b73128c0965ec01e95ab5f9dc0daf9",
+      "nativeIntegratedScope": "Native ARM64 verified first, reopened and fresh-browser restored identified PA packets, 35 printed positions per packet, both byte-identical originals, and all four protected blank routes returned 404 before use and after reverting. Physical browser, oracle, scanner, job and controller exit 0. Exact-image native scan has 70 high and zero critical findings. The separate independent image archive gate stopped before export with exit 78, because CoreOS lacks native Python. Removed the owned volume; socket listings matched before and after.",
       "nativeFreshScope": "Linux ARM64 stock blank 404, private Chromium save and reopen, fresh-process encrypted restore without original reselection, and invalid replacement held after reload. Guest oracle verified 35 printed positions and both unchanged originals in all three packets. The driver left the oracle status at its initial not-run on success and exited 1. The retained guest oracle log shows completion and a separate read-only verification produced the exact same printed positions JSON from the collected documents. ARM64 image-ID and layer-bound Syft/Grype scan succeeded with no critical findings, 70 high, 64 medium, 51 negligible, 11 low, three unknown, and no ignored matches. Archive import was not exercised. Owned volume removed and before/after socket listings match.",
       "open": "Named app-actor rehearsal on the deployed protected Preview. Native invalid-replacement and archive import were not exercised. Stock Preview source-map upload returned 403. Final 2026 state forms and state qualification are pending."
     },
@@ -722,7 +726,8 @@
       "selfHostReceipt": ".local/upgrade-evidence/dec03-oh-medicare-local-self-host-20beddc87/self-host-receipt.json",
       "selfHostReceiptSha256": "c7bcd680d55617108407f49af38334a1539c2b7b904ad2acb504c9d9412b6104",
       "physicalReceiptSha256": "ca4069c5afdbb61983a2758c78ce024f8039200b45e8b4f88ec028c26c562be8",
-      "fullUnitResult": "34,387 passed and 101 existing skips on exact 20beddc87. Coverage and browser gates are running.",
+      "fullUnitResult": "34,387 passed and 101 existing skips on exact 20beddc87 in both unit and coverage runs. Coverage passed with 88.80% branches, 90.07% functions, 91.80% statements and 94.65% lines. Browser gate is running.",
+      "fullCoverageLogSha256": "265cc166cded0f50830bfffec063cbb6771085ab200359d3ce7df88845da0ab6",
       "fullUnitLogSha256": "3194b545be5657b0a1bbb0a2802f178acf334e192432b96d7b8aa782e9b76575"
     },
     "dec03JointWageDividendPaper": {
@@ -762,8 +767,11 @@
       "advancedHostedReceipt": ".local/upgrade-evidence/dec03-advanced-2026-w2-ingress/hosted-combined-v1-entitlement/receipt.json",
       "advancedHostedReceiptSha256": "8c35c6d4435a8ec70c7fba980f072fb38db77559e593d7f6ac6963ab7475f513",
       "advancedHostedBrowser": "Signed-in optimized Chromium on isolated TLS PostgreSQL immediately switched to Advanced after selecting 2026, uploaded the W-2, and reopened with byte-identical browser-owned PDF. Hosted shell contained no raw cents, bytes or detected facts. A synthetic Starter entitlement was set only in the isolated test DB. Ordinary anonymous and signed-in 2026 blank requests returned 404. This run did not calculate the joint estimate.",
-      "latestIntegratedSchedule": ".local/upgrade-evidence/dec01-release-verification/b6419b4ed77b254e5adba23e893efb044bd6dfb3/schedule.log",
-      "open": "Signed-in hosted calculation and reopened $737 estimate, protected deployed positive, latest full release checks, and public launch gates.",
+      "hostedEstimateReceipt": ".local/upgrade-evidence/dec03-advanced-2026-w2-ingress/hosted-estimate-exact-b641-receipt/receipt.json",
+      "hostedEstimateReceiptSha256": "f3209bad30b64f37f36194c2dee022852e8f174b93f9d93cf8f289aa7f441791",
+      "hostedEstimateBrowser": "Exact b6419b4ed optimized app with an isolated signed-in PostgreSQL actor and TLS. Setup provided explicitly synthetic, unconfirmed manual facts including the dividend. The browser retained the actual W-2 after Advanced upload, confirmed the dated original in Guided and reopened the $737 estimate from Advanced My Returns. Ticker detail showed $99,200 taxable, $11,384 tax, and $12,121 withholding. PostgreSQL held redacted metadata and the raw original stayed byte-identical in the browser. Protected blank 404.",
+      "latestIntegratedSchedule": ".local/upgrade-evidence/dec01-release-verification/0679d832ad5b1d7455f2a4da52a0e422269f38c6/schedule.log",
+      "open": "Protected deployed positive, latest full release checks, and public launch gates.",
       "sources": [
         "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=13",
         "https://www.irs.gov/irb/2025-45_IRB",
@@ -800,7 +808,11 @@
       "residentCause": "The full 295f9b607 unit run exceeded the same five-second deadline for five Ohio resident renders in one test. The renewed test cases isolate the main packet, each no-remittance edge, and the late-date packet. The original date rejection and physical assertions are retained.",
       "residentReceipt": ".local/upgrade-evidence/dec03-release-timing-regressions/resident-and-mover.log",
       "residentReceiptSha256": "b260cb783eea4ed550f43d98918e8cab718a42d458ba3fe63b49ea7438b23c70",
-      "residentFocused": "29 tests across the two Ohio suites, 11,481 spec references and clean normalized inventory. Current full verification remains open."
+      "residentFocused": "29 tests across the two Ohio suites, 11,481 spec references and clean normalized inventory.",
+      "rrtaSource": "0679d832ad5b1d7455f2a4da52a0e422269f38c6",
+      "rrtaGate": "Full 95c880865 run caught test text left behind by earlier source metadata edits. The regression now asserts the public constants refusal, actual source-year match, incomplete rule pack, pending independent review and filingQualified false. All 21 focused tests, normalized inventory and 11,487 spec references passed. Current full verification remains open.",
+      "rrtaReceipt": ".local/upgrade-evidence/dec03-rrta-release-gate/focused.log",
+      "rrtaReceiptSha256": "107ddf0b88a910bcd42331236367fa2fa58b2a39f1b8b22276acb0a71f06b7bc"
     },
     "dec03SingleDividendAttachments": {
       "source": "95c8808658724d52a794f39d742f05daf17fbbd4",
