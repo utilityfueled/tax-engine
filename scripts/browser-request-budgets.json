@@ -334,7 +334,7 @@
     "apps/web/src/lib/federal-paper-attachments.ts": "045abdda65732a8d82cec69efefcde9d9f9dff5dc632e50e1ac89ccd84f9cc82",
     "apps/web/src/lib/federal-recipient-copy.ts": "a173e102955d091deb914c91ecc9df4781d74c4aa13ab56698ebd0178c28f8ba",
     "apps/web/src/lib/gemini-document-analysis-server.ts": "4e1c9bdeb6a1bedbc26e61532c8b05ca5cc663c97c8572362470d38eb7e3a724",
-    "apps/web/src/lib/guided-2026-joint-wage-dividend-preview.ts": "dec62cdb5ac5bca93091b323d5cf9d931e1ac91d390f9f62141e208e1662a3a0",
+    "apps/web/src/lib/guided-2026-joint-wage-dividend-preview.ts": "14d52f08c96e8682fa986c76b58c44fd23737c37116f047480a63a3055476a2e",
     "apps/web/src/lib/guided-2026-senior-retiree-preview.ts": "37cb9a606935aa7221b3c38959873bfd4078a536682cc5f91245c07c6c675da8",
     "apps/web/src/lib/guided-2026-social-security-only-preview.ts": "c0999ff5c18ec7a71d0504abd5f303604d17e9e62a844f9026538d1db06fdb24",
     "apps/web/src/lib/guided-adjustment-facts.ts": "4787ea0f9b5bf6c1c6b1f69f73e6a5d7e1bed648d24b5068e68e017b23c51084",

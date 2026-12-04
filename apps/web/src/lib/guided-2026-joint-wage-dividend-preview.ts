@@ -22,8 +22,12 @@ function name(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toUpperCase();
 }
 
+function fingerprintJson(serialized: string): string {
+  return bytesToHex(sha256(new TextEncoder().encode(serialized)));
+}
+
 function fingerprint(value: unknown): string {
-  return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(value))));
+  return fingerprintJson(JSON.stringify(value));
 }
 
 function differentReportedAmount(detected: string | undefined, confirmed: string | undefined): boolean {
@@ -68,9 +72,24 @@ function actualDocumentInventory(documents: readonly WorkspaceDocumentRecord[]) 
   return originals.slice().sort((left, right) => left.kind.localeCompare(right.kind));
 }
 
+function fingerprintDocuments(documents: readonly WorkspaceDocumentRecord[]): string {
+  // Storage hydration supplies defaults and may rebuild objects in a different key order.
+  const normalized = documents.map(document => ({ ...document,
+    blobStorageKey: document.blobStorageKey ?? null, detectedFacts: document.detectedFacts ?? [],
+  }));
+  return fingerprintJson(JSON.stringify(normalized, (_key, value: unknown) => {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return value;
+    const record = value as Record<string, unknown>;
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]));
+  }));
+}
+
 export function hasConflicting2026JointWageDividendDocuments(state: GuidedFlowState, documents: readonly WorkspaceDocumentRecord[]): boolean {
   try {
-    return state.sectionData.review?.ordinary2026JointWageDividend?.documentsSha256 !== fingerprint(actualDocumentInventory(documents));
+    const originals = actualDocumentInventory(documents);
+    const confirmed = state.sectionData.review?.ordinary2026JointWageDividend?.documentsSha256;
+    // An older confirmation still applies when the complete earlier snapshot matches.
+    return confirmed !== fingerprintDocuments(originals) && confirmed !== fingerprint(originals);
   } catch {
     return true;
   }
@@ -112,7 +131,7 @@ export function confirmGuided2026JointWageDividend(
       }
     }
   }
-  return { observedThrough, sourcesSha256, documentsSha256: fingerprint(originals) };
+  return { observedThrough, sourcesSha256, documentsSha256: fingerprintDocuments(originals) };
 }
 
 export function tryGuided2026JointWageDividendPreview(state: GuidedFlowState, input: TaxYearInput): GuidedPreviewMetrics | null {

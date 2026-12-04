@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Spec: spec/federal/ordinary-joint-wage-dividend-2026-preview.yaml.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -16,6 +17,7 @@ import { TaxYearInputSchema } from "@/models/inputs";
 import { confirmGuided2026JointWageDividend, hasConflicting2026JointWageDividendDocuments } from "@/lib/guided-2026-joint-wage-dividend-preview";
 import { canCollectGuidedFederalOrdinaryPaperSources } from "@/lib/guided-federal-ordinary-paper-sources";
 import { loadGuidedFlowState, saveGuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
+import { createWorkspaceRecord, hydrateWorkspaceRecord, ingestFilesIntoWorkspace, getWorkspace, invalidateWorkspaceStorageCache, saveWorkspaceSnapshot } from "@/lib/workspace-storage";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
 import { computeGuidedPreviewOutcome } from "@/lib/guided-preview-compute";
 import { completeDividendSource, completeW2Entry, startCompleteInterview } from "./complete-facts";
@@ -194,6 +196,65 @@ it("holds unexpected, unresolved or changed retained uploads and a conflicting d
     machineValue: { entryKind: "1099-div-summary", payer: "Example Domestic Corporation", ordinaryDividends: "1600", federalWithheld: "120.49" },
   }] };
   expect(() => confirm(household(), [document("w2", 2026), badDiv])).toThrow(/uploaded/);
+});
+
+it("reopens an uploaded original without changing its confirmed source binding", () => {
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("joint-estimate-retained-original"), [{
+    name: "actual-2026-w2.pdf", size: 238, detectedDocument: {
+      kind: "w2", taxYear: 2026, coverage: "partially-supported", label: "Form W-2 upload", notes: "Boxes 1 and 2 recognized",
+      seededFactIds: ["wages", "withholding"], detectedFacts: [{ ...detectedWages(), factId: "wages" }],
+    },
+  }], "self-host");
+  const original = workspace.documents[0];
+  expect(Object.hasOwn(original, "blobStorageKey")).toBe(false);
+  const confirmed = confirm(household(), workspace.documents);
+  const atConfirmation = confirmed.sectionData.review?.ordinary2026JointWageDividend?.documentsSha256;
+  expect(atConfirmation).toMatch(/^[a-f0-9]{64}$/);
+  saveGuidedFlowState(localStorage, workspace.id, confirmed);
+  saveWorkspaceSnapshot(localStorage, workspace);
+  invalidateWorkspaceStorageCache(localStorage);
+  const reopened = getWorkspace(localStorage, workspace.id);
+  const draft = loadGuidedFlowState(localStorage, workspace.id);
+  assert.ok(reopened && draft);
+  expect(reopened.documents[0]).toEqual({ ...original, blobStorageKey: null });
+  expect(draft.sectionData.review?.ordinary2026JointWageDividend?.documentsSha256).toBe(atConfirmation);
+  expect(hasConflicting2026JointWageDividendDocuments(draft, reopened.documents)).toBe(false);
+  expect(computeGuidedPreviewOutcome(draft).metrics?.refund).toBe("737");
+
+  const persistedConfirmation = draft.sectionData.review?.ordinary2026JointWageDividend;
+  assert.ok(persistedConfirmation);
+  const legacy = updateSectionData(draft, "review", { ...draft.sectionData.review, ordinary2026JointWageDividend: {
+    ...persistedConfirmation, documentsSha256: createHash("sha256").update(JSON.stringify(reopened.documents)).digest("hex"),
+  } });
+  expect(hasConflicting2026JointWageDividendDocuments(legacy, reopened.documents)).toBe(false);
+  expect(hasConflicting2026JointWageDividendDocuments(legacy, [])).toBe(true);
+
+  function reverseObjectKeys(_key: string, value: unknown) {
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).reverse())
+      : value;
+  }
+  const reordered = JSON.parse(JSON.stringify(reopened, reverseObjectKeys)) as typeof reopened;
+  expect(hasConflicting2026JointWageDividendDocuments(draft, hydrateWorkspaceRecord(workspace.id, reordered).documents)).toBe(false);
+  const originalDiv = document("1099-div", 2026);
+  const withDividend = confirm(household(), [original, originalDiv]);
+  for (const detectedFacts of [undefined, null, []]) {
+    expect(hasConflicting2026JointWageDividendDocuments(withDividend, [{ ...originalDiv, detectedFacts }, original])).toBe(false);
+  }
+  for (const changed of [
+    { ...original, id: "replacement-copy" },
+    { ...original, size: original.size + 1 },
+    { ...original, name: "different-copy.pdf" },
+    { ...original, uploadedAt: "2026-12-03T20:00:00Z" },
+    { ...original, blobStorageKey: "synthetic-remote-source" },
+    { ...original, taxYear: null },
+    { ...original, taxYear: 2025 },
+    { ...original, detectedFacts: [] },
+    { ...original, detectedFacts: [detectedWages({ wages: "129799.99" })] },
+  ]) {
+    expect(hasConflicting2026JointWageDividendDocuments(draft, [changed])).toBe(true);
+  }
+  expect(hasConflicting2026JointWageDividendDocuments(draft, [])).toBe(true);
 });
 
 it("renders the private Review action and labels the calculation as dated actual amounts", () => {

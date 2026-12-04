@@ -56,3 +56,14 @@ lines:
       detected conflict and retain the current document identity and facts.
     irsRef: "https://www.irs.gov/instructions/iw2w3"
     testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::uses confirmed original identity when extracted W-2 identity is blank"
+  - line: "Saved confirmation with retained originals"
+    formula: |
+      A stored estimate confirmation continues to apply when the workspace is
+      reopened with the same retained original. An absent storage key and an
+      explicit null both mean there is no remote original reference. An absent,
+      null or empty list of detected facts all mean no facts were extracted.
+      Object key order does not change the identity or evidence of a record.
+      Keep the actual source identity and reference, year, recognized facts and
+      current inventory bound. Removing or replacing an original or changing
+      its recognized facts requires a fresh dated confirmation.
+    testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::reopens an uploaded original without changing its confirmed source binding"
