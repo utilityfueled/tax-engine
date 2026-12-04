@@ -38,7 +38,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03JointDividendWorkspaceOriginal",
+    "currentCombinedCandidate": "activeContinuation.dec03CurrentIntegratedRelease",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -72,7 +72,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
+    "applicationCommit": "8039a9ecfac953afd1245faca46d547326888105",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -511,6 +511,23 @@
     ]
   },
   "activeContinuation": {
+    "dec03CurrentIntegratedRelease": {
+      "source": "8039a9ecfac953afd1245faca46d547326888105",
+      "previousExactUnit": "afdb14077 reported 34,433 passed, 101 skipped and one failure. Its timing opt-in regression still expected the old static URL expression. The new test exercises the actual environment construction for default managed, custom managed and fixed external loopback ports and retains the exact safe opt-in boundary.",
+      "focusedResult": "40 tests passed for timing forwarding and browser orchestration using real local loopback sockets. All 11,500 spec references passed. No production runner change or weaker deadlines.",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/8039a9ecfac953afd1245faca46d547326888105/schedule.log",
+      "open": "The frozen 21-check run has started on dedicated loopback port 43220. Native AMD64 and deployed hosted results remain separate."
+    },
+    "dec03OhioRetirementCompletedEstimate": {
+      "source": "28826ec8ea838982fe0bc5b5955869d9c3bec4e4",
+      "testResult": "Root verified 53 focused tests across seven suites, web typecheck, all 11,500 spec references, browser source binding and scoped lint with one existing warning. The agent verified 59 focused tests and a separate old-estimate reappearance regression before the correction.",
+      "buildEvidence": "Optimized a7e9773534 plus patch 4e196c96d9f879067d86af97949aa25cb96b68721a6b4dab963fc316aa7371fe, build zED_O8T7BpJSdTalm8j3y. The final app commit also removes an unused import and updates the public disclosure.",
+      "result": "An eligible single Ohio full-year resident age 65 or older, one employer pension plus Social Security and no taxing school district. Normal synthetic Copy B and SSA-1099 uploads, physical Box 15 mismatch hold, December 3 hold, explicit account and district review, and same original hashes after My Returns reopen on a simulated March 2, 2027 browser date. $31,000 Ohio AGI, $132 tax, $200 withheld and $68 estimated overpayment. Identity and income draft rows were seeded. No filing output.",
+      "receipt": ".local/upgrade-evidence/dec03-oh-2026-retiree-estimate/receipt.json",
+      "receiptSha256": "d0e4ab2bfafe650bbde5ee38a4e3a9da423c1df560b63c0ad62429d4d0d9b9b9",
+      "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.055",
+      "open": "The final Ohio forms, deployed hosted replay and independent qualification remain open. Balance-due cases need the separately qualified estimated-payment and penalty method."
+    },
     "dec03JointDividendWorkspaceOriginal": {
       "source": "b5f93f973522b60f7b26530e5f6366ce7df6d671",
       "testResult": "27 focused tests passed, as did web typecheck, scoped lint, 11,496 spec references and the browser registry source binding. The new workspace-switch regression failed before the correction.",
@@ -24596,7 +24613,7 @@
     "State filing. The selected PA and OH full-year, part-year and nonresident paths retain their individual source, form and review boundaries. Final annual 2026 PA-40 and OH IT 1040 return packets and instructions, matching state attachments and qualified independent review remain outstanding. Selected 2025 identified paper packets and 2026 wage estimates have separate evidence.",
     "AI release. The December 3 catalogs list the selected OpenAI and Google candidates. The last four-case development comparison used $0.01427665 across 26 requests. It is development evidence only. Retain prior unresolved spending reservations in their original ledgers. Independently reviewed held-out labels, route quality and cost/latency results, privacy review and promotion approval remain open.",
     "Runtime and dependencies. December 3 pnpm audit reported zero advisories for 550 dependencies. Final release image SBOMs, platform-specific current scan results, and accountable ownership and expiration for unresolved system advisories remain qualification gates. Historical counts cover specific earlier images. Independent security/privacy review is still required.",
-    "Integrated release. The last passing 21-check local run covers a9ee813a3. The newer c42b65276 strict local Chromium run passed 676 tests with five existing hosted-only skips. The afdb14077 integrated verification is in progress. The native AMD64 physical packet and Bookworm same-volume jobs are queued separately. Final exact-source native and hosted recovery, matching SBOM and scan evidence, and operator authorization remain required."
+    "Integrated release. The last passing 21-check local run covers a9ee813a3. The newer c42b65276 strict local Chromium run passed 676 tests with five existing hosted-only skips. The afdb14077 unit run had one browser runner test failure, corrected with broader port coverage on 8039a9ecf. That revision is now running all strict local checks. Native AMD64 physical packet and Bookworm same-volume jobs are queued separately. Final exact-source native and hosted recovery, matching SBOM and scan evidence, and operator authorization remain required."
   ],
   "ongoingExecution": {
     "historicalSnapshotNotice": "This nested execution snapshot and its dated source-specific subrecords are retained history; current state is in top-level nov14 entries, releaseBlockers and docs/upgrade-2026-current-status.md. Historical credential and provider-availability gaps below are not current blockers.",
