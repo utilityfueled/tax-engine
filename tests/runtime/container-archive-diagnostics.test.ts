@@ -53,16 +53,18 @@ process.stdout.write('Filesystem 1024-blocks Used Available Capacity Mounted\\nf
  }finally{const record=join(dir,'created-root');if(existsSync(record)){const owned=readFileSync(record,'utf8');if(/^\/(?:private\/)?tmp\/tax26archive\.[A-Za-z0-9]{8}$/.test(owned))rmSync(owned,{recursive:true,force:true});}rmSync(dir,{recursive:true,force:true});}
 }
 describe('Independent archive owned-store diagnostics',()=>{
+ // A 1 KiB image with one layer needs 2 more KiB plus the 1 GiB margin.
+ const requiredKib = 1_048_579;
+
  it('holds archive export below the required scratch capacity',()=>{
-  // The fixture has one layer and a 1 KiB image. The export and load copies
-  // need 2 more KiB plus the 1 GiB margin.
-  const requiredKib = 1_048_579;
   const short = exercise('valid','amd64',undefined,requiredKib-1);
   expect(short.exit).not.toBe(0);
   expect(short.exported).toBe(false);
   expect(short.loaded).toBe(false);
   expect(short.receipt).toMatchObject({stage:'archive-capacity',archiveImportVerified:false,scratchRemoved:true});
+ });
 
+ it('verifies archive export at the exact required scratch capacity',()=>{
   const exact = exercise('valid','amd64',undefined,requiredKib);
   expect(exact.exit).toBe(0);
   expect(exact.exported).toBe(true);

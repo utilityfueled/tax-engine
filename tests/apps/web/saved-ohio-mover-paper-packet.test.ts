@@ -82,8 +82,12 @@ it("prints the identified part-year return for a move into Ohio from a saved int
   await expect(saved(paperMoverIntoOhio, { nrc: false })).rejects.toThrow("IT NRC");
 });
 
-it("prints the reconciled seven-page mover return when no payment or refund will be exchanged", async () => {
-  for (const [withholding, due, overpayment] of [["745", "1", ""], ["746", "0", ""], ["747", "", "1"]] as const) {
+it.each([
+  ["745", "1", ""],
+  ["746", "0", ""],
+  ["747", "", "1"],
+] as const)("prints the reconciled seven-page mover return without remittance for %s withholding",
+  async (withholding, due, overpayment) => {
     const shape = structuredClone(paperMoverIntoOhio);
     required(shape.rows.find(row => row.state === "OH")).withheld = withholding;
     const result = await saved(shape);
@@ -96,8 +100,7 @@ it("prints the reconciled seven-page mover return when no payment or refund will
       { SchedW_A: withholding, SchedW_B_L1_OHIT: withholding }, {},
       { "1a": "61000", "1b": "36600", "18b": "24400", "19": ".4000", "20": "498" },
     ]);
-  }
-});
+  });
 
 it("prints the identified part-year return for a move out of Ohio with a balance due", async () => {
   // Ohio 1/1-7/31, NC from 8/1. Line 1 62,150; exemption 2,150; line 5 60,000; tax 342 + 2.75% x 33,950 = 1,275.63 ->

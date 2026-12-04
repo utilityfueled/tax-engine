@@ -57,7 +57,7 @@ lines:
       not change those printed calculations. The filer owes no remittance
       and receives no refund check in each case.
     reference: "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2025/1040-bundle.pdf#page=2"
-    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the reconciled seven-page mover return when no payment or refund will be exchanged"
+    testRef: "tests/apps/web/saved-ohio-mover-paper-packet.test.ts::prints the reconciled seven-page mover return without remittance for %s withholding"
   - line: "mover-out"
     description: "Mover out of Ohio (Ohio to NC 8/1) with a balance due of 66"
     formula: "Line 1 62,150; exemption 2,150; line 5 60,000; tax 1,276; IT NRC 1b 37,290, line 18 24,860, .4000, credit 510; tax 766; withholding 700; lines 20 and 22 66."
