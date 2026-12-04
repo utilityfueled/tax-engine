@@ -791,6 +791,12 @@ export function ReturnWorkspaceScreen({
   }
 
   function removeWorkspaceDocument(documentId: string, documentLabel: string) {
+    const draft = persistedGuidedFlowState?.federalOrdinaryPaperDraft;
+    const removedConfirmedMarketplaceStatement = persistedGuidedFlowState?.taxYear === 2026
+      && Boolean(draft?.confirmation) && draft?.marketplaceAttachment?.documentId === documentId;
+    const removedMessage = removedConfirmedMarketplaceStatement
+      ? "Removed the confirmed Form 1095-A. Upload the original statement and confirm it again in the guided interview to restore the Marketplace estimate."
+      : `Removed ${documentLabel}.`;
     if (!localWorkspaceEditingEnabled) {
       if (!workspace) {
         setStorageMessage("Sign in to manage your documents.");
@@ -802,7 +808,7 @@ export function ReturnWorkspaceScreen({
           if (!documentCacheWorkspaceId || !workspaceRevision) throw new Error("Reopen your saved return before removing documents.");
           await persistHostedWorkspace(removeDocumentFromWorkspace(workspace, documentId));
           await deleteCachedWorkspaceDocumentFiles(documentCacheWorkspaceId, [documentId]);
-          setStorageMessage(`Removed ${documentLabel}.`);
+          setStorageMessage(removedMessage);
         } catch (error) {
           setStorageMessage(resolveUiErrorMessage(error, "Could not remove the document. Please try again."));
         }
@@ -814,7 +820,7 @@ export function ReturnWorkspaceScreen({
       try {
         const nextWorkspace = await removeLocalDocumentFile(requireBrowserStorage(), workspaceId, documentId);
         setWorkspace(nextWorkspace);
-        setStorageMessage(`Removed ${documentLabel}.`);
+        setStorageMessage(removedMessage);
       } catch {
         setStorageMessage("Could not remove the document. Please try again.");
       }

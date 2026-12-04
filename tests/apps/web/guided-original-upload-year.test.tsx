@@ -11,6 +11,7 @@ import { buildWorkspaceFilingPackDownload } from "@/lib/workspace-filing-pack";
 import { ensureWorkspace, getWorkspace, ingestFiles } from "@/lib/workspace-storage";
 import { mountGuidedPanel } from "./guided-panel-dom";
 import { completePersonalInfo, completeW2Entry, startCompleteInterview } from "../../guided-interview/complete-facts";
+import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 
 vi.mock("next/link", () => ({ default: (props: ComponentProps<"a">) => <a {...props} /> }));
 vi.mock("@/lib/guided-interview-flow", async importOriginal => {
@@ -36,6 +37,7 @@ vi.mock("@/lib/workspace-document-file-cache", async importOriginal => ({
 }));
 
 const nec = "2026 Form 1099-NEC\nPayer's name: Fictional Client\n1 Nonemployee compensation\n3210.00\n4 Federal income tax withheld\n12.00";
+const marketplace = "Form 1095-A\nHealth Insurance Marketplace Statement\nMarketplace identifier WA\nMarketplace-assigned policy number FICTIONAL\nCat. No. 60703Q Form 1095-A (2026)";
 const wages = "2026 W-2\nEmployer's name, address, and ZIP code\nFICTIONAL EMPLOYER\nEmployer's FED ID number\n04-3097449\n1 Wages, tips, other comp.\n42000.00\n2 Federal income tax withheld\n3100.00";
 // Source amounts from the synthetic recipient PDF on the final 2026 IRS Copy B layout.
 const recognized2026Wages = "2026 W-2\n1 Wages, tips, other comp. 2 Federal income tax withheld\n129800.00 12000.00";
@@ -45,6 +47,7 @@ const elementScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "sc
 const pdfText = new Map([
   ["client-nec.pdf", nec],
   ["employer-wages.pdf", wages],
+  ["marketplace.pdf", marketplace],
   [priorWagesName, priorWages],
   ["actual-2026-w2.pdf", recognized2026Wages],
   ["zero-withholding-2026-w2.pdf", recognized2026Wages.replace("12000.00", "0.00")],
@@ -86,6 +89,34 @@ it("builds advanced review only when the workspace is in advanced mode", async (
     await panel.click("Start guided interview");
     expect(panel.control("Tax year for this interview").value).toBe("2025");
     expectNoAdvancedReview();
+  } finally {
+    await panel.dispose();
+  }
+});
+
+it.each([true, false])("guides Marketplace estimate recovery only after removing the confirmed statement (%s)", async confirmed => {
+  vi.mocked(deleteCachedWorkspaceDocumentFiles).mockImplementationOnce(async (_workspaceId, _documentIds, commit) => {
+    commit?.();
+  });
+  const id = "synthetic-marketplace-document-removal";
+  const workspace = ingestFiles(localStorage, id, prepareFiles([new File([marketplace], "marketplace.pdf")]));
+  const original = workspace.documents[0];
+  expect(original).toMatchObject({ kind: "1095-a", taxYear: 2026 });
+  const state = ordinaryW2Interview(2026);
+  state.federalOrdinaryPaperDraft = {
+    ...ordinaryW2PaperFacts(2026),
+    ...(confirmed && { confirmation: "verified", marketplaceAttachment: { documentId: original.id, sha256: "a".repeat(64) } }),
+  };
+  saveGuidedFlowState(localStorage, id, state);
+  localStorage.setItem(`tax-engine:guided-mode:${id}`, "false");
+  const panel = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={id} deploymentMode="self-host" />);
+  try {
+    await panel.click("Remove Form 1095-A needs source review");
+    const status = panel.container.querySelector('[role="status"][aria-label="Return status"]');
+    expect(status?.textContent).toBe(confirmed
+      ? "Removed the confirmed Form 1095-A. Upload the original statement and confirm it again in the guided interview to restore the Marketplace estimate."
+      : "Removed Form 1095-A needs source review.");
+    expect(getWorkspace(localStorage, id)?.documents).toHaveLength(0);
   } finally {
     await panel.dispose();
   }
