@@ -1,0 +1,48 @@
+form: "2025 joint Form 1040 with one Form W-2 and one domestic Form 1099-DIV"
+taxYear: 2025
+irsReference: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
+notes: |
+  Private paper preparation for a first joint return with both spouses' identities
+  and standard-deduction facts confirmed. Require one identified original W-2 and
+  one identified original Form 1099-DIV, matching each recipient and the exact
+  confirmed amounts. This scope covers positive qualified dividends from a single
+  domestic source, with the holding period and absence of related payments
+  confirmed. Other income, distributions, tax cases or originals hold preparation.
+  Keep final 2026 general instructions and filing qualification as separate gates.
+lines:
+  - line: "1040 lines 1a, 3a, 3b, 9, 11b, 12e, 15, 16, 25a–25d and 34–35a"
+    formula: |
+      Enter wages and each withholding source once. Box 1b is the qualified subset
+      of Box 1a. With $126,900 wages, $1,600 ordinary dividends ($600 qualified),
+      the $31,500 joint standard deduction leaves $97,000 taxable. The worksheet
+      puts $300 of qualified dividends at zero and $300 at 15%, adding $45 to
+      the $11,094 married-joint tax-table amount on $96,400. The worksheet tax
+      of $11,139 is lower than $11,174 of tax on all $97,000. With $12,000 wage
+      withholding and $120.50 dividend withholding rounded to $121, the refund
+      is $982. Attach W-2 Copy B and keep the tax worksheet in the taxpayer's records.
+    testRef: "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::reopens a verified joint source pair and prints the qualified dividend rate boundary"
+  - line: "Schedule B Parts II and III and original proof"
+    formula: |
+      Use the actual unrounded Box 1a for the over-$1,500 trigger. On the
+      supported domestic return, require both spouses to affirm that they did not
+      receive nominee dividends or have foreign accounts, signature authority or
+      foreign trust activity at any amount. Require completed annual Part III
+      answers for Schedule B and check any started answers. Match the confirmed source pair
+      on reopen and at issuance, and hold an unexpected current or unresolved
+      source. Schedule B instructions:
+      https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf
+    testRef: "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::holds an unexpected original and keeps 2026 outside this paper cohort"
+  - line: "Form 1099-DIV original"
+    formula: |
+      Attach the original Form 1099-DIV Copy B when the exact reported Box 4
+      is positive, even if Form 1040 line 25b rounds to zero. Keep the
+      original with the taxpayer's records when Box 4 is exactly zero.
+      See IRS Topic 404: https://www.irs.gov/taxtopics/tc404
+    testRef: "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::attaches positive Box 4 even when it prints zero and keeps exact-zero originals for the taxpayer"
+  - line: "Schedule B below the ordinary dividend threshold"
+    formula: |
+      At exactly $1,500 the reported dividend amount does not by itself require
+      Schedule B. Require explicit negative facts for the independent triggers,
+      including if the Part III questions have not been started. A conflicting
+      or incomplete Part III answer holds this limited domestic paper packet.
+    testRef: "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::requires joint domestic answers even when the dividends do not require Schedule B"

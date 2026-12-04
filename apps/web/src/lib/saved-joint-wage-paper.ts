@@ -1,5 +1,6 @@
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { prepareJointEducationPaperPacket, prepareHeadOfHouseholdChildPacket, prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket, prepareJointWagesWithInterestPaperPacket } from "@/pdf/ordinary-w2-paper-1040";
+import { prepareJointEducationPaperPacket, prepareHeadOfHouseholdChildPacket, prepareJointFamilyPaperPacket, prepareJointOrdinaryWagePaperPacket, prepareJointWagesWithInterestPaperPacket, prepareJointWageWithQualifiedDividendPacket } from "@/pdf/ordinary-w2-paper-1040";
+import { d } from "@/utils/decimal";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { prepareGuidedJointWageReturn } from "./guided-joint-wage-paper";
@@ -21,6 +22,17 @@ export async function prepareSavedJointWagePacket(input: {
   if (confirmed.sources && "tuition" in confirmed.sources && confirmed.sources.tuition) {
     if (!input.schedule3Template || !input.form8863Template) throw new Error("Load Schedule 3 and Form 8863 for the education credit.");
     return prepareJointEducationPaperPacket({...payload,schedule3Template:input.schedule3Template,form8863Template:input.form8863Template,schedule3ATemplate:input.schedule3ATemplate});
+  }
+  if ("dividend" in confirmed.sources && confirmed.sources.dividend) {
+    const { originalDividendCopy } = confirmed.paper;
+    const dividendOriginal = "dividendOriginal" in confirmed.paper ? confirmed.paper.dividendOriginal : undefined;
+    if (!dividendOriginal || !originalDividendCopy) throw new Error("Reconfirm the original 2025 Form 1099-DIV.");
+    const { readDividendOriginal } = await import("./federal-dividend-paper-original");
+    const { bytes } = await readDividendOriginal(input.cacheWorkspaceId, originalDividendCopy.documentId, dividendOriginal, originalDividendCopy.sha256);
+    const packet = await prepareJointWageWithQualifiedDividendPacket({ ...payload, scheduleBTemplate: input.scheduleBTemplate });
+    return d(confirmed.sources.dividend.federalWithheld).gt(0)
+      ? { ...packet, dividendCopy: bytes }
+      : { ...packet, dividendRecordCopy: bytes };
   }
   if ("bankInterest" in confirmed.sources && !("childRecord" in confirmed.workpaper)) {
     return prepareJointWagesWithInterestPaperPacket({ ...payload, scheduleBTemplate: input.scheduleBTemplate });

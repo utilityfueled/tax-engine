@@ -24,7 +24,7 @@ import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w
 import { CapitalDistributionExceptionSchema } from "@/models/ordinary-qualified-dividend";
 import { hasGuidedCoveredStockSale, readCoveredStockSale, type CoveredStockSaleDraft } from "./guided-covered-stock-sale";
 import { calculateOrdinaryW2WithStockSale, digestCoveredStockSaleSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { hasGuidedQualifiedDividendPaperFacts, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
+import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts, readJointQualifiedDividendPaperSource, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { BankCdPenaltyReportingSchema, BankInterestCopyBSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -199,6 +199,7 @@ export function hasGuidedSideBusinessPaperFacts(state: GuidedFlowState) {
 }
 
 export function canCollectGuidedFederalOrdinaryPaperSources(state: GuidedFlowState): boolean {
+  if (hasJointQualifiedDividendPaperFacts(state)) return true;
   if (hasJointBankInterestPaperFacts(state)) return state.taxYear === 2025 || state.taxYear === 2026;
   return (state.taxYear === 2025 || state.taxYear === 2026) && (state.segmentation.filingStatus === "single"
     || (["mfj","hoh"].includes(state.segmentation.filingStatus ?? "") && state.segmentation.incomeTypes.length === 1 && !state.segmentation.lifeEvents.length))
@@ -378,7 +379,9 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Check the other federal sources. This Schedule D return covers one W-2 and one covered stock sale.");
   }
   const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
-  const dividend = hasGuidedQualifiedDividendPaperFacts(state)
+  const jointDividend = joint && hasJointQualifiedDividendPaperFacts(state)
+    ? readJointQualifiedDividendPaperSource(state, draft, input?.form1099Div) : undefined;
+  const dividend = !joint && hasGuidedQualifiedDividendPaperFacts(state)
     ? readQualifiedDividendPaperSource(state, draft, input?.form1099Div, taxYear, combinedInvestments) : undefined;
   const hasFundGain = dividend && new Decimal(dividend.totalCapitalGainDistributions).gt(0);
   const combinedBankRecipientRequired = combinedInvestments && (hasFundGain || new Decimal(input?.form1099Int?.[0]?.federalWithheld ?? 0).gt(0));
@@ -396,7 +399,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Match the payer name and EIN on each original. For two statements from one bank, enter different printed account endings in Interest income.");
   }
   const dividendSelected = Boolean(draft.dividendCopyDocumentId || draft.dividendAttachment);
-  if (dividendSelected && (!dividend || combinedInvestments || employerIndex !== undefined || !draft.dividendCopyDocumentId
+  if (dividendSelected && (!(jointDividend || (dividend && !combinedInvestments && employerIndex === undefined)) || !draft.dividendCopyDocumentId
     || draft.dividendCopyDocumentId !== draft.dividendAttachment?.documentId || !/^[a-f0-9]{64}$/u.test(draft.dividendAttachment.sha256))) {
     throw new Error("Select and verify the original Form 1099-DIV for this dividend return.");
   }
@@ -437,7 +440,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const daycare = headOfHousehold && Boolean(draft.household?.daycare) || joint && Boolean(draft.jointWages?.daycare);
   const employeeDaycare = headOfHousehold && daycare && input?.dependentCare?.receivedBenefits === true && Boolean(input.dependentCareBenefits);
   if (!input || input.w2s?.length !== expectedCount || Object.entries(input).some(([key, value]) =>
-      !ordinaryInputKeys.has(key) && !(marketplace && (key === "form1095A" || key === "form8962")) && !(tuition && key === "educationExpenses") && !(employerHsa && (key === "form8889ByOwner" || key === "form5329HsaByOwner")) && !(pension && key === "form1099R") && !(homeowner && ["scheduleA","form1098","mortgageInterestWorksheet"].includes(key)) && !(cashGift && key === "donations") && !(retirement && (key === "formSSA1099" || key === "socialSecurityFacts")) && !(businessMode && ["form1099Nec","scheduleC"].includes(key)) && !(studentLoan && (key === "form1098E" || key === "studentLoanInterestFacts")) && !((senior || overtime) && key === "schedule1A") && !(educator && key === "adjustments") && !(dividend && (key === "form1099Div" || key === "scheduleBPartThree")) && !((bankInterest || joint && hasJointBankInterestPaperFacts(state)) && (key === "form1099Int" || key === "scheduleBPartThree"))
+      !ordinaryInputKeys.has(key) && !(marketplace && (key === "form1095A" || key === "form8962")) && !(tuition && key === "educationExpenses") && !(employerHsa && (key === "form8889ByOwner" || key === "form5329HsaByOwner")) && !(pension && key === "form1099R") && !(homeowner && ["scheduleA","form1098","mortgageInterestWorksheet"].includes(key)) && !(cashGift && key === "donations") && !(retirement && (key === "formSSA1099" || key === "socialSecurityFacts")) && !(businessMode && ["form1099Nec","scheduleC"].includes(key)) && !(studentLoan && (key === "form1098E" || key === "studentLoanInterestFacts")) && !((senior || overtime) && key === "schedule1A") && !(educator && key === "adjustments") && !((dividend || jointDividend) && (key === "form1099Div" || key === "scheduleBPartThree")) && !((bankInterest || joint && hasJointBankInterestPaperFacts(state)) && (key === "form1099Int" || key === "scheduleBPartThree"))
       && !(stockSale && key === "form1099B") && !(daycare && key === "dependentCare") && !(employeeDaycare && key === "dependentCareBenefits")
       && !(government && key === "form1099G") && meaningful(value))
     || Object.values(input.childTaxCredit ?? {}).some(meaningful)
@@ -529,6 +532,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(stockSale ? { stockSale, ...(draft.coveredStockSale?.deductibleLossConfirmed === true ? { deductibleLossConfirmed: true as const } : {}) } : {}),
     ...(dividend ? { dividend } : {}),
+    ...(jointDividend ? { jointDividend } : {}),
     ...(dividend && new Decimal(dividend.federalWithheld).gt(0) ? { dividendWithholdingRecipientLastFour: draft.dividendWithholdingRecipientLastFour } : {}),
     ...(capitalDistributionException ? {capitalDistributionException} : {}),
     ...(combinedBankRecipientRequired ? {combinedFundBankRecipientLastFour:draft.combinedFundBankRecipientLastFour} : {}),

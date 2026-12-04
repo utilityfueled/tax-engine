@@ -15,6 +15,7 @@ import { expectedGuidedDaycareBox10 } from "./guided-daycare-employee-benefits";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { checkOrdinaryEmployeeStatus, checkDependentCareBenefits, checkPrintedPayrollCodes, checkW2PayrollTaxes, checkWageOnlyAllocatedTips, matchesFederalW2Original } from "./verified-federal-w2-original";
 import { isStartedW2 } from "./guided-w2-facts";
+import { dividendPaperDocuments } from "./federal-dividend-paper-original";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
 export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
@@ -88,14 +89,18 @@ export function bankPaperDocuments(workspace: ReturnWorkspaceRecord, year: numbe
     (doc.kind === "1099-int" || doc.kind === "unknown"));
 }
 
-export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: { taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>; originalBank?: FederalOrdinaryW2Attachment }) {
+export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: { taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>; originalBank?: FederalOrdinaryW2Attachment; originalDividendCopy?: FederalOrdinaryW2Attachment }) {
   if (workspace.returnSummary.targetTaxYear !== paper.taxYear) return false;
   const selected = paper.originalW2s.flatMap(original => original.copyBDelivery === "uploaded-original" ? [original.copyBDocumentId] : []);
   const actual = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
   const eligible = federalOrdinaryW2CopyBDocuments(workspace, paper.taxYear);
   const bank = paper.originalBank;
   if (bank && !bankPaperDocuments(workspace, paper.taxYear).some(doc => doc.id === bank.documentId)) return false;
-  const matched = new Set(bank ? [...selected, bank.documentId] : selected);
+  const dividend = paper.originalDividendCopy;
+  if (dividend && !dividendPaperDocuments(workspace, paper.taxYear).some(doc => doc.id === dividend.documentId)) return false;
+  const matches = [...selected, ...(bank ? [bank.documentId] : []), ...(dividend ? [dividend.documentId] : [])];
+  const matched = new Set(matches);
+  if (matched.size !== matches.length) return false;
   return matched.size === actual.length && actual.every(doc => matched.has(doc.id)) &&
     selected.every(id => eligible.some(doc => doc.id === id));
 }

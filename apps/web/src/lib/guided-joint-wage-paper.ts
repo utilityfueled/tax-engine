@@ -1,6 +1,8 @@
+import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { hasJointQualifiedDividendPaperFacts } from "./guided-qualified-dividend-paper";
 import { hasGuidedAotc } from "./guided-llc-paper";
-import { calculateOrdinaryEducationReturn, digestJointEducationSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { normalizeMiddleInitial } from "./guided-taxpayer-identity";
+import { calculateJointWageWithQualifiedDividend, calculateOrdinaryEducationReturn, digestJointDividendSources, digestJointEducationSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { combineGivenNameWithMiddleInitial, normalizeMiddleInitial } from "./guided-taxpayer-identity";
 import { DaycareReceipt, JointDaycareFacts } from "@/engine/forms/ordinary-daycare";
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
@@ -37,19 +39,21 @@ export interface JointWageDraft {
   bankStatementReference?: string; bankRecipientName?: string; bankRecipientLastFour?: string;
   jointWagesInterestAndChildCreditConfirmed?: boolean | null;
   jointWagesAndInterestOnlyConfirmed?: boolean | null; noOtherScheduleBTriggersConfirmed?: boolean | null;
+  noOtherDividendScheduleBTriggersConfirmed?: boolean | null;
   spouseMiddleInitial: string; spouseOccupation: string;
   spouseMainHome?: boolean | null; spouseCampaignFund?: boolean | null; spouseWorkAuthorized?: boolean | null;
   spouseDigitalAssets?: boolean | null; spouseIpPin?: boolean | null; bothAgreeToFile?: boolean | null; onlyWagesConfirmed?: boolean | null;
 }
 
 export function hasJointWagePaperFacts(state: GuidedFlowState) {
-  return hasJointBankInterestPaperFacts(state) || (state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 &&
+  return hasJointQualifiedDividendPaperFacts(state) || hasJointBankInterestPaperFacts(state) || (state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 &&
     state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0);
 }
 
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   const joint = draft.jointWages;
   const bankMode = hasJointBankInterestPaperFacts(state);
+  const dividendMode = hasJointQualifiedDividendPaperFacts(state);
   const education = hasGuidedAotc(state);
   const bankDraftStarted = Boolean(joint?.bankStatementReference || joint?.bankRecipientName || joint?.bankRecipientLastFour ||
     joint?.jointWagesInterestAndChildCreditConfirmed === true || joint?.jointWagesAndInterestOnlyConfirmed != null || joint?.noOtherScheduleBTriggersConfirmed != null ||
@@ -93,7 +97,15 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   if (education ? bankMode || children.length || wages.length !== 1 || joint?.onlyWagesConfirmed === true || joint?.retirementPlans || receipt || refundable || joint?.child : joint?.onlyWagesAndAotcConfirmed) {
     throw new Error("Match one wage earner, the spouse with no income and one student on the joint education credit return.");
   }
-  const returnScope = education ? joint?.onlyWagesAndAotcConfirmed : refundable ? refundable.onlyWagesAndRefundableFamilyCreditsConfirmed : bankFamily ? joint?.jointWagesInterestAndChildCreditConfirmed : bankMode ? joint?.jointWagesAndInterestOnlyConfirmed : child ? familyScope : joint?.onlyWagesConfirmed;
+  if (dividendMode && joint?.noOtherDividendScheduleBTriggersConfirmed !== true) {
+    throw new Error("Confirm both spouses had no nominee dividends, foreign accounts or trust activity for Schedule B.");
+  }
+  if (dividendMode && (children.length || wages.length !== 1 || education || draft.household || draft.blindnessEvidence ||
+      joint?.onlyWagesConfirmed === true || joint?.retirementPlans || receipt || refundable || joint?.child ||
+      draft.copyBDelivery !== "uploaded-original")) {
+    throw new Error("Confirm the joint 2025 return with one original W-2 and one original domestic Form 1099-DIV.");
+  }
+  const returnScope = dividendMode ? draft.dividendReturnConfirmed : education ? joint?.onlyWagesAndAotcConfirmed : refundable ? refundable.onlyWagesAndRefundableFamilyCreditsConfirmed : bankFamily ? joint?.jointWagesInterestAndChildCreditConfirmed : bankMode ? joint?.jointWagesAndInterestOnlyConfirmed : child ? familyScope : joint?.onlyWagesConfirmed;
   if (!hasJointWagePaperFacts(state) || !spouse?.firstName.trim() || !spouse.lastName.trim() || !spouse.ssn.trim() ||
     !joint?.spouseOccupation.trim() || !/^(?:\p{L})?$/u.test(middle) || joint.bothAgreeToFile !== true || returnScope !== true ||
     joint.spouseIpPin !== false || joint.spouseDigitalAssets !== false || typeof joint.spouseCampaignFund !== "boolean" ||
@@ -104,7 +116,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     Boolean(draft.secondW2) !== (wages.length === 2) || wages.some(w => !["primary","spouse"].includes(w.accountHolder ?? ""))) {
     throw new Error("Complete both spouses’ identities, standard deduction facts, filing choices and original W-2 statements.");
   }
-  const soleWageOnly = !bankMode && (!child || Boolean(refundable)) && wages.length === 1;
+  const soleWageOnly = !dividendMode && !bankMode && (!child || Boolean(refundable)) && wages.length === 1;
   const noIncomeSpouse = soleWageOnly ? (wages[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
   if (joint.noIncomeSpouse !== noIncomeSpouse) {
     throw new Error("Confirm which spouse had no income and match the W-2 to the person who earned the wages.");
@@ -121,7 +133,12 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const uploaded = originalW2s.filter(original => original.copyBDelivery === "uploaded-original");
   if (new Set(uploaded.map(w2 => w2.copyBDocumentId)).size !== uploaded.length ||
       new Set(uploaded.map(w2 => w2.copyBDocumentSha256)).size !== uploaded.length) throw new Error("Select a distinct original for each wage earner.");
-  const { originalW2: _first, ...identity } = first.paper;
+  const { originalW2: _first, jointDividend: dividend, ...identity } = first.paper;
+  if (dividend && (!first.paper.originalDividendCopy ||
+      first.paper.originalDividendCopy.documentId === uploaded[0]?.copyBDocumentId ||
+      first.paper.originalDividendCopy.sha256 === uploaded[0]?.copyBDocumentSha256)) {
+    throw new Error("Select and verify a separate original Form 1099-DIV.");
+  }
   const { w2: _w2, ...base } = first.sources;
   const year=first.paper.taxYear;
   if (refundable && !first.paper.usMainHomeMoreThanHalfYear) throw new Error("Confirm both parents' shared U.S. home.");
@@ -135,9 +152,10 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     history.originalTaxpayer.firstName = base.taxpayer.spouse.firstName;
   }
   const bankInterest = bankMode ? readJointBankInterestPaperSource(state,draft,buildInterestInputs(state.sectionData["income-investments"]?.interestEntries,year),year) : undefined;
-  const scheduleBPartThree = bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)
+  const scheduleBPartThree = (bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)) ||
+    (dividend && exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends))
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[year]) : undefined;
-  const sources = { ...base, ...(education ? {tuition:first.paper.tuition}:{}), ...(creditEvidence ? {refundableChild:creditEvidence} : {}), ...(care ? {dependentCare:care} : {}), ...(bankInterest ? {bankInterest} : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
+  const sources = { ...base, ...(education ? {tuition:first.paper.tuition}:{}), ...(creditEvidence ? {refundableChild:creditEvidence} : {}), ...(care ? {dependentCare:care} : {}), ...(bankInterest ? {bankInterest} : {}), ...(dividend ? { dividend } : {}), ...(scheduleBPartThree ? {scheduleBPartThree} : {}), w2s: packets.map(packet => packet.sources.w2), standardDeductionFacts: {
     ...base.standardDeductionFacts, spouseBlind: false, spouseCanBeClaimedAsDependent: false, spouseDeathDate: null,
   } };
   const { originalW2: _single, onlyOrdinaryWagesAndWithholdingConfirmed: _singleAttestation, ...common } = first.workpaper;
@@ -158,7 +176,15 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   } : undefined;
   const { coveredCredits: _zeroCoveredCredits, ...refundableOriginals } = originals;
   const {americanOpportunity:_educationCredit,...otherCredits}=originals.coveredCredits;
-  const workpaper = education ? {...refundableOriginals, noIncomeSpouse, onlyWagesAndAotcConfirmed:true, coveredCredits:otherCredits,
+  const dividendOriginal = dividend && jointDividendOriginalFacts(state, draft, dividend);
+  const workpaper = dividend && dividendOriginal ? {
+    ...originals, onlyDomesticDividendsAndWagesConfirmed: true, holdingPeriodAndNoRelatedPaymentsConfirmed: true,
+    noOtherScheduleBTriggersConfirmed: true,
+    originalDividend: { sourceReference: dividend.originalStatementReference, taxpayerSsn: dividendOriginal.recipientSsn, record: dividend },
+    ...(draft.dividendWithholdingRecipientLastFour ? { dividendWithholdingRecipientLastFour: draft.dividendWithholdingRecipientLastFour } : {}),
+    noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed,
+    canonicalInputSha256: digestJointDividendSources(sources),
+  } : education ? {...refundableOriginals, noIncomeSpouse, onlyWagesAndAotcConfirmed:true, coveredCredits:otherCredits,
     noQualifyingEicChildConfirmed,canonicalInputSha256:digestJointEducationSources(sources)} : refundable && child && facts ? { ...refundableOriginals, noIncomeSpouse,
     childRecord: childRecord(child,facts), onlyWagesAndRefundableFamilyCreditsConfirmed:refundable.onlyWagesAndRefundableFamilyCreditsConfirmed,
     canonicalInputSha256:digestRefundableJointFamilySources(sources),
@@ -175,11 +201,38 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),
   } : { ...originals, ...(primaryPlan || spousePlan ? {retirementPlans: {primary: primaryPlan, spouse: spousePlan}} : {}), ...(noIncomeSpouse ? { noIncomeSpouse } : {}), jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
-  return { sources, workpaper, paper: { ...identity, originalW2s, spouse: {
+  return { sources, workpaper, paper: { ...identity, originalW2s, dividendOriginal, spouse: {
     firstName: spouse.firstName.trim(), middleInitial: middle, lastName: spouse.lastName.trim(), ssn: spouse.ssn.trim().replaceAll("-", ""),
     occupation: joint.spouseOccupation.trim(), presidentialElectionFund: joint.spouseCampaignFund, usMainHomeMoreThanHalfYear: joint.spouseMainHome,
     workAuthorizedAtFiling: joint.spouseWorkAuthorized, digitalAssetAnswer: false, ipPinAssigned: false,
   } } };
+}
+
+function jointDividendOriginalFacts(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
+  dividend: NonNullable<ReturnType<typeof collectJointWageOriginal>["paper"]["jointDividend"]>) {
+  const personal = state.sectionData["personal-info"];
+  const isSpouse = dividend.accountHolder === "spouse";
+  const recipient = isSpouse ? personal?.spouse : personal;
+  if (!recipient) throw new Error("Match the named Form 1099-DIV recipient to a spouse on the joint return.");
+  return {
+    taxYear: dividend.taxYear, recipientName: [recipient.firstName, recipient.lastName].join(" "),
+    recipientNameWithMiddle: [combineGivenNameWithMiddleInitial(recipient.firstName,
+      isSpouse ? draft.jointWages?.spouseMiddleInitial : personal?.middleName), recipient.lastName].join(" "),
+    recipientSsn: recipient.ssn.trim().replaceAll("-", ""), dividend,
+  };
+}
+
+export async function inspectJointDividendOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
+  cache: string | null, draft: GuidedFederalOrdinaryPaperDraft) {
+  const id = draft.dividendCopyDocumentId;
+  const { dividendPaperDocuments, readDividendOriginal } = await import("./federal-dividend-paper-original");
+  if (!id || !dividendPaperDocuments(workspace, state.taxYear).some(doc => doc.id === id)) {
+    throw new Error("Select the original 2025 Form 1099-DIV.");
+  }
+  const first = collectJointWageOriginal(state, { ...draft, dividendCopyDocumentId: undefined, dividendAttachment: undefined },
+    0, normalizeMiddleInitial(draft.jointWages?.spouseMiddleInitial ?? ""));
+  if (!first.paper.jointDividend) throw new Error("Confirm the original domestic Form 1099-DIV.");
+  return (await readDividendOriginal(cache, id, jointDividendOriginalFacts(state, draft, first.paper.jointDividend))).attachment;
 }
 
 function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, current: ReturnType<typeof inputs> | ReturnType<typeof headHouseholdPaperInputs>) {
@@ -205,6 +258,7 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
 
 export function calculateGuidedJointReturn(sources: unknown, workpaper: unknown, observedThrough: string) {
   if (workpaper && typeof workpaper === "object" && "onlyWagesAndAotcConfirmed" in workpaper) return calculateOrdinaryEducationReturn(sources,workpaper,observedThrough).form1040;
+  if (workpaper && typeof workpaper === "object" && "originalDividend" in workpaper) return calculateJointWageWithQualifiedDividend(sources, workpaper, observedThrough);
   if (workpaper && typeof workpaper === "object" && "originalInterest" in workpaper && !("childRecord" in workpaper)) return calculateJointWagesWithBankInterest(sources,workpaper,observedThrough);
   if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough).form1040;
   if (workpaper && typeof workpaper === "object" && "secondChildRecord" in workpaper) return calculateJointTwoChildForm1040(sources, workpaper, observedThrough).form1040;

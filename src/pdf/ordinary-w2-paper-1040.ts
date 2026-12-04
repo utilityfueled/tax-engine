@@ -28,7 +28,7 @@ import { calculateOrdinaryW2WithStudentLoan, calculateOrdinaryW2WithChildlessEic
 import { TaxpayerSchema, W2Schema } from "@/models/inputs.js";
 import { d } from "@/utils/decimal.js";
 import { renderQualifiedDividendWorksheet } from "./ordinary-qualified-dividend-worksheet.js";
-import { calculateJointWagesWithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import { calculateJointWageWithQualifiedDividend, calculateJointWagesWithBankInterest } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithStockSale } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { renderOrdinaryBankInterestScheduleB, renderOrdinaryDividendScheduleB } from "./ordinary-bank-interest-schedule-b.js";
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
@@ -358,6 +358,22 @@ export async function prepareJointWagesWithInterestPaperPacket(input: WagePaperF
   const { names, primarySsn } = jointScheduleIdentity(input.sources);
   const scheduleB = await renderOrdinaryBankInterestScheduleB(input.sources, names, primarySsn, interest, input.scheduleBTemplate);
   return { ...packet, scheduleB };
+}
+
+export async function prepareJointWageWithQualifiedDividendPacket(input: WagePaperFormInput & {
+  copyBs: readonly (Uint8Array | undefined)[]; scheduleBTemplate?: Uint8Array;
+}) {
+  const result = calculateJointWageWithQualifiedDividend(input.sources, input.workpaper, input.observedThrough);
+  if (!result.dividendWorksheet || result.lines["3b"] === undefined) {
+    throw new Error("Missing the joint qualified dividend tax worksheet or Form 1040 line 3b.");
+  }
+  const packet = await renderJointPacket(input, result);
+  const { names, primarySsn } = jointScheduleIdentity(input.sources);
+  const [scheduleB, dividendWorksheet] = await Promise.all([
+    renderOrdinaryDividendScheduleB(input.sources, names, primarySsn, result.lines["3b"], input.scheduleBTemplate),
+    renderQualifiedDividendWorksheet(result.taxYear, names, result.dividendWorksheet),
+  ]);
+  return { ...packet, scheduleB, dividendWorksheet };
 }
 
 export async function prepareJointFamilyPaperPacket(input: WagePaperFormInput & {

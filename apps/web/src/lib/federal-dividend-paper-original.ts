@@ -19,7 +19,7 @@ type Dividend = {
   totalCapitalGainDistributions: string;
   federalWithheld: string;
 };
-type Expected = { taxYear: 2025 | 2026; recipientName: string; recipientSsn: string; dividend: Dividend };
+type Expected = { taxYear: 2025 | 2026; recipientName: string; recipientNameWithMiddle?: string; recipientSsn: string; dividend: Dividend };
 const field = (suffix: string, rect: RecipientCopyCell["rect"], flag = false): RecipientCopyCell => ({
   field: "topmostSubform[0].CopyB[0]." + suffix,
   rect,
@@ -86,6 +86,10 @@ export async function inspectFederalDividendOriginal(file: File, expected: Expec
   const printedTin = one(4);
   const fullTin = /^(?:\d{9}|\d{3}-\d{2}-\d{4})$/u;
   const truncatedTin = /^(?:[Xx*]{5}\d{4}|[Xx*]{3}-[Xx*]{2}-\d{4})$/u;
+  const printedName = normalizedCopyName(one(5));
+  const recipientMatches = printedName === normalizedCopyName(expected.recipientName) ||
+    (expected.recipientNameWithMiddle !== undefined &&
+     printedName.replace(/\b(\p{L})\.(?=\s)/gu, "$1") === normalizedCopyName(expected.recipientNameWithMiddle));
   if (
     one(0) !== String(expected.taxYear) ||
     !matchesPayer(values[2], dividend.payer) ||
@@ -99,7 +103,7 @@ export async function inspectFederalDividendOriginal(file: File, expected: Expec
       (fullTin.test(printedTin) && recipient === known) ||
       (truncatedTin.test(printedTin) && recipient.slice(-4) === known.slice(-4))
     ) ||
-    normalizedCopyName(one(5)) !== normalizedCopyName(expected.recipientName) ||
+    !recipientMatches ||
     (one(8) && one(8) !== dividend.accountReference)
   )
     hold("Match the printed calendar year, payer, recipient and account.");

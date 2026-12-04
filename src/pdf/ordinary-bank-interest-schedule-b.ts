@@ -3,7 +3,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 import { BankInterestCopyBSchema, DomesticScheduleBAnswersSchema, JointOrdinaryBankInterestSchema, OrdinaryBankInterestSchema, SingleFilerBankInterestSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest.js";
-import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
+import { JointQualifiedDividendSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { d, roundDollar } from "@/utils/decimal.js";
 import { flattenForm } from "./flatten-form.js";
 import { officialPaperTextWriter } from "./official-paper-text.js";
@@ -28,7 +28,7 @@ export async function renderOrdinaryBankInterestScheduleB(raw: unknown, name: st
 }
 
 export function renderOrdinaryDividendScheduleB(raw: unknown, name: string, ssn: string, line3b?: string, template?: Uint8Array, line2b?: string) {
-  const {dividend, bankInterest, scheduleBPartThree} = z.object({dividend: OrdinaryQualifiedDividendSchema,
+  const {dividend, bankInterest, scheduleBPartThree} = z.object({dividend: z.union([OrdinaryQualifiedDividendSchema, JointQualifiedDividendSchema]),
     bankInterest: BankInterestCopyBSchema.optional(), scheduleBPartThree: DomesticScheduleBAnswersSchema.optional()}).parse(raw);
   return renderDomesticScheduleB({year:dividend.taxYear, dividends:{payer:dividend.payer, reported:dividend.ordinaryDividends, transfer:line3b},
     interest:bankInterest && {payer:bankInterest.payer, reported:bankInterest.interestIncome, transfer:line2b},

@@ -13475,6 +13475,29 @@
       ]
     },
     {
+      "key": "federal/ordinary-joint-qualified-dividend-paper",
+      "jurisdiction": "federal",
+      "taxYear": 2025,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+      "specPath": "spec/federal/ordinary-joint-qualified-dividend-paper.yaml",
+      "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
+      "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
+      "implementationTestRefs": [
+        "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::reopens a verified joint source pair and prints the qualified dividend rate boundary",
+        "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::attaches positive Box 4 even when it prints zero and keeps exact-zero originals for the taxpayer"
+      ],
+      "implementationNote": "Qualifies the private 2025 joint paper packet with one W-2 and one verified domestic Form 1099-DIV, including Schedule B when applicable. The public and 2026 filing gates remain separate.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": true,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-joint-student-aotc",
       "jurisdiction": "federal",
       "taxYear": 2026,

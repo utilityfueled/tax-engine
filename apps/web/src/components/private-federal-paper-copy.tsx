@@ -132,7 +132,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; governmentCopy?: Uint8Array; dividendCopy?:Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8962?: Uint8Array; form8863?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
+  const [copy, setCopy] = useState<(Props & { refundElection?: OrdinaryW2RefundElection; form1040: Uint8Array; irsMayBillPenalty?: true; lines?: { "37"?: string }; benefitsWorksheet?:Uint8Array; ssaOriginal?:Uint8Array; governmentCopy?: Uint8Array; dividendCopy?:Uint8Array; dividendRecordCopy?: Uint8Array; dividendWorksheet?: Uint8Array; schedule1A?: Uint8Array; schedule3A?: Uint8Array; schedule1?: Uint8Array; scheduleA?: Uint8Array; scheduleD?: Uint8Array; scheduleC?:Uint8Array; scheduleSE?:Uint8Array; schedule2?:Uint8Array; form8995?:Uint8Array; scheduleB?: Uint8Array; schedule3?: Uint8Array; form8962?: Uint8Array; form8863?: Uint8Array; form8880?: Uint8Array; form8889?: Uint8Array; form2441?: Uint8Array; creditLimitWorksheet?: Uint8Array; schedule8812?: Uint8Array; scheduleEic?: Uint8Array; pensionCopyB?: Uint8Array; pensionCopyBDelivery?: string; employeeCopyB?: Uint8Array; employeeCopyBs?: readonly (Uint8Array | undefined)[] }) | null>(null);
   const hsa = hasGuidedEmployerHsa(state);
   const pension = hasGuidedEmployerPension(state);
   const homeowner = hasGuidedHomeowner(state);
@@ -380,7 +380,8 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
           {draft && " · IRS draft. Do not file."}</li>)}
       </ol>
     </>}
-    {current && (current.benefitsWorksheet || current.dividendWorksheet || current.creditLimitWorksheet) && <ul aria-label="Worksheets for your records">
+    {current && (current.benefitsWorksheet || current.dividendWorksheet || current.creditLimitWorksheet || current.dividendRecordCopy) && <ul aria-label={current.dividendRecordCopy ? "Documents for your records" : "Worksheets for your records"}>
+      {current.dividendRecordCopy && <li><Download bytes={current.dividendRecordCopy} name={`form-1099-div-copy-b-${year}.pdf`} label="Download original Form 1099-DIV for your records" /></li>}
       {current.ssaOriginal && <li><Download bytes={current.ssaOriginal} name={`ssa-1099-${year}.pdf`} label="Download original SSA-1099 for your records" /></li>}
       {current.benefitsWorksheet && <li><Download bytes={current.benefitsWorksheet} name={`benefits-worksheet-${year}.pdf`} label="Download Social Security Benefits Worksheet for your records" /></li>}
       {current.dividendWorksheet && <li><Download bytes={current.dividendWorksheet} name={`qualified-dividends-worksheet-${year}.pdf`} label="Download Qualified Dividends and Capital Gain Tax Worksheet for your records" /></li>}

@@ -1,8 +1,9 @@
-import { OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend";
+import { JointQualifiedDividendSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { buildDividendInputs } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { dividendSourceAmounts, isStartedInvestment } from "./guided-investment-facts";
+import { DomesticScheduleBAnswersSchema } from "@/models/ordinary-bank-interest";
 import { parseGuidedCurrency } from "./guided-currency";
 
 export function hasGuidedQualifiedDividendPaperFacts(state: GuidedFlowState) {
@@ -11,8 +12,13 @@ export function hasGuidedQualifiedDividendPaperFacts(state: GuidedFlowState) {
     Boolean(state.sectionData["income-investments"]?.dividendEntries?.some(isStartedInvestment));
 }
 
-export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
-  canonical: ReturnType<typeof buildDividendInputs> | undefined, year: 2025 | 2026, combined = false) {
+export function hasJointQualifiedDividendPaperFacts(state: GuidedFlowState) {
+  return state.taxYear === 2025 && state.segmentation.filingStatus === "mfj" &&
+    state.segmentation.lifeEvents.length === 0 && hasGuidedQualifiedDividendPaperFacts(state);
+}
+
+function readQualifiedDividendFields(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
+  canonical: ReturnType<typeof buildDividendInputs> | undefined, year: 2025 | 2026, combined: boolean, joint: boolean) {
   const entries = state.sectionData["income-investments"]?.dividendEntries.filter(isStartedInvestment);
   const entry = entries?.[0];
   const foreign = state.sectionData.review?.scheduleBPartThreeByYear?.[year];
@@ -31,10 +37,25 @@ export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: 
         (!entry[key]?.trim() || !parseGuidedCurrency(entry[key]).isZero()))) {
     throw new Error("Check the original domestic Form 1099-DIV, any qualified dividend records and the other income answers.");
   }
+  if (joint && foreign && !DomesticScheduleBAnswersSchema.safeParse(foreign).success) {
+    throw new Error("Complete both Schedule B foreign account and trust answers for this domestic return.");
+  }
+  const personal = state.sectionData["personal-info"];
+  const recipient = joint && canonical[0].accountHolder === "spouse" ? personal?.spouse : personal;
   if (parseGuidedCurrency(entry.federalWithheld).gt(0) && (!/^\d{4}$/u.test(draft.dividendWithholdingRecipientLastFour ?? "") ||
-      draft.dividendWithholdingRecipientLastFour !== state.sectionData["personal-info"]?.ssn?.slice(-4))) {
+      draft.dividendWithholdingRecipientLastFour !== recipient?.ssn?.trim().slice(-4))) {
     throw new Error("Match the recipient on the original Form 1099-DIV showing Box 4 withholding.");
   }
   const fields = Object.fromEntries(Object.entries(canonical[0]).filter(([,value]) => value !== undefined));
-  return OrdinaryQualifiedDividendSchema.parse({...fields, originalStatementReference: reference});
+  return { ...fields, originalStatementReference: reference };
+}
+
+export function readQualifiedDividendPaperSource(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
+  canonical: ReturnType<typeof buildDividendInputs> | undefined, year: 2025 | 2026, combined = false) {
+  return OrdinaryQualifiedDividendSchema.parse(readQualifiedDividendFields(state, draft, canonical, year, combined, false));
+}
+
+export function readJointQualifiedDividendPaperSource(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
+  canonical: ReturnType<typeof buildDividendInputs> | undefined) {
+  return JointQualifiedDividendSchema.parse(readQualifiedDividendFields(state, draft, canonical, 2025, false, true));
 }

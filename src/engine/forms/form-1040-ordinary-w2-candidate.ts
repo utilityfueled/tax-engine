@@ -25,7 +25,7 @@ import {
   SingleFilerBankInterestSchema, TreasuryInterestReportingSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest,
 } from "@/models/ordinary-bank-interest.js";
 import { isActualDate } from "@/utils/civil-date.js";
-import { CapitalDistributionExceptionSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
+import { CapitalDistributionExceptionSchema, JointQualifiedDividendSchema, OrdinaryQualifiedDividendSchema } from "@/models/ordinary-qualified-dividend.js";
 import { resolveDirectQualifiedDividend } from "../qualified-dividend-source.js";
 import { d, roundDollar, sumStrings, zeroFloor } from "@/utils/decimal.js";
 import { calculateCapitalGainsTax, calculateRegularIncomeTax, regularIncomeTaxSource, type RegularIncomeTaxSource } from "@/utils/tax-math.js";
@@ -125,6 +125,18 @@ const jointWageWorkpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinary
 const ordinaryJointWageWorkpaper = jointWageWorkpaper.extend({
   noIncomeSpouse: z.enum(["primary", "spouse"]).optional(),
   retirementPlans: z.strictObject({primary: Traditional401kWorkpaperSchema.optional(), spouse: Traditional401kWorkpaperSchema.optional()}).optional(),
+});
+
+const jointDividendSources = jointWageSources.extend({
+  w2s: z.tuple([twoEmployerW2]), dividend: JointQualifiedDividendSchema,
+  scheduleBPartThree: DomesticScheduleBAnswersSchema.optional(),
+});
+const jointDividendWorkpaper = jointWageWorkpaper.omit({ jointWagesOnlyConfirmed: true }).extend({
+  taxYear: z.literal(2025), originalW2s: z.tuple([employerOriginal]),
+  onlyDomesticDividendsAndWagesConfirmed: z.literal(true), holdingPeriodAndNoRelatedPaymentsConfirmed: z.literal(true),
+  noOtherScheduleBTriggersConfirmed: z.literal(true),
+  dividendWithholdingRecipientLastFour: z.string().regex(/^\d{4}$/u).optional(),
+  originalDividend: z.strictObject({ sourceReference: reference, taxpayerSsn: ssn, record: JointQualifiedDividendSchema }),
 });
 
 const jointBankSources = jointWageSources.extend({
@@ -686,6 +698,35 @@ export function calculateJointWagesWithBankInterest(raw: unknown, original: unkn
   }
   checkJointBankOriginal(sources, workpaper);
   return projectOrdinaryW2(sources, workpaper, observedThrough, {joint:true, bankInterest:d(sources.bankInterest.interestIncome)});
+}
+
+export function digestJointDividendSources(raw: unknown) {
+  return sourceDigest(jointDividendSources.parse(raw));
+}
+
+export function calculateJointWageWithQualifiedDividend(raw: unknown, original: unknown, observedThrough: string) {
+  const sources = jointDividendSources.parse(raw);
+  const workpaper = jointDividendWorkpaper.parse(original);
+  checkJointOriginals(sources, workpaper, observedThrough);
+  const { dividend, taxpayer } = sources;
+  const proof = workpaper.originalDividend;
+  const recipient = dividend.accountHolder === "primary" ? taxpayer.primary : taxpayer.spouse;
+  const withheld = d(dividend.federalWithheld);
+  if (!recipient || taxpayer.dependents.length ||
+      proof.taxpayerSsn !== ssn.parse(recipient.ssn) || proof.sourceReference !== dividend.originalStatementReference ||
+      proof.sourceReference === workpaper.originalW2s[0].sourceReference ||
+      JSON.stringify(proof.record) !== JSON.stringify(dividend) ||
+      (withheld.gt(0) && workpaper.dividendWithholdingRecipientLastFour !== proof.taxpayerSsn.slice(-4)) ||
+      exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends) !== Boolean(sources.scheduleBPartThree)) {
+    throw new Error("Reconcile the original dividend recipient, the W-2 and the annual Schedule B answers.");
+  }
+  const qualified = resolveDirectQualifiedDividend(dividend, {
+    taxYear: dividend.taxYear, filingStatus: "married_filing_jointly", spousePresent: true, asOfDate: observedThrough,
+  }).amount;
+  if (!qualified.eq(dividend.qualifiedDividends)) throw new Error("Check the original qualified dividend and holding records.");
+  return projectOrdinaryW2(sources, workpaper, observedThrough, {
+    joint: true, dividend: { ordinary: d(dividend.ordinaryDividends), qualified, withheld },
+  });
 }
 
 function checkJointBankOriginal(sources: z.output<typeof jointBankSources> | z.output<typeof jointFamilyBankSources>,
