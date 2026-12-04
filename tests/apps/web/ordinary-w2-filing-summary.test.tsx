@@ -48,9 +48,19 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     const summary = new DOMParser().parseFromString(html, "text/html");
     const mailingLink = summary.querySelector('a[rel~="noreferrer"]');
     if (year === 2025) {
+      expect(summary.querySelector('[aria-label="Federal paper filing copy"]')).not.toBeNull();
+      expect(html).toContain("Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return.");
       expect(mailingLink?.getAttribute("href")).toBe(directory);
       expect(mailingLink?.parentElement?.textContent).toContain("whether you enclose a payment");
     } else {
+      expect(summary.querySelector('[aria-label="Federal Form 1040 estimate"]')).not.toBeNull();
+      expect(html).toContain("Keep your original tax documents with your records until a filing copy is available.");
+      const assembly = summary.querySelector("details");
+      expect(assembly?.hasAttribute("open")).toBe(false);
+      expect(assembly?.querySelector("summary")?.textContent).toBe("Paper assembly after approval");
+      expect(assembly?.textContent).toContain("Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return.");
+      assembly?.remove();
+      expect(summary.body.textContent).not.toContain("Sign and date Form 1040");
       expect(html).not.toContain(directory);
     }
     for (const amount of ["35000", "2000", ...(year === 2025 ? ["2075", "75"] : ["2023", "23"])]) {
@@ -59,7 +69,6 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     expect(html).toContain(`<dt>Standard deduction · line 12e</dt><dd>$${year === 2025 ? "15750" : "16100"}</dd>`);
     expect(html).toContain(`<dt>Taxable income · line 15</dt><dd>$${year === 2025 ? "19250" : "18900"}</dd>`);
     expect(html.match(/line 12e<\/dt>/g)).toHaveLength(1);
-    expect(html).toContain("Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return.");
     expect(html).toContain(`final ${year} IRS tax table`);
     expect(html).toContain("filing copy is unavailable");
     expect(html).not.toContain("111223333");
@@ -76,7 +85,14 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
       ...ordinaryW2PaperFacts(year), copyBDelivery: "uploaded-original", copyBDocumentId: uploaded.id,
     }, { documentId: uploaded.id, sha256: "0".repeat(64) });
     expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
-    expect(render()).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
+    const attachedHtml = render();
+    if (year === 2025) {
+      expect(attachedHtml).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
+    } else {
+      expect(attachedHtml).toContain("Keep your original tax documents with your records until a filing copy is available.");
+      const attachedSummary = new DOMParser().parseFromString(attachedHtml, "text/html");
+      expect(attachedSummary.querySelector("details:not([open])")?.textContent).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
+    }
     workspace.documents = [uploaded, { ...uploaded, id: "second-wage-statement" }];
     expect(workspaceMatchesOrdinaryW2Original(workspace, attached)).toBe(false);
   }

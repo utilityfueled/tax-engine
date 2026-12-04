@@ -110,8 +110,12 @@ lines:
       uploads. Keep both original files and all identifying details on the device.
       Display W-2 wages, claimed deduction on line 12e, taxable income on line 15,
       withholding, tax and settlement. Use the actual itemized, standard or dependent
-      deduction label once. Direct the taxpayer to sign and date Form 1040 and
-      attach either the print of the uploaded original or the employee’s paper Copy B.
+      deduction label once. For 2025, explain how to sign and date Form 1040
+      and attach either the print of the uploaded original or the employee’s
+      paper Copy B. The 2026 summary identifies itself as an estimate, asks
+      taxpayers to keep their original documents, and keeps signing and assembly
+      guidance behind a closed disclosure for use after approval. The annual
+      filing hold withholds mailing instructions.
       Show the tax table revision and outstanding filing qualification.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"

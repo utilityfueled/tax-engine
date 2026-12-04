@@ -292,7 +292,7 @@
     "apps/web/src/components/nav-bar.tsx": "348ba6dab62693bec2ab699cbb73761edaa30a20dbaf1ba9d2f8067c9b3d8a72",
     "apps/web/src/components/navigation-scroll-boundary.tsx": "0821ea7c45584f7170ed7d7c991881dbeb18007b36ed512d05e3160c0101c8e5",
     "apps/web/src/components/ohio-w2-paper-copy.tsx": "48aec55411ea54dddcefb703a9a5396d1c7fb48cb75ce200db1bf68b7fb2e12b",
-    "apps/web/src/components/ordinary-w2-filing-summary.tsx": "55b5cb2831adf903bacf9a8c09aa220ff76da8c259f69237d0f06aa058a575a5",
+    "apps/web/src/components/ordinary-w2-filing-summary.tsx": "0fad7860035f5907efac9ae2fd5c0478970b188ecb29f6c2edeaf3d4aa3a4bdb",
     "apps/web/src/components/pa-joint-family-paper-copy.tsx": "133d7f6c08deb486b13e1ab6d4ebc442e4d0cf3b1bbb1da312735bf6773eab59",
     "apps/web/src/components/pa-minimum-refund-notice.tsx": "48d3a2a4e6b9d521a78b5d37d94688b85d74b36fcceb7732a61b022b8b02aa93",
     "apps/web/src/components/pa-separate-return-preview.tsx": "6eab1523fd5b342e5f300bb7e8643f69947b4f5b683b6f3ed0818c31526c076c",
