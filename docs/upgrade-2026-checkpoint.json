@@ -744,7 +744,10 @@
       "status": "Private single and combined investment paths tie separately held positive Box 4 to the current payer, owner, year, recipient and original. Exact-zero verified PDF stays in taxpayer records. Exact-positive verified PDF is an attachment even when the printed withholding rounds to zero. Incomplete or conflicting Schedule B answers hold issuance.",
       "earlierBrowserReceipt": ".local/upgrade-evidence/dec03-single-qualified-dividend-attachments/browser-bound/evidence.sha256",
       "earlierBrowserReceiptSha256": "baa4d0778a107a9caac55025d89792a2853c57b3e8e55dfac7fa6fbbf81c8842",
-      "earlierBrowserScope": "Pre-final combined confirmation adjustment, patch 62d766b0. Actual self-host Chromium reopened refunds of $877, $877 and $998. The zero case downloaded a records copy, one cent downloaded an attachment and $120.50 printed $121 while showing the separately held instructions. Exact latest browser and combined release are running.",
+      "earlierBrowserScope": "Pre-final combined confirmation adjustment, patch 62d766b0. Actual self-host Chromium reopened refunds of $877, $877 and $998. The zero case downloaded a records copy, one cent downloaded an attachment and $120.50 printed $121 while showing the separately held instructions. Combined release checks continue.",
+      "optimizedBrowserReceipt": ".local/upgrade-evidence/dec03-single-qualified-dividend-attachments/optimized-95c880865/evidence.sha256",
+      "optimizedBrowserReceiptSha256": "3cb3595e2eb17817f47576f08b4c4b42c53d6ac527a938055c08eb92db6fa566",
+      "optimizedBrowserScope": "Exact 95c880865 self-host optimized Chromium. The single filer reopened and changed the payer and Box 4 from $120.50 to $145.50. Prior affirmation cleared and preparation held. Fresh affirmation produced $146 on Form 1040 line 25b and a $1,023 refund after reopening, from $998 before the edit. The combined wage, savings and dividend case reopened $2,327 tax, $3,121 withheld and $794 refund with both named payers on Schedule B and exact W-2. Hosted latest-source evidence is pending.",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/95c8808658724d52a794f39d742f05daf17fbbd4/schedule.log",
       "sources": [
         "https://www.irs.gov/taxtopics/tc404",
