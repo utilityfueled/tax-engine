@@ -529,8 +529,14 @@
       "focusedReceiptSha256": "043493cd862ff637c43ef61a06858052460bd996e49f2b91e66543a4092e4826",
       "independentImplementationReceipt": ".local/upgrade-evidence/dec04-joint-one-w2-eic-only-estimate/receipt.json",
       "independentImplementationReceiptSha256": "84693893e17c19ce2b635d6e39cdc322b137d3d9bde5fb224581ecf5187730ad",
+      "w2Sha256": "4a70847cc846205694c1a3e0b77755b46df5d5c99867c2f2a5bf69a8f9081311",
+      "hostedDeployment": "dpl_4To5RDaMG56K4VW9bi8YvMmBtWwN",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-joint-one-w2-eic-only-estimate/browser/hosted-result-20261204230015500.json",
+      "hostedReceiptSha256": "dc5287375272136a70d2244f9c361e392c6f38a88c9346475d83e3e65c5ddfdf",
+      "selfHostReceipt": ".local/upgrade-evidence/dec04-joint-one-w2-eic-only-estimate/browser/optimized-local.XFrBeQCx/self-host-2026-receipt.json",
+      "selfHostReceiptSha256": "0ef5b897cbd70d88fcfaa6b58a6930a77a47cf9068114682476a646a958cf652",
       "expectedDollarAmounts": { "wages": 55000, "regularTax": 2283, "childTaxCredit": 2200, "additionalChildTaxCredit": 0, "earnedIncomeCredit": 613, "withholding": 1000, "overpayment": 1530 },
-      "result": "Independent code review confirmed the 2026 stock estimate requires one qualifying child, one earner, an affirmative no-income spouse and current claimant records. Fifty-two focused tests passed including save and reopen through the real Guided controls with a locally retained original. 11513 spec references validated. Combined physical tests exceeded the default timeout on base and candidate; all four diagnostic cases passed individually. Actual browser rehearsals and independent human tax review remain open."
+      "result": "Independent code review confirmed the 2026 stock estimate requires one qualifying child, one earner, an affirmative no-income spouse and current claimant records. Fifty-two focused tests passed and 11513 spec references validated. Both stock browser journeys uploaded and confirmed the original, saved and reopened with the same amounts and hash, and held the filing blanks. Preview recovered from one revision conflict, removed its test return and signed out. Combined physical tests exceeded the default timeout on base and candidate; all four diagnostic cases passed individually. Independent human tax review remains open."
     },
     "dec04StockHeadOfHouseholdEicEstimate": {
       "source": "9b4049764c09a29503745045a9b3c3d21f55fdf1",
@@ -556,7 +562,11 @@
       "dependencyResult": "Only the two existing cross-spawn selections and their shared lockfile resolution changed. Independent source review verified compatibility and registry integrity for 7.1.1. Frozen install, scoped lint and 146 local tests passed. Both npm audits reported zero findings across 550 full and 457 production dependency records.",
       "dependencyFullAuditSha256": "de746d7d71ffdaf5af79a33ed1befeab253126887ed0266a0c73a6669acd22c4",
       "dependencyProductionAuditSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
-      "open": "The complete local checks and managed Chromium suite on the patched lockfile are in progress. Native integrated application evidence, final annual forms, hosted qualification and human review remain open."
+      "patchedBrowserSource": "6bb641c5a",
+      "patchedBrowserReceipt": ".local/upgrade-evidence/dec04-student-loan-preview/patched-browser-rebound/summary.json",
+      "patchedBrowserReceiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "patchedBrowserResult": "676 cases passed with five documented skips and zero failures. The run combined the 90982f8e3 tracked archive with the identical request audit overlay committed as 6bb641c5a and closed its owned server.",
+      "open": "The combined local release checks on 39bf931b4 are in progress. Native integrated application evidence, final annual forms, hosted qualification and human review remain open."
     },
     "dec04OhioFullYearW2ProtectedEstimate": {
       "hostedSource": "d10b020fef15b26860fc60142d6d2151f445861b",

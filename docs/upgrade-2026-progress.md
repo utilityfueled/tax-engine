@@ -128,6 +128,8 @@ update fixed the new `cross-spawn` advisory without changing tax or app code.
 Frozen install, lint and 146 focused tests passed on the new lockfile. Both
 npm audits returned zero findings. The offline AI accounting and evaluation
 artifact check also passed, with 228 focused tests and no provider requests.
+On the patched browser source, managed Chromium passed 676 cases, with five
+documented skips. Its server closed after the run.
 [Dependency advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
 
 A 2026 head-of-household parent with one W-2 and one qualifying child can
@@ -146,10 +148,13 @@ for the return. It removed the test return and signed out.
 
 The same credit combination is available to a 2026 married couple filing
 jointly with one W-2, one qualifying child and a spouse with no income. The
-Guided confirmation and reopen tests on `39bf931b4` show $55,000 wages,
+Guided confirmation and reopen on `39bf931b4` show $55,000 wages,
 $2,283 regular tax, $2,200 child tax credit, $613 earned income credit,
-$1,000 withholding and $1,530 overpaid. The browser rehearsal for this case
-is pending. Fifty-two focused tests passed. The existing combined physical
+$1,000 withholding and $1,530 overpaid. The protected Preview and a separate
+optimized standalone runtime matched those amounts and retained the uploaded
+W-2 byte for byte after reopening. Both held the filing routes. Preview
+recovered from a revision conflict, removed the disposable return and signed
+out. Fifty-two focused tests passed. The existing combined physical
 PDF test exceeded its 5-second limit on both the base and the new revision.
 Its four cases passed individually at the existing limit in a diagnostic run.
 [Final tax and earned income credit tables](https://www.irs.gov/publications/p1040)
