@@ -11,7 +11,24 @@ the latest application revision, exact-source runs and open dependencies. The
 | Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
 | Protected hosted filing copies | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Public filing requires the publisher assignment, annual instructions and independent qualification listed above. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from physical W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency cases reopened with actual uploaded W-2s. Selected 2025 state family packets also reopened. | Both final 2026 state packets and independent review. |
-| Release and AI | The December 3 package audit reported zero advisories. All 21 local release checks passed on `8039a9ecf`, including 34,442 unit tests, 88.79% branch coverage and 676 Chromium cases. | Exact current release rerun, native image evidence, independent held-out AI review and launch authorization. |
+| Release and AI | The December 3 package audit reported zero advisories. All 21 local release checks passed on `a6e68fe9c`, including 34,467 unit tests, 88.77% branch coverage and 676 Chromium cases. The current `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current local rerun, current native AMD64 evidence, final image advisory dispositions, independent held-out AI review and launch authorization. |
+
+## December 4 ARM64 release rehearsal
+
+The same native Linux ARM64 image built from `777ae51a5` passed the ordinary
+one-W-2 return, encrypted recovery, a fresh archive import and the image scan.
+The printed Form 1040 showed $35,000 wages and $2,023 tax. The three variants
+printed a $23 voucher, a $477 direct deposit or no settlement amount. A fresh
+browser restored the encrypted backup and downloaded the original W-2 byte for
+byte. Normal Form 1040 and 1040-V download gates held before and after the
+private rehearsal.
+
+The retained archive matched the import in a fresh Podman VFS store. Both Syft
+formats and the Grype report identify the same image. The scan reported no
+Critical and 70 High findings. The [runtime advisory ledger](upgrade-2026-runtime-advisories-20261202.tsv)
+still needs human dispositions. The isolated guest and its working files were
+removed, and the existing Podman sockets matched before and after. Exact hashes
+and receipt locations are in the [checkpoint](upgrade-2026-checkpoint.json).
 
 ## Evidence by taxpayer and distribution
 

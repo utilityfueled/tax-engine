@@ -120,7 +120,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec03CompleteMac8039",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec03TwoPlanIntegratedRelease",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -540,6 +540,19 @@
         "openSslRelease": "https://openssl-library.org/news/openssl-3.5-notes/",
         "debianOpenSslTracker": "https://security-tracker.debian.org/tracker/source-package/openssl"
       },
+      "nativePaperUnified": {
+        "receiptDirectory": ".local/upgrade-evidence/dec04-native-777ae51a-unified-release/native-777ae51a5-LCqa0ads/",
+        "qualificationManifestSha256": "0dab1322ceb60470ed2e06644c4c46caf56059f0d5bd76302e7360eb955b6334",
+        "printedReceiptSha256": "072733d730ac081de37acc8a0eff983ec6b5c6bc1c7f64cf7abd4d63a0d4eccd",
+        "archiveReceiptSha256": "88822042d6459d66b49f0bede8575901699a0c082f0dd2a5e1ebbb616aa47087",
+        "scanBindingSha256": "4a1f8475a91e99ba024e96fda941fb57e750ca4f7dc42da2cd1515f738473e91",
+        "image": "sha256:9f037cfbe980fab169f682d233a6d9d31a313e3b732c65c71378422a879cdc39",
+        "platform": "linux/arm64",
+        "archiveSha256": "bb4a90523492fee64bd5981da4304b22c8b6c5b2e0a310a707d2b994743395a9",
+        "archiveBytes": 476904448,
+        "result": "Actual Form 1040 printed $35,000 wages and $2,023 tax, with a $23 voucher, a $477 refund or a zero balance. A fresh browser restored the encrypted backup and downloaded the byte-identical W-2. Stock 1040 and 1040-V gates returned 404 before and after. The read-only retained archive matched the independent import in a fresh Podman VFS store. All six statuses returned zero. Owned guest and build resources were removed and the existing sockets matched before and after.",
+        "scan": "Both Syft formats and the Grype report bind the same imported image. Zero Critical, 70 High, 64 Medium, 11 Low, 51 Negligible and three Unknown matches, with zero ignored. Image advisory dispositions and exact native AMD64 remain open."
+      },
       "nativePaperHostedQueue": {
         "run": "https://github.com/utilityfueled/tax-engine/actions/runs/47270672182",
         "source": "80281eb62cf1a03c01cb42b34a8bd46c1f62d0fd",
@@ -630,7 +643,12 @@
       "nativeSourceDifference": "Only the progress checklist and human review packet changed after a6e68fe9c. Application and test inputs are identical.",
       "nativeBothArchitecturesPaperRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47261192641",
       "nativeArm64RecoveryRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47261190110",
-      "open": "Exact current 21-check release verification is underway on dedicated loopback port 43222 with the same pinned fixtures and test and coverage gates. Native runs are queued."
+      "result": "All 21 local release checks passed with pinned fixtures and unchanged gates. Unit and coverage each ran 34,467 passing tests with 101 documented skips. Branch coverage was 88.77% against the 85% gate. Nine Chromium batches passed with 676 passing cases and five documented skips. The managed browser server closed and its scratch checkout was removed. This revision predates the Sentry patch.",
+      "receiptDirectory": ".local/upgrade-evidence/dec01-release-verification/a6e68fe9cb05077ea13246d2ceccba9b3d52b383/",
+      "outcomeSha256": "77bc3bbad2a98c4e8079dabb059b9413a5c47233f37f8136255c27ce7957e1b8",
+      "browserSummarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "cleanupSha256": "b2a42b1403a50ee16b712a174aac2e2a00358d198dd915e506968230c127185c",
+      "open": "The two native GitHub Actions runs remain queued. Current exact local verification and native evidence are tracked under dec03SentryRuntimeContractFollowup."
     },
     "dec03TwoEmployerTraditional401kPlans": {
       "source": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
