@@ -72,7 +72,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "14302793eeedaec84de316156e56833e28316cee",
+    "applicationCommit": "b7fae6d2d866dc1d1a6e7a57a90b48c06769c9e8",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -511,11 +511,32 @@
     ]
   },
   "activeContinuation": {
+    "dec03OhioNonresident2026OriginalBrowser": {
+      "source": "14302793eeedaec84de316156e56833e28316cee",
+      "result": "Optimized stock self-host 8249zFp4Erllszf9QJFxJ. A single full-year New York resident started from a blank return, uploaded one official-layout fictional two-state 2026 W-2, entered and confirmed the printed state rows and separate Ohio payroll, residency and account records. On a simulated March 2, 2027 the estimate and My Returns reopening showed $1,487 before credits, $1,190 nonresident credit, $297 Ohio tax, $350 Ohio withholding and $53 estimated overpayment. One original retained its exact SHA; editing payroll suppressed the estimate. Both filing URLs returned 404. Zero outside browser calls, downloads or browser errors.",
+      "receipt": ".local/upgrade-evidence/dec03-oh-2026-ny-nonresident-w2/receipt.json",
+      "receiptSha256": "dc174ac49fffa35e4966cde0c56e6260b589ae1e123645c415e3f4ba44cefc50",
+      "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
+      "accountDateDisclosure": "b7fae6d2d discloses the account review date on the completed estimates and makes the eligible part-year and nonresident methods discoverable on Tax Year Support. All 26 focused checks, web types, 11,506 spec references and scoped lint passed. The three nonresident or part-year panel cases failed the date assertion before the fix.",
+      "open": "Final annual Ohio forms and current protected hosted release qualification remain open."
+    },
+    "dec03Marketplace2026IdentifierAndHostedProof": {
+      "source": "fc7c8bb3286732b2c6fb4fe5e336cb78b6c36efd",
+      "testResult": "The different, blank and old stored original tests failed before the correction. Then 31 focused tests, web typecheck, 11,506 spec references and scoped lint passed. The frozen coverage inventory regenerated only the two Marketplace and Pennsylvania retiree entries. The existing working inventory was preserved byte for byte.",
+      "priorHostedEvidence": "On 14302793e in signed-in loopback TLS/PostgreSQL, Guided and Advanced reopened $30,120 wages, $1,435 regular tax, $1,800 withholding, $1,870 excess advance credit and $1,505 due. Both original hashes matched and the signed-in API and SQL row remained redacted. A teardown wait expired after the browser assertions passed. The listener and PostgreSQL subsequently stopped, and the receipt records that cleanup separately.",
+      "priorHostedReceipt": ".local/upgrade-evidence/dec03-2026-marketplace-original/hosted-14302793eeedaec84de316156e56833e28316cee/run-02/receipt.json",
+      "priorHostedReceiptSha256": "7ab300a1023f1fa65fd6bb46a6d8133368373ad4700bcf302ce6f8175278db12",
+      "crossCheck": "IRS draft Form 8962 gives a $15,650 one-person contiguous poverty line and a factor of 0.0621 at the truncated 192 percent ratio. Annual contribution is $1,870.452, which rounds to $1,870 for the whole-dollar estimate. All twelve monthly amounts are identical. The allowed $4,130 credit against $6,000 advance payments gives $1,870 excess. The final 2026 tax table gives $1,435 regular tax on $14,020 taxable income. After $1,800 withholding the balance is $1,505.",
+      "correctedHostedEvidence": "Exact build 79yqdnrrhF3rtuvaqpqEv, signed-in loopback TLS/PostgreSQL. The PDF's WA identifier held the OH input. The taxpayer corrected it in Credits and confirmed again through the ordinary Review path. The return reopened with the same $1,505 due, two byte-exact originals and the new comparison marker. The API and SQL workspace metadata stayed redacted. Removing the statement held the estimate. Both protected routes returned 404 before and after sign-in. The runner exited zero and PostgreSQL stopped cleanly.",
+      "correctedHostedReceipt": ".local/upgrade-evidence/dec03-2026-marketplace-original/hosted-marketplace-identifier/run-03/receipt.json",
+      "correctedHostedReceiptSha256": "26adece28910cbbba078400aab33b79daa1f0f4470c3b3a8960f7aa0e3976c15",
+      "open": "Final Form 8962, its final instructions, deployed hosted evidence and independent tax review remain open."
+    },
     "dec03RetirementAndMarketplaceIntegratedRelease": {
       "source": "14302793eeedaec84de316156e56833e28316cee",
       "previousCandidate": "8039a9ecfac953afd1245faca46d547326888105",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/14302793eeedaec84de316156e56833e28316cee/schedule.log",
-      "open": "The frozen 21-check release run is underway on dedicated loopback port 43221 under the same test, privacy and coverage settings. Deployed hosted and native evidence remain separate."
+      "open": "The exact frozen 21-check run recorded a stale-spec-inventory failure. It continues under unchanged gates on port 43221. The inventory was regenerated from a clean staged source in fc7c8bb32. The corrected integrated revision needs a follow-up run."
     },
     "dec03OneW2CorrectedSelfHostPaperRehearsal": {
       "source": "7232eb4310064ff7ed9d0f83f7871214b4327322",
