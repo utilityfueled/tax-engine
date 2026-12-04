@@ -1,5 +1,6 @@
 {
   "resume": {
+    "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
     "latestQualificationWork": "activeContinuation.dec03LatestQualificationWork",
     "postgresBookwormSameVolumeRollbackEvidence": "activeContinuation.dec03PostgresBookwormSameVolumeRollback",
     "jointBankWorkspaceOriginalEvidence": "activeContinuation.dec03JointBankWorkspaceOriginal",
@@ -72,7 +73,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
+    "applicationCommit": "4b7e7da5a5bd6c4ba985e0b82faf8717cdb951eb",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -511,6 +512,16 @@
     ]
   },
   "activeContinuation": {
+    "dec03DependentStudentPrintedNoEic": {
+      "source": "4b7e7da5a5bd6c4ba985e0b82faf8717cdb951eb",
+      "result": "The supported single dependent student with one W-2 and no qualifying child now prints Form 1040 line 27c for 2025 and 2026. All eight private copies in optimized self-host and signed-in local TLS/PostgreSQL before and after reopening mark lines 12a and 27c, leave EIC blank and show $4,000 wages, $4,450 deduction, zero tax and a $300 refund. The original W-2 bytes matched. Stock and other-account gates held and hosted records stayed redacted.",
+      "checks": "Two focused regressions failed before the fix; 21 focused tests, typecheck and 11,508 spec references passed. A corrected browser run answered the new qualifying-child prompt through Guided.",
+      "receiptDirectory": ".local/upgrade-evidence/dec03-dependent-student-line27c/browser-exact/",
+      "selfHostPrintedReceiptSha256": "8506b467f0a3740f02a0ab226875022e2c7282dd5b8d359de06487d3122e84b4",
+      "hostedPrintedReceiptSha256": "e938208b50157d8c64829a2e0e991e0eb9baa8846f3d0b6fb3e609183821e524",
+      "authority": ["https://www.irs.gov/pub/irs-prior/p596--2025.pdf#page=17", "https://www.irs.gov/publications/p596"],
+      "open": "Current deployed hosted test and public acceptance remain separate."
+    },
     "dec03TwoPlanIntegratedRelease": {
       "source": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
       "previousCandidate": "14302793eeedaec84de316156e56833e28316cee",

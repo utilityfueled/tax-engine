@@ -6,6 +6,15 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
+The supported single dependent student (ages 19–23, no qualifying child) can
+reopen the ordinary W-2 return with the IRS-required Form 1040 line 27c marked.
+On `4b7e7da5a`, optimized self-host and signed-in local TLS/PostgreSQL both
+printed lines 12a and 27c, a $4,450 deduction, zero tax and a $300 refund on the
+2025 and 2026 copies, before and after reopening. The original W-2 bytes
+matched. Stock and other-account gates held. This is local rehearsal evidence.
+[2025 IRS Pub. 596](https://www.irs.gov/pub/irs-prior/p596--2025.pdf#page=17) ·
+[2026 IRS Pub. 596, Rule 11](https://www.irs.gov/publications/p596)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
