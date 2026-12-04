@@ -56,6 +56,17 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain("separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027");
   });
 
+  it("describes the single-worker Marketplace estimate without offering a filing export", () => {
+    const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
+    expect(federal?.[4]).toContain("one original Form 1095-A covering only them for the full year");
+    expect(federal?.[4]).toContain("confirm the amounts for all 12 months");
+    expect(federal?.[4]).toContain("full return calculation and PDFs unavailable");
+    expect(federal?.[5]).toBe("Unavailable");
+    const help = renderToStaticMarkup(<HelpPage />);
+    expect(help).toContain("an original Form 1095-A for their own full-year Marketplace coverage");
+    expect(help).toContain("Filing exports are unavailable for all years.");
+  });
+
   it("describes the provisional 2026 retirement estimates and their record requirements", () => {
     const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
     expect(federal?.[4]).toContain("Eligible single and joint filers whose only income is Social Security");

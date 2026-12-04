@@ -6,6 +6,10 @@ notes: |
   8962 and annual filing instructions must be final before a filing copy.
   The existing 2025 pathway and the separately held original remain supported.
 lines:
+  - line: "public-estimate-disclosure"
+    description: "Public help and federal support present the qualified scope of the 2026 Marketplace estimate"
+    formula: "Describe an eligible single filer with one W-2 and one original Form 1095-A covering only the filer for the full year. Require confirmed amounts for all twelve months. Describe the result as an estimate and preserve the separate calculation, review PDF and filing gates."
+    testRef: "tests/apps/web/tax-year-support.test.tsx::describes the single-worker Marketplace estimate without offering a filing export"
   - line: "Form 1095-A Parts I–III and designation"
     formula: |
       When an actual Form 1095-A is uploaded for this 2026 return, match exactly
