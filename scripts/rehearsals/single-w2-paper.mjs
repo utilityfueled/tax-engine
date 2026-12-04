@@ -267,7 +267,7 @@ async function filingCopy(page, source, withholding, bank, separatePaper) {
     return { ...result, directDepositCells: 26, accountType: bank.type };
   }
   if (exactWithholding) {
-    const summary = page.getByRole("region", { name: "Federal paper filing copy", exact: true });
+    const summary = page.getByRole("region", { name: "Federal Form 1040 estimate", exact: true });
     const due = summary.locator("dl > div").filter({ has: page.getByText("Amount due · line 37", { exact: true }) });
     await expect(due.locator("dd")).toHaveText("$0");
     await expect(privatePaper.getByRole("textbox", { name: /^Routing number|^Account number/ })).toHaveCount(0);

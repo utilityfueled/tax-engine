@@ -97,3 +97,28 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     expect(workspaceMatchesOrdinaryW2Original(workspace, attached)).toBe(false);
   }
 });
+
+it("shows zero due in the reopened 2026 estimate when withholding covers the exact tax", () => {
+  const state = ordinaryW2Interview(2026);
+  const entry = state.sectionData["income-w2"]?.entries[0];
+  if (!entry) throw new Error("Expected the existing ordinary W-2 fixture");
+  entry.federalWithheld = "2023.00";
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, ordinaryW2PaperFacts(2026));
+
+  const workspace = ensureWorkspace(localStorage, "saved-paper-2026-zero");
+  workspace.returnSummary.targetTaxYear = 2026;
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const reopened = loadGuidedFlowState(localStorage, workspace.id);
+  if (!reopened) throw new Error("Expected the saved 2026 return");
+  const html = renderToStaticMarkup(<OrdinaryW2FilingSummary state={reopened} workspace={workspace} />);
+  const page = new DOMParser().parseFromString(html, "text/html");
+  const summary = page.querySelector('[aria-label="Federal Form 1040 estimate"]');
+  const rows = Array.from(summary?.querySelectorAll("dl > div") ?? [], row => [
+    row.querySelector("dt")?.textContent,
+    row.querySelector("dd")?.textContent,
+  ]);
+  expect(rows).toContainEqual(["Tax · line 16", "$2023"]);
+  expect(rows).toContainEqual(["W-2 withholding · line 25a", "$2023"]);
+  expect(rows).toContainEqual(["Amount due · line 37", "$0"]);
+  expect(rows.some(([label]) => label === "Overpayment · line 34")).toBe(false);
+});
