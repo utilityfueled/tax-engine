@@ -28,6 +28,14 @@ The final 2026 general instructions still need verification before filing sign-o
 [IRS Form 1040 instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
 [IRS tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf).
 
+For the single 2026 worker who changed jobs, use the two original Copy Bs and
+the separate annual employer records in `.local/upgrade-evidence/dec03-two-jobs-two-plan/`.
+Reconcile each Code D contribution, test the combined limit including one cent
+over, and check the age and Form 8880 eligibility boundaries. Calculate Form
+1040 tax and the settlement independently before comparing the reopened pages,
+both original attachments and the voucher. [IRS multiple-plan guidance](https://www.irs.gov/retirement-plans/how-much-salary-can-you-defer-if-youre-eligible-for-more-than-one-retirement-plan) ·
+[2026 deferral limits](https://www.irs.gov/pub/irs-drop/n-25-67.pdf).
+
 Review the wage-earner case before the additional returns below. For the
 confirmed blind worker, independently determine the standard deduction and
 verify the taxpayer's checkbox and any required statement retained in the
@@ -37,6 +45,15 @@ the applicable Schedule 2 or 3. The [checklist](upgrade-2026-checkpoint.json)
 records the exact self-host and isolated hosted browser specimens.
 [IRS Publication 501](https://www.irs.gov/publications/p501) ·
 [IRS Form 8962](https://www.irs.gov/forms-pubs/about-form-8962).
+
+For the single 2026 Marketplace enrollee, use the corrected hosted evidence
+and the original Form 1095-A under `.local/upgrade-evidence/dec03-2026-marketplace-original/`.
+Check the Marketplace identifier, the annual versus monthly entry decision,
+the poverty guideline and applicable figure, and the full repayment against
+the final Form 8962 and instructions when published. Derive the Form 1040
+settlement from the original W-2 and review whether the Marketplace statement
+belongs among the taxpayer's records or the filing attachments. [2026 Form 1095-A](https://www.irs.gov/pub/irs-pdf/f1095a.pdf) ·
+[Draft 2026 Form 8962 instructions](https://www.irs.gov/pub/irs-dft/i8962--dft.pdf).
 
 For the single senior with a fully taxable employer pension and Social
 Security, independently reconcile both original statements, the whole-dollar

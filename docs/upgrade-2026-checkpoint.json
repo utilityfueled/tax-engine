@@ -38,7 +38,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03RetirementAndMarketplaceIntegratedRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03TwoPlanIntegratedRelease",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -72,7 +72,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "b7fae6d2d866dc1d1a6e7a57a90b48c06769c9e8",
+    "applicationCommit": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -511,6 +511,22 @@
     ]
   },
   "activeContinuation": {
+    "dec03TwoPlanIntegratedRelease": {
+      "source": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
+      "previousCandidate": "14302793eeedaec84de316156e56833e28316cee",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/a6e68fe9cb05077ea13246d2ceccba9b3d52b383/schedule.log",
+      "open": "Exact current 21-check release verification is underway on dedicated loopback port 43222 with the same pinned fixtures and test and coverage gates. Corrected GitHub native paper runs still await runners."
+    },
+    "dec03TwoEmployerTraditional401kPlans": {
+      "source": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
+      "result": "Optimized private self-host normal upload and confirmation of two official-layout synthetic 2026 W-2s and separate ordinary traditional Code D plan records. Reopened Form 1040 printed $55,000 wages, $38,900 taxable income, $4,423 regular tax, $4,400 withholding and $23 due. Both Copy Bs matched the uploaded bytes, and the physical voucher contained $23. Existing public filing hold was displayed.",
+      "testResult": "After splitting the new physical test and using full Buffer comparisons, root reran all 13 focused tests under the unchanged default timeouts. Web types, scoped lint and 11,507 spec references passed. Independent technical review checked source custody, Decimal cap, eligibility and prior-year holds. The tests include the $24,500 and $24,500.01 boundaries, Form 8880, age 50, the wrong employer and a changed original.",
+      "receipt": ".local/upgrade-evidence/dec03-two-jobs-two-plan/self-host-2026-production-receipt.json",
+      "receiptSha256": "e57ef60371048d2108fa1b38af9ad178fcdb8f12a56d4f8e21500e0cf288e17b",
+      "manifestSha256": "db695504677a8a63ed5e7e700307ee11ccfc99dfb54271e0f6d93de3263036f2",
+      "authority": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
+      "open": "Exact current signed-in local hosted exercise is underway. Public paper gating still requires the final general IRS instructions, publisher paperwork and independent qualified review."
+    },
     "dec03OhioNonresident2026OriginalBrowser": {
       "source": "14302793eeedaec84de316156e56833e28316cee",
       "result": "Optimized stock self-host 8249zFp4Erllszf9QJFxJ. A single full-year New York resident started from a blank return, uploaded one official-layout fictional two-state 2026 W-2, entered and confirmed the printed state rows and separate Ohio payroll, residency and account records. On a simulated March 2, 2027 the estimate and My Returns reopening showed $1,487 before credits, $1,190 nonresident credit, $297 Ohio tax, $350 Ohio withholding and $53 estimated overpayment. One original retained its exact SHA; editing payroll suppressed the estimate. Both filing URLs returned 404. Zero outside browser calls, downloads or browser errors.",
@@ -518,6 +534,9 @@
       "receiptSha256": "dc174ac49fffa35e4966cde0c56e6260b589ae1e123645c415e3f4ba44cefc50",
       "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
       "accountDateDisclosure": "b7fae6d2d discloses the account review date on the completed estimates and makes the eligible part-year and nonresident methods discoverable on Tax Year Support. All 26 focused checks, web types, 11,506 spec references and scoped lint passed. The three nonresident or part-year panel cases failed the date assertion before the fix.",
+      "hostedResult": "Exact b7fae6d2d in signed-in local TLS/PostgreSQL repeated the blank-workspace actual-upload path. Both first view and My Returns reopen preserved the estimates and the 2027-03-01 review date. Another synthetic owner received no workspace or revision. Hosted metadata was redacted; a payroll edit held the estimate and removing the confirmed employer originals kept it held after reopening. Federal and Ohio filing routes returned 404 for both owners and anonymous access.",
+      "hostedReceipt": ".local/upgrade-evidence/dec03-oh-2026-ny-nonresident-hosted/attempt-2/receipt.json",
+      "hostedReceiptSha256": "b40efcbc63e4379062230c2c2c78bbe70cec75d89b158e13b8b228abc64a95ee",
       "open": "Final annual Ohio forms and current protected hosted release qualification remain open."
     },
     "dec03Marketplace2026IdentifierAndHostedProof": {
@@ -570,7 +589,8 @@
       "previousExactUnit": "afdb14077 reported 34,433 passed, 101 skipped and one failure. Its timing opt-in regression still expected the old static URL expression. The new test exercises the actual environment construction for default managed, custom managed and fixed external loopback ports and retains the exact safe opt-in boundary.",
       "focusedResult": "40 tests passed for timing forwarding and browser orchestration using real local loopback sockets. All 11,500 spec references passed. No production runner change or weaker deadlines.",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/8039a9ecfac953afd1245faca46d547326888105/schedule.log",
-      "open": "The frozen 21-check run has started on dedicated loopback port 43220. Native AMD64 and deployed hosted results remain separate."
+      "currentUnitResult": "34,442 passed and 101 skipped in the current-source unit stage. The remaining frozen checks are continuing on dedicated loopback port 43220.",
+      "open": "Native AMD64 and deployed hosted results remain separate. The newest exact combined source is now a6e68fe9c."
     },
     "dec03OhioRetirementCompletedEstimate": {
       "source": "28826ec8ea838982fe0bc5b5955869d9c3bec4e4",
