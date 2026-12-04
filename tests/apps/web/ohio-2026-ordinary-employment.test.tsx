@@ -34,8 +34,8 @@ afterEach(() => {
   HTMLElement.prototype.scrollTo = scrollTo;
 });
 
-function fixture(status: typeof statuses[number], joint = false) {
-  const packet = ohio2026OrdinaryFixture(status, '50000.25', status === 'full_year_resident' ? '50000.25' : '20000.10', joint);
+function fixture(status: typeof statuses[number], joint = false, wages = '50000.25') {
+  const packet = ohio2026OrdinaryFixture(status, wages, status === 'full_year_resident' ? wages : '20000.10', joint);
   const state = startCompleteInterview({ filingStatus: joint ? 'mfj' : 'single', stateCode: 'OH', incomeTypes: ['w2-wages'], lifeEvents: [] }, 2026);
   const person = packet.input.taxpayer.primary;
   const personal = required(state.sectionData['personal-info']);
@@ -88,7 +88,7 @@ function fixture(status: typeof statuses[number], joint = false) {
     const annual = required(employment.serviceRows[0]);
     employment.serviceRows = [
       { ...annual, sourceId: 'Fictional zero payroll', sourceReference: 'Fictional January payroll', to: '2026-01-31', paymentDate: '2026-01-31', wages: '0.00' },
-      { ...annual, from: '2026-02-01', wages: '50,000.25' },
+      { ...annual, from: '2026-02-01', wages: wages === '50000.25' ? '50,000.25' : wages },
     ];
   }
   return { workspace, state, employment, employments: packet.sources.employmentOriginals };
@@ -174,6 +174,89 @@ it.each(statuses)('enters and reopens ordinary 2026 Ohio employment originals fo
   } finally {
     await reopened.dispose();
   }
+});
+
+const completedEstimateRegion = '[aria-label="2026 Ohio completed wage estimate"]';
+const completedEstimateButton = 'Review completed Ohio wage estimate';
+
+it('shows and reopens a single full-year Ohio wage overpayment after the year ends', async () => {
+  const { state, workspace, employment } = fixture('full_year_resident');
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  const dom = await open(workspace);
+  try {
+    await enter(dom, employment);
+    vi.setSystemTime(new Date(2026, 11, 3, 12));
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(dom.container.querySelector(region)?.textContent).toContain('Use an actual Ohio payment observation dated no later than today.');
+    expect(dom.container.querySelector(completedEstimateRegion)).toBeNull();
+    vi.setSystemTime(new Date(2027, 2, 2, 12));
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(dom.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
+    await dom.click(completedEstimateButton);
+    const output = dom.container.querySelector(completedEstimateRegion)?.textContent;
+    // RC 5747.02(A)(3)(c), RC 5747.025 and HB 96: round(332 + .0275 * (50000 - 2150 - 26050)) = 932.
+    expect(output).toContain('Estimated Ohio income tax$932');
+    expect(output).toContain('Ohio withholding$1,000');
+    expect(output).toContain('Estimated overpayment$68');
+    expect(output).toContain('2027-03-01');
+    expect(output).toContain('The 2026 Ohio return requires final state forms.');
+    expect(output).not.toContain('Ohio nonresident credit');
+  } finally { await dom.dispose(); }
+
+  const current = saved(workspace);
+  const result = calculateOhio2026ReturnDraftFromSources(replay(current));
+  expect(result.filingQualified).toBe(false);
+  expect(computeGuidedPreviewOutcome(current).metrics).toBeNull();
+  const reopened = await open(workspace);
+  try {
+    await reopened.click(completedEstimateButton);
+    expect(reopened.container.querySelector(completedEstimateRegion)?.textContent).toContain('Estimated overpayment$68');
+    await reopened.change('Ohio employer 1 reference', 'Edited employer original');
+    expect(reopened.container.querySelector(completedEstimateRegion)).toBeNull();
+    expect(() => replay(saved(workspace))).toThrow('Explicitly confirm');
+  } finally { await reopened.dispose(); }
+});
+
+it('shows the full-year Ohio return balance separately from its recorded payment', async () => {
+  const { state, workspace, employment } = fixture('full_year_resident', false, '65000.25');
+  // Withholding alone cannot cover this return. Start without a balance receipt then enter and confirm the actual timely payment.
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  const dom = await open(workspace);
+  try {
+    await enter(dom, employment);
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(() => calculateOhio2026ReturnDraftFromSources(replay(saved(workspace)))).toThrow(
+      'actual withholding coverage requires its separate payment method',
+    );
+  } finally { await dom.dispose(); }
+
+  const updated = saved(workspace);
+  const data = required(updated.sectionData['state-return']);
+  const payment = required(data.ohioPayments);
+  const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(updated));
+  const taxpayer = input.taxpayer.primary;
+  data.ohioPayments = confirmGuidedOhioPaymentFacts(input, {
+    ...payment, currentTiming: { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' },
+    remainingTaxPayment: { status: 'actual_payment', date: '2027-03-01', amountAppliedToTax: '344',
+      accountHolder: 'primary', sourceReference: 'Fictional paid Ohio balance', sourceFactsConfirmed: true,
+      original: { taxYear: 2026, returnType: 'it1040', kind: 'balance', date: '2027-03-01', amount: '344',
+        accountName: `${taxpayer.firstName} ${taxpayer.lastName}`, accountSsn: taxpayer.ssn, confirmationNumber: 'FICTIONAL-PAID-344' },
+    },
+  });
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, updated)).toBe(true);
+  const reopened = await open(workspace);
+  try {
+    await reopened.click('Confirm ordinary Ohio employment originals');
+    expect(reopened.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
+    await reopened.click(completedEstimateButton);
+    const output = reopened.container.querySelector(completedEstimateRegion)?.textContent;
+    expect(output).toContain('Estimated Ohio income tax$1,344');
+    expect(output).toContain('Ohio withholding$1,000');
+    expect(output).toContain('Estimated return balance$344');
+    expect(output).toContain('Recorded payment$344');
+    expect(output).toContain('Outstanding balance$0');
+    expect(output).not.toContain('Estimated overpayment');
+  } finally { await reopened.dispose(); }
 });
 
 it('holds unconfirmed, conflicting or stale ordinary employment originals', async () => {

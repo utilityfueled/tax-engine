@@ -284,13 +284,23 @@ export function buildGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null
   return { taxInput, sources };
 }
 
+/** The completed estimate is only shown for supported single ordinary wage returns. */
+export function supportsCompletedOhio2026WageEstimate(input: TaxYearInput, residency: string | undefined) {
+  return input.taxpayer.taxYear === 2026 && input.taxpayer.filingStatus === 'single'
+    && (residency === 'part_year_resident' || residency === 'nonresident'
+      || (residency === 'full_year_resident' && input.w2s.length === 1));
+}
+
 export function reviewCompletedOhio2026WageEstimate(input: TaxYearInput | null, data: StateReturnData) {
   const { taxInput, sources, context } = replayEmployment(input, data);
-  if (context.methodId !== 'oh-2026-ordinary-employee-draft-v1' || taxInput.taxpayer.filingStatus !== 'single'
-    || !taxInput.ohioResidency.owners.some(owner => owner.status === 'part_year_resident' || owner.status === 'nonresident')) {
-    throw new Error('Complete the single Ohio part-year or nonresident ordinary wage method.');
+  if (context.methodId !== 'oh-2026-ordinary-employee-draft-v1'
+    || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners[0]?.status)) {
+    throw new Error('Complete the supported single Ohio ordinary wage method.');
   }
-  return calculateOhio2026ReturnDraft(taxInput, sources, context);
+  return {
+    ...calculateOhio2026ReturnDraft(taxInput, sources, context),
+    recordsAsOf: taxInput.ohioPayments.currentTiming.asOfDate,
+  };
 }
 
 /** Recompute the estimate from entered dollars and current work/domicile records on every reopen. */

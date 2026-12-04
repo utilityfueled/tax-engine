@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { TaxYearInput } from '@/models/inputs';
 import type { StateReturnData } from '@/lib/guided-interview-flow';
 import {
-  buildGuidedOhio2026OrdinaryEmployment, confirmGuidedOhio2026OrdinaryEmployment,
+  buildGuidedOhio2026OrdinaryEmployment, confirmGuidedOhio2026OrdinaryEmployment, supportsCompletedOhio2026WageEstimate,
   emptyOhio2026FederalDependentReviewDraft, emptyOhio2026OrdinaryEmploymentDraft, emptyOhio2026PaWithholdingRefundDraft, emptyOhioEmploymentOriginal, emptyOhioPaRefundOriginal, emptyOhioPayrollOriginal,
   type Ohio2026OrdinaryEmploymentDraft, type Ohio2026PaRefundClaimDraft, type Ohio2026PaRefundOriginalDraft,
 } from '@/lib/guided-ohio-2026-ordinary-employment';
@@ -198,8 +198,8 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
           onChange={moverEstimate => onChange({ ...draft, moverEstimate })} />}
       <button type="button" className="utility-button" disabled={!originalInput} onClick={confirm}>Confirm ordinary Ohio employment originals</button>
       <button type="button" className="utility-button" onClick={() => { setError(null); onChange(undefined); }}>Remove ordinary Ohio employment originals</button>
-      {confirmed && data.ohioPayments && originalInput?.taxpayer.filingStatus === 'single'
-        && ['part_year_resident', 'nonresident'].includes(data.ohioResidency?.owners[0]?.status ?? '')
+      {confirmed && data.ohioPayments && originalInput
+        && supportsCompletedOhio2026WageEstimate(originalInput, data.ohioResidency?.owners[0]?.status)
         && <OhioCompletedWageEstimateDetails input={originalInput} data={data} />}
       <p role="status">{confirmed ? 'Ohio employment originals confirmed.' : 'Ohio employment originals need current confirmation.'}</p>
       {error && <p role="alert">{error}</p>}

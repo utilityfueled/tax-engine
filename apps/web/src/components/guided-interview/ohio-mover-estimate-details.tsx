@@ -52,6 +52,7 @@ export function OhioMoverEstimateDetails({ input, data, draft, onChange }: {
 
 export function OhioCompletedWageEstimateDetails({ input, data }: { input: TaxYearInput; data: StateReturnData }) {
   const [expanded, setExpanded] = useState(false);
+  const fullYearResident = data.ohioResidency?.owners[0]?.status === 'full_year_resident';
   let result: ReturnType<typeof reviewCompletedOhio2026WageEstimate> | undefined, message: string | undefined;
   if (expanded) {
     try { result = reviewCompletedOhio2026WageEstimate(input, data); }
@@ -64,7 +65,7 @@ export function OhioCompletedWageEstimateDetails({ input, data }: { input: TaxYe
     {message && <p role="status">{message}</p>}
     {result && <><dl>
       <dt>Ohio income tax before credits</dt><dd>{formatGuidedCurrency(result.taxBeforeCredits)}</dd>
-      <dt>Ohio nonresident credit</dt><dd>{formatGuidedCurrency(result.nonresidentCredit)}</dd>
+      {!fullYearResident && <><dt>Ohio nonresident credit</dt><dd>{formatGuidedCurrency(result.nonresidentCredit)}</dd></>}
       <dt>Estimated Ohio income tax</dt><dd>{formatGuidedCurrency(result.incomeTax)}</dd>
       <dt>Ohio withholding</dt><dd>{formatGuidedCurrency(result.withholding)}</dd>
       {result.actualBalancePayment ? <>
@@ -72,6 +73,7 @@ export function OhioCompletedWageEstimateDetails({ input, data }: { input: TaxYe
         <dt>Recorded payment</dt><dd>{formatGuidedCurrency(result.actualBalancePayment.actualBalancePaymentApplied)}</dd>
         <dt>Outstanding balance</dt><dd>{formatGuidedCurrency(result.actualBalancePayment.outstandingTaxBalance)}</dd>
       </> : <><dt>Estimated overpayment</dt><dd>{formatGuidedCurrency(result.refund)}</dd></>}
-    </dl><p>The 2026 Ohio return requires final state forms.</p></>}
+    </dl>{fullYearResident && <p>Ohio account records reviewed as of {result.recordsAsOf}.</p>}
+    <p>The 2026 Ohio return requires final state forms.</p></>}
   </section>;
 }
