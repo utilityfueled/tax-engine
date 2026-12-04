@@ -1,6 +1,8 @@
 {
   "resume": {
     "latestQualificationWork": "activeContinuation.dec03LatestQualificationWork",
+    "postgresBookwormSameVolumeRollbackEvidence": "activeContinuation.dec03PostgresBookwormSameVolumeRollback",
+    "jointBankWorkspaceOriginalEvidence": "activeContinuation.dec03JointBankWorkspaceOriginal",
     "paOrdinaryNonresidentBrowserEvidence": "activeContinuation.dec03PaOrdinaryNonresidentBrowser",
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "jointWageDividendPaperEvidence": "activeContinuation.dec03JointWageDividendPaper",
@@ -36,7 +38,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03SingleDividendAttachments",
+    "currentCombinedCandidate": "activeContinuation.dec03JointBankWorkspaceOriginal",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -509,6 +511,22 @@
     ]
   },
   "activeContinuation": {
+    "dec03PostgresBookwormSameVolumeRollback": {
+      "source": "afdb14077509201123f52fc3657a50e05e97f14a",
+      "receipt": ".local/upgrade-evidence/dec03-bookworm-pgdata-rollback/native-arm64-uIfAQS5C/validation.json",
+      "receiptSha256": "9655dcfea303a3a616250e6c8202653228831cca88c31f85b1fe656741923103",
+      "result": "Native ARM64 exact PostgreSQL 16.16 Bookworm stock to signed seven-package candidate to original stock used the same disposable PGDATA and cluster, verified clean stops, exact numeric writes before/in/after the rollback, inherited configuration, collations, roles and cleanup.",
+      "open": "Current dependency candidate remains optional. Native AMD64 same-volume rehearsal, owner disposition with review dates, matched per-platform release scans and default Compose/CI image acceptance remain open."
+    },
+    "dec03JointBankWorkspaceOriginal": {
+      "source": "afdb14077509201123f52fc3657a50e05e97f14a",
+      "testResult": "81 focused tests passed on seven suites. Web typecheck, lint, 11,494 spec references, and exact browser source binding passed.",
+      "scope": "Ordinary joint 2026 standard-deduction candidate with no dependents, one existing domestic bank source, one or two W-2s and zero Form 1099-INT Box 4. Verifies the named recipient and exact source cents before confirmation and reads the same bytes after reopening.",
+      "reopenedExamples": "One W-2 with the self-host storage adapter printed $35,000 wages, $1,701 interest, $453 tax, $2,000 withheld, and $1,547 refund. Hosted storage adapter with two W-2s printed $70,000 wages, $1,701 interest, $4,247 tax, $4,000 withheld and $247 due. The original bank statement matched byte for byte as a records copy.",
+      "receipt": ".local/upgrade-evidence/dec03-2026-joint-bank-original/root-integrated.log",
+      "combinedSchedule": ".local/upgrade-evidence/dec01-release-verification/afdb14077509201123f52fc3657a50e05e97f14a/schedule.log",
+      "open": "Optimized browser packet verification is in progress. Final general IRS instructions and independent filing review remain open."
+    },
     "dec03PaOrdinaryNonresidentBrowser": {
       "source": "dd33ec8ab3754a268cc964250d75a834d0fd516b",
       "platform": "Optimized self-host Chromium, isolated synthetic April 10, 2026 browser date, 2025 return.",
@@ -539,7 +557,9 @@
       "runnerFocused": "38 passed; optimized Chromium managed loopback smoke passed 1/1.",
       "runnerSmokeReceipt": ".local/upgrade-evidence/dec03-managed-browser-port/smoke-receipts/summary.json",
       "runnerSmokeReceiptSha256": "273adfeaf47286e2f0a5fb079d464a7e8a663ca9580d5f21d3b17f07e63160df",
-      "fullBrowserStatus": "Started on dedicated port 43217; full outcome pending.",
+      "fullBrowserStatus": "Exact c42b65276 optimized strict Chromium gate passed on dedicated loopback port 43217 with 681 scheduled cases: 676 passed, five original hosted-only skips and zero failures. All nine batches completed and cleanup was verified.",
+      "fullBrowserReceipt": ".local/upgrade-evidence/dec01-release-verification/c42b6527606d2564f354334d09c46e89eb142a61/frozen-app-checks/summary.json",
+      "fullBrowserReceiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
       "ohioPaymentTestResult": "14 passed and all 11,493 then-current spec references passed. Original and reopened branches retain the same deadline and assertions.",
       "nativeSource": "0679d832ad5b1d7455f2a4da52a0e422269f38c6",
       "nativeManifest": ".local/upgrade-evidence/dec03-native-archive-0679/manifest.json",
