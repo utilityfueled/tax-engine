@@ -8,7 +8,7 @@ import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache"
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 import { normalizedCopyName, readRecipientCopy, type RecipientCopyCell } from "./federal-recipient-copy";
 
-export type MarketplaceOriginal2026 = { documentId: string; sha256: string };
+export type MarketplaceOriginal2026 = { documentId: string; sha256: string; identifierVerified?: true };
 type Records = z.output<typeof marketplaceRecords>;
 
 const field = (id: string, rect: RecipientCopyCell["rect"], flag?: boolean): RecipientCopyCell =>
@@ -62,6 +62,10 @@ async function inspectMarketplaceStatement2026(file: File, records: Records, tax
       ? printed.replaceAll("-", "") === knownSsn
       : /^(?:\d{4}|[Xx*]{5}\d{4}|[Xx*]{3}-[Xx*]{2}-\d{4})$/u.test(printed) && printed.slice(-4) === knownSsn.slice(-4);
   const { original, policy } = records;
+  const marketplaceIdentifier = one(2).trim().toLowerCase();
+  if (!marketplaceIdentifier || marketplaceIdentifier !== policy.marketplace.trim().toLowerCase()) {
+    hold("Match the Marketplace identifier on line 1.");
+  }
   if (policy.taxYear !== 2026 || policy.statementStatus !== "original" || one(3) !== original.policyNumber ||
     normalizedCopyName(one(5)) !== normalizedCopyName(original.recipientName) ||
     normalizedCopyName(one(17)) !== normalizedCopyName(original.enrolleeName) ||
@@ -95,10 +99,11 @@ export async function verifyMarketplaceStatement2026(
   const file = cache && await getCachedWorkspaceDocumentFile(cache, documentId);
   if (!file) throw new Error(marketplaceOriginal2026Hold);
   await inspectMarketplaceStatement2026(file, records, taxpayerSsn);
-  return { documentId, sha256: bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) };
+  return { documentId, sha256: bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))), identifierVerified: true };
 }
 
 export async function matchesMarketplaceStatement2026(cache: string, proof: MarketplaceOriginal2026): Promise<boolean> {
+  if (proof.identifierVerified !== true) return false;
   const file = await getCachedWorkspaceDocumentFile(cache, proof.documentId);
   return file !== null && bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) === proof.sha256;
 }

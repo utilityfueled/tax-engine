@@ -20,7 +20,7 @@ function fixture(year:2025|2026,advance:string){
   const months=Array.from({length:12},(_,i)=>({month:String(i+1),enrolleePremium:"500",slcsp:"500",advancePremiumTaxCredit:advance}));
   state.sectionData.credits={...emptyCreditsData,premiumTaxCredit:{...emptyPremiumTaxCreditFacts,sourceTaxYear:String(year),sourceReference:"Fictional annual Marketplace and enrollment records",sourceFactsConfirmed:true,allPoliciesIncluded:true,
     taxFamilySize:"1", fplRegion:"contiguous",requiredFilingDependentsModifiedAGI:"0",householdFactsConfirmed:true,canBeClaimedAsDependent:false,belowPovertyException:"none",coverageFactsConfirmed:true,allocationRequired:false,alternativeMarriageCalculationElected:false,selfEmployedHealthInsuranceCoordinationRequired:false,qsehraAffected:false,lawfulPresenceReconciliationRequired:false,
-    policies:[{taxYear:String(year),marketplace:"Fictional Marketplace",policyNumber:"POLICY-1358",statementStatus:"original",monthlyPremiums:months}],
+    policies:[{taxYear:String(year),marketplace:year === 2026 ? "OH" : "Fictional Marketplace",policyNumber:"POLICY-1358",statementStatus:"original",monthlyPremiums:months}],
     monthlyReconciliation:months.map(m=>({...m,coverageEligible:true,incomeBasedSepEnrollment:false}))}};
   const draft={...ordinaryW2PaperFacts(year),ordinaryReturnConfirmed:null,marketplacePaper:{recipientName:"Jordan A Example",recipientSsn:"111-22-3333",policyNumber:"POLICY-1358",enrolleeName:"Jordan A Example",enrolleeSsn:"111-22-3333",annualPremium:"6000",annualBenchmark:"6000",annualAdvance:new Decimal(advance).times(12).toFixed(),confirmed:true}};
   return {state,draft};
@@ -168,6 +168,7 @@ it("accepts one matching official 2026 Marketplace original only after verifying
     expect(marketplaceAttachment).toEqual({
       documentId: original.id,
       sha256: createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex"),
+      identifierVerified: true,
     });
     state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, marketplaceAttachment }, undefined, workspace);
     const reopened = parseGuidedFlowState(JSON.stringify(state));
@@ -181,6 +182,14 @@ it("accepts one matching official 2026 Marketplace original only after verifying
     expect(workspaceMatchesOrdinaryW2Original(duplicate, candidate.paper)).toBe(false);
     await expect(inspectGuided2026MarketplaceOriginal(state, duplicate, workspace.id, draft)).rejects.toThrow(/only the original/);
     await expect(matchesMarketplaceStatement2026(workspace.id, marketplaceAttachment)).resolves.toBe(true);
+    const oldProof = { documentId: original.id, sha256: marketplaceAttachment.sha256 };
+    await expect(matchesMarketplaceStatement2026(workspace.id, oldProof)).resolves.toBe(false);
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, marketplaceAttachment: oldProof }, undefined, workspace)).toThrow(/Marketplace original/);
+    const historicalDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, marketplaceAttachment: oldProof });
+    const historicalReturn = parseGuidedFlowState(JSON.stringify({ ...state, federalOrdinaryPaperDraft: historicalDraft }));
+    if (!historicalReturn) throw new Error("Expected the historical worksheet to reopen.");
+    expect(historicalReturn.federalOrdinaryPaperDraft?.marketplaceAttachment).toEqual(oldProof);
+    expect(prepareGuidedMarketplaceReturn(historicalReturn)).toBeNull();
     await expect(matchesMarketplaceStatement2026("unrelated-owner", marketplaceAttachment)).resolves.toBe(false);
     await expect(prepareOrdinaryMarketplacePacket({ ...candidate, observedThrough,
       template: await official("f1040"), form8962Template: await official("f8962"),
@@ -195,6 +204,8 @@ it("accepts one matching official 2026 Marketplace original only after verifying
 });
 
 it.each([
+  { field: "different line 1 identifier", overrides: {1: "WA"}, message: /identifier on line 1/ },
+  { field: "blank line 1 identifier", overrides: {1: ""}, message: /identifier on line 1/ },
   { field: "wrong recipient", overrides: {4: "Taylor Example", 5: "XXX-XX-4444"}, message: /policy number, recipient/ },
   { field: "wrong covered person", overrides: {17: "XXX-XX-4444"}, message: /policy number, recipient/ },
   { field: "wrong policy", overrides: {2: "POLICY-1359"}, message: /policy number, recipient/ },

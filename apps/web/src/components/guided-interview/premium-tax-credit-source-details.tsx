@@ -91,7 +91,7 @@ export function PremiumTaxCreditSourceDetails({ data, personal, filingStatus, ta
       const set = (patch: Partial<typeof policy>) => update({ policies: data.policies.map((current, index) => index === policyIndex ? { ...current, ...patch } : current) });
       return <fieldset key={policyIndex}><legend>{prefix}: Original Form1095-A</legend><div className="guided-form-grid">
         <TextFact label={`${prefix}: Statement tax year`} value={policy.taxYear} onChange={taxYear => set({ taxYear })} />
-        <TextFact label={`${prefix}: Marketplace name`} value={policy.marketplace} onChange={marketplace => set({ marketplace })} />
+        <TextFact label={`${prefix}: ${taxYear === 2026 ? "Marketplace identifier (Form 1095-A, line 1)" : "Marketplace name"}`} value={policy.marketplace} onChange={marketplace => set({ marketplace })} />
         <TextFact label={`${prefix}: Policy number`} value={policy.policyNumber} onChange={policyNumber => set({ policyNumber })} />
         <Choice label={`${prefix}: Form 1095-A boxes`} value={policy.statementStatus ?? ""}
           choices={[["original", "Neither box checked"], ["corrected", "CORRECTED checked"], ["voided", "VOID checked"]]}

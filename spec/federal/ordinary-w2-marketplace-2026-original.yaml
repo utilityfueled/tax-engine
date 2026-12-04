@@ -26,3 +26,12 @@ lines:
       removed source, changed source answers, or other current actual original
       requires fresh confirmation. Keep Form 1095-A with the taxpayer's records.
     testRef: "tests/apps/web/ordinary-marketplace-paper.test.ts::accepts one matching official 2026 Marketplace original only after verifying the retained PDF"
+  - line: "Form 1095-A line 1 and existing confirmations"
+    description: "Verify the Marketplace identifier on the original when binding a 2026 worksheet"
+    formula: |
+      Read the printed identifier from line 1 and match it to the entered
+      policy identifier. A blank or different entry holds confirmation. A
+      saved verification from before the line 1 check needs reconfirmation
+      against the retained original PDF. Preserve the saved source facts and
+      the independently gated 2025 workflow.
+    testRef: "tests/apps/web/ordinary-marketplace-paper.test.ts::accepts one matching official 2026 Marketplace original only after verifying the retained PDF"

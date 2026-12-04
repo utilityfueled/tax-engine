@@ -681,6 +681,7 @@ export function readConfirmedGuidedFederalPaperSources(state: GuidedFlowState | 
   if (!state || !draft?.confirmation) return null;
   try {
     const sources = collect(state, draft);
+    if (sources.originalMarketplace && sources.originalMarketplace.identifierVerified !== true) return null;
     requireSeparateDividendCopy(state, sources, draft);
     return binding(state, draft, sources) === draft.confirmation ? sources : null;
   } catch {

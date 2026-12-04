@@ -16,9 +16,9 @@ export function workspaceMatchesOrdinaryW2Original(
   });
   let uploaded = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
   if (paper.originalMarketplace) {
-    const { documentId, sha256 } = paper.originalMarketplace;
+    const { documentId, sha256, identifierVerified } = paper.originalMarketplace;
     const original = marketplaceStatement2026Documents(workspace);
-    if (!paper.marketplace || paper.taxYear !== 2026 || original.length !== 1 || original[0].id !== documentId ||
+    if (!paper.marketplace || paper.taxYear !== 2026 || identifierVerified !== true || original.length !== 1 || original[0].id !== documentId ||
       documentId === paper.originalW2.copyBDocumentId || !/^[a-f0-9]{64}$/u.test(sha256)) return false;
     uploaded = uploaded.filter(doc => doc.id !== documentId);
   }
