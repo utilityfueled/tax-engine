@@ -23,7 +23,7 @@ import { hasGuidedDependentStudentFacts } from "@/lib/guided-dependent-student";
 import { OrdinaryDependentStudentFields } from "./ordinary-dependent-student-fields";
 import { HeadHouseholdPaperFields } from "./head-household-paper-fields";
 import { JointWagePaperFields } from "./joint-wage-paper-fields";
-import { hasHouseholdWagePaperFacts, inspectJointDividendOriginal, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
+import { canSelectJointBankOriginal, hasHouseholdWagePaperFacts, inspectJointBankOriginal, inspectJointDividendOriginal, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { inspectSingleEmployerBankOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { bankPaperDocuments, hasTwoEmployerPaperFacts, inspectTwoEmployerBankOriginal, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
@@ -87,6 +87,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const two = hasTwoEmployerPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const jointDividend = hasJointQualifiedDividendPaperFacts(state);
+  const jointBank = canSelectJointBankOriginal(state);
   const payroll = state.sectionData["income-w2"]?.entries.filter(isStartedW2) ?? [];
   const multiple = two || (joint && payroll.length === 2);
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
@@ -119,12 +120,13 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           paper.secondW2 ? inspectTwoEmployerOriginal(state, workspace, cache, paper.secondW2, 1) : undefined,
         ]);
         const originals = { ...paper, ...first, secondW2: second };
-        const bankAttachment = two && !joint ? await inspectTwoEmployerBankOriginal(state, workspace, cache, originals) : undefined;
+        const bankAttachment = jointBank ? await inspectJointBankOriginal(state, workspace, cache, originals)
+          : two && !joint ? await inspectTwoEmployerBankOriginal(state, workspace, cache, originals) : undefined;
         const dividendAttachment = jointDividend ? await inspectJointDividendOriginal(state, workspace, cache, originals) : undefined;
         if (currentProbe.current !== probe) return;
-        save(joint ? confirmJointWagePaperDraft(state, { ...originals, ...(dividendAttachment && { dividendAttachment }) }) : confirmTwoEmployerPaperDraft(state, {
-          ...originals, ...(bankAttachment && { bankAttachment }),
-        }, workspace));
+        const withBank = { ...originals, ...(bankAttachment && { bankAttachment }) };
+        save(joint ? confirmJointWagePaperDraft(state, { ...withBank, ...(dividendAttachment && { dividendAttachment }) }, workspace)
+          : confirmTwoEmployerPaperDraft(state, withBank, workspace));
         return;
       }
       if (paper.pension?.copyBDelivery === "local-copy-b") {
@@ -157,13 +159,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
-  const bankDocuments = !joint && hasGuidedBankInterestPaperFacts(state) && bankEntries.length === 1 ? bankPaperDocuments(workspace, state.taxYear) : [];
+  const bankDocuments = (jointBank || (!joint && hasGuidedBankInterestPaperFacts(state))) && bankEntries.length === 1 ? bankPaperDocuments(workspace, state.taxYear) : [];
   const bankSelection = <>
-    {bankPaperDocuments(workspace, undefined).length > 0 && <p>An uploaded document has no confirmed tax year. If it is your bank statement, open it in Your Documents and choose “Confirm document year” using the year printed on the statement.</p>}
+    {(bankPaperDocuments(workspace, undefined).length > 0 || (jointBank && bankPaperDocuments(workspace, null).length > 0)) && <p>An uploaded document has no confirmed tax year. If it is your bank statement, open it in Your Documents and choose “Confirm document year” using the year printed on the statement.</p>}
     {(bankDocuments.length > 0 || draft.bankCopyDocumentId) && <label className="guided-field">
       <span className="guided-field-label">Original bank Form 1099-INT PDF</span>
       <select className="guided-input" value={draft.bankCopyDocumentId ?? ""} onChange={event => edit({
         bankCopyDocumentId: event.target.value, bankAttachment: undefined, bankInterestReturnConfirmed: null,
+        ...(jointBank && draft.jointWages && { jointWages: { ...draft.jointWages, jointWagesAndInterestOnlyConfirmed: null } }),
       })}>
         <option value="">My original is outside this workspace</option>
         {bankDocuments.map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
@@ -237,6 +240,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     <section className="guided-form-section" aria-label="Federal paper return details">
       {!(combinedInvestments && (hasFundGain || bankWithholding)) && draft.combinedFundBankRecipientLastFour && <button className="utility-button" type="button"
         onClick={() => edit({combinedFundBankRecipientLastFour:undefined,combinedInvestmentReturnConfirmed:null})}>Clear prior bank statement confirmation</button>}
+      {joint && !jointBank && draft.bankCopyDocumentId && <button className="utility-button" type="button"
+        onClick={() => edit({ bankCopyDocumentId: undefined, bankAttachment: undefined })}>Clear prior uploaded bank original</button>}
       {draft.coveredStockSale && !hasGuidedCoveredStockSale(state) && <button type="button" className="utility-button" onClick={() => edit({ coveredStockSale: undefined })}>Clear prior stock sale answers</button>}
       {exception && !hasFundGain && <button className="utility-button" type="button"
         onClick={() => edit({capitalDistributionException:undefined,dividendReturnConfirmed:null,combinedFundBankRecipientLastFour:undefined})}>Clear prior fund capital gain answers</button>}
@@ -266,6 +271,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               label="Will you enter your IRS IP PIN privately when you prepare the federal paper copy?"
               value={draft.ipPinAtPrint ?? null} onChange={value => edit({ ipPinAtPrint: value ?? undefined })} />}
             {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields employeeBenefits={Boolean(state.sectionData.credits?.dependentCareBenefits)} year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <><JointWagePaperFields dividend={jointDividend} education={hasGuidedAotc(state)} ohio2025={state.taxYear === 2025 && state.segmentation.stateCode === "OH"} planEmployers={canConfirmJointEmployeePlans(state) ? contributors : []} oneW2={payroll.length === 1} primaryName={state.sectionData["personal-info"]?.firstName} spouseName={state.sectionData["personal-info"]?.spouse?.firstName} bankInterest={hasJointBankInterestPaperFacts(state)} childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} />
+            {jointBank && bankSelection}
             {jointDividend && <>
               {dividendFields}
               <BooleanFact label="Neither spouse received nominee dividends, had a foreign account or signature authority over one, or received a distribution from, granted property to, or transferred property to a foreign trust."

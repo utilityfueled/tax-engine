@@ -52,3 +52,15 @@ lines:
       spouse's income answer must match the named bank recipient. A two-W-2
       household cannot carry forward an answer claiming a spouse had no wages.
     testRef: "tests/apps/web/ordinary-joint-bank-interest.test.ts::uses unrounded savings interest for the one-earner joint Schedule B threshold"
+  - line: "Uploaded 2026 bank original"
+    formula: |
+      The joint no-dependent, one-bank paper candidate can use a separately
+      retained original or one confirmed workspace Form 1099-INT. For an upload,
+      reconcile the actual recipient's full name and TIN, calendar year, payer,
+      payer EIN, account and exact Box 1 and Box 4 against the checked source.
+      This cohort requires zero Box 4. Bind the current document ID and SHA-256
+      to the household confirmation, and check both the inventory and original
+      bytes again at preparation after reopening. Count interest once. Supply
+      the bank PDF separately for the taxpayer's records. The W-2 Copy Bs and
+      any required Schedule B remain part of the filing assembly.
+    testRef: "tests/apps/web/ordinary-joint-bank-upload.test.ts::reopens an uploaded 2026 spouse bank original as a separate records copy on %s"

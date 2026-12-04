@@ -16,6 +16,7 @@ import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { checkOrdinaryEmployeeStatus, checkDependentCareBenefits, checkPrintedPayrollCodes, checkW2PayrollTaxes, checkWageOnlyAllocatedTips, matchesFederalW2Original } from "./verified-federal-w2-original";
 import { isStartedW2 } from "./guided-w2-facts";
 import { dividendPaperDocuments } from "./federal-dividend-paper-original";
+import type { inspectFederalBankPaperOriginal } from "./federal-bank-paper-original";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
 export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
@@ -107,21 +108,26 @@ export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord,
 
 type BankCopySource = {
   paper: Pick<ReturnType<typeof inputs>["paper"], "firstName" | "middleInitial" | "lastName" | "ssn" | "taxYear">;
-  sources: Pick<ReturnType<typeof inputs>["sources"], "bankInterest">;
+  sources: { bankInterest?: Parameters<typeof inspectFederalBankPaperOriginal>[1]["bank"] };
 };
-export async function checkBankCopy(cache: string | null, id: string, current: BankCopySource, expectedDigest?: string) {
+export async function readVerifiedBankCopy(cache: string | null, id: string, current: BankCopySource, expectedDigest?: string) {
   const bank = current.sources.bankInterest;
   if (!bank) throw new Error("Confirm the bank interest entry before checking its original.");
   const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
   const file = cache && await getCachedWorkspaceDocumentFile(cache, id);
   if (!file) throw new Error("Restore the original bank Form 1099-INT in this browser.");
-  const digest = bytesToHex(sha256(new Uint8Array(await file.arrayBuffer())));
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const digest = bytesToHex(sha256(bytes));
   if (expectedDigest !== undefined && digest !== expectedDigest) throw new Error("The confirmed bank Form 1099-INT has changed.");
   const { inspectFederalBankPaperOriginal } = await import("./federal-bank-paper-original");
   const { firstName, middleInitial, lastName, ssn, taxYear } = current.paper;
   await inspectFederalBankPaperOriginal(file, { taxYear, recipientName: [firstName, middleInitial, lastName].filter(Boolean).join(" "),
     recipientSsn: ssn, bank });
-  return { documentId: id, sha256: digest };
+  return { attachment: { documentId: id, sha256: digest }, bytes };
+}
+
+export async function checkBankCopy(cache: string | null, id: string, current: BankCopySource, expectedDigest?: string) {
+  return (await readVerifiedBankCopy(cache, id, current, expectedDigest)).attachment;
 }
 
 export async function inspectTwoEmployerBankOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cache: string | null,
@@ -185,6 +191,13 @@ export async function readSavedHouseholdCopies(
   originals: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>,
 ) {
   await readSavedBankCopy(state, cache);
+  return readHouseholdW2Copies(state, cache, originals);
+}
+
+export async function readHouseholdW2Copies(
+  state: GuidedFlowState, cache: string | null,
+  originals: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>,
+) {
   const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
   return Promise.all(originals.map(async (original, index) => {
     if (original.copyBDelivery === "separate-paper") return undefined;

@@ -3,8 +3,8 @@ import { prepareJointEducationPaperPacket, prepareHeadOfHouseholdChildPacket, pr
 import { d } from "@/utils/decimal";
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { GuidedFlowState } from "./guided-interview-flow";
-import { prepareGuidedJointWageReturn } from "./guided-joint-wage-paper";
-import { readSavedHouseholdCopies, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
+import { prepareGuidedJointWageReturn, readSavedJointBankOriginal } from "./guided-joint-wage-paper";
+import { readHouseholdW2Copies, readSavedHouseholdCopies, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 
 export async function prepareSavedJointWagePacket(input: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId: string | null;
@@ -12,9 +12,14 @@ export async function prepareSavedJointWagePacket(input: {
 }) {
   const confirmed = prepareGuidedJointWageReturn(input.state);
   if (!confirmed || !workspaceMatchesTwoW2Originals(input.workspace, confirmed.paper)) {
-    throw new Error("Match the original employee Copy B for each employer to this return.");
+    throw new Error(input.state.federalOrdinaryPaperDraft?.bankAttachment
+      ? "Match the original W-2s and bank Form 1099-INT to this return."
+      : "Match the original employee Copy B for each employer to this return.");
   }
-  const copyBs = await readSavedHouseholdCopies(input.state, input.cacheWorkspaceId, confirmed.paper.originalW2s);
+  const hasBankOriginal = Boolean(input.state.federalOrdinaryPaperDraft?.bankAttachment);
+  const bankRecordCopy = hasBankOriginal ? await readSavedJointBankOriginal(confirmed, input.cacheWorkspaceId) : undefined;
+  const readCopyBs = hasBankOriginal ? readHouseholdW2Copies : readSavedHouseholdCopies;
+  const copyBs = await readCopyBs(input.state, input.cacheWorkspaceId, confirmed.paper.originalW2s);
   const payload = {
     ...confirmed, workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     template: input.template, observedThrough: input.observedThrough, copyBs, refundElection: input.refundElection,
@@ -35,7 +40,8 @@ export async function prepareSavedJointWagePacket(input: {
       : { ...packet, dividendRecordCopy: bytes };
   }
   if ("bankInterest" in confirmed.sources && !("childRecord" in confirmed.workpaper)) {
-    return prepareJointWagesWithInterestPaperPacket({ ...payload, scheduleBTemplate: input.scheduleBTemplate });
+    const packet = await prepareJointWagesWithInterestPaperPacket({ ...payload, scheduleBTemplate: input.scheduleBTemplate });
+    return bankRecordCopy ? { ...packet, bankRecordCopy } : packet;
   }
   if ("childRecord" in confirmed.workpaper) {
     if (!input.schedule8812Template) throw new Error("Load the annual Schedule 8812 for the child credit.");

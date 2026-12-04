@@ -7,7 +7,7 @@ import { DaycareReceipt, JointDaycareFacts } from "@/engine/forms/ordinary-dayca
 import { buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import { DomesticScheduleBAnswersSchema, exceedsScheduleBIncomeThreshold } from "@/models/ordinary-bank-interest";
 import { hasJointBankInterestPaperFacts, readJointBankInterestPaperSource } from "./guided-bank-interest-paper";
-import { buildInterestInputs } from "./guided-interest-originals";
+import { buildInterestInputs, enteredInterestSources } from "./guided-interest-originals";
 import { readRefundableChildEvidence, type RefundableChildDraft, headHouseholdPaperInputs, type HeadHouseholdDraft } from "./guided-head-household-child";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
@@ -18,6 +18,7 @@ import type { GuidedTraditional401kDraft } from "./guided-traditional-401k-paper
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { isStartedW2 } from "./guided-w2-facts";
+import { bankPaperDocuments, readVerifiedBankCopy, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 
 export interface JointChildDraft {
   ohioMiddleInitial?: string;
@@ -48,6 +49,12 @@ export interface JointWageDraft {
 export function hasJointWagePaperFacts(state: GuidedFlowState) {
   return hasJointQualifiedDividendPaperFacts(state) || hasJointBankInterestPaperFacts(state) || (state.segmentation.filingStatus === "mfj" && state.segmentation.incomeTypes.length === 1 &&
     state.segmentation.incomeTypes[0] === "w2-wages" && state.segmentation.lifeEvents.length === 0);
+}
+
+export function canSelectJointBankOriginal(state: GuidedFlowState) {
+  return state.taxYear === 2026 && hasJointBankInterestPaperFacts(state) &&
+    !state.sectionData["personal-info"]?.dependents?.length &&
+    enteredInterestSources(state.sectionData["income-investments"]?.interestEntries).length === 1;
 }
 
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
@@ -152,6 +159,13 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     history.originalTaxpayer.firstName = base.taxpayer.spouse.firstName;
   }
   const bankInterest = bankMode ? readJointBankInterestPaperSource(state,draft,buildInterestInputs(state.sectionData["income-investments"]?.interestEntries,year),year) : undefined;
+  const bankAttachment = draft.bankAttachment;
+  if ((draft.bankCopyDocumentId || bankAttachment) && (!bankInterest || !canSelectJointBankOriginal(state) ||
+      !bankAttachment || draft.bankCopyDocumentId !== bankAttachment.documentId || !bankAttachment.documentId ||
+      !/^[a-f0-9]{64}$/u.test(bankAttachment.sha256) || uploaded.some(w2 =>
+        w2.copyBDocumentId === bankAttachment.documentId || w2.copyBDocumentSha256 === bankAttachment.sha256))) {
+    throw new Error("Select and verify a separate original Form 1099-INT for the current joint return.");
+  }
   const scheduleBPartThree = (bankInterest && exceedsScheduleBIncomeThreshold(bankInterest.interestIncome)) ||
     (dividend && exceedsScheduleBIncomeThreshold(dividend.ordinaryDividends))
     ? DomesticScheduleBAnswersSchema.parse(state.sectionData.review?.scheduleBPartThreeByYear?.[year]) : undefined;
@@ -201,11 +215,39 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),
   } : { ...originals, ...(primaryPlan || spousePlan ? {retirementPlans: {primary: primaryPlan, spouse: spousePlan}} : {}), ...(noIncomeSpouse ? { noIncomeSpouse } : {}), jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
-  return { sources, workpaper, paper: { ...identity, originalW2s, dividendOriginal, spouse: {
+  return { sources, workpaper, paper: { ...identity, originalW2s, dividendOriginal, ...(bankAttachment && { originalBank: bankAttachment }), spouse: {
     firstName: spouse.firstName.trim(), middleInitial: middle, lastName: spouse.lastName.trim(), ssn: spouse.ssn.trim().replaceAll("-", ""),
     occupation: joint.spouseOccupation.trim(), presidentialElectionFund: joint.spouseCampaignFund, usMainHomeMoreThanHalfYear: joint.spouseMainHome,
     workAuthorizedAtFiling: joint.spouseWorkAuthorized, digitalAssetAnswer: false, ipPinAssigned: false,
   } } };
+}
+
+function jointBankCopySource(paper: ReturnType<typeof inputs>["paper"],
+  bankInterest: ReturnType<typeof readJointBankInterestPaperSource>) {
+  const recipient = bankInterest.accountHolder === "spouse" ? paper.spouse : paper;
+  return { paper: { ...recipient, taxYear: paper.taxYear }, sources: { bankInterest } };
+}
+
+export async function inspectJointBankOriginal(state: GuidedFlowState, workspace: ReturnWorkspaceRecord,
+  cache: string | null, draft: GuidedFederalOrdinaryPaperDraft) {
+  const id = draft.bankCopyDocumentId;
+  if (!id) return undefined;
+  if (!canSelectJointBankOriginal(state) || !bankPaperDocuments(workspace, state.taxYear).some(doc => doc.id === id)) {
+    throw new Error("Select the bank Form 1099-INT for this year and joint return.");
+  }
+  const current = inputs(state, { ...draft, bankCopyDocumentId: undefined, bankAttachment: undefined });
+  if (!current.sources.bankInterest) throw new Error("Confirm the domestic savings interest before checking its original.");
+  return (await readVerifiedBankCopy(cache, id, jointBankCopySource(current.paper, current.sources.bankInterest))).attachment;
+}
+
+export async function readSavedJointBankOriginal(current: NonNullable<ReturnType<typeof prepareGuidedJointWageReturn>>,
+  cache: string | null) {
+  const { paper, sources } = current;
+  if (!("spouse" in paper) || !paper.originalBank || !("bankInterest" in sources) || !sources.bankInterest) {
+    throw new Error("Reconfirm the original bank Form 1099-INT on this return.");
+  }
+  const { documentId, sha256: digest } = paper.originalBank;
+  return (await readVerifiedBankCopy(cache, documentId, jointBankCopySource(paper, sources.bankInterest), digest)).bytes;
 }
 
 function jointDividendOriginalFacts(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
@@ -241,8 +283,13 @@ function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   return bytesToHex(sha256(new TextEncoder().encode(guidedSourceValuesSnapshot({ current, facts, federalSections }))));
 }
 
-export function confirmJointWagePaperDraft(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
+export function confirmJointWagePaperDraft(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, workspace?: ReturnWorkspaceRecord) {
   const current = state.segmentation.filingStatus === "hoh" ? headHouseholdPaperInputs(state, draft) : inputs(state, draft);
+  if (workspace && canSelectJointBankOriginal(state) &&
+      (draft.bankCopyDocumentId || bankPaperDocuments(workspace, state.taxYear).length) &&
+      !workspaceMatchesTwoW2Originals(workspace, current.paper)) {
+    throw new Error("Match each uploaded document to its original W-2 or bank Form 1099-INT before confirming this return.");
+  }
   calculateGuidedJointReturn(current.sources, current.workpaper, currentLocalCivilDate());
   return { ...draft, confirmation: binding(state, draft, current) };
 }
