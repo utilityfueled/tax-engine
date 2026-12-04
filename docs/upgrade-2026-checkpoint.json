@@ -120,7 +120,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec01CompleteMac8f",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec03CompleteMac8039",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -512,6 +512,13 @@
     ]
   },
   "activeContinuation": {
+    "dec03CompleteMac8039": {
+      "source": "8039a9ecfac953afd1245faca46d547326888105",
+      "result": "All 21 unchanged local release checks passed. Unit and coverage each ran 34,442 passing tests with 101 documented skips. Branch coverage was 88.79%, above the 85% gate. All nine strict Chromium batches passed, with 676 passed and five existing skips. The managed browser server was stopped. This revision predates the current Sentry patch and follow-up lock contract.",
+      "receiptDirectory": ".local/upgrade-evidence/dec01-release-verification/8039a9ecfac953afd1245faca46d547326888105/frozen-app-checks/",
+      "browserSummarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "cleanupSha256": "5756a3d3fb42b8be7353926c1257691cb42995367518ef0a6be6484a42db8f3b"
+    },
     "dec03SentryRuntimeContractFollowup": {
       "source": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
       "applicationSource": "683c1025c3ba7dbba4674185dc92c9284a118260",
