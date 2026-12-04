@@ -44,6 +44,7 @@
     "studentLoanProtectedEstimateEvidence": "activeContinuation.dec04StudentLoanProtectedEstimate",
     "studentLoanBoundOriginalEvidence": "activeContinuation.dec04StudentLoanBoundOriginal",
     "paPartYear2026RerunEvidence": "activeContinuation.dec04PaPartYearStockRehearsal",
+    "ohFullYearW2ProtectedEvidence": "activeContinuation.dec04OhioFullYearW2ProtectedEstimate",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -518,6 +519,16 @@
     ]
   },
   "activeContinuation": {
+    "dec04OhioFullYearW2ProtectedEstimate": {
+      "hostedSource": "d10b020fef15b26860fc60142d6d2151f445861b",
+      "hostedDeploymentId": "dpl_5oEb14TC1tEADxySuwjZv5rFZRwe",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-oh-full-year-w2-protected/oh-preview-result.json",
+      "hostedReceiptSha256": "ecbcc6d7283f1defbb274fbf9a92a0c7f2cb062e76d0d72092160d33a02068d0",
+      "selfHostedReceipt": ".local/upgrade-evidence/dec03-oh-2026-full-year-w2-browser/green-browser/receipt.json",
+      "selfHostedReceiptSha256": "594e454763a99962d75952fcc391c809653fbc325a5f82303f5dbbaf7e28eae8",
+      "result": "The protected stock Preview matched the earlier self-host estimate for a fictional single full-year Ohio resident outside a taxing school district. Both used browser-only fictional prerequisites and the ordinary W-2 upload and confirmation path. The actual December date held the estimate. At a simulated March 2, 2027, the draft reopened 932 in Ohio tax, 1000 withholding and 68 overpaid. The W-2 original hash matched after reopening, editing the employer source held the estimate and both filing routes stayed closed. Hosted workspace metadata was redacted. The synthetic return was removed and the session signed out.",
+      "open": "The Ohio 2026 booklet is marked draft. Final state comparison and independent human tax review remain pending."
+    },
     "dec04PaPartYearStockRehearsal": {
       "hostedSource": "d10b020fef15b26860fc60142d6d2151f445861b",
       "hostedDeploymentId": "dpl_5oEb14TC1tEADxySuwjZv5rFZRwe",

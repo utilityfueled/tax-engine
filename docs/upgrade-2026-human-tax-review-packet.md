@@ -91,6 +91,15 @@ under `dec04PaPartYearStockRehearsal`. Confirm each reporting line once the fina
 2026 return and instructions are available. [Pennsylvania part-year rules](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) ·
 [2026 Form REV-413(I)](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3).
 
+For the single full-year Ohio worker outside a taxing school district, use
+the original W-2 and account facts in the receipts recorded under
+`dec04OhioFullYearW2ProtectedEstimate` in the [checkpoint](upgrade-2026-checkpoint.json).
+Independently apply the personal exemption and enacted 2026 rate, calculate
+tax and reconcile withheld amounts, and check which annual facts are needed
+before displaying the estimate. Compare with the reopened hosted and self-host
+drafts. [Enacted Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025) ·
+[Draft 2026 Ohio instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
+
 For the single senior with a fully taxable employer pension and Social
 Security, independently reconcile both original statements, the whole-dollar
 benefits worksheet, combined withholding, the age and enhanced deductions and

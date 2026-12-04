@@ -111,11 +111,21 @@ worldwide Schedule SP income, $1,197 tax and withholding, and $0 due or
 overpaid. Editing a confirmed source withdrew the estimate. Both filing routes
 stayed closed. Pennsylvania still lists the 2025 PA-40. [Part-year sourcing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) · [Pennsylvania form listing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax)
 
+A single full-year Ohio resident outside a taxing school district reopened
+the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
+optimized self-host run. The test prefilled fictional identity and unconfirmed
+background facts, then uploaded the W-2 and confirmed the employer, payroll and
+account records in the app. December 4 held the estimate. With the browser set
+to March 2, 2027, the reopened draft showed $932 tax, $1,000 withholding and
+$68 overpaid. The original W-2 matched, changing the employer source held the
+estimate, and both filing routes stayed closed. The 2026 Ohio booklet remains
+a draft. [Enacted Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025) · [Draft Ohio instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
 | Protected hosted paper rehearsal | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Preserve the receipts for a future filing evaluation. Public filing copies remain unavailable. |
-| Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from physical W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency cases reopened with actual uploaded W-2s. Selected 2025 state family packets also reopened. | Both final 2026 state packets and independent review. |
+| Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency drafts reopened on self-host. The full-year Ohio single worker also reopened on protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
 | Release and AI | All 21 local release checks passed on `777ae51a5`, including 34,470 unit tests, 88.77% branch coverage, 676 Chromium cases and two registry audits with zero findings. The same revision's ARM64 image passed paper, recovery, archive import and scanning. | Current native AMD64 evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
 
 The combined release run retained 101 documented unit skips and five documented
