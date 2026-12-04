@@ -61,8 +61,17 @@ export function startPAResidentPension(input: TaxYearInput): PARetirementSources
 
 /** Bind the plan and the taxpayer's withholding confirmation to the displayed statement. */
 export function confirmPAResidentPension(input: TaxYearInput, source: PARetirementSources): PARetirementSources {
+  return bindPAResidentPension(input, source, readPAResidentPensionWithholding(input));
+}
+
+/** The separate 2026 estimate's engine validates no state/local rows and exact qualification. */
+export function bindPA2026PensionEstimateSource(input: TaxYearInput, source: PARetirementSources): PARetirementSources {
+  if (input.taxpayer.taxYear !== 2026) throw new Error("Use the actual 2026 employer pension.");
+  return bindPAResidentPension(input, source, "");
+}
+
+function bindPAResidentPension(input: TaxYearInput, source: PARetirementSources, amount: string | undefined): PARetirementSources {
   const [original] = input.form1099R ?? [], [row] = source.statements;
-  const amount = readPAResidentPensionWithholding(input);
   if (amount === undefined || !row ||
       !paPensionQuestions.every(question => question.keys.every(key => row.qualification[key] === true))) {
     throw new Error("Check the qualifying plan records and the state boxes on your current Code 7 Form 1099-R.");

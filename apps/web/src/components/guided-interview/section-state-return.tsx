@@ -162,6 +162,7 @@ export function SectionStateReturn({
   commuterEstimate,
   retireeSchoolDistrict,
   retireeEstimate,
+  paRetirementEstimate,
   data,
   guidedPreview,
   onDataChange,
@@ -178,6 +179,7 @@ export function SectionStateReturn({
   commuterEstimate?: React.ReactNode;
   retireeSchoolDistrict?: React.ReactNode;
   retireeEstimate?: React.ReactNode;
+  paRetirementEstimate?: React.ReactNode;
   originalInput?: TaxYearInput | null;
   ordinaryOriginalInput?: TaxYearInput | null;
   primaryName?: import('@/lib/guided-pa-ordinary-return-facts').GuidedPAPrimaryName;
@@ -325,6 +327,7 @@ export function SectionStateReturn({
           {(['paResidencySources','paReciprocitySources','paOrdinaryReturnFacts','paOrdinaryReturnCompletionSources']as const).filter(key=>current[key]!==undefined).map(key=><div key={key}><p>Retained {key} must be reviewed against the married household choice. It has not been discarded.</p><button type="button" onClick={()=>{const next={...current};delete next[key];onDataChange(next);}}>Remove reviewed conflicting {key}</button></div>)}
         </>:stateCode === "PA" && <>
           {commuterEstimate}
+          {paRetirementEstimate}
           <PAResidencyDetails originalInput={originalInput ?? null} data={current.paResidencySources}
             onChange={paResidencySources => onDataChange({...current, paResidencySources,
               ...(current.paReciprocitySources ? {paReciprocitySources:{...current.paReciprocitySources,sourceFactsConfirmed:null}} : {})})} />

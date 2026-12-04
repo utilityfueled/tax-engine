@@ -57,12 +57,13 @@ export function reconcileRetirementOriginalBoxes(year: 2025 | 2026, text: (rect:
 }
 
 export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowState, proof: GuidedEmployerPension,
-  ohioStateBoxes?: PensionCopyBStateBoxes) {
+  ohioStateBoxes?: PensionCopyBStateBoxes, uncorrected2026 = false) {
   const year = state.taxYear, row = state.sectionData["income-retirement"]?.entries[0];
   const ssn = state.sectionData["personal-info"]?.ssn?.replace(/\D/gu, "");
   if ((year !== 2025 && year !== 2026) || !row || !proof.recipientName || !proof.recipientTinLast4 || !ssn || !file.size || file.size > MAX_PENSION_COPY_B_BYTES) throw new Error(mismatch);
   const paStateBoxes = readPARetireePensionStateBoxes(state, proof);
   if ((hasPARetireePensionStateBoxes(state) && !paStateBoxes) ||
+      (uncorrected2026 && year !== 2026) ||
       (ohioStateBoxes && (year !== 2026 || state.segmentation.stateCode !== 'OH' || row.state !== 'OH'))) throw new Error(mismatch);
   const firstStateBoxes = ohioStateBoxes ?? paStateBoxes;
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -131,7 +132,7 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
         return pixels.some((value,index) => index%4===0 && value<140 && pixels[index+1]<140 && pixels[index+2]<140);
       };
       reconcileRetirementOriginalBoxes(year, field, hasInteriorInk, firstStateBoxes);
-      if (ohioStateBoxes && checked(244.8, 757.75)) throw new Error(mismatch);
+      if ((ohioStateBoxes || uncorrected2026) && checked(244.8, 757.75)) throw new Error(mismatch);
       const ira = year===2025 ? checked(377.3,529.501) : checked(364.4,556.501);
       const row2b = year===2025 ? 664.5 : 670.501;
       if (ira !== row.isIraSepSimple || checked(374.8,row2b) !== row.taxableAmountNotDetermined ||

@@ -1547,6 +1547,7 @@ export interface StateReturnData {
   ohioSeniorRetireeDistrict?: OhioSeniorRetireeDistrictDraft;
   ohio2026SchoolSources?: Ohio2026SchoolDraft;
   ohio2026OrdinaryEmployment?: Ohio2026OrdinaryEmploymentDraft;
+  pa2026RetirementEstimate?: import('./guided-pa-2026-retirement').PA2026RetirementEstimateDraft;
   ohio2026Retirement?: import('./guided-ohio-2026-retirement').Ohio2026RetirementReviewDraft;
   ohioReciprocalWages?: OhioReciprocalWagesDraft;
   paResidencySources?: PAResidencySources;

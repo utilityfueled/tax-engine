@@ -21,13 +21,33 @@ export interface PARetirementSourcesResult{
 const planTypes=new Set(['employer_401a_defined_contribution','employer_401a_defined_benefit']);
 // Plan-eligibility answers that do not change a Code 1/2 cost-recovery amount once the exclusion is answered away.
 const eligibilityOnlyAnswers=new Set(['eligiblePlanConfirmed','writtenPlanConfirmed','separationOldAgeLongServiceBenefitsConfirmed','recurringOrLumpSumRetirementBenefitConfirmed','recurringLifetimePaymentsAvailableConfirmed','noPreretirementDistributionsExceptPermittedContributionsOrDisabilityConfirmed','retirementAgeAndServiceConditionsMetConfirmed','noReturnToServiceWithSponsoringEmployerConfirmed']);
-export function calculatePARetirementSources(input:TaxYearInput,raw:unknown,residency:{status:PAResidencyStatus;residentPeriods?:ReadonlyArray<{from:number;through:number}>}):PARetirementSourcesResult{
+type RetirementResidency = { status: PAResidencyStatus; residentPeriods?: ReadonlyArray<{ from: number; through: number }> };
+
+export function calculatePARetirementSources(input: TaxYearInput, raw: unknown, residency: RetirementResidency): PARetirementSourcesResult {
+ return calculateRetirementSources(input, raw, residency, 2025);
+}
+
+/** Only eligibility for the independently scoped 2026 estimate. No PA-40 lines or settlement. */
+export function calculatePA2026ExcludedPensionForEstimate(input: TaxYearInput, raw: unknown): PARetirementSourcesResult {
+ const original = input.form1099R?.[0];
+ if (input.taxpayer.taxYear !== 2026 || input.taxpayer.filingStatus !== 'single' || input.taxpayer.stateResidency !== 'full-year' ||
+     input.taxpayer.dependents.length || input.w2s.length || input.form1099R?.length !== 1 || !original ||
+     original.distributionCode !== '7' || original.state !== undefined || [original.stateWithheld, original.stateTaxWithheld,
+       original.stateDistribution, original.localTaxWithheld].some(amount => !/^0+(?:\.0+)?$/u.test(amount ?? ''))) {
+  return fail('the 2026 estimate requires one actual full-year resident Code 7 employer pension with no state or local original amounts');
+ }
+ const result = calculateRetirementSources(input, raw, { status: 'resident' }, 2026);
+ if (!result.excludedEligibleRetirement.gt(0)) return fail('the 2026 estimate requires positive actual excluded retirement benefits');
+ return result;
+}
+
+function calculateRetirementSources(input: TaxYearInput, raw: unknown, residency: RetirementResidency, supportedYear: 2025 | 2026): PARetirementSourcesResult {
  const Money=Decimal.clone({precision:ordinarySourcePrecision(input.form1099R,raw),rounding:Decimal.ROUND_HALF_UP});
  const amount=(value:unknown):Decimal=>{if(typeof value!=='string'||!/^\d+(\.\d+)?$/.test(value))return fail('actual nonnegative amount is required; unknown is not zero');const n=new Money(value);if(!n.isFinite())return fail('nonfinite actual source amount');return n;};
  const zero=()=>new Decimal(0),originals=input.form1099R??[];
  if(raw===undefined&&!originals.length)return {excludedEligibleRetirement:zero(),paTaxableCompensation:zero(),spEligibilityIncome:zero(),paWithholding:zero(),excludedNonPARetirement:zero(),actualWithholdingSources:[],sourceCommitment:'',lines:[]};
  const source=PARetirementSourcesSchema.parse(raw),year=input.taxpayer.taxYear,person=input.taxpayer.primary;
- if(year!==2025||source.sourceTaxYear!==year||source.sourceFactsConfirmed!==true||source.allOriginalRetirementStatementsIncludedConfirmed!==true)return fail('complete actual2025 source confirmations required');ref(source.sourceReference);
+ if(year!==supportedYear||source.sourceTaxYear!==year||source.sourceFactsConfirmed!==true||source.allOriginalRetirementStatementsIncludedConfirmed!==true)return fail('complete actual'+supportedYear+' source confirmations required');ref(source.sourceReference);
  if(input.taxpayer.spouse||['married_filing_jointly','married_filing_separately'].includes(input.taxpayer.filingStatus))return fail('actual primary unmarried method required');
  // PA-40 IN 2025 p.42: resident-period receipts are taxed from all sources, nonresident-period receipts only from PA sources.
  const periods=residency.residentPeriods??[];

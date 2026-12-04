@@ -51,6 +51,7 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain(row[3]);
     }
     expect(html).toContain("IT NRC draft credit work covers selected part-year and nonresident cases.");
+    expect(html).toContain("Eligible single full-year residents with an excluded employer pension and Social Security can review a separate completed-year estimate if their records show no state or local withholding.");
     expect(html).toContain("traditional school district levy before credits");
     expect(html).toContain("separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027");
   });

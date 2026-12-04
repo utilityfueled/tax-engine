@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { TaxYearInput } from "@/models/inputs";
+import type { PARetirementSources } from "@/models/pa-retirement-sources";
 import type { PAResidencySources } from "@/models/pa-residency";
 import { confirmPAResidentPension, paPensionQuestions, readBoundPAPensionWithholding, readPAResidentPensionWithholding,
   startPAResidentPension } from "@/lib/guided-pa-resident-pension";
@@ -48,13 +49,12 @@ export function PAResidentRetirementDetails({ input, data, update }: {
   </> : null;
   const source = data.retirementSources ?? startPAResidentPension(input);
   if (source.statements.length !== 1) return null;
-  const [row] = source.statements, q = row.qualification;
+  const [row] = source.statements;
   const withholding = paWithholding ? readBoundPAPensionWithholding(input, row, paWithholding) : null;
   function change(patch: Partial<typeof row>) {
     setMessage("");
     update({ retirementSources: { ...source, sourceFactsConfirmed: null, statements: [{ ...row, ...patch, sourceFactsConfirmed: null }] } });
   }
-  function qualification(patch: Partial<typeof q>) { change({ qualification: { ...q, ...patch } }); }
   function confirmWithholding(patch: Partial<typeof row.withholding>) {
     if (withholding) change({ original: structuredClone(original), withholding: { ...withholding, ...patch } });
   }
@@ -62,25 +62,7 @@ export function PAResidentRetirementDetails({ input, data, update }: {
     <p>{original.payer} · Account {original.accountReference} · 1099-R gross distribution ${original.grossDistribution}</p>
     {pensionAndSocialSecurity && <p>Pennsylvania excludes your employer pension if you retired after meeting the eligible plan’s requirements.
       If the plan does not qualify, review the distribution for Pennsylvania tax before deciding whether to file.</p>}
-    <TextFact label="1099-R statement reference" value={row.sourceReference} onChange={sourceReference => change({ sourceReference })} />
-    <label>Employer plan type <select value={q.planType} onChange={e => qualification({ planType: e.target.value as typeof q.planType })}>
-      <option value="">Choose from the plan</option><option value="employer_401a_defined_benefit">Qualified defined benefit plan</option>
-      <option value="employer_401a_defined_contribution">Qualified defined contribution plan</option></select></label>
-    <TextFact label="Written plan document reference" value={q.planSource.sourceReference} onChange={sourceReference => qualification({ planSource: { sourceReference } })} />
-    <TextFact label="Plan administrator contribution history reference" value={q.administrator.sourceReference} onChange={sourceReference => qualification({ administrator: { sourceReference } })} />
-    <TextFact label="Former sponsoring employer name" value={q.formerEmployer.name} onChange={name => qualification({ formerEmployer: { ...q.formerEmployer, name } })} />
-    <TextFact label="Former sponsoring employer EIN" value={q.formerEmployer.ein} onChange={ein => qualification({ formerEmployer: { ...q.formerEmployer, ein } })} />
-    <TextFact label="Retirement or separation record reference" value={q.formerEmployer.sourceReference} onChange={sourceReference => qualification({ formerEmployer: { ...q.formerEmployer, sourceReference } })} />
-    <label>Plan retirement age <input type="number" min="1" max="120" step="1" value={q.normalRetirementAge ?? ""}
-      onChange={e => qualification({ normalRetirementAge: e.target.value === "" ? null : Number(e.target.value) })} /></label>
-    <TextFact label="Date you retired from the plan sponsor" type="date" value={q.actualRetirementDate} onChange={actualRetirementDate => qualification({ actualRetirementDate })} />
-    <TextFact label="Date of your first pension payment in 2025" type="date" value={q.distributionDate} onChange={distributionDate => qualification({ distributionDate })} />
-    <TextFact label="Total Pennsylvania employee contributions" value={q.paEmployeeContributions} onChange={paEmployeeContributions => qualification({ paEmployeeContributions })} />
-    <TextFact label="Previously recovered contributions" value={q.priorRecoveredContributions} onChange={priorRecoveredContributions => qualification({ priorRecoveredContributions })} />
-    {paPensionQuestions.map(({ label, keys }) => <BooleanFact key={keys[0]}
-      label={withholding && keys[0] === "allOriginalBoxesKnownConfirmed" ? "I checked every box against my current, uncorrected 1099-R. It shows only the Pennsylvania state entry and no local entry." : label}
-      value={keys.every(k => q[k] === q[keys[0]]) ? q[keys[0]] : null}
-      onChange={answer => qualification(Object.fromEntries(keys.map(key => [key, answer])))} />)}
+    <PAPensionQualificationFields row={row} change={change} year={2025} hasPennsylvaniaWithholding={!!withholding} />
     {withholding && <>
       <p>1099-R Box 14 shows ${paWithholding} for Pennsylvania. PA-40 line 13 uses the actual withholding. Attach a copy of the 1099-R to a paper return.</p>
       <TextFact label="Payer record showing Pennsylvania withholding was paid" value={withholding.sourceReference}
@@ -103,5 +85,35 @@ export function PAResidentRetirementDetails({ input, data, update }: {
     {pensionAndSocialSecurity && hasConfirmedExcludedRetirement(input, data) &&
       <p role="status">Pennsylvania excludes your confirmed pension and Social Security benefits from taxable income.
         If you had no other Pennsylvania taxable income, no loss, and no Pennsylvania tax payment to recover, no 2025 Pennsylvania income tax return is required.</p>}
+  </>;
+}
+
+type PensionRow = PARetirementSources['statements'][number];
+
+export function PAPensionQualificationFields({ row, change, year, hasPennsylvaniaWithholding = false }: {
+  row: PensionRow; change: (patch: Partial<PensionRow>) => void; year: 2025 | 2026; hasPennsylvaniaWithholding?: boolean;
+}) {
+  const q = row.qualification;
+  function qualification(patch: Partial<typeof q>) { change({ qualification: { ...q, ...patch } }); }
+  return <>
+    <TextFact label="1099-R statement reference" value={row.sourceReference} onChange={sourceReference => change({ sourceReference })} />
+    <label>Employer plan type <select value={q.planType} onChange={e => qualification({ planType: e.target.value as typeof q.planType })}>
+      <option value="">Choose from the plan</option><option value="employer_401a_defined_benefit">Qualified defined benefit plan</option>
+      <option value="employer_401a_defined_contribution">Qualified defined contribution plan</option></select></label>
+    <TextFact label="Written plan document reference" value={q.planSource.sourceReference} onChange={sourceReference => qualification({ planSource: { sourceReference } })} />
+    <TextFact label="Plan administrator contribution history reference" value={q.administrator.sourceReference} onChange={sourceReference => qualification({ administrator: { sourceReference } })} />
+    <TextFact label="Former sponsoring employer name" value={q.formerEmployer.name} onChange={name => qualification({ formerEmployer: { ...q.formerEmployer, name } })} />
+    <TextFact label="Former sponsoring employer EIN" value={q.formerEmployer.ein} onChange={ein => qualification({ formerEmployer: { ...q.formerEmployer, ein } })} />
+    <TextFact label="Retirement or separation record reference" value={q.formerEmployer.sourceReference} onChange={sourceReference => qualification({ formerEmployer: { ...q.formerEmployer, sourceReference } })} />
+    <label>Plan retirement age <input type="number" min="1" max="120" step="1" value={q.normalRetirementAge ?? ""}
+      onChange={e => qualification({ normalRetirementAge: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+    <TextFact label="Date you retired from the plan sponsor" type="date" value={q.actualRetirementDate} onChange={actualRetirementDate => qualification({ actualRetirementDate })} />
+    <TextFact label={`Date of your first pension payment in ${year}`} type="date" value={q.distributionDate} onChange={distributionDate => qualification({ distributionDate })} />
+    <TextFact label="Total Pennsylvania employee contributions" value={q.paEmployeeContributions} onChange={paEmployeeContributions => qualification({ paEmployeeContributions })} />
+    <TextFact label="Previously recovered contributions" value={q.priorRecoveredContributions} onChange={priorRecoveredContributions => qualification({ priorRecoveredContributions })} />
+    {paPensionQuestions.map(({ label, keys }) => <BooleanFact key={keys[0]}
+      label={hasPennsylvaniaWithholding && keys[0] === "allOriginalBoxesKnownConfirmed" ? "I checked every box against my current, uncorrected 1099-R. It shows only the Pennsylvania state entry and no local entry." : label}
+      value={keys.every(k => q[k] === q[keys[0]]) ? q[keys[0]] : null}
+      onChange={answer => qualification(Object.fromEntries(keys.map(key => [key, answer])))} />)}
   </>;
 }

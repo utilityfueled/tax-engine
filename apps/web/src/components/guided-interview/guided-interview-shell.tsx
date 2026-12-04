@@ -123,6 +123,8 @@ import { SectionPayments } from "./section-payments";
 import { SectionReview } from "./section-review";
 import { SeniorRetireePaperSourceDetails } from "./senior-retiree-paper-source-details";
 import { OhioSeniorRetireeDistrictDetails } from "./ohio-senior-retiree-district-details";
+import { PA2026RetirementEstimate } from "./pa-2026-retirement-estimate";
+import { hasGuidedPA2026Retirement } from "@/lib/guided-pa-2026-retirement";
 import { Ohio2026RetireeEstimate } from "./ohio-2026-retiree-estimate";
 import { hasGuidedOhio2026Retirement } from "@/lib/guided-ohio-2026-retirement";
 import { hasGuidedSingleSeniorRetiree } from "@/lib/guided-single-senior-retiree";
@@ -855,6 +857,11 @@ function SectionContent({
           currentWorkspaceId={workspace.storageMode === "local-browser" ? workspace.id : undefined}
           commuterEstimate={state.segmentation.stateCode === "PA" && state.taxYear === 2026 && state.segmentation.filingStatus === "single" ?
             <PACommuterEstimate state={state} hasAnnualDocuments={workspace.documents.length > 0} onChange={data => onStateChange(updateSectionData(state, "state-return", data))} /> : undefined}
+          paRetirementEstimate={hasGuidedPA2026Retirement(state) &&
+            (workspace.returnSummary.targetTaxYear == null || workspace.returnSummary.targetTaxYear === 2026) ?
+            <PA2026RetirementEstimate state={state} documents={workspace.documents} cacheId={documentCacheWorkspaceId ?? null}
+              onChange={pa2026RetirementEstimate => onStateChange(updateSectionData(state, "state-return",
+                { ...emptyStateReturnData, ...stateData, pa2026RetirementEstimate }))} /> : undefined}
           retireeEstimate={hasGuidedOhio2026Retirement(state) &&
             (workspace.returnSummary.targetTaxYear == null || workspace.returnSummary.targetTaxYear === 2026) ?
             <Ohio2026RetireeEstimate state={state} documents={workspace.documents} cacheId={documentCacheWorkspaceId ?? null}

@@ -1,0 +1,43 @@
+form: "PA 2026 full-year resident excluded retirement estimate"
+fullName: "Completed-year, state-only 2026 Pennsylvania estimate for one eligible employer pension and one Social Security retirement statement"
+taxYear: 2026
+reference: "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.6.html"
+status: incomplete
+filingQualified: false
+notes: |
+  Official authorities reviewed December 3, 2026. Article III section 301(d)(iii) of the Tax Reform Code
+  excludes commonly recognized retirement benefits after retirement from service upon meeting age
+  or service requirements. 61 Pa. Code 101.6(c)(3) excludes federal old-age insurance benefits.
+  61 Pa. Code 101.6(c)(8)(iii)(A)(I) applies the retirement age or service rule. Department of Revenue
+  Gross Compensation guidance confirms both exclusions and describes qualifying written employer
+  plans. The Department's official PIT page still links the 2025 PA-40. The 2026 REV-413 (I) is
+  estimated-payment guidance and does not establish final 2026 return forms. The estimate
+  does not assign PA-40 lines or determine whether the taxpayer should file.
+sources:
+  - "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1971/0/0002..HTM (Tax Reform Code of 1971, Article III, section 301(d)(iii))"
+  - "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.6.html (61 Pa. Code 101.6(c)(3), (8)(iii)(A)(I))"
+  - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+  - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"
+lines:
+  - line: "guided-retirement-estimate"
+    description: "Save and reopen the narrowly scoped completed-year Pennsylvania estimate"
+    formula: |
+      For one single full-year domiciliary with no other permanent home and one current Code 7
+      recurring ordinary former-employer pension from a documented eligible age-based plan and one
+      own Title II current-year retirement SSA-1099, both excluded sources yield $0 Pennsylvania
+      taxable income and $0 Pennsylvania income tax. Require both genuine current original PDFs
+      and independently confirmed plan, identity, owner, age/service and payment chronology, as
+      applicable. Reject unknown, missing, replaced or extra current originals. Require an actual
+      review date from January 1, 2027 through the current civil date, and explicit actual annual
+      review of no other Pennsylvania income, losses, payments, use tax, credits, outstanding or
+      already-filed returns. In this method the original 1099-R has no state/local row or amounts.
+      State withholding or other settlements require a separate method. No PDF or submission.
+    testRef: "tests/apps/web/pa-2026-retirement-estimate.test.tsx::saves and reopens the 2026 Pennsylvania excluded-retirement estimate"
+  - line: "legacy-hold"
+    description: "The existing 2025 method retains its own year and the scoped estimate rejects other retirement paths"
+    formula: "A completed-year estimate cannot change the method year, substitute Code 7 for actual eligibility, or include positive withholding."
+    testRef: "tests/engine/state/pa-2026-retirement-estimate.test.ts::keeps the 2025 method closed to 2026 and holds uncertain pension or payment records"
+  - line: "guided-retirement-estimate-navigation"
+    description: "An original check cannot save over newer Guided facts"
+    formula: "A confirmation awaiting original custody is discarded when the State Return section closes. Any later interview changes remain in the saved draft."
+    testRef: "tests/apps/web/pa-2026-retirement-estimate.test.tsx::preserves a later Guided edit when pending pension custody resolves after leaving State Return"

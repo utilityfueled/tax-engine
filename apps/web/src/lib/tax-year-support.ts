@@ -7,7 +7,8 @@ const guidedSourceDescriptions2026 = [
   ],
   [
     "Pennsylvania",
-    "In the guided return, record and confirm an inventory showing no qualifying children for the earned income credit (EIC). Eligible single full-year residents, part-year residents and nonresidents with confirmed records can preview Pennsylvania taxable income and state tax after year end.",
+    "In the guided return, record and confirm an inventory showing no qualifying children for the earned income credit (EIC). Eligible single full-year residents, part-year residents and nonresidents with confirmed records can preview Pennsylvania taxable income and state tax after year end. " +
+      "Eligible single full-year residents with an excluded employer pension and Social Security can review a separate completed-year estimate if their records show no state or local withholding.",
     "PA-40 draft methods under review for full-year resident, part-year resident and nonresident returns, including selected ordinary wage, bank-interest and ordinary dividend scenarios.",
   ],
   [
