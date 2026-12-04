@@ -38,7 +38,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03CurrentIntegratedRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03RetirementAndMarketplaceIntegratedRelease",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -72,7 +72,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "8039a9ecfac953afd1245faca46d547326888105",
+    "applicationCommit": "14302793eeedaec84de316156e56833e28316cee",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -511,6 +511,39 @@
     ]
   },
   "activeContinuation": {
+    "dec03RetirementAndMarketplaceIntegratedRelease": {
+      "source": "14302793eeedaec84de316156e56833e28316cee",
+      "previousCandidate": "8039a9ecfac953afd1245faca46d547326888105",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/14302793eeedaec84de316156e56833e28316cee/schedule.log",
+      "open": "The frozen 21-check release run is underway on dedicated loopback port 43221 under the same test, privacy and coverage settings. Deployed hosted and native evidence remain separate."
+    },
+    "dec03OneW2CorrectedSelfHostPaperRehearsal": {
+      "source": "7232eb4310064ff7ed9d0f83f7871214b4327322",
+      "result": "Optimized self-host normal upload, confirmation and reopening printed two Form 1040 pages, original W-2 Copy B and the applicable voucher. All three outcomes at $35,000 wages and $2,023 tax were verified. The $23 return restored into an empty browser. Direct deposit on the $477 return and empty zero-settlement fields were verified. Stock access returned 404.",
+      "receipt": ".local/upgrade-evidence/dec03-combined-release/local-paper-7232eb4310064ff7ed9d0f83f7871214b4327322/receipt.json",
+      "receiptSha256": "265835e3f58d6e2a873b11bb8ed02bff148d11aab6e29bf652135f2845a6cdbe",
+      "nativePriorFailure": "https://github.com/utilityfueled/tax-engine/actions/runs/47248749924",
+      "nativeCorrectedRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47256885248",
+      "open": "Prior ARM64 failed on the obsolete zero-balance locator. Corrected runs were queued on both architectures at recording. Publisher identification, acceptable paper forms and voucher, independent review and final IRS general instructions are still needed."
+    },
+    "dec03PennsylvaniaRetirementCompletedEstimate": {
+      "source": "6501e65725b4ce30cac21c810a8d758a75878542",
+      "testResult": "45 focused tests, web typecheck, 11,503 spec references and scoped lint with one existing warning. A separate Guided test failed on stale saving after State Return navigation, then passed after the lifetime fix. Ohio's corresponding fix at 145105278 passed 17 focused tests.",
+      "result": "Optimized self-host build p5h7Wuv58CRm565UewzaQ predates the navigation fix. On a simulated completed-year date the taxpayer uploaded fictional original Copy B and SSA-1099, checked that the earlier date and wrong Medicare amount held the estimate, and reopened $31,000 excluded employer pension, $18,000 excluded Social Security, zero state taxable income and zero Pennsylvania tax. An edited domicile held the saved estimate.",
+      "receipt": ".local/upgrade-evidence/dec03-pa-2026-retiree-estimate/receipt.json",
+      "receiptSha256": "91b2d5e237a64511e55622f8f6824e5089dfdde5b2a113d450c16248a4c91da6",
+      "authority": "https://www.pacodeandbulletin.gov/secure/pacode/data/061/chapter101/s101.6.html",
+      "open": "Final Pennsylvania forms, independent tax qualification and current protected hosted evidence remain open."
+    },
+    "dec03Marketplace2026Original": {
+      "source": "14302793eeedaec84de316156e56833e28316cee",
+      "testResult": "Root reran 20 focused tests, web typecheck, scoped lint with existing warnings and all 11,504 spec references. The isolated candidate passed 35 checks and demonstrated the old-workspace and unmounted-review regression before the fix.",
+      "result": "Optimized self-host build RgAveRS6BheNwoWpr-xNc ran the application patch with the navigation fix. A fictional single worker uploaded both originals and manually supplied each of 12 months without seeded tax facts. Guided and Advanced reopened $30,120 wages, $1,435 income tax, $1,800 withheld and $1,870 excess advance premium credit repayment. Original digests matched. Removing the statement held the estimate and both filing routes stayed closed.",
+      "receipt": ".local/upgrade-evidence/dec03-2026-marketplace-original/optimized-stock-final/receipt.json",
+      "receiptSha256": "4b69e80f29d59dbeac6c4e3300c9fe43386610d7d5290eb5f2afc2082b121c47",
+      "authority": "https://www.irs.gov/pub/irs-pdf/f1095a.pdf",
+      "open": "Final Form 8962 and instructions, signed-in hosted browser replay, deployed protected evidence and independent review remain pending."
+    },
     "dec03CurrentIntegratedRelease": {
       "source": "8039a9ecfac953afd1245faca46d547326888105",
       "previousExactUnit": "afdb14077 reported 34,433 passed, 101 skipped and one failure. Its timing opt-in regression still expected the old static URL expression. The new test exercises the actual environment construction for default managed, custom managed and fixed external loopback ports and retains the exact safe opt-in boundary.",
