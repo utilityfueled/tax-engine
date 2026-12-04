@@ -15,6 +15,7 @@ the latest application revision, exact-source runs and open dependencies. The
 
 ## Evidence by taxpayer and distribution
 
+- On `91f0158e5`, the native ARM64 release image exported and independently imported into a fresh Podman store. The 476,780,544-byte archive, image identity and imported configuration matched. The stock app and PostgreSQL were healthy, all three protected routes returned HTTP 404, and the guest and import scratch were removed.
 - The Advanced 2026 Form 1040 summary labels its amounts as an estimate. Signing and attachment guidance stays in a closed section for use after approval. On `dd33ec8ab`, all 60 focused tests, web types and 11,493 spec references passed.
 - The joint wage-and-dividend estimate is now described on Help and Tax Year Support. On `d97eba5ca`, 25 focused checks and all 11,488 spec references passed. The pages explain that the dated estimate uses two original records and the standard deduction. Public 2026 calculation, review PDFs and filing stay gated outside the supported estimates.
 - The managed browser runner now uses a dedicated loopback port for parallel release checks. On `c42b65276`, 38 focused tests passed and an optimized Chromium smoke run passed on port 55858. The full audit-bound browser suite on 43217 is in progress. The Ohio original and reopened school payment cases passed separately on `91f0158e5`, preserving every assertion and the existing deadlines.

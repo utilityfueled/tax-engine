@@ -512,6 +512,11 @@
       "appDisclosureCommit": "d97eba5ca",
       "runnerCommit": "c42b6527606d2564f354334d09c46e89eb142a61",
       "ohioPaymentTestCommit": "91f0158e5da2bad1ec82a38ae66ebf399aeb1c01",
+      "pennsylvaniaPacketTestCommit": "938e00be7",
+      "pennsylvaniaPacketTestResult": "21 focused PDF tests and all 11,493 spec references passed. The original and reopened cases use unique return fixture caches and retain every existing assertion and deadline.",
+      "nativeSingleW2Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47248749924",
+      "nativeSingleW2WorkflowSource": "da6ef7fff",
+      "nativeSingleW2WorkflowObserved": "Queued on the standard native x86_64 and AArch64 runners. No pass recorded yet.",
       "federalEstimateDisclosureCommit": "dd33ec8ab3754a268cc964250d75a834d0fd516b",
       "federalEstimateDisclosureResult": "60 focused tests, web types and 11,493 spec references passed. The 2026 Form 1040 estimate keeps signing and attachment guidance behind a closed disclosure for use after review. It retains the source amounts and annual filing hold.",
       "federalEstimateDisclosureReceipt": ".local/upgrade-evidence/dec03-ordinary-2026-filing-copy-label/green-details.log",
@@ -527,7 +532,17 @@
       "nativeSource": "0679d832ad5b1d7455f2a4da52a0e422269f38c6",
       "nativeManifest": ".local/upgrade-evidence/dec03-native-archive-0679/manifest.json",
       "nativeManifestSha256": "c08db276cb264361e13eca0acb8d61b51d447a4f987af51d3cb4a6be561a7a7c",
-      "nativeResult": "Actual ARM64 Chromium, physical positions, exact originals, encrypted restore, stock route holds, application image scanner and cleanup passed. Release archive import verifier was not reached."
+      "nativeResult": "Actual ARM64 Chromium, physical positions, exact originals, encrypted restore, stock route holds, application image scanner and cleanup passed. Release archive import verifier was not reached.",
+      "nativeArchiveImport": {
+        "source": "91f0158e5da2bad1ec82a38ae66ebf399aeb1c01",
+        "manifest": ".local/upgrade-evidence/dec03-native-archive-91f/manifest.json",
+        "manifestSha256": "368d4d7b01131202043c5cdba351a58aa2871f9360fbb50ec1b5b4d88ca042b4",
+        "buildId": "RDSHkqt4RTVLsUMAk7BeX",
+        "imageId": "sha256:656ba58c45f1835844151b476100609a72aa0dc2a7edd6eb2e1a502cf519f958",
+        "archiveSha256": "3e2fc35e52b56e6254a856e831fd4fe39bc5a491aedabe6a5957d3f53a29cafc",
+        "archiveBytes": 476780544,
+        "result": "Independent exact image export and load into a fresh local Podman store passed on native ARM64. Stock app and PostgreSQL healthy, three protected routes closed, owned resources and scratch removed, host socket metadata unchanged."
+      }
     },
     "dec03BlankMortgagePlaceholder": {
       "source": "3eab57bc6d22742031cb977c74f143674a84d84b",
