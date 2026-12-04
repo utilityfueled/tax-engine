@@ -1,5 +1,27 @@
 # External actions needed to finish the 2026 upgrade
 
+## December 4 experimental release gates
+
+The owner deferred official filing and the IRS software source code. The
+current review covers experimental estimates, saved drafts, review downloads
+and recovery. The final 2026 tax and earned income credit tables support the
+verified estimates. The IRS’s general Form 1040 and Form 8962 instruction PDFs
+still display 2025, Pennsylvania lists its 2025 PA-40 instructions, and Ohio
+lists its 2026 individual instructions as a draft. Independently review the
+applicable rules and expected amounts before qualifying annual review exports.
+[IRS tables](https://www.irs.gov/publications/p1040) ·
+[Form 1040 instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
+[Form 8962 instructions](https://www.irs.gov/pub/irs-pdf/i8962.pdf) ·
+[Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf) ·
+[Ohio draft status](https://tax.ohio.gov/individual/resources/individualincome)
+
+The application’s native AMD64 release rehearsal is still queued. The optional
+PostgreSQL package rollback ran on native AMD64 and established only the
+database candidate’s same-volume rollback. The final runtime scan still needs
+dispositions, and independent tax and AI reviews and the remaining hosted
+checks are open. [Application run](https://github.com/utilityfueled/tax-engine/actions/runs/47425372612) ·
+[Database rollback run](https://github.com/utilityfueled/tax-engine/actions/runs/47252177005)
+
 ## December 1 independent reviews
 
 A qualified tax reviewer is needed for the open interpretations and expected

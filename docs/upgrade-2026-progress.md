@@ -130,6 +130,30 @@ npm audits returned zero findings. The offline AI accounting and evaluation
 artifact check also passed, with 228 focused tests and no provider requests.
 [Dependency advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
 
+A 2026 head-of-household parent with one W-2 and one qualifying child can
+confirm and reopen the estimate when regular tax uses the entire child tax
+credit and the taxpayer still qualifies for earned income credit. In the
+synthetic $48,000 case on `9b4049764`, the app shows $2,511 regular tax,
+$2,200 child tax credit, $570 earned income credit, $1,000 withheld and
+$1,259 overpaid. The optimized self-hosted browser confirmed the uploaded Copy B,
+verified the original bytes after reopening and received HTTP 404 for the three
+filing blanks. The protected Preview produced the same amounts and original
+hash, recovered from a revision conflict during the ordinary save, and kept
+all filing blanks at 404 before and after reopening. The runner created an
+empty disposable workspace through the app API, then used the Guided interview
+for the return. It removed the test return and signed out.
+[Final tax and earned income credit tables](https://www.irs.gov/publications/p1040)
+
+The same credit combination is available to a 2026 married couple filing
+jointly with one W-2, one qualifying child and a spouse with no income. The
+Guided confirmation and reopen tests on `39bf931b4` show $55,000 wages,
+$2,283 regular tax, $2,200 child tax credit, $613 earned income credit,
+$1,000 withholding and $1,530 overpaid. The browser rehearsal for this case
+is pending. Fifty-two focused tests passed. The existing combined physical
+PDF test exceeded its 5-second limit on both the base and the new revision.
+Its four cases passed individually at the existing limit in a diagnostic run.
+[Final tax and earned income credit tables](https://www.irs.gov/publications/p1040)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
