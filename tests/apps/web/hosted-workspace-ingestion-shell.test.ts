@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialFlowState } from "../../../apps/web/src/lib/guided-interview-flow";
 import { sanitizeWorkspaceForHostedStorage } from "../../../apps/web/src/lib/hosted-privacy";
 import { HostedWorkspaceWriteRejectedError } from "../../../apps/web/src/lib/hosted-workspace-revision";
+import { parseUploadedDocumentText } from "../../../apps/web/src/lib/uploaded-document-detection";
 import { savePersistedWorkspace } from "../../../apps/web/src/lib/workspace-persistence";
 import { reconcileWorkspaceGuidedState } from "../../../apps/web/src/lib/workspace-guided-state";
 import { createWorkspaceRecord, getFutureYearSampleUploadMessage, ingestFilesIntoWorkspace, ingestHostedDocumentFiles } from "../../../apps/web/src/lib/workspace-storage";
@@ -85,6 +86,38 @@ describe("actual hosted ingestion shell compatibility", () => {
     expect(shell.seededReturn.interviewQueue).toEqual([wagesPrompt, withholdingPrompt]);
     expect(first(shell.documents)).toMatchObject({ kind: "w2", taxYear: 2025, matchedFixtureId: "irs-w2-2025", seededFactIds: ["wages", "withholding"] });
     expect(shell.enginePreview).toBeNull();
+  });
+
+  // Spec: spec/federal/workspace-guided-year.yaml#advanced-2026-w2-original.
+  it("stores a recognized 2026 W-2 locally before saving the hosted Advanced shell", async () => {
+    const durable = stubDurableOriginals();
+    const file = new File(["synthetic original bytes"], "actual-2026-advanced.pdf", { type: "application/pdf" });
+    const detectedDocument = parseUploadedDocumentText(
+      "2026 W-2\n1 Wages, tips, other comp. 2 Federal income tax withheld\n129800.00 12000.00", file.name,
+    );
+    expect(detectedDocument).toMatchObject({ kind: "w2", taxYear: 2026 });
+    const prepared = [{ name: file.name, size: file.size, detectedDocument }];
+    const fetchFn = fetchShell();
+    const persist = vi.fn(async (next: ReturnWorkspaceRecord) => {
+      expect(durable).toHaveLength(1);
+      return (await savePersistedWorkspace({ deploymentMode: "hosted", workspace: next, fetchFn })).workspace;
+    });
+    await expect(ingestHostedDocumentFiles(empty(), prepared, [file], browserCacheScope, persist))
+      .rejects.toThrow(/can't drive a 2025 return/u);
+    expect(durable).toEqual([]);
+    expect(persist).not.toHaveBeenCalled();
+
+    const selected = reconcileWorkspaceGuidedState(empty(), { ...initialFlowState, taxYear: 2026 });
+    const saved = await ingestHostedDocumentFiles(selected, prepared, [file], browserCacheScope, persist);
+    expect(saved.documents).toMatchObject([{ kind: "w2", taxYear: 2026, matchedFixtureId: null }]);
+    expect(first(durable).documentId).toBe(first(saved.documents).id);
+    expect(await first(durable).file.text()).toBe("synthetic original bytes");
+    expect(saved.enginePreview).toBeNull();
+    expect(saved.returnSummary.blockers.map(({ id }) => id)).toContain("unsupported-tax-year");
+    const body = String(first(fetchFn.mock.calls)[1]?.body);
+    expect(body).not.toMatch(/actual-2026-advanced|synthetic original bytes|129800\.00|12000\.00/u);
+    expect((JSON.parse(body) as { workspace: ReturnWorkspaceRecord }).workspace.documents)
+      .toMatchObject([{ id: first(durable).documentId, kind: "w2", taxYear: 2026, detectedFacts: null }]);
   });
 
   it("sends the real ingested shell and returns the unchanged local record", async () => {

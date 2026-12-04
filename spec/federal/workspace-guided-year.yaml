@@ -108,6 +108,23 @@ lines:
     formula: "A multipage upload with the IRS informational cover and an independently matched printed 2026 Copy B layout is an official information-copy packet. Use its printed year and canonical warning without importing any facts, including when a copy inside the packet was filled. A single ambiguous Copy B page and a multipage file without the informational cover continue to require manual confirmation."
     irsRef: "2026 Form W-2 informational cover and Copy B; https://www.irs.gov/pub/irs-pdf/fw2.pdf"
     testRef: "tests/apps/web/pdf-text-extraction.test.ts::recognizes the official 2026 W-2 informational packet before original intake"
+  - line: "advanced-2026-w2-original"
+    description: "Retain a recognized 2026 W-2 from the Advanced upload tray"
+    formula: |
+      In Advanced mode, allow an actual W-2 only when the active return year is
+      2026 and extraction identified the 2026 source year and both Box 1 wages
+      and Box 2 withholding, including a detected zero. An uploaded original
+      never selects the return year. Other future-year documents and the IRS
+      information-copy packet keep their existing upload guards. Reject the
+      batch if a different known return year appears in a retained source or
+      in another actual upload. Keep the original browser-owned, without
+      opening calculation or filing eligibility or changing Guided intake.
+    irsRef: "2026 Form W-2, Boxes 1 and 2; https://www.irs.gov/pub/irs-pdf/fw2.pdf"
+    testRef: "tests/apps/web/guided-original-upload-year.test.tsx::stores the recognized 2026 W-2 from the Advanced tray after reopening the selected return"
+    testRefs:
+      - "tests/apps/web/guided-original-upload-year.test.tsx::keeps the Advanced 2026 W-2 exception scoped to the active return and recognized original"
+      - "tests/apps/web/guided-original-upload-year.test.tsx::cleans up a newly stored Advanced W-2 if the selected year changes during the write"
+      - "tests/apps/web/hosted-workspace-ingestion-shell.test.ts::stores a recognized 2026 W-2 locally before saving the hosted Advanced shell"
   - line: "guided-2026-current-year-selection"
     description: "Use the live guided selection for original uploads"
     formula: "Check existing original source dates for conflict with the guided year. A prior draft supplies neither an original source date nor authority to override the live selection."

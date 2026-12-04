@@ -1187,6 +1187,14 @@ function isSupportedGuided2026Original(file: UploadableFile) {
   );
 }
 
+function isRecognizedAdvanced2026W2(file: UploadableFile) {
+  const original = file.detectedDocument;
+  const sourceAmount = /^\d+(?:\.\d{1,2})?$/u;
+  return original?.kind === "w2" && original.taxYear === 2026 && original.detectedFacts?.some(({ machineValue }) =>
+    machineValue?.entryKind === "w2-summary" && sourceAmount.test(machineValue.wages) && sourceAmount.test(machineValue.federalWithheld)
+  );
+}
+
 function getFutureYearSampleUploads(files: UploadableFile[], allowGuided2026Originals: boolean): FutureYearSampleUpload[] {
   return files.flatMap((file) => {
     if (isDetectedReviewStatement(file)) return [];
@@ -1238,16 +1246,19 @@ function hasDifferentOriginalYear(source: Pick<WorkspaceDocumentRecord, "kind" |
     && source.kind !== "training-scenario" && source.kind !== "unknown";
 }
 
-function assertWorkspaceUploadAllowed(workspace: ReturnWorkspaceRecord, files: UploadableFile[], guidedTaxYear?: number | null) {
+function assertWorkspaceUploadAllowed(workspace: ReturnWorkspaceRecord, files: UploadableFile[], guidedTaxYear: number | null | undefined,
+  advancedTaxYear: number | null) {
   const allowGuided2026Originals = guidedTaxYear === 2026 && files.some(isSupportedGuided2026Original);
-  if (allowGuided2026Originals && (
-    workspace.documents.some(document => !isGuidedSyntheticDocument(document) && document.matchedFixtureId == null
-      && hasDifferentOriginalYear(document, guidedTaxYear))
-    || files.some(file => hasDifferentOriginalYear(file.detectedDocument, guidedTaxYear))
+  const advancedW2s = guidedTaxYear === undefined && advancedTaxYear === 2026 ? files.filter(isRecognizedAdvanced2026W2) : [];
+  if ((allowGuided2026Originals || advancedW2s.length > 0) && (
+    workspace.documents.some(document => !isGuidedSyntheticDocument(document)
+      && (document.matchedFixtureId == null || advancedW2s.length > 0) && hasDifferentOriginalYear(document, 2026))
+    || files.some(file => hasDifferentOriginalYear(file.detectedDocument, 2026))
   )) {
-    throw new Error("An original is for a different tax year than this 2026 guided interview. Upload originals for different tax years in separate returns.");
+    const returnType = allowGuided2026Originals ? "guided interview" : "return";
+    throw new Error(`An original is for a different tax year than this 2026 ${returnType}. Upload originals for different tax years in separate returns.`);
   }
-  const message = getFutureYearSampleUploadMessage(files, allowGuided2026Originals);
+  const message = getFutureYearSampleUploadMessage(files.filter(file => !advancedW2s.includes(file)), allowGuided2026Originals);
   if (message) throw new Error(message);
 }
 
@@ -1469,12 +1480,13 @@ export function ingestFiles(storage: Storage, workspaceId: string, files: Upload
 }
 
 async function storeWorkspaceUploadOriginals(workspace: ReturnWorkspaceRecord, prepared: UploadableFile[], files: File[],
-  originalMode: "self-host" | "hosted", cacheWorkspaceId: string, guidedTaxYear?: number | null) {
+  originalMode: "self-host" | "hosted", cacheWorkspaceId: string, guidedTaxYear?: number | null,
+  advancedTaxYear = workspace.returnSummary.targetTaxYear) {
   const failure = "Could not save the uploaded document. Please try again.";
   if (prepared.length !== files.length || files.length === 0 || files.some((file, index) => (
     file.name !== prepared[index]?.name || file.size !== prepared[index]?.size
   ))) throw new Error(failure);
-  assertWorkspaceUploadAllowed(workspace, prepared, guidedTaxYear);
+  assertWorkspaceUploadAllowed(workspace, prepared, guidedTaxYear, advancedTaxYear);
   const nextWorkspace = ingestFilesIntoWorkspace(workspace, prepared, originalMode);
   const uploads = nextWorkspace.documents.slice(-files.length).map((document, index) => {
     const file = files[index];
@@ -1511,12 +1523,18 @@ export async function ingestLocalDocumentFiles(storage: Storage, expected: Retur
   const initial = parseStorage(storage.getItem(STORAGE_KEY)).workspaces[workspaceId];
   if (!initial) throw new Error(changed);
   const current = requireCurrentLocalWorkspace(storage, expected);
-  const { nextWorkspace, newDocumentIds } = await storeWorkspaceUploadOriginals(current, prepared, files, "self-host", workspaceId, guidedTaxYear);
+  // Before the first original, the selected local year lives in the saved interview draft.
+  const advancedW2Upload = guidedTaxYear === undefined && prepared.some(isRecognizedAdvanced2026W2);
+  const readSelectedYear = () => loadGuidedFlowState(storage, workspaceId)?.taxYear ?? current.returnSummary.targetTaxYear;
+  const yearAtUpload = advancedW2Upload ? readSelectedYear() : current.returnSummary.targetTaxYear;
+  const { nextWorkspace, newDocumentIds } = await storeWorkspaceUploadOriginals(
+    current, prepared, files, "self-host", workspaceId, guidedTaxYear, yearAtUpload
+  );
 
   let failureMessage = failure;
   try {
     const latest = parseStorage(storage.getItem(STORAGE_KEY)).workspaces[workspaceId];
-    if (JSON.stringify(initial) !== JSON.stringify(latest)) {
+    if (JSON.stringify(initial) !== JSON.stringify(latest) || (advancedW2Upload && yearAtUpload !== readSelectedYear())) {
       failureMessage = changed;
       throw new Error(changed);
     }

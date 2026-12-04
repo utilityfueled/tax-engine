@@ -649,7 +649,7 @@
     "apps/web/src/lib/workspace-persistence.ts": "f12d33a28d0f01170098f70ae085e13d677440f5318bb04594369e77de656002",
     "apps/web/src/lib/workspace-recovery.ts": "82b43815aa118b43acb27561f4814f8f402bc0fcfd6545ee3250081b09950e3a",
     "apps/web/src/lib/workspace-status-copy.ts": "b66420011418727617eea837268e790a434a4b7d915e1860a3076cd136b43dc9",
-    "apps/web/src/lib/workspace-storage.ts": "ffe0ed661b2d6d75b18c5a07173dba51bcc00a7d20c6dce262e2fb525b3db19c",
+    "apps/web/src/lib/workspace-storage.ts": "1ee9e09f59e959e9e9237f896d96bb19b0037d075535c9a5566cd0c34ab65f67",
     "apps/web/src/middleware.ts": "131c2b0327b8f937a08b11ebd3a94c3d5ff68f01fa6561daf1196dd2a9ede05e",
     "apps/web/src/sentry.edge.config.ts": "0a8b2bfcae20d71760e166270a2a973bdaf73dbca94bc25a7392918e11062030",
     "apps/web/src/sentry.server.config.ts": "0a8b2bfcae20d71760e166270a2a973bdaf73dbca94bc25a7392918e11062030",

@@ -37,6 +37,8 @@ vi.mock("@/lib/workspace-document-file-cache", async importOriginal => ({
 
 const nec = "2026 Form 1099-NEC\nPayer's name: Fictional Client\n1 Nonemployee compensation\n3210.00\n4 Federal income tax withheld\n12.00";
 const wages = "2026 W-2\nEmployer's name, address, and ZIP code\nFICTIONAL EMPLOYER\nEmployer's FED ID number\n04-3097449\n1 Wages, tips, other comp.\n42000.00\n2 Federal income tax withheld\n3100.00";
+// Source amounts from the synthetic recipient PDF on the final 2026 IRS Copy B layout.
+const recognized2026Wages = "2026 W-2\n1 Wages, tips, other comp. 2 Federal income tax withheld\n129800.00 12000.00";
 const priorWagesName = "prior-wages.pdf";
 const priorWages = wages.replace("2026", "2025");
 const elementScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTo");
@@ -44,6 +46,10 @@ const pdfText = new Map([
   ["client-nec.pdf", nec],
   ["employer-wages.pdf", wages],
   [priorWagesName, priorWages],
+  ["actual-2026-w2.pdf", recognized2026Wages],
+  ["zero-withholding-2026-w2.pdf", recognized2026Wages.replace("12000.00", "0.00")],
+  ["missing-withholding-2026-w2.pdf", "2026 W-2\n1 Wages, tips, other comp.\n129800.00\n2 Federal income tax withheld"],
+  ["irs-w2-2026.pdf", ""],
   ["training-guide.pdf", "Publication 4491\nVITA/TCE Training Guide\n2026 RETURNS\n" + nec],
   ["conflicting-years.pdf", nec + "\nTax year 2025"],
   ["blank-nec.pdf", "2026 Form 1099-NEC\n1 Nonemployee compensation\n4 Federal income tax withheld"],
@@ -239,6 +245,95 @@ it.each([
     expect(panel.container.querySelector(".guided-doc-helper-result")?.textContent).toContain(notes);
     expect(saved?.enginePreview).toBeNull();
     expect(saved?.returnSummary.blockers.map(({ id }) => id)).toContain("unsupported-tax-year");
+  } finally {
+    await panel.dispose();
+  }
+});
+
+// Spec: spec/federal/workspace-guided-year.yaml#advanced-2026-w2-original.
+it("stores the recognized 2026 W-2 from the Advanced tray after reopening the selected return", async () => {
+  const id = "synthetic-advanced-2026-w2";
+  const selected = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={id} deploymentMode="self-host" createIfMissing />);
+  try {
+    await selected.change("Tax year for this interview", "2026");
+    await selected.click("Switch to advanced mode");
+  } finally {
+    await selected.dispose();
+  }
+
+  const reopened = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={id} deploymentMode="self-host" />);
+  try {
+    const [original] = await upload(reopened.container, "#upload-documents", "actual-2026-w2.pdf");
+    const saved = getWorkspace(localStorage, id);
+    expect(saved?.documents).toMatchObject([{ kind: "w2", taxYear: 2026, matchedFixtureId: null,
+      detectedFacts: expect.arrayContaining([expect.objectContaining({ machineValue: {
+        entryKind: "w2-summary", sourceFactsVersion: 2, employerName: "", employerEin: "",
+        wages: "129800.00", federalWithheld: "12000.00",
+      } })]),
+    }]);
+    expect(storeNewWorkspaceDocumentFiles).toHaveBeenCalledWith(id, [expect.objectContaining({
+      file: original, documentId: saved?.documents[0]?.id,
+    })]);
+    expect(saved?.enginePreview).toBeNull();
+    expect(saved?.returnSummary.blockers.map(({ id }) => id)).toContain("unsupported-tax-year");
+  } finally {
+    await reopened.dispose();
+  }
+});
+
+it("keeps the Advanced 2026 W-2 exception scoped to the active return and recognized original", async () => {
+  const id = "synthetic-advanced-upload-boundaries";
+  ensureWorkspace(localStorage, id);
+  localStorage.setItem(`tax-engine:guided-mode:${id}`, "false");
+  saveGuidedFlowState(localStorage, id, { ...initialFlowState, taxYear: 2025 });
+  const prior = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={id} deploymentMode="self-host" />);
+  try {
+    await upload(prior.container, "#upload-documents", "actual-2026-w2.pdf");
+    expect(getWorkspace(localStorage, id)?.documents).toEqual([]);
+    expect(storeNewWorkspaceDocumentFiles).not.toHaveBeenCalled();
+  } finally {
+    await prior.dispose();
+  }
+
+  saveGuidedFlowState(localStorage, id, { ...initialFlowState, taxYear: 2026 });
+  const current = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={id} deploymentMode="self-host" />);
+  try {
+    for (const names of [
+      ["actual-2026-w2.pdf", priorWagesName],
+      ["actual-2026-w2.pdf", "client-nec.pdf"],
+      ["missing-withholding-2026-w2.pdf"],
+      ["irs-w2-2026.pdf"],
+    ]) {
+      await upload(current.container, "#upload-documents", ...names);
+      expect(getWorkspace(localStorage, id)?.documents).toEqual([]);
+      expect(storeNewWorkspaceDocumentFiles).not.toHaveBeenCalled();
+    }
+    const [original] = await upload(current.container, "#upload-documents", "zero-withholding-2026-w2.pdf");
+    expect(storeNewWorkspaceDocumentFiles).toHaveBeenCalledWith(id, [expect.objectContaining({ file: original })]);
+    expect(getWorkspace(localStorage, id)?.documents).toMatchObject([{ kind: "w2", taxYear: 2026,
+      detectedFacts: expect.arrayContaining([expect.objectContaining({ machineValue: expect.objectContaining({ federalWithheld: "0.00" }) })]),
+    }]);
+  } finally {
+    await current.dispose();
+  }
+});
+
+it("cleans up a newly stored Advanced W-2 if the selected year changes during the write", async () => {
+  const id = "synthetic-advanced-upload-year-race";
+  ensureWorkspace(localStorage, id);
+  localStorage.setItem(`tax-engine:guided-mode:${id}`, "false");
+  saveGuidedFlowState(localStorage, id, { ...initialFlowState, taxYear: 2026 });
+  const panel = await mountGuidedPanel(<ReturnWorkspaceScreen workspaceId={id} deploymentMode="self-host" />);
+  try {
+    vi.mocked(storeNewWorkspaceDocumentFiles).mockImplementationOnce(async () => {
+      saveGuidedFlowState(localStorage, id, { ...initialFlowState, taxYear: 2025 });
+    });
+    await upload(panel.container, "#upload-documents", "actual-2026-w2.pdf");
+    const cached = vi.mocked(storeNewWorkspaceDocumentFiles).mock.calls[0]?.[1][0];
+    expect(cached?.documentId).toBeDefined();
+    expect(deleteCachedWorkspaceDocumentFiles).toHaveBeenCalledWith(id, [cached?.documentId]);
+    expect(getWorkspace(localStorage, id)?.returnSummary.targetTaxYear).toBe(2025);
+    expect(getWorkspace(localStorage, id)?.documents).toEqual([]);
   } finally {
     await panel.dispose();
   }
