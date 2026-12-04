@@ -64,6 +64,13 @@ routes stayed closed. The synthetic return was removed and the account signed
 out. Final 2026 Form 8962, its final instructions and independent tax review
 are still needed. [IRS draft Form 8962](https://www.irs.gov/pub/irs-dft/f8962--dft.pdf)
 
+On `f75b0ae09`, removing the confirmed Form 1095-A now tells the taxpayer to
+upload the original and confirm it again in the guided interview. Optimized
+self-host Chromium verified the message after reopening the saved estimate and
+removing the statement. The Marketplace figures stayed cleared. All 76 focused
+tests passed, including ordinary removal of an unconfirmed statement. Lint and
+web typecheck passed, and the temporary build was removed after shutdown.
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |

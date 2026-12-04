@@ -39,15 +39,17 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04GuidedEstimateDetails.protectedPreview",
+    "marketplaceProtectedEstimateEvidence": "activeContinuation.dec04MarketplaceProtectedEstimate",
+    "marketplaceRemovalGuidanceEvidence": "activeContinuation.dec04MarketplaceRemovalGuidance",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
     "nextCommonReturns": [
-      "Complete federal paper publisher and form approvals and independent review for the exercised single and joint returns. Confirm the final 2026 general instructions once issued.",
-      "Verify the existing Pennsylvania and Ohio packets on protected hosting. The December commuter and part-year calculations passed. Obtain both final 2026 state filing packets.",
-      "Verify the integrated public Linux release and obtain independent review for each enabled cohort."
+      "Confirm final 2026 federal instructions and obtain independent review of the experimental single-worker, joint and Marketplace estimates. Official paper filing and publisher approval are deferred.",
+      "Use the verified Pennsylvania and Ohio residency drafts. Compare the calculations and review outputs with both final 2026 state packets after publication.",
+      "Verify the integrated public Linux release and obtain independent review for each experimental cohort."
     ],
     "currentMilestone": "dec01SingleW2OrdinaryPaper",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec02OpenAiDevelopment.smallRunResult",
@@ -513,6 +515,14 @@
     ]
   },
   "activeContinuation": {
+    "dec04MarketplaceRemovalGuidance": {
+      "source": "f75b0ae09463f8b6c07cb211cf0f4c1cf7f57a14",
+      "optimizedBuildId": "fAlIXp0wtHV3hgB2Apt4D",
+      "receipt": ".local/upgrade-evidence/dec04-marketplace-preview/recovery-guidance/receipt.json",
+      "receiptSha256": "fc3f0d8c031a1a9698c7380c176174468c7a9db1ced5ec0f0c978c9309ea0d40",
+      "checks": "The new removal test reproduced the missing recovery guidance. Then 76 tests across four focused files, web typecheck and lint passed. Optimized self-host Chromium entered and reopened the 2026 estimate, matched both original hashes and found the recovery text in the live status region after removing the confirmed statement. The credit and repayment figures were absent. Both filing routes returned 404 before and after reopen. No browser errors. The loopback server stopped and the owned scratch build was removed.",
+      "open": "Protected Preview verified the estimate and source hold at the preceding application revision. The new guidance was verified in self-host Chromium."
+    },
     "dec04MarketplaceProtectedEstimate": {
       "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
       "deploymentId": "dpl_4LK2GCM8hEpSxcb1pgrgfmy2SzjC",
@@ -520,7 +530,7 @@
       "receiptSha256": "0ea40c85fecf4fac38a7f20844c56962ae623cf533195838b99630e97fb908ff",
       "targetSha256": "5e04174b83e34768408897bcad03a70e7ab15e342f2e25a00ee97dc02584f139",
       "result": "A signed-in synthetic filer uploaded the original W-2 and Form 1095-A, corrected a mismatch between the stated and uploaded policy identifiers and saved the ordinary guided estimate. Advanced showed 30120 wages, 1435 regular tax, 1800 withheld, 0 net premium tax credit, 1870 excess advance credit repayment and 1505 due before and after reopening. Both original hashes matched and the server workspace response stayed redacted. Removing the statement cleared the Marketplace figures and federal balance with no visible restoration prompt. Both blank routes returned 404 before sign-in, during the estimate and after removal. The synthetic return was removed and the account signed out with zero unexpected requests and browser errors.",
-      "open": "Final 2026 Form 8962 and instructions, independent tax review and a clearer missing-source prompt. Official filing is deferred."
+      "open": "Final 2026 Form 8962 and instructions, and independent tax review. See dec04MarketplaceRemovalGuidance for the later self-host guidance check. Official filing is deferred."
     },
     "dec04GuidedEstimateDetails": {
       "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
