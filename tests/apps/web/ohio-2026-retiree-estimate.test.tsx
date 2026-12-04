@@ -131,3 +131,21 @@ it('does not redisplay a previously reviewed estimate while rechecking returned 
     expect(panel.container.textContent).not.toContain('Estimated overpayment');
   } finally { await panel.dispose(); }
 });
+
+it('does not save a retirement confirmation after the taxpayer leaves State Return', async () => {
+  const { state, workspace } = fixture();
+  const confirmation = await confirmGuidedOhio2026Retirement(state, { observedOn: '2027-03-01',
+    creditHistoryReference: 'Fictional account', originalsLocation: 'separate-paper', medicarePremiums: '2100',
+    originalsChecked: true, retirementFactsChecked: true, completeOhioRecords: true }, workspace.documents, null);
+  const originalRead = Promise.withResolvers<typeof confirmation>();
+  const check = vi.spyOn(ohioRetirement, 'confirmGuidedOhio2026Retirement').mockReturnValue(originalRead.promise);
+  const onChange = vi.fn();
+  const panel = await mountGuidedPanel(<Ohio2026RetireeEstimate state={state} documents={workspace.documents} cacheId={null} onChange={onChange} />);
+  try {
+    await panel.click(action);
+    expect(check).toHaveBeenCalledTimes(1);
+    await panel.render(<p>Other interview section</p>);
+    await act(async () => originalRead.resolve(confirmation));
+    expect(onChange).not.toHaveBeenCalled();
+  } finally { await panel.dispose(); }
+});

@@ -90,8 +90,14 @@ lines:
     testRef: "tests/apps/web/ohio-2026-retiree-estimate.test.tsx::saves and reopens the post-year Ohio pension and Social Security estimate"
   - line: "guided-retirement-estimate-holds"
     description: "Hold early, future, incomplete, cross-scope or changed records"
-    formula: "Post-year estimate only; require complete typed facts, current scope, and verified consistent originals. Hold any changed account or unreviewed current upload; ignore a known prior-year upload."
+    formula: |
+      Require complete post-year facts, current scope and consistent verified
+      originals. Hold changed account evidence and unreviewed current uploads.
+      Ignore a known prior-year upload. A confirmation awaiting document
+      verification can save only in the same State Return review with the same facts.
     testRef: "tests/apps/web/ohio-2026-retiree-estimate.test.tsx::holds early, future, incomplete, cross-scope and changed retirement sources"
+    testRefs:
+      - "tests/apps/web/ohio-2026-retiree-estimate.test.tsx::does not save a retirement confirmation after the taxpayer leaves State Return"
   - line: "guided-retirement-ohio-copy-b"
     description: "Check the original Ohio withholding row before admitting the uploaded pension"
     formula: "Require physical Copy B Box 14 equal to the confirmed Ohio withholding, Box 15 equal to the affirmed Ohio payer ID, and Box 16 equal to the confirmed distribution, including cents; hold other state or second rows."

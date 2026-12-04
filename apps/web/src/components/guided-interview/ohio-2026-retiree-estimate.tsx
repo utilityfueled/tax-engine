@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { WorkspaceDocumentRecord } from '@tax-engine/contracts';
 import { formatGuidedCurrency } from '@/lib/guided-currency';
 import type { GuidedFlowState } from '@/lib/guided-interview-flow';
@@ -24,8 +24,11 @@ export function Ohio2026RetireeEstimate({ state, documents, cacheId, onChange }:
     request: typeof request;
     estimate: Awaited<ReturnType<typeof reviewGuidedOhio2026Retirement>>;
   }>();
-  const current = useRef(request);
-  current.current = request;
+  const current = useRef<typeof request | null>(null);
+  useLayoutEffect(() => {
+    current.current = request;
+    return () => { current.current = null; };
+  }, [request]);
   const result = reviewed?.request === request ? reviewed.estimate : undefined;
 
   useEffect(() => {
@@ -55,14 +58,15 @@ export function Ohio2026RetireeEstimate({ state, documents, cacheId, onChange }:
     setPending(true);
     try {
       const saved = await confirmGuidedOhio2026Retirement(state, draft, documents, cacheId);
+      if (current.current === null) return;
       if (current.current !== request) {
         throw new Error('The return or original records changed during review. Check them again.');
       }
       onChange(saved);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Recheck your Ohio retirement records.');
+      if (current.current !== null) setError(failure instanceof Error ? failure.message : 'Recheck your Ohio retirement records.');
     } finally {
-      setPending(false);
+      if (current.current !== null) setPending(false);
     }
   }
 
