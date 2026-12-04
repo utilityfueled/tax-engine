@@ -512,6 +512,15 @@
     ]
   },
   "activeContinuation": {
+    "dec04OrdinaryFundSourceReadback": {
+      "reviewedApplication": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
+      "sources": ["https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4", "https://www.irs.gov/irb/2025-45_IRB", "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=35"],
+      "result": "The 2026 final income tax table and section 4.03 thresholds independently reproduce the existing ordinary W-2 and domestic fund result. $2,023 plus 15% of $4,451 produces $2,690.65, rounded to $2,691. The November 24 draft retains the Schedule D exception. Updated prose in two specs without changing code, tests, generated inventory or filing readiness. Four focused files and 14 tests passed, along with spec validation and the inventory check.",
+      "receiptDirectory": ".local/upgrade-evidence/dec04-fund-source-readback/",
+      "focusedSha256": "53cfada9582e82f5356f9e8a96d107cff950c17656f2994f069fb6f3f7d7e5b6",
+      "specSha256": "05ead255815a7cafdfd0ee5636232605768fab6955676ea21d6fcda1838ef436",
+      "inventorySha256": "e02ffc73b7cd7af0e77d0861b08190acdd9307005f60d7bdf352d19499283b7d"
+    },
     "dec03CompleteMac8039": {
       "source": "8039a9ecfac953afd1245faca46d547326888105",
       "result": "All 21 unchanged local release checks passed. Unit and coverage each ran 34,442 passing tests with 101 documented skips. Branch coverage was 88.79%, above the 85% gate. All nine strict Chromium batches passed, with 676 passed and five existing skips. The managed browser server was stopped. This revision predates the current Sentry patch and follow-up lock contract.",

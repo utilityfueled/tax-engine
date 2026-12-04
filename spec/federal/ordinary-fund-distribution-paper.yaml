@@ -4,8 +4,10 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i1040gi"
 reviewStatus: "independent-review-pending"
 notes: |
-  The 2025 control uses the final instructions. The 2026 official blank is
-  final, but its annual instructions and tax table are provisional.
+  The 2025 control uses the final instructions. The 2026 official blank and
+  tax table are final. The November 24 draft general instructions retain the
+  Schedule D exception and printed checkbox. The final 2026 general
+  instructions and independent review remain required for filing.
 lines:
   - line: "7a, 7b, 16"
     formula: |

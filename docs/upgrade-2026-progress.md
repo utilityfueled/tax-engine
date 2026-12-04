@@ -32,6 +32,18 @@ and receipt locations are in the [checkpoint](upgrade-2026-checkpoint.json).
 
 ## Evidence by taxpayer and distribution
 
+For a single worker with one W-2 and one domestic fund distribution, the
+final 2026 table gives $2,023 on $18,900 of ordinary taxable income. In the
+existing $35,000.50 distribution case, $4,451 is taxed at 15%, giving $2,691
+of total tax after rounding. The November 24 draft Form 1040 instructions
+retain the rule for reporting this distribution without Schedule D. The
+specifications now identify the final table and the draft instructions
+separately. All 14 calculation, save/reopen, print and table tests, along with
+spec validation and the inventory check, passed. Filing still requires the
+final general instructions and independent review. [IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4) ·
+[2026 capital-gain thresholds](https://www.irs.gov/irb/2025-45_IRB) ·
+[Draft instructions](https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=35)
+
 The supported single dependent student (ages 19–23, no qualifying child) can
 reopen the ordinary W-2 return with the IRS-required Form 1040 line 27c marked.
 On `4b7e7da5a`, optimized self-host and signed-in local TLS/PostgreSQL both

@@ -4,11 +4,15 @@ taxYear: 2026
 irsReference: "https://www.irs.gov/instructions/i1040gi"
 reviewStatus: "independent-review-pending"
 notes: |
-  Use the final 2025 Form 1040 instructions under lines 7a/7b and the Qualified
-  Dividends and Capital Gain Tax Worksheet under line 16. The 2026 calculation
-  uses the existing provisional annual regular tax source until final instructions
-  and the tax table qualify. This ordinary path covers a single domestic fund
-  statement, a single W-2, the standard deduction and no other investment income.
+  The final 2025 Form 1040 instructions give the lines 7a and 7b exception and
+  the Qualified Dividends and Capital Gain Tax Worksheet for line 16. The
+  November 24 draft 2026 instructions retain the exception on pages 34 and 36
+  (https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=35). The calculation
+  uses the final 2026 tax table (https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4)
+  and Rev. Proc. 2025-32 section 4.03 for the gain thresholds
+  (https://www.irs.gov/irb/2025-45_IRB). Final 2026 Form 1040 instructions and
+  independent review remain required. This ordinary path covers one domestic
+  fund statement, one W-2, the standard deduction and no other investment income.
 lines:
   - line: "7a and Schedule D not required at 7b"
     formula: |
@@ -32,8 +36,10 @@ lines:
       tax table on the nonpreferential portion, capped by regular tax on all taxable
       income. With wages $35,000, withholding $2,000, and a $35,000.50 Box 2a alone,
       report $35,001. For 2025, $54,251 taxable exceeds the $48,350 zero-rate limit
-      by $5,901. For 2026 the provisional $53,901 taxable exceeds $49,450 by $4,451.
-      If both worksheet inputs round to zero use regular tax.
+      by $5,901. For 2026, $53,901 taxable exceeds the $49,450 threshold by
+      $4,451. The final single-filer table gives $2,023 on $18,900 of ordinary
+      taxable income. Adding $667.65 of tax on the gain yields $2,690.65, which
+      rounds to $2,691. If both worksheet inputs round to zero use regular tax.
     testRef: "tests/engine/forms/ordinary-fund-distribution.test.ts::taxes only the capital amount above the annual zero rate threshold at fifteen percent"
   - line: "ordinary interview confirmation and reopen"
     formula: |
