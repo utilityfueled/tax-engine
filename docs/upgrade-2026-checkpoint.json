@@ -38,7 +38,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03OhioFullYearW2CompletedEstimate",
+    "currentCombinedCandidate": "activeContinuation.dec03JointDividendWorkspaceOriginal",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -511,6 +511,18 @@
     ]
   },
   "activeContinuation": {
+    "dec03JointDividendWorkspaceOriginal": {
+      "source": "b5f93f973522b60f7b26530e5f6366ce7df6d671",
+      "testResult": "27 focused tests passed, as did web typecheck, scoped lint, 11,496 spec references and the browser registry source binding. The new workspace-switch regression failed before the correction.",
+      "buildEvidence": "Optimized aa36018c9 plus original-binding patch 4c32ec8d8a4e6fe98925139c92d5eb85a81ccf6be136ae4d27d1b46b7ffe1878, build IcNmnMkReH79sxuv0dHAX. Browser evidence predates the workspace-transition correction, which was tested on the committed candidate.",
+      "result": "Actual W-2 and continuous-use Form 1099-DIV Copy B went through the ordinary upload, confirmation and reopen controls in optimized stock self-host and signed-in local TLS/PostgreSQL hosted mode. On prefilled but unconfirmed fictional facts, the estimates reopened at $99,200 taxable income, $11,384 tax, $12,121 withholding and $737 refund. Missing or changed originals held the estimate, filing was closed, and hosted metadata stayed redacted.",
+      "selfHostReceipt": ".local/upgrade-evidence/dec03-2026-joint-dividend-original/stock-verified/receipt.json",
+      "selfHostReceiptSha256": "a2076922038340a0fe66020b7893cb4e59dc28925cf2f7975d13a1e316f2b8a5",
+      "hostedReceipt": ".local/upgrade-evidence/dec03-2026-joint-dividend-original/hosted-tls/receipt.json",
+      "hostedReceiptSha256": "55982f12a525c11aa6b8f84def8ef0f753bbdf97c43a5590a0729e1ef6889450",
+      "authority": "https://www.irs.gov/pub/irs-pdf/f1099div.pdf",
+      "open": "No filing packet for this scenario. Current protected-deployment proof and independent review remain open."
+    },
     "dec03OhioFullYearW2CompletedEstimate": {
       "source": "a7e9773534f2ffa5b3edd74cdd385b02e6fe04c2",
       "testResult": "112 tests across four Ohio suites, web typecheck, scoped ESLint, 11,495 spec references and browser registry source binding passed.",
@@ -24584,7 +24596,7 @@
     "State filing. The selected PA and OH full-year, part-year and nonresident paths retain their individual source, form and review boundaries. Final annual 2026 PA-40 and OH IT 1040 return packets and instructions, matching state attachments and qualified independent review remain outstanding. Selected 2025 identified paper packets and 2026 wage estimates have separate evidence.",
     "AI release. The December 3 catalogs list the selected OpenAI and Google candidates. The last four-case development comparison used $0.01427665 across 26 requests. It is development evidence only. Retain prior unresolved spending reservations in their original ledgers. Independently reviewed held-out labels, route quality and cost/latency results, privacy review and promotion approval remain open.",
     "Runtime and dependencies. December 3 pnpm audit reported zero advisories for 550 dependencies. Final release image SBOMs, platform-specific current scan results, and accountable ownership and expiration for unresolved system advisories remain qualification gates. Historical counts cover specific earlier images. Independent security/privacy review is still required.",
-    "Integrated release. The last passing 21-check local run covers a9ee813a3. The 672d77484 unit suite had 11 timeouts and two PDF layout expectation failures. The Ohio and Pennsylvania PDF readers now reuse their existing checks, and the layout expectations passed focused checks on 23edb52c2. The 23edb52c2 release harness and immutable samples are prepared; its checks and the queued GitHub workflows are outstanding. Final native recovery, release evidence and operator authorization remain required."
+    "Integrated release. The last passing 21-check local run covers a9ee813a3. The newer c42b65276 strict local Chromium run passed 676 tests with five existing hosted-only skips. The afdb14077 integrated verification is in progress. The native AMD64 physical packet and Bookworm same-volume jobs are queued separately. Final exact-source native and hosted recovery, matching SBOM and scan evidence, and operator authorization remain required."
   ],
   "ongoingExecution": {
     "historicalSnapshotNotice": "This nested execution snapshot and its dated source-specific subrecords are retained history; current state is in top-level nov14 entries, releaseBlockers and docs/upgrade-2026-current-status.md. Historical credential and provider-availability gaps below are not current blockers.",
