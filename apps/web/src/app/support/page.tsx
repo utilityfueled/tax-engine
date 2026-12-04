@@ -21,7 +21,7 @@ export default function SupportPage() {
         </table>
         <p>A document parser, a passing test or a dedicated state engine does not qualify a return for filing. Review PDFs omit taxpayer Social Security numbers and are marked for review only.</p>
         <p>Calculation components may require structured inputs that the guided interview does not yet collect. Encrypted local backups preserve browser-only facts and original documents; review downloads do not replace a backup.</p>
-        <p>Enabling a scenario requires reviewed year-specific rules, complete facts, independent expected results and qualified final forms. Pennsylvania and Ohio are selected for the first filing release, each covering full-year resident, part-year resident and nonresident returns. Implementation and qualification of these scenarios are in progress.</p>
+        <p>Pennsylvania and Ohio are the focus of 2026 state estimates for full-year residents, part-year residents and nonresidents. Which estimates are available depends on your facts and the records you can confirm.</p>
       </section>
     </div>
   );

@@ -68,6 +68,19 @@ describe("public scenario and output capability disclosure", () => {
     expect(help).toContain("Filing exports are unavailable for all years.");
   });
 
+  it("discloses the ordinary one-W-2 estimate without promising a filing release", () => {
+    const estimate = "Eligible single filers with one W-2 and the standard deduction can review a 2026 federal estimate.";
+    const support = renderToStaticMarkup(<SupportPage />);
+    const help = renderToStaticMarkup(<HelpPage />);
+    const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
+
+    expect(support).toContain(estimate);
+    expect(help).toContain(estimate);
+    expect(federal?.[5]).toBe("Unavailable");
+    expect(support).toContain("Pennsylvania and Ohio are the focus of 2026 state estimates for full-year residents, part-year residents and nonresidents.");
+    expect(support).not.toContain("first filing release");
+  });
+
   it("describes the provisional 2026 retirement estimates and their record requirements", () => {
     const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
     expect(federal?.[4]).toContain("Eligible single and joint filers whose only income is Social Security");

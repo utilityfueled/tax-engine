@@ -4,12 +4,21 @@
 
 Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
-[execution brief](upgrade-2026-execution-brief.md) defines completion.
+[execution brief](upgrade-2026-execution-brief.md) defines completion. On
+December 4 the owner confirmed there is no IRS source code on record and
+deferred official paper filing. The publisher inquiry remains unsent. The
+current release covers experimental estimates, drafts, review downloads and
+recovery. Public filing-copy gates stay closed.
+
+Help and Support now describe the verified one-W-2 estimate and the selected
+Pennsylvania and Ohio draft scenarios. All 74 focused checks passed. Optimized
+Chromium confirmed the disclosures on desktop and mobile, with both stock
+federal filing-copy blank routes still returning 404.
 
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
-| Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
-| Protected hosted filing copies | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Public filing requires the publisher assignment, annual instructions and independent qualification listed above. |
+| Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
+| Protected hosted paper rehearsal | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Preserve the receipts for a future filing evaluation. Public filing copies remain unavailable. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from physical W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency cases reopened with actual uploaded W-2s. Selected 2025 state family packets also reopened. | Both final 2026 state packets and independent review. |
 | Release and AI | All 21 local release checks passed on `777ae51a5`, including 34,470 unit tests, 88.77% branch coverage, 676 Chromium cases and two registry audits with zero findings. The same revision's ARM64 image passed paper, recovery, archive import and scanning. | Current native AMD64 evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
 

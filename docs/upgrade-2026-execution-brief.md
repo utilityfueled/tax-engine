@@ -7,11 +7,21 @@ This is the remaining scope of the user's implementation handoff for tax year
 completed work and known gaps; refresh their evidence before relying on it.
 The original handoff in the conversation remains authoritative if available.
 
+On December 4, 2026, the owner confirmed that Viva La Tax has no assigned
+three-letter IRS software source code and deferred official paper filing. The
+current release scope is experimental estimates, private drafts, supported
+review-only downloads and recovery on public hosting and self-hosting. The
+publisher inquiry stays unsent. Publisher registration, paper-form acceptance
+and public filing-copy activation are deferred. Existing filing-copy gates
+continue to apply to both distributions. Synthetic filing-copy rehearsals may
+be retained as engineering evidence.
+
 ## Execution and boundaries
 
 - Inspect the current branch, remote and worktree before editing. Preserve
-  unrelated changes, including any untracked review documents. Continue the
-  existing upgrade branch unless a separate branch is needed for isolated work.
+  unrelated changes, including any untracked review documents. The original
+  upgrade branch was merged. Continue on `main` under the owner's instructions
+  and verify the production-build guard before pushing.
 - Follow `AGENTS.md`: official research, spec YAML, a failing spec-linked test,
   Decimal implementation, then `pnpm test`. Use Decimal in money adapters,
   aggregation, billing and form calculations, with each line's required rounding.
@@ -72,10 +82,10 @@ The original handoff in the conversation remains authoritative if available.
    demand and a documented gap analysis; do not infer qualification from old
    verified labels. Research official conformity/decoupling, residency, local
    tax, credits and carryovers. Publish support by year, state, residency,
-   scenario/form and output capability. Version blank forms/maps physically by
-   year and qualify each final revision. Implement a complete-data filing export
-   separately from redacted review downloads, with readiness gates on every
-   guided/preview/export path. Unqualified or draft mappings remain unavailable.
+  scenario/form and output capability. Version blank forms/maps physically by
+  year and qualify each final revision used for public review output. Keep
+  complete-data exports gated while official paper filing is deferred.
+  Unqualified or draft mappings remain unavailable for public downloads.
 
 5. **AI routing and billing.** Finish migrating the legacy workspace responder
    to the task adapter. Remove its hardcoded preview defaults, `minimal` effort
@@ -163,7 +173,8 @@ prerequisites. All required checks and the 85% branch gate must pass. A skipped
 hosted test does not establish hosted readiness.
 
 Completion also requires reviewed specs and independent expected outputs,
-complete facts and qualified final forms for every enabled scenario; resolved
+complete facts for every enabled scenario, and qualified final forms for every
+enabled review download; resolved
 or owned/expiring advisories; passed staging security/billing/recovery checks;
 qualified AI routes with exact accounting, opt-out and rollback; and agreement
 between actual hosted/self-hosted artifacts, support claims and documentation.

@@ -1,10 +1,13 @@
 const draftCapabilities2026 = "Save facts and encrypted local backups; full return calculation and PDFs unavailable";
+export const ordinaryW2Estimate2026Description = "Eligible single filers with one W-2 and the standard deduction can review a 2026 federal estimate.";
+
 const guidedSourceDescriptions2026 = [
   [
     "Federal",
-    "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records. Joint filers who report income from only one W-2 and one domestic Form 1099-DIV with qualified dividends can also qualify. Take the standard deduction and confirm both spouses’ original records through an actual date. " +
+    `${ordinaryW2Estimate2026Description} ` +
+      "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records. Joint filers who report income from only one W-2 and one domestic Form 1099-DIV with qualified dividends can also qualify. Take the standard deduction and confirm both spouses’ original records through an actual date. " +
       "Eligible single workers with one W-2 and one original Form 1095-A covering only them for the full year can review a Marketplace estimate. Upload both statements and confirm the amounts for all 12 months.",
-    "Provisional federal estimates for selected retirement cases, some joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions and filing qualification are pending.",
+    "Experimental federal estimates for selected single W-2 filers, retirement cases, some joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions are pending.",
   ],
   [
     "Pennsylvania",

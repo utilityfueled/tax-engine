@@ -12,7 +12,7 @@ This repository focuses on auditability:
 No scenario is currently qualified for filing or electronic submission.
 
 - The 2025 federal and state engines provide experimental calculations; dedicated state implementations still require scenario and form review.
-- Tax year 2026 (filed in 2027) has a separate, incomplete rule pack. Full calculation and PDF output remain blocked.
+- Tax year 2026 has experimental estimates for selected scenarios. Eligible single filers can confirm one W-2 and use the standard deduction to review a federal estimate. The support matrix lists additional scenarios and the facts they require. Full 2026 return calculations and generated review PDFs are unavailable.
 - PDF downloads are for review only and omit taxpayer Social Security numbers. Names, tax amounts and explicit business EINs may remain, so the downloads are not anonymous or complete filing exports.
 - The local-first app collects guided facts and saves drafts. New AI profiles remain evaluation candidates.
 

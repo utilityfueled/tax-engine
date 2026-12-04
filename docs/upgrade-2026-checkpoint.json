@@ -504,7 +504,7 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30ConsolidatedTaxAndAiVerification",
     "remaining": [
-      "Obtain final IRS general Form 1040 instructions and the publisher's IRS source code and applicable paper-form acceptance, including the 1040-V treatment. The publisher inquiry is drafted and unsent. Obtain the final 2026 Pennsylvania and Ohio packets and outstanding federal companion instructions, then qualify exact form revisions, blank hashes, maps and transfers for every enabled scenario.",
+      "Obtain final IRS general Form 1040 instructions and applicable federal companion instructions for the experimental calculations. Obtain the final 2026 Pennsylvania and Ohio packets and qualify exact form revisions, blank hashes, maps and transfers for any enabled review downloads. The owner deferred the IRS publisher code, paper-form acceptance and public filing. The publisher inquiry remains unsent.",
       "Assign qualified independent tax reviewers for expected outputs and unresolved interpretations, including Sections 443, 172/1202 and 68/8960, the Marketplace estimate exception and the QBI minimum with any separate cooperative deduction. The human tax review packet is in docs/upgrade-2026-human-tax-review-packet.md.",
       "Complete public Linux AMD64 browser, paper, recovery and release-image checks on the current application and native AMD64 database same-volume rollback. The current exact ARM64 image passed the one-W-2 physical paper, recovery, import and scan; the matching native GitHub jobs and database rollback job are queued.",
       "Resolve or document every applicable final-image finding with exposure, an owner and expiry. The current web image has zero Critical and 70 High findings. The PostgreSQL candidate still has Critical and High findings. Current npm registry audits returned zero findings for both trees.",
@@ -513,6 +513,14 @@
     ]
   },
   "activeContinuation": {
+    "dec04ExperimentalReleaseScope": {
+      "decision": "The owner confirmed there is no assigned IRS publisher code and deferred official paper filing. Current work covers experimental estimates, private drafts, review-only downloads and recovery. The IRS inquiry remains unsent and public filing-copy gates stay closed.",
+      "result": "Help, Support and README describe the ordinary 2026 one-W-2 federal estimate. Support identifies the selected Pennsylvania and Ohio residencies without promising a filing release. 74 focused disclosure, private-paper gate, filing renderer and federal table tests passed, as did web typecheck and scoped lint. The optimized build served both pages in Chromium at 390 and 1280 pixels. The stock Form 1040 and Form 1040-V blank routes returned 404 at both widths. The first browser harness attempt reached the correct Help copy inside a closed FAQ; opening the FAQ made the visible-text check pass. Both owned build copies were removed.",
+      "receiptDirectory": ".local/upgrade-evidence/dec04-experimental-scope/",
+      "focusedSha256": "a7bde217a94c872c8c02434e57804eadf7f34cf41a71d5649ae7b7f94af5139c",
+      "browserSha256": "db6e6c6ba0e148780f31ed0346ccc1f6ac49260664c453624dd02e5e2a7a9bcd",
+      "buildSha256": "4a3b4a2093847e70ab28871c185cfa2ff0461cb2bd4d453582d2f60eee3fdd69"
+    },
     "dec04OrdinaryFundSourceReadback": {
       "reviewedApplication": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
       "sources": ["https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4", "https://www.irs.gov/irb/2025-45_IRB", "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=35"],
@@ -1548,7 +1556,7 @@
         "evidence": ".local/upgrade-evidence/dec03-pa-bank-box4/summary.json"
       },
       "federalPublisherInquiry": {
-        "status": "Owner knows of no IRS source code assignment. Inquiry prepared as an unsent draft for the IRS Substitute Forms Program. Code assignment, reproduction basis and voucher treatment remain open.",
+        "status": "On December 4 the owner confirmed Viva La Tax has no assigned IRS software source code and deferred official paper filing. The IRS Substitute Forms Program draft remains unsent. Publisher assignment, reproduction approval and voucher acceptance are deferred.",
         "source": "https://www.irs.gov/irb/2026-44_irb",
         "localDraft": ".local/upgrade-evidence/dec03-federal-official-paper-comparison/irs-publisher-inquiry.md",
         "localDraftSha256": "f9b2089389c9425077a05e13e6e184d5ba31123c7a4d26b58eb1f358a13e1075"
