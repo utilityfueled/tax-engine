@@ -513,6 +513,15 @@
     ]
   },
   "activeContinuation": {
+    "dec04MarketplaceProtectedEstimate": {
+      "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
+      "deploymentId": "dpl_4LK2GCM8hEpSxcb1pgrgfmy2SzjC",
+      "receiptDirectory": ".local/upgrade-evidence/dec04-marketplace-preview/fresh-preview/",
+      "receiptSha256": "0ea40c85fecf4fac38a7f20844c56962ae623cf533195838b99630e97fb908ff",
+      "targetSha256": "5e04174b83e34768408897bcad03a70e7ab15e342f2e25a00ee97dc02584f139",
+      "result": "A signed-in synthetic filer uploaded the original W-2 and Form 1095-A, corrected a mismatch between the stated and uploaded policy identifiers and saved the ordinary guided estimate. Advanced showed 30120 wages, 1435 regular tax, 1800 withheld, 0 net premium tax credit, 1870 excess advance credit repayment and 1505 due before and after reopening. Both original hashes matched and the server workspace response stayed redacted. Removing the statement cleared the Marketplace figures and federal balance with no visible restoration prompt. Both blank routes returned 404 before sign-in, during the estimate and after removal. The synthetic return was removed and the account signed out with zero unexpected requests and browser errors.",
+      "open": "Final 2026 Form 8962 and instructions, independent tax review and a clearer missing-source prompt. Official filing is deferred."
+    },
     "dec04GuidedEstimateDetails": {
       "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
       "result": "The standard 2026 review calls the section Federal estimate details. It asks which original W-2 Copy B format the taxpayer used, tells them to keep their original with their records, and reports confirmation without directing them to attach the W-2 or sign a printed return. The private rehearsal still uses its paper-source controls. Saved facts and calculation gates use the same values.",
@@ -771,7 +780,7 @@
       "correctedHostedEvidence": "Exact build 79yqdnrrhF3rtuvaqpqEv, signed-in loopback TLS/PostgreSQL. The PDF's WA identifier held the OH input. The taxpayer corrected it in Credits and confirmed again through the ordinary Review path. The return reopened with the same $1,505 due, two byte-exact originals and the new comparison marker. The API and SQL workspace metadata stayed redacted. Removing the statement held the estimate. Both protected routes returned 404 before and after sign-in. The runner exited zero and PostgreSQL stopped cleanly.",
       "correctedHostedReceipt": ".local/upgrade-evidence/dec03-2026-marketplace-original/hosted-marketplace-identifier/run-03/receipt.json",
       "correctedHostedReceiptSha256": "26adece28910cbbba078400aab33b79daa1f0f4470c3b3a8960f7aa0e3976c15",
-      "open": "Final Form 8962, its final instructions, deployed hosted evidence and independent tax review remain open."
+      "open": "Final Form 8962, its final instructions and independent tax review remain open. See dec04MarketplaceProtectedEstimate for the protected Preview evidence."
     },
     "dec03RetirementAndMarketplaceIntegratedRelease": {
       "source": "14302793eeedaec84de316156e56833e28316cee",

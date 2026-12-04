@@ -53,6 +53,17 @@ ordinary upload and review flow. The reopened estimate and uploaded W-2
 matched the original figures and bytes. Both filing-copy blank routes stayed
 closed. The synthetic return was removed and the account signed out.
 
+On the same protected Preview, a single filer uploaded a W-2 and Form 1095-A,
+corrected the policy identifier in the guided interview and saved a 2026
+Marketplace estimate. Reopening showed $30,120 wages, $1,435 regular tax,
+$1,800 withholding, $1,870 excess advance credit repayment and $1,505 due.
+Both original files matched their uploaded bytes, and the server workspace
+response stayed redacted. Removing the statement cleared the Marketplace
+figures and balance. The estimate displayed no restoration prompt. Both filing
+routes stayed closed. The synthetic return was removed and the account signed
+out. Final 2026 Form 8962, its final instructions and independent tax review
+are still needed. [IRS draft Form 8962](https://www.irs.gov/pub/irs-dft/f8962--dft.pdf)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
