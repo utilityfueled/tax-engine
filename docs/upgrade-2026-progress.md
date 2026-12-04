@@ -159,12 +159,19 @@ PDF test exceeded its 5-second limit on both the base and the new revision.
 Its four cases passed individually at the existing limit in a diagnostic run.
 [Final tax and earned income credit tables](https://www.irs.gov/publications/p1040)
 
+Unit and coverage on `39bf931b4` each passed 34,479 tests, with 101 documented
+skips and 88.82% branch coverage. All eight static checks and the optimized
+web build passed. Managed Chromium passed 676 tests across nine batches, with
+five documented skips and zero failures. Its listener closed and the owned
+scratch checkout was removed. The matching native Linux jobs are queued.
+[Current native rehearsal](https://github.com/utilityfueled/tax-engine/actions/runs/47445091952)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
 | Protected hosted paper rehearsal | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Preserve the receipts for a future filing evaluation. Public filing copies remain unavailable. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency drafts reopened on self-host. The full-year Ohio single worker also reopened on protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
-| Release and AI | All 21 local release checks passed on `777ae51a5`, including 34,470 unit tests, 88.77% branch coverage, 676 Chromium cases and two registry audits with zero findings. The same revision's ARM64 image passed paper, recovery, archive import and scanning. | Current native AMD64 evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
+| Release and AI | Current `39bf931b4` passed unit, coverage, static, build and managed Chromium checks. Both current npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
 
 The combined release run retained 101 documented unit skips and five documented
 Chromium skips. All nine browser batches passed. The branch coverage threshold

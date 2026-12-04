@@ -48,6 +48,7 @@
     "experimentalCoverageAndAdvisoryEvidence": "activeContinuation.dec04ExperimentalCoverageAndAdvisory",
     "stockHeadOfHouseholdEicEstimateEvidence": "activeContinuation.dec04StockHeadOfHouseholdEicEstimate",
     "stockJointOneEarnerEicEstimateEvidence": "activeContinuation.dec04StockJointOneEarnerEicEstimate",
+    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04WageParentReleaseChecks",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -522,6 +523,28 @@
     ]
   },
   "activeContinuation": {
+    "dec04WageParentReleaseChecks": {
+      "source": "39bf931b499087bdecbc00acfbf5c198c34ecba5",
+      "unitReceipt": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/unit.lcJl0QBD/unit.log",
+      "unitReceiptSha256": "b61e124019a8b2a1f85c2e0239cf6c55cfedd35967db39e7fd180abef6de5405",
+      "coverageReceipt": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/coverage.PGE9w1bA/coverage-summary.json",
+      "coverageReceiptSha256": "6acbcbf3045abc1927c8786abaa00fb6e4cf88e334fb827a3cbd65b682575126",
+      "staticChecks": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/companions.VDMzUVz2/checks.txt",
+      "staticChecksSha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507",
+      "coveragePercent": { "branches": 88.82, "statements": 91.80, "functions": 90.13, "lines": 94.65 },
+      "browserReceipt": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/browser.drT6NezP/test-results/rate-window-1796425124181-95852/summary.json",
+      "browserReceiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "browserLog": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/browser.drT6NezP/browser.log",
+      "browserLogSha256": "7c535c5919a4377be3b30d3337b166783144f56bb29a7a53b5dd739a42c27756",
+      "browserCounts": { "batches": 9, "passed": 676, "skipped": 5, "failed": 0, "cleanup": true },
+      "nativeApplicationRun": {
+        "url": "https://github.com/utilityfueled/tax-engine/actions/runs/47445091952",
+        "checkout": "da54d39fc",
+        "amd64": "queued",
+        "arm64": "queued"
+      },
+      "result": "Unit and coverage each passed 34479 tests with 101 documented skips. Both verified the same 15 public fixture hashes in exact clean clones. All eight static checks and the optimized web build passed. Managed Chromium passed all nine batches with no failures, closed the listener and left no active scratch readers. Owned scratch clones were removed after exit."
+    },
     "dec04StockJointOneEarnerEicEstimate": {
       "source": "39bf931b499087bdecbc00acfbf5c198c34ecba5",
       "taxAndEicTables": "https://www.irs.gov/publications/p1040",
@@ -570,7 +593,7 @@
       "patchedBrowserReceipt": ".local/upgrade-evidence/dec04-student-loan-preview/patched-browser-rebound/summary.json",
       "patchedBrowserReceiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
       "patchedBrowserResult": "676 cases passed with five documented skips and zero failures. The run combined the 90982f8e3 tracked archive with the identical request audit overlay committed as 6bb641c5a and closed its owned server.",
-      "open": "The combined local release checks on 39bf931b4 are in progress. Native integrated application evidence, final annual forms, hosted qualification and human review remain open."
+      "open": "The local release checks on 39bf931b4 passed. Native integrated application evidence, final annual forms, hosted qualification and human review remain open."
     },
     "dec04OhioFullYearW2ProtectedEstimate": {
       "hostedSource": "d10b020fef15b26860fc60142d6d2151f445861b",

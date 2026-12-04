@@ -15,11 +15,11 @@ applicable rules and expected amounts before qualifying annual review exports.
 [Pennsylvania PA-40 instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf) ·
 [Ohio draft status](https://tax.ohio.gov/individual/resources/individualincome)
 
-The application’s native AMD64 release rehearsal is still queued. The optional
-PostgreSQL package rollback ran on native AMD64 and established only the
-database candidate’s same-volume rollback. The final runtime scan still needs
-dispositions, and independent tax and AI reviews and the remaining hosted
-checks are open. [Application run](https://github.com/utilityfueled/tax-engine/actions/runs/47425372612) ·
+The current application’s native AMD64 and ARM64 release rehearsals are queued.
+The optional PostgreSQL package rollback ran on native AMD64 and established
+the database candidate’s same-volume rollback. The final runtime scan still
+needs dispositions, and independent tax and AI reviews and the remaining
+hosted checks are open. [Current application run](https://github.com/utilityfueled/tax-engine/actions/runs/47445091952) ·
 [Database rollback run](https://github.com/utilityfueled/tax-engine/actions/runs/47252177005)
 
 ## December 1 independent reviews
