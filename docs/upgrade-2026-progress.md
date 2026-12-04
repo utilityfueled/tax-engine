@@ -15,6 +15,24 @@ matched. Stock and other-account gates held. This is local rehearsal evidence.
 [2025 IRS Pub. 596](https://www.irs.gov/pub/irs-prior/p596--2025.pdf#page=17) ·
 [2026 IRS Pub. 596, Rule 11](https://www.irs.gov/publications/p596)
 
+On `683c1025c`, a married household with two W-2s and two qualifying children
+reopened its private Form 1040 and Schedule 8812 on signed-in local hosted
+PostgreSQL. The printed result showed a $4,400 child tax credit, $2,043 total
+tax, $4,000 withheld and a $1,957 refund. Both W-2s matched the uploads.
+The same optimized build let a single Virginia-to-Ohio midyear mover upload
+one employer's two-state W-2 and reopen a $740 Ohio estimate with $800 withheld
+and a $60 estimated overpayment. Both Ohio and federal filing-copy endpoints
+stayed closed for that return. [IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf) ·
+[Ohio income tax](https://codes.ohio.gov/ohio-revised-code/section-5747.02) ·
+[Ohio nonresident credit](https://codes.ohio.gov/ohio-revised-code/section-5747.05)
+
+On the exact `683c1025c` stock protected Vercel Preview, a signed-in test
+account uploaded and confirmed one W-2 from blank Guided. The first view
+and reopened return both showed $35,000 wages, $2,000 withheld, $2,023 tax
+and $23 due. The W-2 still matched the uploaded bytes. Both views held the
+filing download. The test return was removed and the account signed out.
+Earlier private filing-copy runs used a separate Preview grant.
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |

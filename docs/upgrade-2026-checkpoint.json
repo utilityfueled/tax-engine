@@ -521,7 +521,33 @@
       "auditProductionSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/683c1025c3ba7dbba4674185dc92c9284a118260/schedule.log",
       "priorNativeSource": "activeContinuation.dec03TwoPlanIntegratedRelease",
-      "open": "The 21-check exact-source suite and optimized synthetic browser compatibility runs are underway. Prior Linux native rehearsals remain queued. The independent human privacy review remains open."
+      "optimizedBuild": {
+        "buildId": "-r5xLw6x8-R9GB8JRB4rd",
+        "receiptSha256": "7bbf9867155edc9355ca40b3bcb57acd482f7af5c019dab6e3dbfa603710529b",
+        "result": "The offline install used the exact frozen lock, including SDK and webpack plugin 10.78.0. One optimized webpack build, TypeScript and all 33 static pages passed. Both drivers reused that artifact; the unused owned compiler and pnpm caches were then removed."
+      },
+      "jointTwoChildrenHostedLoopback": {
+        "receiptDirectory": ".local/upgrade-evidence/dec03-joint-two-child-hosted-683c/",
+        "hostedReceiptSha256": "2c87c41c9be0efe25017584c15b9ee37d9f852a8e270f51cfad93c9d7082f7bf",
+        "printedReceiptSha256": "a225cc3054b8aa74beebb6b2c63abf1dd3fcc061423f3e3a997924f91a2d1124",
+        "cleanupReceiptSha256": "fdaca8f39eef38ab86074e894f71ce834bfad00b0b2ae3cae67a07b404c93cf8",
+        "result": "From blank Guided, the synthetic owner entered two W-2s and two children. Both Form 1040 and Schedule 8812 copies passed 63 printed field checks and 28 marks before and after reopen, with both original documents retained. $90,000 wages, $4,400 child tax credit, $2,043 tax, $4,000 withheld and $1,957 refund. TLS/PostgreSQL owner, other account, anonymous, sign-out, filing holds and cleanup passed."
+      },
+      "ohioVirginiaPartYearStockSelfHost": {
+        "receipt": ".local/upgrade-evidence/dec03-oh-2026-virginia-mover-prepared/exact-683c1025c/receipt.json",
+        "receiptSha256": "cb20a5b100a596a10d64d098e5b1eebb90fcc78fedb83c7a6690ee8f300e73d9",
+        "result": "Starting blank, one employer's two-state W-2 and all domicile, payroll and account facts were confirmed in Guided. $1,234 precredit Ohio tax, $494 nonresident credit, $740 tax, $800 withheld and $60 estimated overpayment persisted after reopen with the exact W-2 bytes. A one-cent payroll mismatch and a later payroll edit held the estimate. Both filing endpoints returned 404. The first driver's grouped-currency assertion failure is retained."
+      },
+      "ordinarySingleW2StockProtectedPreview": {
+        "deploymentId": "dpl_1414wF8bjmxbCo1isCc6L3ZrYSLs",
+        "gitRef": "codex/2026-qualification-preview",
+        "receiptDirectory": ".local/upgrade-evidence/dec03-current-stock-preview-683c/",
+        "signedInReceiptSha256": "79a0c3b143d4ac16b5d78ee679ea9d9b96ef1e646c32b2c5d489ef23275de1c1",
+        "signedOutReceiptSha256": "d9229c0cb36a567ef741a50847b0278dae3ac367dfea11d16d13f53fdd6981eb",
+        "result": "Vercel READY with no production target or alias. Health 200, anonymous app session empty and stock federal blank 404. The signed-in synthetic owner started blank, uploaded and confirmed one actual W-2 and reopened $35,000 wages, $16,100 deduction, $2,000 withholding, $2,023 tax and $23 due. Same W-2 hash on reopen, no public filing downloads, no unexpected requests or page errors, disposable workspace removed and account signed out. Two earlier driver runs are retained with cleanup, updated Guided question and updated estimate/standard deduction labels; no app change was required.",
+        "buildNote": "Vercel completed the deployment; its Sentry source-map upload reported 403. Hosted source-map delivery remains unverified."
+      },
+      "open": "The 21-check exact-source suite is underway. Positive private filing on this deployed source, current Linux native rehearsals and independent human privacy review remain open."
     },
     "dec03DependentStudentPrintedNoEic": {
       "source": "4b7e7da5a5bd6c4ba985e0b82faf8717cdb951eb",
