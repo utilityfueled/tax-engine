@@ -117,41 +117,44 @@ it("holds the second uploaded Copy B when its printed school tax disagrees with 
   } finally { await deleteCachedWorkspaceDocumentFiles(workspace.id); }
 });
 
-async function verifyTimelySchoolPayment(method: "paper-check" | "electronic") {
-  const state = ohioSchoolWagesAndBank("2301", false, "timely-balance");
+async function verifyTimelySchoolPayment(method: "paper-check" | "electronic", phase: "original" | "reopened") {
+  const original = ohioSchoolWagesAndBank("2301", false, "timely-balance");
+  const state = phase === "reopened" ? needed(parseGuidedFlowState(JSON.stringify(original))) : original;
   const workspace = createWorkspaceRecord("local-timely-school-payment");
   workspace.returnSummary.targetTaxYear = 2025;
   const template = await readFile("forms/blank/2025/oh-it1040-bundle.pdf");
   const schoolTemplate = await readFile("forms/blank/2025/oh-sd100-bundle.pdf");
-  for (const current of [state, needed(parseGuidedFlowState(JSON.stringify(state)))]) {
-    const args = { state: current, workspace, cacheWorkspaceId: null, template, schoolTemplate, paper, observedThrough: "2026-04-15" };
-    await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/payment method/);
-    const chosen = { ...args, paper: { ...paper, schoolPaymentMethod: method } };
-    const packet = await prepareSavedOhioW2PaperPacket(chosen);
-    if (!("schoolReturn" in packet) || !packet.schoolReturn) throw new Error("School return required");
-    expect([packet.refund, packet.schoolReturn.refund, packet.schoolReturn.amountDue]).toEqual(["37", "0", "100"]);
-    const { pageCount, rows: [second, coupon] } = await readPrintedPages(packet.schoolReturn.packet, method === "paper-check" ? [2, 5] : [2]);
-    expect(pageCount).toBe(method === "paper-check" ? 5 : 4);
-    expect(second.filter(x => x.str.trim() === "100")).toHaveLength(2);
-    if (method === "paper-check") {
-      expect(coupon.some(x => x.str.includes("Return Payment"))).toBe(true);
-      // Spec: state/oh-w2-paper-extensions.yaml#identified-school-payment-coupon.
-      for (const value of ["2025", "JORDAN", "A", "EXAMPLE", "EXA", "PO BOX 761", "COLUMBUS, OH 43216",
-        "2301", "100.00", "111223333"]) expect(coupon.map(x => x.str.trim())).toContain(value);
-      // The official form's calculation actions produce this literal scanline for this payer,
-      // the April 15 2026 preparation date, district 2301 and the 2025 original-return payment.
-      const scan = coupon.filter(x => x.transform[5] > 36 && x.transform[5] < 50)
-        .sort((a, b) => a.transform[4] - b.transform[4]).map(x => x.str).join("").replace(/\s/gu, "");
-      expect(scan).toBe("4417018000001112233331225354723010222");
-      expect(coupon.some(x => x.str.includes("182389"))).toBe(true);
-    }
-    await expect(prepareSavedOhioW2PaperPacket({ ...chosen, observedThrough: "2026-04-16" })).rejects.toThrow(/account through today/);
+  const args = { state, workspace, cacheWorkspaceId: null, template, schoolTemplate, paper, observedThrough: "2026-04-15" };
+  await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/payment method/);
+  const chosen = { ...args, paper: { ...paper, schoolPaymentMethod: method } };
+  const packet = await prepareSavedOhioW2PaperPacket(chosen);
+  if (!("schoolReturn" in packet) || !packet.schoolReturn) throw new Error("School return required");
+  expect([packet.refund, packet.schoolReturn.refund, packet.schoolReturn.amountDue]).toEqual(["37", "0", "100"]);
+  const { pageCount, rows: [second, coupon] } = await readPrintedPages(packet.schoolReturn.packet, method === "paper-check" ? [2, 5] : [2]);
+  expect(pageCount).toBe(method === "paper-check" ? 5 : 4);
+  expect(second.filter(x => x.str.trim() === "100")).toHaveLength(2);
+  if (method === "paper-check") {
+    expect(coupon.some(x => x.str.includes("Return Payment"))).toBe(true);
+    // Spec: state/oh-w2-paper-extensions.yaml#identified-school-payment-coupon.
+    for (const value of ["2025", "JORDAN", "A", "EXAMPLE", "EXA", "PO BOX 761", "COLUMBUS, OH 43216",
+      "2301", "100.00", "111223333"]) expect(coupon.map(x => x.str.trim())).toContain(value);
+    // The official form's calculation actions produce this literal scanline for this payer,
+    // the April 15 2026 preparation date, district 2301 and the 2025 original-return payment.
+    const scan = coupon.filter(x => x.transform[5] > 36 && x.transform[5] < 50)
+      .sort((a, b) => a.transform[4] - b.transform[4]).map(x => x.str).join("").replace(/\s/gu, "");
+    expect(scan).toBe("4417018000001112233331225354723010222");
+    expect(coupon.some(x => x.str.includes("182389"))).toBe(true);
   }
+  await expect(prepareSavedOhioW2PaperPacket({ ...chosen, observedThrough: "2026-04-16" })).rejects.toThrow(/account through today/);
 }
 
-it("prints the timely district balance and its elected payment instructions", () => verifyTimelySchoolPayment("paper-check"));
+it("prints the timely district balance and its elected payment instructions", () => verifyTimelySchoolPayment("paper-check", "original"));
 
-it("prints the original and reopened timely balance for separate electronic payment", () => verifyTimelySchoolPayment("electronic"));
+it("reopens the timely district balance and its elected payment instructions", () => verifyTimelySchoolPayment("paper-check", "reopened"));
+
+it("prints the timely balance for separate electronic payment", () => verifyTimelySchoolPayment("electronic", "original"));
+
+it("reopens the timely balance for separate electronic payment", () => verifyTimelySchoolPayment("electronic", "reopened"));
 
 it("retains the leading district zero, apartment and two-letter surname on a school payment coupon", async () => {
   const doc = await openOhioSchoolPaperTemplate(await readFile("forms/blank/2025/oh-sd100-bundle.pdf"), true);
