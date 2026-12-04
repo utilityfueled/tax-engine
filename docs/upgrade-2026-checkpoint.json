@@ -527,6 +527,25 @@
       "reviewedLockSha256": "b9d4b7fc242cd05eefb81d643701fd1f6ea50537aee7c81fc55bc05689b880ff",
       "checks": "Updated the source spec and the fixed expected SHA-256 only. The assertion still rejects any lockfile difference. All 18 focused runtime and installed-SDK tests and spec validation passed. Optimized local and protected Preview application results still bind the unchanged application inputs.",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/777ae51a5eb3498c676f81b4fdb6d8154efe075b/schedule.log",
+      "currentUnit": "34,470 passed and 101 documented skips. Coverage and strict browser release checks continue.",
+      "nativePaperCurrent": {
+        "receiptDirectory": ".local/upgrade-evidence/dec04-native-777ae51a-single-w2/native-777ae51a5-z75PBE3z/",
+        "qualificationManifestSha256": "b138f49b3aa0d38f6f25091cf39190b40417b5a05a04f5c02427d0f6744e155c",
+        "printedReceiptSha256": "6a4cca0bbec3cb23f659bb6ba234eecf1758253250d96e9e85e38dbe94652956",
+        "scanBindingSha256": "a6b4454ed8f80ea356bf550249d07cac39c3c0a6c305617e0c1f7e404c3c187c",
+        "result": "Exact isolated native ARM64 single W-2 on actual Form 1040 with $35,000 wages and $2,023 tax. Passed $23 due and Form 1040-V, $477 refund, and blank zero-balance settlement fields. An encrypted backup restored and re-downloaded its filing copy and byte-identical W-2 in a fresh browser. Stock gates held before and after. Owned guest and Compose resources were cleaned up; default Podman and sockets were preserved.",
+        "artifact": "sha256:f11d1abd45bfda9281a499e82eeced83d863a1cfcc58c79c3652dbf4734f9d31",
+        "artifactReview": "Both Syft SBOM formats and Grype completed. All 199 Debian matches equal the December 2 web ledger, with zero npm matches. The 70 High rows cover 24 unique IDs. The linked ledger has no human acceptance, assigned expiry or disposition. Upstream OpenSSL 3.5.10 fixes the nine OpenSSL IDs; Debian Trixie has not shipped that update. The exact targeted image was not exported and independent import remains open on it.",
+        "advisoryLedger": "docs/upgrade-2026-runtime-advisories-20261202.tsv",
+        "openSslRelease": "https://openssl-library.org/news/openssl-3.5-notes/",
+        "debianOpenSslTracker": "https://security-tracker.debian.org/tracker/source-package/openssl"
+      },
+      "nativePaperHostedQueue": {
+        "run": "https://github.com/utilityfueled/tax-engine/actions/runs/47270672182",
+        "source": "80281eb62cf1a03c01cb42b34a8bd46c1f62d0fd",
+        "appAndTestInputsMatch": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
+        "observedStatus": "Queued on public native AMD64 and ARM64 runners."
+      },
       "open": "The unchanged exact-revision 21-check release suite is underway with frozen samples and gates on a separate local port."
     },
     "dec03SentryPatchCombinedRelease": {
