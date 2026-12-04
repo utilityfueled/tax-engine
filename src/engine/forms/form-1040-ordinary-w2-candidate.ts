@@ -946,7 +946,15 @@ export function calculateOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper: u
     verifyOrdinaryW2TraditionalDeferral(taxYear, sources.w2.wages, sources.w2, originalW2.sourceReference, traditional401k);
     requireZeroSaverCreditRate(roundDollar(d(sources.w2.wages)), taxYear);
   }
-  return projectOrdinaryW2(sources, workpaper.data, observedThrough, { claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k), minimumTax: workpaper.data.minimumTax, confirmedBlind: Boolean(blindnessEvidence) });
+  const form1040 = projectOrdinaryW2(sources, workpaper.data, observedThrough, {
+    claimedStudent: Boolean(dependentStudent), traditionalDeferral: Boolean(traditional401k),
+    minimumTax: workpaper.data.minimumTax, confirmedBlind: Boolean(blindnessEvidence),
+  });
+  if (dependentStudent && !meetsEicChildlessAgeTest(sources.taxpayer.primary.dateOfBirth,
+      sources.standardDeductionFacts.primaryDeathDate, taxYear, true, "student")) {
+    return { ...form1040, noChildEicDueToAge: true };
+  }
+  return form1040;
 }
 
 function requireZeroSaverCreditRate(agi: Decimal, year: 2025 | 2026, status: "single" | "married_filing_jointly" = "single") {
