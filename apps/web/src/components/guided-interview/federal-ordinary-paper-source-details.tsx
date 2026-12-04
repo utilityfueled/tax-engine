@@ -39,7 +39,7 @@ import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditiona
 import { canConfirmJointEmployeePlans, canConfirmSingleEmployeePlan, isSingleWagePlanReturn } from "@/lib/guided-traditional-401k-paper";
 import { OrdinaryMinimumTaxPaperFields } from "./ordinary-minimum-tax-paper-fields";
 import { needsSingleWageMinimumTaxCheck } from "@/lib/guided-w2-minimum-tax";
-import { Traditional401kPaperFields } from "./traditional-401k-paper-fields";
+import { Traditional401kPaperFields, TwoTraditional401kPaperFields } from "./traditional-401k-paper-fields";
 import { hasGuidedSaverCreditPaperFacts } from "@/lib/guided-single-w2-saver-credit";
 import {hasGuidedRetirementBenefits} from "@/lib/guided-retirement-benefits";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
@@ -214,6 +214,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const contributors = payroll.filter(entry => ordinaryPlanPayrollFields.some(field => parseGuidedDisplayAmount(entry[field]).gt(0)));
   const planEmployers = canConfirmSingleEmployeePlan(state, payroll.length) ? contributors : [];
+  const twoRegularPlans = two && state.taxYear === 2026 && state.segmentation.incomeTypes.length === 1 && planEmployers.length === 2
+    && planEmployers.every(entry => parseGuidedDisplayAmount(entry.box12CodeD).gt(0) &&
+      ordinaryPlanPayrollFields.every(field => field === "box12CodeD" || parseGuidedDisplayAmount(entry[field]).isZero()));
   const minimumTaxCheck = needsSingleWageMinimumTaxCheck(state, payroll.length, payroll[0]?.wages);
   const dependentStudent = hasGuidedDependentStudentFacts(state) || Boolean(draft.dependentStudent);
   const plainWageWithholdingReview = isSingleWagePlanReturn(state, payroll.length) && !contributors.length
@@ -464,10 +467,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           </div>
           {minimumTaxCheck &&
             <OrdinaryMinimumTaxPaperFields value={draft.minimumTax} onChange={minimumTax => edit({ minimumTax })} />}
-          {two && planEmployers.length > 1 ? <p>Both W-2s report retirement contributions. Review both plan records and the combined annual limit before preparing the return.</p>
+          {twoRegularPlans ? <TwoTraditional401kPaperFields employers={planEmployers} value={draft.twoTraditional401kPlans}
+              onChange={twoTraditional401kPlans => edit({ twoTraditional401kPlans, traditional401k: undefined })} />
+            : two && planEmployers.length > 1 ? <p>Both W-2s report retirement contributions. Review both plan records and the combined annual limit before preparing the return.</p>
             : (planEmployers.length > 0 || draft.traditional401k) &&
               <Traditional401kPaperFields employerName={two ? planEmployers[0]?.employerName : undefined}
-                value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k })} />}
+                value={draft.traditional401k} onChange={traditional401k => edit({ traditional401k, twoTraditional401kPlans: undefined })} />}
+          {!twoRegularPlans && draft.twoTraditional401kPlans && <button className="utility-button" type="button"
+            onClick={() => edit({ twoTraditional401kPlans: undefined })}>Clear both plan records</button>}
           {dependentStudent && <OrdinaryDependentStudentFields value={draft.dependentStudent} onChange={dependentStudent => edit({ dependentStudent })} />}
           {(senior || draft.seniorEvidence) && <OrdinarySeniorPaperFields retirement={retirement} value={draft.seniorEvidence} onChange={seniorEvidence => edit({ seniorEvidence })} />}
           {(overtime || draft.overtimePayroll) && state.taxYear && <OrdinaryOvertimePaperFields year={state.taxYear} value={draft.overtimePayroll}

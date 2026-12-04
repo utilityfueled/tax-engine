@@ -10,7 +10,7 @@ import { currentLocalCivilDate } from "@/utils/civil-date";
 import { collectTwoEmployerOriginal, federalOrdinaryW2CopyBDocuments, prepareGuidedFederalBankInterestReturn,
   type FederalOrdinaryW2Attachment, type GuidedFederalOrdinaryPaperDraft, type GuidedW2OriginalDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
-import { canConfirmJointEmployeePlans } from "./guided-traditional-401k-paper";
+import { canConfirmJointEmployeePlans, readTwoTraditional401kPlans } from "./guided-traditional-401k-paper";
 import { expectedGuidedDaycareBox10 } from "./guided-daycare-employee-benefits";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { checkOrdinaryEmployeeStatus, checkDependentCareBenefits, checkPrintedPayrollCodes, checkW2PayrollTaxes, checkWageOnlyAllocatedTips, matchesFederalW2Original } from "./verified-federal-w2-original";
@@ -26,6 +26,11 @@ export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
 
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   if (!hasTwoEmployerPaperFacts(state) || !draft.secondW2) throw new Error("Review both W-2 originals before confirming.");
+  const twoPlans = draft.twoTraditional401kPlans;
+  if (twoPlans && (state.taxYear !== 2026 || hasGuidedBankInterestPaperFacts(state) || draft.traditional401k ||
+    draft.copyBDelivery !== "uploaded-original" || draft.secondW2.copyBDelivery !== "uploaded-original")) {
+    throw new Error("The 2026 two-plan review requires both uploaded W-2 Copy Bs and wages as your only income.");
+  }
   const first = collectTwoEmployerOriginal(state, draft, 0);
   const second = collectTwoEmployerOriginal(state, { ...draft, ...draft.secondW2,
     paperStatutoryEmployee: draft.secondW2.paperStatutoryEmployee, attachment: draft.secondW2.attachment }, 1);
@@ -55,6 +60,7 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   } } : { onlyTwoOrdinaryW2sAndWithholdingConfirmed: true as const };
   const workpaper = { ...common, ...scope,
     ...(plan ? { traditional401k: plan } : {}),
+    ...(twoPlans ? { twoTraditional401kPlans: readTwoTraditional401kPlans(twoPlans) } : {}),
     canonicalInputSha256: digestTwoOrdinaryW2Form1040Sources(sources), originalW2s: [originalW2, second.workpaper.originalW2] as const };
   return { sources, workpaper, paper: { ...identity, originalW2s, ...(draft.bankAttachment && { originalBank: draft.bankAttachment }) } };
 }

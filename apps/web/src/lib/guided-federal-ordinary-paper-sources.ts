@@ -33,7 +33,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts, readBankInterestPaperSource } from "./guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts, readUnemploymentPaperSource } from "./guided-unemployment-paper";
 import { ordinaryPlanPayrollFields } from "@/engine/forms/ordinary-w2-traditional-401k";
-import { canConfirmJointEmployeePlans, readTraditional401kPlan, type GuidedTraditional401kDraft } from "./guided-traditional-401k-paper";
+import { canConfirmJointEmployeePlans, readTraditional401kPlan, type GuidedTraditional401kDraft, type GuidedTwoTraditional401kPlansDraft } from "./guided-traditional-401k-paper";
 import { hasGuidedSeniorPaperFacts, readGuidedSeniorProof, type GuidedSeniorEvidenceDraft } from "./guided-senior-paper";
 import { calculateOrdinaryW2WithSeniorDeduction, digestOrdinarySeniorSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedOvertimePaperFacts, readGuidedOvertimeProof, type GuidedOvertimePayrollDraft } from "./guided-overtime-paper";
@@ -88,6 +88,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   withholdingReview?: OrdinaryWithholdingReviewDraft;
   governmentReturnConfirmed?: boolean | null;
   traditional401k?: GuidedTraditional401kDraft;
+  twoTraditional401kPlans?: GuidedTwoTraditional401kPlansDraft;
   minimumTax?: GuidedMinimumTaxDraft;
   dependentStudent?: GuidedDependentStudentDraft;
   seniorEvidence?: GuidedSeniorEvidenceDraft;
@@ -462,13 +463,15 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const planDraft = joint && (record.accountHolder === "primary" || record.accountHolder === "spouse")
     ? jointPlans?.[record.accountHolder] : otherEmployer ? undefined : draft.traditional401k;
-  const traditional401k = readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "", planDraft);
+  const twoPlans = employerIndex !== undefined && !joint && !headOfHousehold && Boolean(draft.twoTraditional401kPlans);
+  if (draft.twoTraditional401kPlans && !twoPlans) throw new Error("Review both plans in the two-employer wage return.");
+  const traditional401k = twoPlans ? undefined : readTraditional401kPlan(state, originals.length, record, draft.sourceReference ?? "", planDraft);
   const eligibleCredit = Boolean(traditional401k) && hasGuidedSaverCreditPaperFacts(state);
   if (eligibleCredit && (!draft.saverCredit || draft.noOtherItemsExceptSaverCreditConfirmed !== true || input.eic?.primaryIsFullTimeStudent === true)) {
     throw new Error("Complete the retirement savings credit questions, including your student status and distribution records.");
   }
   if (!eligibleCredit && draft.saverCredit) throw new Error("Review the saved retirement savings credit details against the current wages and contributions.");
-  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(employeeDaycare && key === "box10DependentCareBenefits") && !(employerHsa && key === "box12CodeW") && !(overtime && key === "box12CodeTT") && !(traditional401k && ordinaryPlanPayrollFields.some(field => field === key)) && meaningful(record[key]))) {
+  if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(employeeDaycare && key === "box10DependentCareBenefits") && !(employerHsa && key === "box12CodeW") && !(overtime && key === "box12CodeTT") && !(traditional401k && ordinaryPlanPayrollFields.some(field => field === key)) && !(twoPlans && key === "box12CodeD") && meaningful(record[key]))) {
     throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
   }
   if (record.employer.ein.replaceAll("-", "") === "000000000" || new Decimal(record.wages).lte(0)

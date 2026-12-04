@@ -1,6 +1,6 @@
 "use client";
 
-import type { GuidedTraditional401kDraft } from "@/lib/guided-traditional-401k-paper";
+import type { GuidedTraditional401kDraft, GuidedTwoTraditional401kPlansDraft } from "@/lib/guided-traditional-401k-paper";
 import { BooleanFact, TextFact } from "./fact-fields";
 import { CurrencyField } from "./source-currency-field";
 
@@ -40,5 +40,40 @@ export function Traditional401kPaperFields({ employeeName, employerName, value =
         value={value.ordinaryRoth457ContributionsConfirmed}
         onChange={ordinaryRoth457ContributionsConfirmed => edit({ ordinaryRoth457ContributionsConfirmed })} />}
     {Object.keys(value).length > 0 && <button type="button" className="utility-button" onClick={() => onChange()}>Clear these plan details</button>}
+  </fieldset>;
+}
+
+export function TwoTraditional401kPaperFields({ employers, value = {}, onChange }: {
+  employers: ReadonlyArray<{ employerName: string; employerEin: string }>;
+  value?: GuidedTwoTraditional401kPlansDraft;
+  onChange: (plans?: GuidedTwoTraditional401kPlansDraft) => void;
+}) {
+  const edit = (patch: Partial<GuidedTwoTraditional401kPlansDraft>) => onChange({ ...value, ...patch });
+  return <fieldset className="guided-card">
+    <legend>Traditional 401(k) plans from both jobs</legend>
+    <p>Upload the original W-2 Copy B for each job. Use final 2026 payroll or plan records for the amount at each employer.</p>
+    {(["first", "second"] as const).map((key, index) => {
+      const employer = employers[index];
+      const employerEin = employer.employerEin.replaceAll("-", "");
+      const record = value[key]?.employerEin === employerEin ? value[key] : undefined;
+      const name = employer.employerName || `Employer ${index + 1}`;
+      const editRecord = (patch: Partial<NonNullable<GuidedTwoTraditional401kPlansDraft[typeof key]>>) =>
+        edit({ [key]: { ...record, ...patch, employerEin }, annualPlanRecordsConfirmed: null,
+          onlyRegularTraditionalPlansConfirmed: null, noExcessCatchUpOrCorrectionsConfirmed: null });
+      return <fieldset key={key}>
+        <legend>{name}</legend>
+        <TextFact label={`${name} annual plan record reference`} value={record?.planSourceReference ?? ""}
+          onChange={planSourceReference => editRecord({ planSourceReference })} />
+        <CurrencyField label={`${name} total elective deferrals`} value={record?.totalElectiveDeferrals ?? ""}
+          onChange={totalElectiveDeferrals => editRecord({ totalElectiveDeferrals })} />
+      </fieldset>;
+    })}
+    <BooleanFact label="Did you check each employer’s final 2026 payroll or plan record for these amounts?"
+      value={value.annualPlanRecordsConfirmed} onChange={annualPlanRecordsConfirmed => edit({ annualPlanRecordsConfirmed })} />
+    <BooleanFact label="Were these your only plans with elective deferrals in 2026, and were both regular traditional 401(k)s? Exclude SIMPLE and starter plans."
+      value={value.onlyRegularTraditionalPlansConfirmed} onChange={onlyRegularTraditionalPlansConfirmed => edit({ onlyRegularTraditionalPlansConfirmed })} />
+    <BooleanFact label="Do your records confirm you had no excess or catch-up deferrals and no corrective distributions?"
+      value={value.noExcessCatchUpOrCorrectionsConfirmed} onChange={noExcessCatchUpOrCorrectionsConfirmed => edit({ noExcessCatchUpOrCorrectionsConfirmed })} />
+    {Object.keys(value).length > 0 && <button type="button" className="utility-button" onClick={() => onChange()}>Clear both plan records</button>}
   </fieldset>;
 }

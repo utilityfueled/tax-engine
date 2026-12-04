@@ -37,7 +37,7 @@ import { Form1099GSchema } from "@/models/inputs.js";
 import { DependentStudentEvidence, verifyOrdinaryDependentStudent } from "./ordinary-dependent-student.js";
 import { RefundableChildSources, calculateRefundableChildEic } from "./ordinary-refundable-child.js";
 import { calculateForm8812 } from "./form-8812.js";
-import { ordinaryPlanPayrollFields, Traditional401kWorkpaperSchema, verifyOrdinaryW2TraditionalDeferral } from "./ordinary-w2-traditional-401k.js";
+import { ordinaryPlanPayrollFields, Traditional401kWorkpaperSchema, TwoTraditional401kPlansSchema, verifyOrdinaryW2TraditionalDeferral, verifyTwoTraditional401kPlans } from "./ordinary-w2-traditional-401k.js";
 import { calculateForm8880, saverCreditRateAtIncome } from "./form-8880.js";
 import { checkOrdinaryW2MinimumTax, OrdinaryW2MinimumTaxSchema } from "./ordinary-w2-minimum-tax.js";
 import { calculateForm8959 } from "./form-8959.js";
@@ -103,6 +103,7 @@ const employerOriginal = workpaperSchema.shape.originalW2.extend({ record: twoEm
 const twoW2Workpaper = workpaperSchema.omit({ originalW2: true, onlyOrdinaryWagesAndWithholdingConfirmed: true }).extend({
   originalW2s: z.tuple([employerOriginal, employerOriginal]),
   traditional401k: Traditional401kWorkpaperSchema.optional(),
+  twoTraditional401kPlans: TwoTraditional401kPlansSchema.optional(),
   onlyTwoOrdinaryW2sAndWithholdingConfirmed: z.literal(true).optional(),
   bank: z.strictObject({
     onlyTwoWagesAndDomesticInterestConfirmed: z.literal(true),
@@ -613,7 +614,7 @@ export function calculateTwoOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper
   const bank = sources.bankInterest;
   const proof = originals.bank?.originalInterest;
   if (bank) {
-    if (!proof || originals.onlyTwoOrdinaryW2sAndWithholdingConfirmed || originals.traditional401k ||
+    if (!proof || originals.onlyTwoOrdinaryW2sAndWithholdingConfirmed || originals.traditional401k || originals.twoTraditional401kPlans ||
         proof.taxpayerSsn !== sources.taxpayer.primary.ssn.replaceAll("-", "") || bank.taxYear !== originals.taxYear ||
         JSON.stringify(proof.record) !== JSON.stringify(bank) ||
         originals.originalW2s.some(w2 => w2.sourceReference.toLowerCase() === proof.sourceReference.toLowerCase()) ||
@@ -646,8 +647,16 @@ export function calculateTwoOrdinaryW2Form1040(rawSources: unknown, rawWorkpaper
     const w2 = sources.w2s[employer];
     verifyOrdinaryW2TraditionalDeferral(originals.taxYear, w2.wages, w2, originals.originalW2s[employer].sourceReference, plan);
   }
-  const result = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: Boolean(plan), bankInterest: bank ? d(bank.interestIncome) : undefined });
-  if (plan) requireZeroSaverCreditRate(d(result.lines["11b"]), originals.taxYear);
+  const twoPlans = originals.twoTraditional401kPlans;
+  if (twoPlans) {
+    if (originals.taxYear !== 2026 || plan || sources.taxpayer.primary.dateOfBirth <= "1976-12-31") {
+      throw new Error("The two-plan review supports a single taxpayer under 50 at the end of 2026 with two regular traditional 401(k)s.");
+    }
+    verifyTwoTraditional401kPlans(sources.w2s, [originals.originalW2s[0].sourceReference, originals.originalW2s[1].sourceReference], twoPlans);
+  }
+  const hasPlan = Boolean(plan || twoPlans);
+  const result = projectOrdinaryW2(sources, originals, observedThrough, { traditionalDeferral: hasPlan, bankInterest: bank ? d(bank.interestIncome) : undefined });
+  if (hasPlan) requireZeroSaverCreditRate(d(result.lines["11b"]), originals.taxYear);
   return result;
 }
 

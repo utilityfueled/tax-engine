@@ -1,13 +1,17 @@
 /** Spec: spec/federal/form-1040-two-ordinary-w2-paper.yaml. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { calculateTwoOrdinaryW2Form1040, digestTwoOrdinaryW2Form1040Sources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { confirmTwoEmployerPaperDraft, inspectTwoEmployerOriginal, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { prepareSavedTwoEmployerPaperPacket } from "@/lib/saved-two-employer-paper-packet";
-import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import { createWorkspaceRecord, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { prepareUploadableFiles } from "@/lib/uploaded-document-detection";
+import { ordinaryW2CopyB } from "../../fixtures/ordinary-w2-copy-b";
 import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
 import { prepareSavedPennsylvaniaW2PaperPacket } from "@/lib/saved-pennsylvania-w2-paper-packet";
 import { ohioBankCopy2 } from "../../fixtures/oh-private-bank-interest-guided";
@@ -96,6 +100,160 @@ it("reconciles the sole workplace plan against its employer after changing jobs"
     contributing.wages = "15000";
     expect(() => confirmTwoEmployerPaperDraft(state, withPlan)).toThrow(/Form 8880/);
   }
+});
+
+async function twoTraditionalPlanFixture() {
+  const { state, draft } = twoEmployers(2026);
+  const payroll = state.sectionData["income-w2"];
+  assert.ok(payroll);
+  Object.assign(payroll.entries[0], { wages: "20000.00", federalWithheld: "1500.00", socialSecurityWages: "22345.67",
+    medicareWages: "22345.67", socialSecurityWithheld: "1385.43", medicareWithheld: "324.01", box12CodeD: "2345.67" });
+  Object.assign(payroll.entries[1], { wages: "35000.00", federalWithheld: "2900.00", socialSecurityWages: "38000.25",
+    medicareWages: "38000.25", socialSecurityWithheld: "2356.02", medicareWithheld: "551.00", box12CodeD: "3000.25" });
+  const originals = await Promise.all(payroll.entries.map(w2 => {
+    assert.ok(w2.box12CodeD);
+    return ordinaryW2CopyB(2026, {
+      employerEin: w2.employerEin, wages: w2.wages, federalWithheld: w2.federalWithheld,
+      socialSecurityWages: w2.socialSecurityWages, socialSecurityWithheld: w2.socialSecurityWithheld,
+      medicareWages: w2.medicareWages, medicareWithheld: w2.medicareWithheld, box13: "retirement", box12: [["D", w2.box12CodeD]],
+    });
+  }));
+  const files = originals.map((bytes, index) => new File([bytes], `employer-${index + 1}-copy-b.pdf`, { type: "application/pdf" }));
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("two-jobs-two-plans"), await prepareUploadableFiles(files));
+  workspace.returnSummary.targetTaxYear = 2026;
+  const [firstId, secondId] = files.map(file => workspace.documents.find(document => document.name === file.name)?.id);
+  assert.ok(firstId && secondId);
+  const documentIds: [string, string] = [firstId, secondId];
+  return { state, draft, originals, files, workspace, documentIds };
+}
+
+describe("2026 single taxpayer with two regular traditional 401(k) plans", () => {
+  let fixture: Awaited<ReturnType<typeof twoTraditionalPlanFixture>>;
+  let confirmedFacts: Parameters<typeof confirmTwoEmployerPaperDraft>[1];
+  let template: Uint8Array;
+
+  beforeAll(async () => {
+    fixture = await twoTraditionalPlanFixture();
+    const { state, draft, workspace, files, documentIds } = fixture;
+    await cacheWorkspaceDocumentFiles(workspace.id, files.map((file, index) => ({ file, documentId: documentIds[index] })));
+    const [first, second] = await Promise.all([
+      inspectTwoEmployerOriginal(state, workspace, workspace.id,
+        { ...draft, copyBDocumentId: documentIds[0], copyBDelivery: "uploaded-original" }, 0),
+      inspectTwoEmployerOriginal(state, workspace, workspace.id,
+        { ...draft.secondW2, copyBDocumentId: documentIds[1], copyBDelivery: "uploaded-original" }, 1),
+    ]);
+    confirmedFacts = { ...draft, ...first, secondW2: second, twoTraditional401kPlans: {
+      first: { employerEin: "123456789", planSourceReference: "Cedar annual payroll record", totalElectiveDeferrals: "2,345.67" },
+      second: { employerEin: "234567890", planSourceReference: "Oak annual payroll record", totalElectiveDeferrals: "3000.25" },
+      onlyRegularTraditionalPlansConfirmed: true, annualPlanRecordsConfirmed: true, noExcessCatchUpOrCorrectionsConfirmed: true,
+    } };
+    state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, confirmedFacts, workspace);
+    template = await readFile("forms/blank/2026/f1040.pdf");
+  });
+
+  afterAll(async () => {
+    if (fixture) await deleteCachedWorkspaceDocumentFiles(fixture.workspace.id);
+  });
+
+  function reopenConfirmedReturn() {
+    const reopened = parseGuidedFlowState(JSON.stringify(fixture.state));
+    assert.ok(reopened);
+    return reopened;
+  }
+
+  it("requires both current original W-2s and final plan records", () => {
+    const { state, draft, workspace, documentIds } = fixture;
+    const plans = confirmedFacts.twoTraditional401kPlans;
+    assert.ok(plans);
+    expect(prepareGuidedTwoEmployerPaperReturn(state)?.paper.originalW2s.map(original =>
+      original.copyBDelivery === "uploaded-original" && original.copyBDocumentId)).toEqual(documentIds);
+    expect(() => confirmTwoEmployerPaperDraft(state, { ...confirmedFacts, twoTraditional401kPlans: {
+      ...plans, annualPlanRecordsConfirmed: false,
+    } }, workspace)).toThrow(/final annual plan records/);
+    const priorYear = twoEmployers(2025);
+    expect(() => confirmTwoEmployerPaperDraft(priorYear.state, {
+      ...priorYear.draft, twoTraditional401kPlans: plans,
+    })).toThrow(/2026/);
+    expect(() => confirmTwoEmployerPaperDraft(state, {
+      ...confirmedFacts, secondW2: draft.secondW2,
+    })).toThrow(/both uploaded/);
+  });
+
+  it("checks the same employee’s aggregate Code D and retirement credit boundary", () => {
+    const { state } = fixture;
+    const combined = prepareGuidedTwoEmployerPaperReturn(state);
+    assert.ok(combined?.workpaper.twoTraditional401kPlans);
+    type Combined = NonNullable<typeof combined>;
+    type Plans = NonNullable<Combined["workpaper"]["twoTraditional401kPlans"]>;
+    function calculate(edit: (current: Combined, plans: Plans) => void) {
+      const current = structuredClone(combined);
+      const plans = current?.workpaper.twoTraditional401kPlans;
+      assert.ok(current && plans);
+      edit(current, plans);
+      current.workpaper.canonicalInputSha256 = digestTwoOrdinaryW2Form1040Sources(current.sources);
+      return calculateTwoOrdinaryW2Form1040(current.sources, current.workpaper, "2026-12-03");
+    }
+    function amendDeferrals(current: Combined, plans: Plans, second: string) {
+      for (const [index, amount] of ["12000.00", second].entries()) {
+        current.sources.w2s[index].box12CodeD = current.workpaper.originalW2s[index].record.box12CodeD = amount;
+      }
+      plans.first.totalElectiveDeferrals = "12000.00";
+      plans.second.totalElectiveDeferrals = second;
+    }
+    expect(calculate((current, plans) => amendDeferrals(current, plans, "12500.00")).lines["16"]).toBe("4423");
+    expect(() => calculate((current, plans) => amendDeferrals(current, plans, "12500.01"))).toThrow(/combined.*24,500/i);
+    expect(() => calculate(current => { current.sources.taxpayer.primary.dateOfBirth = "1976-12-31"; })).toThrow(/under 50/);
+    expect(() => calculate(current => {
+      current.sources.w2s[1].wages = current.workpaper.originalW2s[1].record.wages = "20250.00";
+    })).toThrow(/Form 8880/);
+    expect(() => calculate((_current, plans) => {
+      plans.second.totalElectiveDeferrals = "3000.24";
+    })).toThrow(/Code D/);
+    expect(() => calculate((_current, plans) => {
+      plans.second.employerEin = "123456789";
+    })).toThrow(/Code D/);
+    expect(() => calculate((_current, plans) => {
+      plans.second.planSourceReference = "CEDAR ANNUAL PAYROLL RECORD";
+    })).toThrow(/separate annual plan record/);
+  });
+
+  describe("reopened official paper return", () => {
+    let packet: Awaited<ReturnType<typeof prepareSavedTwoEmployerPaperPacket>>;
+
+    beforeAll(async () => {
+      packet = await prepareSavedTwoEmployerPaperPacket({ state: reopenConfirmedReturn(), workspace: fixture.workspace,
+        cacheWorkspaceId: fixture.workspace.id, template, observedThrough: "2026-12-03" });
+    });
+
+    it("prints the 2026 two-plan wages and withholding with both exact Copy Bs after reopen", async () => {
+      expect(packet.lines).toMatchObject({ "1a": "55000", "11b": "55000", "15": "38900", "16": "4423", "25a": "4400", "37": "23" });
+      const [front, back] = await printedRows(packet.form1040, [1, 2]);
+      expect(printed1040Amount(front, "1a")).toBe("55000");
+      for (const [line, value] of [["15", "38900"], ["16", "4423"], ["25d", "4400"], ["37", "23"]]) {
+        expect(printed1040Amount(back, line)).toBe(value);
+      }
+      // Line 25a prints in the intermediate amount column; line 25d prints in the main column.
+      expect(back.filter(({ transform: [, , , , x, y] }) => x >= 411.4 && x < 481.4 && y >= 468.5 && y < 480)
+        .map(({ str }) => str.trim()).join("")).toBe("4400");
+      for (const [index, original] of fixture.originals.entries()) {
+        const copy = packet.employeeCopyBs[index];
+        assert.ok(copy, "Expected the original employer Copy B in the packet");
+        expect(Buffer.compare(copy, original)).toBe(0);
+      }
+    });
+  });
+
+  it("holds the reopened packet when one confirmed Copy B changes", async () => {
+    const reopened = reopenConfirmedReturn();
+    const { workspace, documentIds, files } = fixture;
+    await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId: documentIds[1], file: files[0] }]);
+    try {
+      await expect(prepareSavedTwoEmployerPaperPacket({ state: reopened, workspace, cacheWorkspaceId: workspace.id,
+        template, observedThrough: "2026-12-03" })).rejects.toThrow(/has changed/);
+    } finally {
+      await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId: documentIds[1], file: files[1] }]);
+    }
+  });
 });
 
 it("requires two individually identified originals for the single taxpayer", () => {

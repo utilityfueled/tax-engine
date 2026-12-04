@@ -1,5 +1,5 @@
 import Decimal from "decimal.js";
-import { Traditional401kWorkpaperSchema, ordinaryPlanPayrollFields, verifyOrdinaryW2TraditionalDeferral, type OrdinaryPlanPayroll } from "@/engine/forms/ordinary-w2-traditional-401k";
+import { Traditional401kWorkpaperSchema, TwoTraditional401kPlansSchema, ordinaryPlanPayrollFields, verifyOrdinaryW2TraditionalDeferral, type OrdinaryPlanPayroll } from "@/engine/forms/ordinary-w2-traditional-401k";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { hasGuidedBankInterestPaperFacts } from "./guided-bank-interest-paper";
 
@@ -11,6 +11,32 @@ export interface GuidedTraditional401kDraft {
   totalElectiveDeferrals?: string;
   onlyPlanConfirmed?: boolean | null;
   noExcessOrCorrectiveDistributionsConfirmed?: boolean | null;
+}
+
+type GuidedAnnualTraditional401kRecord = {
+  employerEin?: string;
+  planSourceReference?: string;
+  totalElectiveDeferrals?: string;
+};
+export interface GuidedTwoTraditional401kPlansDraft {
+  first?: GuidedAnnualTraditional401kRecord;
+  second?: GuidedAnnualTraditional401kRecord;
+  annualPlanRecordsConfirmed?: boolean | null;
+  onlyRegularTraditionalPlansConfirmed?: boolean | null;
+  noExcessCatchUpOrCorrectionsConfirmed?: boolean | null;
+}
+
+const annualPlanAmount = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u;
+
+export function readTwoTraditional401kPlans(draft: GuidedTwoTraditional401kPlansDraft) {
+  function readRecord(record?: GuidedAnnualTraditional401kRecord) {
+    const amount = record?.totalElectiveDeferrals?.trim() ?? "";
+    if (!annualPlanAmount.test(amount)) throw new Error("Enter the annual deferrals in dollars and cents for each employer.");
+    return { ...record, totalElectiveDeferrals: amount.replaceAll(",", "") };
+  }
+  const checked = TwoTraditional401kPlansSchema.safeParse({ ...draft, first: readRecord(draft.first), second: readRecord(draft.second) });
+  if (!checked.success) throw new Error("Confirm both final annual plan records, regular 401(k) plan types and the absence of corrections or catch-up deferrals.");
+  return checked.data;
 }
 
 export function isSingleWagePlanReturn(state: GuidedFlowState, wageCount: number) {
@@ -35,7 +61,7 @@ export function readTraditional401kPlan(state: GuidedFlowState, wageCount: numbe
   if (!draft && ordinaryPlanPayrollFields.every(field => new Decimal(payroll[field] ?? "0").isZero())) return undefined;
   const recorded = draft?.totalElectiveDeferrals?.trim() ?? "";
   const checked = Traditional401kWorkpaperSchema.safeParse({ ...draft, totalElectiveDeferrals: recorded.replaceAll(",", "") });
-  if (!(canConfirmSingleEmployeePlan(state, wageCount) || canConfirmJointEmployeePlans(state)) || !checked.success || !/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u.test(recorded)) {
+  if (!(canConfirmSingleEmployeePlan(state, wageCount) || canConfirmJointEmployeePlans(state)) || !checked.success || !annualPlanAmount.test(recorded)) {
     throw new Error("Review the plan type, annual deferrals and corrections on the employer plan record.");
   }
   if (state.taxYear !== 2025 && state.taxYear !== 2026) throw new Error("Select the year of the employer plan record.");

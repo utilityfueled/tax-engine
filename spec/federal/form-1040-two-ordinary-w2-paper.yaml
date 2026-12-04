@@ -81,6 +81,25 @@ lines:
       in 2026. Use the worker's combined AGI for the retirement credit limit.
     irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/publications/p525; https://www.irs.gov/forms-pubs/about-form-8880; https://www.irs.gov/pub/irs-prior/p1040--2026.pdf"
     testRef: "tests/apps/web/two-employer-paper.test.ts::reconciles the sole workplace plan against its employer after changing jobs"
+  - line: "1a, 11b, 16, 25a, 37 with two traditional workplace plans"
+    description: "A single employee under 50 contributed to two regular traditional 401(k) plans in 2026"
+    formula: |
+      Confirm 2026 wage-only scope, two different employers, and both uploaded
+      original Copies B. Verify each employer's positive Box 12 Code D in cents
+      against its own final annual payroll or plan record. Year-to-date or
+      estimated totals do not suffice. Each plan must be a regular
+      traditional 401(k), excluding SIMPLE and starter plans, and the taxpayer
+      confirms these are the only plans with elective deferrals and that there
+      were no excess deferrals, catch-up amounts or corrective distributions.
+      Aggregate the two Code D amounts in Decimal by employee. Hold sums above
+      $24,500 under section 402(g), other payroll contribution codes, and AGI
+      at or below $40,250 where Form 8880 needs separate review. Use both original
+      Box 1 amounts without deducting Code D again, and add both Box 2 amounts
+      before rounding. With $55,000 of wages and $4,400 withheld, the 2026 table
+      gives $4,423 tax and $23 due. Recheck the two originals after reopening.
+      Retain the existing 2025 boundary and annual private paper release gate.
+    irsRef: "https://www.irs.gov/pub/irs-drop/n-25-67.pdf; https://www.irs.gov/retirement-plans/how-much-salary-can-you-defer-if-youre-eligible-for-more-than-one-retirement-plan; https://www.irs.gov/pub/irs-pdf/iw2w3.pdf; https://www.irs.gov/pub/irs-pdf/p1040.pdf"
+    testRef: "tests/apps/web/two-employer-paper.test.ts::prints the 2026 two-plan wages and withholding with both exact Copy Bs after reopen"
   - line: "1a, 2b, 9, 16, 25a and 37 with one domestic bank statement"
     description: "A single employee changed jobs and earned ordinary domestic bank interest"
     formula: |

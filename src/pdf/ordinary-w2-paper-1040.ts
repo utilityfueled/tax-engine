@@ -294,9 +294,12 @@ export async function prepareTwoOrdinaryW2PaperPacket(input: WagePaperFormInput 
   const result = calculateTwoOrdinaryW2Form1040(input.sources, input.workpaper, input.observedThrough);
   const sources = z.object({ taxpayer: TaxpayerSchema, w2s: z.tuple([W2Schema, W2Schema]) }).parse(input.sources);
   const reference = workpaperIdentity.shape.originalW2;
-  const workpaper = z.object({ originalW2s: z.tuple([reference, reference]) }).parse(input.workpaper);
+  const workpaper = z.object({ originalW2s: z.tuple([reference, reference]), twoTraditional401kPlans: z.object({}).optional() }).parse(input.workpaper);
   const { originalW2s, ...paper } = twoStatementPaper.parse(input.paper);
   const [first, second] = originalW2s;
+  if (workpaper.twoTraditional401kPlans && originalW2s.some(original => original.copyBDelivery !== "uploaded-original")) {
+    throw new Error("Both original W-2 Copy Bs are required for the 2026 two-plan packet.");
+  }
   if (first.copyBDelivery === "uploaded-original" && second.copyBDelivery === "uploaded-original" &&
       (first.copyBDocumentId === second.copyBDocumentId || first.copyBDocumentSha256 === second.copyBDocumentSha256)) {
     throw new Error("Confirm a distinct employee Copy B from each employer.");
