@@ -48,6 +48,7 @@
     "experimentalCoverageAndAdvisoryEvidence": "activeContinuation.dec04ExperimentalCoverageAndAdvisory",
     "stockHeadOfHouseholdEicEstimateEvidence": "activeContinuation.dec04StockHeadOfHouseholdEicEstimate",
     "stockJointOneEarnerEicEstimateEvidence": "activeContinuation.dec04StockJointOneEarnerEicEstimate",
+    "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04WageParentReleaseChecks",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
@@ -523,6 +524,21 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockJointDualRefundableEstimate": {
+      "source": "39bf931b499087bdecbc00acfbf5c198c34ecba5",
+      "taxAndEicTables": "https://www.irs.gov/publications/p1040",
+      "schedule8812": "https://www.irs.gov/pub/irs-pdf/f1040s8.pdf",
+      "w2Sha256": "e0211380434ef575540189f7ad3f914b0b246a848322e3618de67bd9c9546738",
+      "hostedDeployment": "dpl_4To5RDaMG56K4VW9bi8YvMmBtWwN",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-joint-dual-refundable-stock/hosted-result-20261204233040951.json",
+      "hostedReceiptSha256": "824684f45c5d438bfbef095e4880578b861555313137d0d3d76e36be4c8100ce",
+      "selfHostReceipt": ".local/upgrade-evidence/dec04-joint-dual-refundable-stock/optimized-local.byflDyQ4/self-host-2026-receipt.json",
+      "selfHostReceiptSha256": "f3fe5b7770f9856bbae005541194e3b5d66f3114e7a7622a7bf14e37f03eaccb",
+      "earlierHostedCleanupReceipt": ".local/upgrade-evidence/dec04-joint-dual-refundable-stock/hosted-result-20261204232925317.json",
+      "earlierHostedCleanupReceiptSha256": "fb1b94c95764bb97379ac3c92de445cd9a810841f6fe0a16cf26a12c9d0eb5e4",
+      "expectedDollarAmounts": { "wages": 35000, "standardDeduction": 32200, "taxableIncome": 2800, "regularTax": 281, "childTaxCredit": 281, "additionalChildTaxCredit": 1700, "earnedIncomeCredit": 3809, "withholding": 2000, "overpayment": 7509 },
+      "result": "Both stock distributions started with an empty 2026 Guided workspace, uploaded and confirmed the original, and reopened with matching amounts and bytes. Preview allocated its empty workspace through the ordinary workspace API, recovered a save revision conflict, kept the filing blanks unavailable, removed the test return and signed out. The optimized self-host closed its loopback listener, held its filing blanks including draft Schedule 3-A, and removed its test draft and owned scratch. An earlier stale fixture assertion stopped before calculation and its hosted workspace was removed. Independent human tax review is open."
+    },
     "dec04WageParentReleaseChecks": {
       "source": "39bf931b499087bdecbc00acfbf5c198c34ecba5",
       "unitReceipt": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/unit.lcJl0QBD/unit.log",

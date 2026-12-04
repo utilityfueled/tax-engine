@@ -36,6 +36,20 @@ current instructions for Schedule 8812 and Schedule EIC.
 [Schedule 8812](https://www.irs.gov/pub/irs-pdf/f1040s8.pdf) ·
 [Schedule EIC](https://www.irs.gov/pub/irs-pdf/f1040sei.pdf)
 
+### One qualifying child with both refundable credits
+
+For a married couple filing jointly with one $35,000 W-2 and $2,000 withheld,
+independently check the $281 regular tax and the $281 nonrefundable credit.
+Recompute Schedule 8812 lines 16a through 20 and 27, including the one-child
+$1,700 cap, and verify the $3,809 earned income credit and $7,509 overpayment.
+Use the confirmed spouse and child records and the original W-2 from
+`dec04StockJointDualRefundableEstimate` in the [checkpoint](upgrade-2026-checkpoint.json).
+Check the separate benefit election and any 2026 companion instructions when
+published. Both stock distributions reproduced the estimate after reopening.
+[IRS tax and EIC tables](https://www.irs.gov/publications/p1040) ·
+[2026 Schedule 8812](https://www.irs.gov/pub/irs-pdf/f1040s8.pdf) ·
+[Schedule 8812 instructions](https://www.irs.gov/pub/irs-pdf/i1040s8.pdf)
+
 ### Single wage earner with the standard deduction
 
 Use the private packet at

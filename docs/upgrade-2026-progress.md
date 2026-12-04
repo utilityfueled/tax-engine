@@ -159,6 +159,16 @@ PDF test exceeded its 5-second limit on both the base and the new revision.
 Its four cases passed individually at the existing limit in a diagnostic run.
 [Final tax and earned income credit tables](https://www.irs.gov/publications/p1040)
 
+The same married household can also confirm and reopen an estimate when both
+refundable credits apply. With one $35,000 W-2 and $2,000 withheld, the joint
+case shows $281 regular tax, $281 nonrefundable child tax credit, $3,809 earned
+income credit, $1,700 additional child tax credit and $7,509 overpaid. The
+protected Preview and optimized self-host gave identical results before and
+after reopening on `39bf931b4`. The original W-2 matched byte for byte, the
+filing blanks returned 404, and both runs removed their disposable drafts.
+[Final tax and EIC tables](https://www.irs.gov/publications/p1040) ·
+[2026 Schedule 8812](https://www.irs.gov/pub/irs-pdf/f1040s8.pdf)
+
 Unit and coverage on `39bf931b4` each passed 34,479 tests, with 101 documented
 skips and 88.82% branch coverage. All eight static checks and the optimized
 web build passed. Managed Chromium passed 676 tests across nine batches, with
