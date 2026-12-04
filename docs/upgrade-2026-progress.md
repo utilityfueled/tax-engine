@@ -94,12 +94,22 @@ focused tests, web typecheck, all 11,509 spec references and the frozen
 inventory check passed. The local build was removed after shutdown.
 Help and Tax Year Support link this estimate to one qualified student loan
 and explain the original Form 1098-E and payment records (`afb9374db`, 21
-focused checks). The coverage run found outdated support and assembly
+focused checks). Both pages rendered the guidance in the optimized standalone
+self-host build. The coverage run found outdated support and assembly
 expectations left from before the experimental scope change. The corrected
 tests assert that 2026 estimates omit filing instructions and that private
 paper rehearsals still show them. All 48 related dividend, interest and
 summary checks passed (`440624eac`). The full coverage rerun is tracked in the
 [checkpoint](upgrade-2026-checkpoint.json).
+
+A single worker who moved from New York to Pennsylvania also saved and
+reopened the experimental part-year estimate on protected Preview (`d10b020fe`)
+and standalone self-host (`afb9374db`). Both started with a blank draft and
+used a simulated browser date after year end. The original W-2 matched after
+reopening. The estimate showed $39,000 Pennsylvania taxable wages, $75,000
+worldwide Schedule SP income, $1,197 tax and withholding, and $0 due or
+overpaid. Editing a confirmed source withdrew the estimate. Both filing routes
+stayed closed. Pennsylvania still lists the 2025 PA-40. [Part-year sourcing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) · [Pennsylvania form listing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax)
 
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |

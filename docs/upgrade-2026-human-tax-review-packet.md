@@ -81,6 +81,16 @@ confirmed original. [2026 Form 1098-E](https://www.irs.gov/pub/irs-pdf/f1098e.pd
 [IRS student loan interest guidance](https://www.irs.gov/taxtopics/tc456) ·
 [2026 IRS Tax Table](https://www.irs.gov/publications/p1040).
 
+For the single worker who moved from New York to Pennsylvania on July 1,
+use the original W-2 and allocation records in
+`.local/upgrade-evidence/dec03-pa-2026-part-year-w2-prepared/`. Derive
+Pennsylvania taxable compensation and worldwide Schedule SP income separately.
+Calculate the state tax and reconcile the withholding with the original. Compare
+with the two reopened drafts recorded in the [checkpoint](upgrade-2026-checkpoint.json)
+under `dec04PaPartYearStockRehearsal`. Confirm each reporting line once the final
+2026 return and instructions are available. [Pennsylvania part-year rules](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) ·
+[2026 Form REV-413(I)](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3).
+
 For the single senior with a fully taxable employer pension and Social
 Security, independently reconcile both original statements, the whole-dollar
 benefits worksheet, combined withholding, the age and enhanced deductions and

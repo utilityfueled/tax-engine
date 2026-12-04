@@ -43,6 +43,7 @@
     "marketplaceRemovalGuidanceEvidence": "activeContinuation.dec04MarketplaceRemovalGuidance",
     "studentLoanProtectedEstimateEvidence": "activeContinuation.dec04StudentLoanProtectedEstimate",
     "studentLoanBoundOriginalEvidence": "activeContinuation.dec04StudentLoanBoundOriginal",
+    "paPartYear2026RerunEvidence": "activeContinuation.dec04PaPartYearStockRehearsal",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -517,6 +518,18 @@
     ]
   },
   "activeContinuation": {
+    "dec04PaPartYearStockRehearsal": {
+      "hostedSource": "d10b020fef15b26860fc60142d6d2151f445861b",
+      "hostedDeploymentId": "dpl_5oEb14TC1tEADxySuwjZv5rFZRwe",
+      "hostedReceipt": ".local/upgrade-evidence/dec03-pa-2026-part-year-w2-prepared/preview-d10b020fe/preview-result.json",
+      "hostedReceiptSha256": "02dfda63174168fdcec4c10254f83fb213de1a042d0132b07c70bc96eea2d935",
+      "selfHostedSource": "afb9374dba0eaf85f33d16edd3b93a2c9e53c6ca",
+      "selfHostedBuildId": "3ICnZVXAq1mtHGDhPzFhK",
+      "selfHostedReceipt": ".local/upgrade-evidence/dec03-pa-2026-part-year-w2-prepared/local-afb9374db/standalone/receipt.json",
+      "selfHostedReceiptSha256": "dbbeba19d3dfe402299faf57ffd180c3df652bb0d76be5e647d3cd61355ffdd6",
+      "result": "Both ordinary browser workflows started with a blank 2026 draft and used a simulated March 2, 2027 browser date. The part-year single worker reopened 39000 in Pennsylvania taxable wages, 75000 in worldwide Schedule SP income, 1197 in tax and withholding, and zero due or overpaid. Both reopened the exact W-2 bytes, held the estimate after changing a confirmed source and kept the federal and Pennsylvania filing routes closed. Hosted metadata stayed redacted and the synthetic return was removed and signed out. The standalone self-host build was removed after shutdown.",
+      "open": "Check the final 2026 Pennsylvania return and instructions after publication. The Department of Revenue links 2025 PA-40. Independent human tax review is pending."
+    },
     "dec04StudentLoanBoundOriginal": {
       "source": "d10b020fef15b26860fc60142d6d2151f445861b",
       "optimizedBuildId": "9Dy63UnEI_gGYvHnjTRtG",
@@ -533,9 +546,11 @@
       "supportAndRegressionTests": {
         "supportCommit": "afb9374db",
         "dividendGuidanceCommit": "440624eac",
+        "standaloneSupportReceipt": ".local/upgrade-evidence/dec03-pa-2026-part-year-w2-prepared/local-afb9374db/standalone/support-receipt.json",
+        "standaloneSupportReceiptSha256": "9ab99d1e9805fd6f3c4d58a0cfc23ef9d36316fbd7b45e5ed9bbcd972ebce774",
         "checks": "21 student-loan, support and joint dividend checks, then 48 original dividend, interest and filing summary checks. Tests assert eligible taxpayers can find the estimate and ordinary 2026 estimates omit filing assembly instructions while the private rehearsals retain them."
       },
-      "open": "Exact-source full coverage remains in progress. Continue the ordinary Pennsylvania part-year single W-2 browser draft separately."
+      "open": "Exact-source full coverage remains in progress. The ordinary Pennsylvania part-year single W-2 browser rerun passed and is recorded under dec04PaPartYearStockRehearsal."
     },
     "dec04StudentLoanProtectedEstimate": {
       "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
