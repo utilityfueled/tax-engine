@@ -126,3 +126,55 @@ it("admits positive EIC with fully used CTC only for the 2026 joint estimate", (
     ...workpaper, canonicalInputSha256: digestRefundableJointFamilySources(unsupported),
   }, reviewedOn, "estimate")).toThrow();
 });
+
+it("reconciles two wage earners with one qualifying child only on the 2026 estimate", () => {
+  function bothEarners(year: 2025 | 2026) {
+    const { sources, workpaper } = refundableHousehold(year, "20000.24");
+    const [primary] = sources.w2s;
+    const spouse = {
+      ...primary,
+      accountHolder: "spouse",
+      employer: { name: "Spouse Employer", ein: "23-4567891" },
+      wages: "14999.76", federalWithheld: "1000.25",
+      socialSecurityWages: "14999.76", socialSecurityWithheld: "929.99",
+      medicareWages: "14999.76", medicareWithheld: "217.50",
+    };
+    primary.federalWithheld = "999.75";
+    const joint = { ...sources, w2s: [primary, spouse] };
+    const { noIncomeSpouse: _formerConfirmation, ...originals } = workpaper;
+    const { firstName, lastName, ssn } = joint.taxpayer.spouse;
+    const work = {
+      ...originals,
+      originalW2s: [...workpaper.originalW2s, {
+        sourceTaxYear: year, sourceReference: "Spouse annual wage original", originalEmployee: { firstName, lastName, ssn }, record: spouse,
+      }],
+    };
+    return { joint, work };
+  }
+
+  const { joint, work } = bothEarners(2026);
+  const binding = digestRefundableJointFamilySources(joint);
+  const confirmed = { ...work, canonicalInputSha256: binding };
+  const { form1040 } = calculateJointFamilyForm1040(joint, confirmed, reviewedOn, "estimate");
+  expect(form1040.lines).toMatchObject({
+    "1a": "35000", "12e": "32200", "15": "2800", "16": "281", "19": "281", "24c": "0",
+    "25a": "2000", "27a": "3809", "28": "1700", "32a": "5509", "33": "7509", "34": "7509", "35a": "7509",
+  });
+  expect(() => calculateJointFamilyForm1040(joint, confirmed, reviewedOn)).toThrow(/2026 joint estimate/);
+  expect(() => calculateJointFamilyForm1040(joint, { ...confirmed, noIncomeSpouse: "spouse" }, reviewedOn, "estimate")).toThrow(/income/i);
+
+  const [first, second] = confirmed.originalW2s;
+  for (const incompatibleOriginals of [[first], [first, { ...second, sourceReference: first.sourceReference }],
+    [first, { ...second, originalEmployee: first.originalEmployee }]]) {
+    expect(() => calculateJointFamilyForm1040(joint, { ...confirmed, originalW2s: incompatibleOriginals }, reviewedOn, "estimate")).toThrow();
+  }
+  const duplicateOwner = { ...joint, w2s: [joint.w2s[0], { ...joint.w2s[1], accountHolder: "primary" }] };
+  expect(() => calculateJointFamilyForm1040(duplicateOwner, {
+    ...confirmed, canonicalInputSha256: digestRefundableJointFamilySources(duplicateOwner),
+  }, reviewedOn, "estimate")).toThrow(/distinct W-2/);
+
+  const prior = bothEarners(2025);
+  expect(() => calculateJointFamilyForm1040(prior.joint, {
+    ...prior.work, canonicalInputSha256: digestRefundableJointFamilySources(prior.joint),
+  }, reviewedOn, "estimate")).toThrow(/2026 joint estimate/);
+});

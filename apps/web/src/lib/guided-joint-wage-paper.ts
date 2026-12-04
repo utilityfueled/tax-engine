@@ -91,9 +91,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const middle = normalizeMiddleInitial(joint?.spouseMiddleInitial ?? "");
   const familyScope = receipt?.onlyDaycareAndChildCreditConfirmed ?? facts?.ordinaryWagesAndChildCreditOnly;
   const refundable = joint?.refundableChild;
-  if (refundable && (bankMode || receipt || children.length !== 1 || wages.length !== 1 || !facts ||
+  if (refundable && (bankMode || receipt || children.length !== 1 || !facts ||
       facts.ordinaryWagesAndChildCreditOnly === true || joint.onlyWagesConfirmed === true)) {
-    throw new Error("Review the one wage earner, one child and refundable credit records.");
+    throw new Error("Review both spouses, the qualifying child and the original W-2 records for the refundable credits.");
   }
   const bankFamily = bankMode && Boolean(child);
   if ((bankFamily && (children.length !== 1 || wages.length !== 2 || !facts || facts.ordinaryWagesAndChildCreditOnly === true ||

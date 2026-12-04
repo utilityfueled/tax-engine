@@ -6,9 +6,9 @@ import { RefundableFields } from "./refundable-child-paper-fields";
 import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, ohio2025, primaryName, spouseName, bankInterest = false, dividend = false, education = false, onChange }: {
+export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, twoW2Estimate, ohio2025, primaryName, spouseName, bankInterest = false, dividend = false, education = false, onChange }: {
   planEmployers?: ReadonlyArray<Pick<W2EntryData, "accountHolder" | "employerName">>;
-  ohio2025?: boolean; oneW2?: boolean; primaryName?: string; spouseName?: string;
+  ohio2025?: boolean; oneW2?: boolean; twoW2Estimate?: boolean; primaryName?: string; spouseName?: string;
   education?:boolean; bankInterest?: boolean; dividend?: boolean; value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
@@ -20,6 +20,7 @@ export function JointWagePaperFields({ value, year, childrenNames, planEmployers
     edit({retirementPlans: plans.primary || plans.spouse ? plans : undefined});
   }
   const child = facts.child ?? {};
+  const canAddRefundableChild = oneW2 || twoW2Estimate;
   const updateChild = (patch: Partial<JointChildDraft>) => edit({ child: { ...child, ...patch } });
   return <fieldset className="guided-fieldset"><legend>Joint return and spouse’s filing choices</legend>
     {(["primary", "spouse"] as const).map(owner => {
@@ -87,7 +88,7 @@ export function JointWagePaperFields({ value, year, childrenNames, planEmployers
     </>}
     {bankInterest && !oneW2 && (facts.spouseWithoutWages || facts.spouseWithoutWagesIncome) &&
       <button type="button" className="utility-button" onClick={() => edit({spouseWithoutWages:undefined,spouseWithoutWagesIncome:undefined})}>Clear prior single-earner savings answers</button>}
-    {facts.refundableChild && (bankInterest || !oneW2 || childrenNames.length !== 1) &&
+    {facts.refundableChild && (bankInterest || !canAddRefundableChild || childrenNames.length !== 1) &&
       <button type="button" onClick={() => edit({ refundableChild:undefined, noIncomeSpouse:undefined })}>Remove refundable child credit records</button>}
     {bankInterest ? <>
       <TextFact label="Reference for the original household Form 1099-INT" value={facts.bankStatementReference ?? ""}
@@ -114,7 +115,7 @@ export function JointWagePaperFields({ value, year, childrenNames, planEmployers
         <ChildPaperFields child={facts.secondChild ?? {}} updateChild={patch => edit({ secondChild: { ...facts.secondChild, ...patch } })} joint twoChildren second />
       </fieldset>
     </> : childrenNames.length === 1 ? <>
-      {oneW2 && !facts.daycare && (facts.refundableChild
+      {canAddRefundableChild && !facts.daycare && (facts.refundableChild
         ? <button type="button" onClick={() => edit({refundableChild:undefined,noIncomeSpouse:undefined})}>Remove refundable child credit records</button>
         : <button type="button" onClick={() => edit({refundableChild:{}, onlyWagesConfirmed:undefined, child:{...child, ordinaryWagesAndChildCreditOnly:undefined}})}>Add earned income and additional child tax credit records</button>)}
       {!facts.refundableChild && (facts.daycare

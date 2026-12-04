@@ -15,6 +15,7 @@ import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
 import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundable";
+import { jointWageInterview } from "../../fixtures/ordinary-joint-wages";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
 const original: WorkspaceDocumentRecord = {
@@ -253,6 +254,57 @@ it("reopens the joint one-earner estimate when the child tax credit is fully use
     expect(summary?.textContent).not.toContain("Additional child tax credit");
     expect(summary?.querySelector("details")).toBeNull();
     expect(render(true).body.textContent).not.toContain("$1530");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("reopens the joint estimate with two wage earners and both refundable credits", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2027-03-02T17:00:00Z"));
+    const { state, family } = refundableJointInterview(2026, "primary");
+    const other = jointWageInterview(2026);
+    const wageEntries = state.sectionData["income-w2"]!.entries;
+    wageEntries.push({ ...other.state.sectionData["income-w2"]!.entries[1] });
+    Object.assign(wageEntries[0], { wages: "20000.24", federalWithheld: "999.75", socialSecurityWages: "20000.24",
+      socialSecurityWithheld: "1240.01", medicareWages: "20000.24", medicareWithheld: "290.00" });
+    Object.assign(wageEntries[1], { wages: "14999.76", federalWithheld: "1000.25", socialSecurityWages: "14999.76",
+      socialSecurityWithheld: "929.99", medicareWages: "14999.76", medicareWithheld: "217.50" });
+    const workspace = ensureWorkspace(localStorage, "joint-two-earner-refundable-estimate");
+    workspace.returnSummary.targetTaxYear = 2026;
+    const jointWages = { ...family.jointWages, noIncomeSpouse: undefined };
+    state.federalOrdinaryPaperDraft = { ...family, secondW2: other.draft.secondW2,
+      jointWages: { ...jointWages, refundableChild: undefined } };
+    const editor = (privatePaperRehearsal = false) => renderToStaticMarkup(<FederalOrdinaryPaperSourceDetails
+      state={state} workspace={workspace} privatePaperRehearsal={privatePaperRehearsal} onStateChange={() => {}} />);
+    expect(editor()).toContain("Add earned income and additional child tax credit records");
+    expect(editor(true)).not.toContain("Add earned income and additional child tax credit records");
+
+    state.federalOrdinaryPaperDraft = { ...state.federalOrdinaryPaperDraft, jointWages };
+    const panel = await mountGuidedPanel(<FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
+      onStateChange={next => { expect(saveGuidedFlowState(localStorage, workspace.id, next)).toBe(true); }} />);
+    try {
+      await panel.click("Confirm federal estimate details");
+      expect(panel.container.querySelector("[role=alert]")?.textContent).toBeUndefined();
+    } finally {
+      await panel.dispose();
+    }
+    const reopened = loadGuidedFlowState(localStorage, workspace.id)!;
+    const render = (privatePaperRehearsal = false) => new DOMParser().parseFromString(renderToStaticMarkup(
+      <OrdinaryW2FilingSummary state={reopened} workspace={workspace} privatePaperRehearsal={privatePaperRehearsal} />,
+    ), "text/html");
+    const estimate = render().querySelector('[aria-label="Federal Form 1040 estimate"]');
+    expect(estimate).not.toBeNull();
+    const values = Object.fromEntries([...estimate!.querySelectorAll("dt")].map(term => [term.textContent, term.nextElementSibling?.textContent]));
+    expect(values).toMatchObject({
+      "Wages · line 1a": "$35000", "W-2 withholding · line 25a": "$2000", "Child tax credit · Schedule 8812 and line 19": "$281",
+      "Additional child tax credit · line 28": "$1700", "Earned income credit · line 27a": "$3809", "Overpayment · line 34": "$7509",
+    });
+    expect(estimate?.querySelector("details")).toBeNull();
+    expect(render(true).body.textContent).not.toContain("$7509");
+    reopened.sectionData["income-w2"]!.entries[1].federalWithheld = "1000.26";
+    expect(render().body.textContent).not.toContain("$7509");
   } finally {
     vi.useRealTimers();
   }

@@ -195,9 +195,9 @@ const headHouseholdWorkpaper = jointFamilyWorkpaper.omit({ bothSpousesAgreeToFil
 });
 const daycareSources = headHouseholdSources.extend({ dependentCare: OrdinaryDaycareFacts, dependentCareBenefits: DaycareEmployeeBenefits.optional() });
 const daycareWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true }).extend({ daycareReceipt: DaycareReceipt });
-const refundableJointSources = jointFamilySources.extend({ w2s: z.tuple([twoEmployerW2]), refundableChild: RefundableChildSources });
+const refundableJointSources = jointFamilySources.extend({ refundableChild: RefundableChildSources });
 const refundableJointWorkpaper = jointFamilyWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true }).extend({
-  noIncomeSpouse: z.enum(["primary","spouse"]), onlyWagesAndRefundableFamilyCreditsConfirmed: z.literal(true),
+  noIncomeSpouse: z.enum(["primary","spouse"]).optional(), onlyWagesAndRefundableFamilyCreditsConfirmed: z.literal(true),
 });
 const refundableHeadSources = headHouseholdSources.extend({ refundableChild: RefundableChildSources });
 const refundableHeadWorkpaper = headHouseholdWorkpaper.omit({ ordinaryWagesAndChildCreditOnly: true, coveredCredits: true })
@@ -802,8 +802,13 @@ export function calculateJointFamilyForm1040(
   if ("refundableChild" in sources) {
     const originals = refundableJointWorkpaper.parse(rawWorkpaper);
     checkJointOriginals(sources, originals, observedThrough);
-    if (originals.noIncomeSpouse !== (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary")) {
-      throw new Error("Reconcile the original W-2 with the spouse who had no income.");
+    const oneEarner = sources.w2s.length === 1;
+    if (!oneEarner && (originals.taxYear !== 2026 || reviewMode !== "estimate")) {
+      throw new Error("Refundable credits for two wage earners are available on the 2026 joint estimate only.");
+    }
+    const noIncomeSpouse = oneEarner ? (sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary") : undefined;
+    if (originals.noIncomeSpouse !== noIncomeSpouse) {
+      throw new Error("Reconcile the original W-2s and identify the spouse who had no income only for a one-earner return.");
     }
     return calculateFamilyCredit(sources, originals, observedThrough, reviewMode === "estimate");
   }

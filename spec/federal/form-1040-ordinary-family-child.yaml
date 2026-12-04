@@ -93,3 +93,23 @@ lines:
     description: "Show the separate credits and overpayment after confirming and reopening the joint estimate."
     formula: "Display nonrefundable CTC and refundable EIC. Omit zero ACTC and keep filing-copy output unavailable."
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reopens the joint one-earner estimate when the child tax credit is fully used"
+  - line: "2026 two-earner joint experimental estimate, Form 1040 lines 1a, 16, 19, 25a, 27a, 28 and 34"
+    description: "Reconcile one original W-2 per spouse and one qualifying child in the joint estimate."
+    formula: |
+      Match each original W-2 to its employee, require two distinct originals and retain
+      both parents' eligibility, income, complete history and original-return election.
+      The one-earner path still requires the other spouse's no-income confirmation.
+      Sum wage and withholding cents across both spouses before rounding. At $35,000
+      combined wages and AGI, taxable income is $2,800 after the joint standard deduction.
+      The final IRS joint tax table gives $281 under [2800,2825), fully offset by CTC.
+      The joint one-child EIC column gives $3,809 under [35000,35050). Schedule 8812
+      caps ACTC at $1,700 under the unused-credit, per-child and earned-income limits.
+      With $2,000 combined withholding, show $7,509 overpaid. Preserve both W-2s
+      and the draft Schedule 3-A settlement on reopen. The two-earner refundable path
+      applies to the 2026 experimental estimate. Preserve the private paper and prior-year gates.
+    irsRef: "https://www.irs.gov/publications/p1040; https://www.irs.gov/publications/p596; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf"
+    testRef: "tests/engine/forms/ordinary-family-child.test.ts::reconciles two wage earners with one qualifying child only on the 2026 estimate"
+  - line: "2026 joint experimental two-earner estimate confirmation"
+    description: "Collect refundable credit details and reopen the estimate with both original wage records."
+    formula: "Require one wage statement per spouse, invalidate confirmation when either statement changes and keep filing-copy output unavailable."
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reopens the joint estimate with two wage earners and both refundable credits"
