@@ -1,4 +1,4 @@
-/** Exercise the ordinary self-host entry and inspect the actual 2026 filing copy. */
+/** Exercise the ordinary self-host entry for the estimate or private filing-copy rehearsal. */
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
@@ -13,6 +13,8 @@ const web = createRequire(new URL("../../apps/web/package.json", import.meta.url
 const { chromium, expect } = web("@playwright/test");
 const origin = process.argv[2];
 assert.match(origin ?? "", /^http:\/\/127\.0\.0\.1:\d{1,5}$/u, "Provide the disposable loopback self-host origin");
+const mode = process.argv[3] ?? "private";
+assert.ok(mode === "stock" || mode === "private", "Choose stock or private mode");
 const person = { firstName: "Jordan", middle: "A", lastName: "Example", ssn: "111-22-3333", ein: "12-3456789",
   employer: "Example Payroll", street: "100 Example Ave", city: "Seattle", state: "WA", zip: "98101", occupation: "Clerk" };
 const filename = "example-employee-w2-2026.pdf";
@@ -185,7 +187,29 @@ async function checkboxInk(bytes) {
   }
 }
 const official = await readFile(new URL("../../forms/blank/2026/f1040.pdf", import.meta.url));
-const blankInk = await checkboxInk(official);
+const blankInk = mode === "private" ? await checkboxInk(official) : undefined;
+
+async function experimentalEstimate(page, withholding) {
+  const estimate = page.getByRole("region", { name: "Federal Form 1040 estimate", exact: true });
+  await expect(estimate).toContainText("Estimated amounts using the final 2026 IRS tax table.");
+  await expect(estimate).toContainText("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+  for (const [label, value] of [
+    ["Wages · line 1a", "35000"], ["Tax · line 16", "2023"],
+    ["W-2 withholding · line 25a", withholding], ["Amount due · line 37", "23"],
+  ]) {
+    const row = estimate.locator("dl > div").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(row.locator("dd")).toHaveText("$" + value);
+  }
+  await expect(estimate.locator("details")).toHaveCount(0);
+  await expect(estimate.getByRole("link", { name: /IRS mailing address/i })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Private federal paper rehearsal", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Download (Form 1040|original W-2 Copy B)/i })).toHaveCount(0);
+  for (const form of ["f1040", "f1040v"]) {
+    const blank = await page.request.get(`${origin}/api/workspace/paper-rehearsal-blank?year=2026&form=${form}`);
+    assert.equal(blank.status(), 404);
+  }
+  return { withholding, due: "23", filingCopyAvailable: false, blankRoutes: 404 };
+}
 
 async function filingCopy(page, source, withholding, bank, separatePaper) {
   const exactWithholding = withholding === "2023";
@@ -359,13 +383,15 @@ async function rehearse(browser, withholding, { banks, separatePaper = false, ch
   page.on("pageerror", () => pageErrors++);
   page.setDefaultTimeout(30000);
   const returnPath = await enterReturn(page, source, withholding, separatePaper);
-  const first = await filingCopy(page, source, withholding, banks?.[0], separatePaper);
+  const first = mode === "stock" ? await experimentalEstimate(page, withholding)
+    : await filingCopy(page, source, withholding, banks?.[0], separatePaper);
   await page.goto(origin);
   const id = returnPath.split("/").at(-1);
   const card = page.getByRole("listitem").filter({ hasText: "Tax Return " + id });
   await card.getByRole("link", { name: "Continue tax return " + id, exact: true }).click();
   await expect(page).toHaveURL(url => url.origin === origin && url.pathname === returnPath && (url.search === "" || url.search === "?local=1"));
-  const reopened = await filingCopy(page, source, withholding, banks?.[1], separatePaper);
+  const reopened = mode === "stock" ? await experimentalEstimate(page, withholding)
+    : await filingCopy(page, source, withholding, banks?.[1], separatePaper);
   if (separatePaper) {
     const verified = await page.evaluate(workspaceId => {
       const saved = JSON.parse(globalThis.localStorage.getItem("tax-engine.guided-flow-state.v1:" + workspaceId));
@@ -384,13 +410,18 @@ async function rehearse(browser, withholding, { banks, separatePaper = false, ch
 
 const browser = await chromium.launch();
 try {
-  const due = await rehearse(browser, "2000", { checkBackup: true });
-  const refund = await rehearse(browser, "2500", { banks: [
-    { routing: "021000021", account: "000TEST-ONE", type: "checking" },
-    { routing: "021000021", account: "000TEST-TWO", type: "savings" },
-  ] });
-  const exact = await rehearse(browser, "2023", { separatePaper: true });
-  console.log(JSON.stringify({ ...due, due: "23", refundCase: { ...refund, refund: "477" }, manualExactCase: { ...exact, due: "0", refund: "0" } }));
+  if (mode === "stock") {
+    const due = await rehearse(browser, "2000");
+    console.log(JSON.stringify(due));
+  } else {
+    const due = await rehearse(browser, "2000", { checkBackup: true });
+    const refund = await rehearse(browser, "2500", { banks: [
+      { routing: "021000021", account: "000TEST-ONE", type: "checking" },
+      { routing: "021000021", account: "000TEST-TWO", type: "savings" },
+    ] });
+    const exact = await rehearse(browser, "2023", { separatePaper: true });
+    console.log(JSON.stringify({ ...due, due: "23", refundCase: { ...refund, refund: "477" }, manualExactCase: { ...exact, due: "0", refund: "0" } }));
+  }
 } finally {
   await browser.close();
 }

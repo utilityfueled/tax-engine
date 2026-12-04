@@ -62,14 +62,16 @@ jobs:
           start_server
           code=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$origin/api/workspace/paper-rehearsal-blank?year=2026&form=f1040")
           test "$code" = 404
+          node --import tsx scripts/rehearsals/single-w2-paper.mjs "$origin" stock | tee "$RUNNER_TEMP/single-w2-stock.log"
           docker rm -f tax-engine-single-w2
           start_server --env TAX_ENGINE_PRIVATE_PAPER_REHEARSAL=1
           node --import tsx scripts/rehearsals/single-w2-paper.mjs "$origin" | tee "$RUNNER_TEMP/single-w2.log"
           node --input-type=module -e '
             import { readFileSync, writeFileSync } from "node:fs";
             const receipt=JSON.parse(readFileSync(process.argv[1], "utf8").trim().split("\n").at(-1));
-            writeFileSync("single-w2-receipt.json", JSON.stringify({ source:process.env.GITHUB_SHA, image:process.argv[2], architecture:process.argv[3], stockBlankStatus:404, ...receipt },null,2));
-          ' "$RUNNER_TEMP/single-w2.log" "$image" "$architecture"
+            const stockEstimate=JSON.parse(readFileSync(process.argv[4], "utf8").trim().split("\n").at(-1));
+            writeFileSync("single-w2-receipt.json", JSON.stringify({ source:process.env.GITHUB_SHA, image:process.argv[2], architecture:process.argv[3], stockBlankStatus:404, stockEstimate, ...receipt },null,2));
+          ' "$RUNNER_TEMP/single-w2.log" "$image" "$architecture" "$RUNNER_TEMP/single-w2-stock.log"
       - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}-single-w2-receipt

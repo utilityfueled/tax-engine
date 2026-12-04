@@ -38,7 +38,10 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     const state = ordinaryW2Interview(year);
     const workspace = ensureWorkspace(localStorage, `saved-paper-${year}`);
     workspace.returnSummary.targetTaxYear = year;
-    const render = () => renderToStaticMarkup(<OrdinaryW2FilingSummary state={loadGuidedFlowState(localStorage, workspace.id) ?? state} workspace={workspace} />);
+    const render = (privatePaperRehearsal = false) => renderToStaticMarkup(
+      <OrdinaryW2FilingSummary state={loadGuidedFlowState(localStorage, workspace.id) ?? state} workspace={workspace}
+        privatePaperRehearsal={privatePaperRehearsal} />,
+    );
     expect(render()).toContain("Confirm your W-2");
     const directory = "https://www.irs.gov/filing/where-to-file-paper-tax-returns-with-or-without-a-payment";
     expect(render()).not.toContain(directory);
@@ -54,14 +57,18 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
       expect(mailingLink?.parentElement?.textContent).toContain("whether you enclose a payment");
     } else {
       expect(summary.querySelector('[aria-label="Federal Form 1040 estimate"]')).not.toBeNull();
-      expect(html).toContain("Keep your original tax documents with your records until a filing copy is available.");
-      const assembly = summary.querySelector("details");
+      expect(html).toContain("Keep your original tax documents with your records.");
+      expect(html).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+      expect(summary.querySelector("details")).toBeNull();
+      expect(summary.body.textContent).not.toContain("Sign and date Form 1040");
+      expect(html).not.toContain(directory);
+      const rehearsal = new DOMParser().parseFromString(render(true), "text/html");
+      expect(rehearsal.body.textContent).toContain("final 2026 Form 1040 instructions");
+      const assembly = rehearsal.querySelector("details");
       expect(assembly?.hasAttribute("open")).toBe(false);
       expect(assembly?.querySelector("summary")?.textContent).toBe("Paper assembly after approval");
       expect(assembly?.textContent).toContain("Sign and date Form 1040. Attach your paper W-2 Copy B to the front of the return.");
-      assembly?.remove();
-      expect(summary.body.textContent).not.toContain("Sign and date Form 1040");
-      expect(html).not.toContain(directory);
+      expect(rehearsal.querySelector(`a[href="${directory}"]`)).toBeNull();
     }
     for (const amount of ["35000", "2000", ...(year === 2025 ? ["2075", "75"] : ["2023", "23"])]) {
       expect(html).toContain(`<dd>$${amount}</dd>`);
@@ -70,7 +77,7 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     expect(html).toContain(`<dt>Taxable income · line 15</dt><dd>$${year === 2025 ? "19250" : "18900"}</dd>`);
     expect(html.match(/line 12e<\/dt>/g)).toHaveLength(1);
     expect(html).toContain(`final ${year} IRS tax table`);
-    expect(html).toContain("filing copy is unavailable");
+    if (year === 2025) expect(html).toContain("filing copy is unavailable");
     expect(html).not.toContain("111223333");
     const prepared = prepareGuidedFederalOrdinaryPaperReturn(state);
     if (!prepared) throw new Error("Expected confirmed federal inputs");
@@ -89,8 +96,9 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     if (year === 2025) {
       expect(attachedHtml).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
     } else {
-      expect(attachedHtml).toContain("Keep your original tax documents with your records until a filing copy is available.");
-      const attachedSummary = new DOMParser().parseFromString(attachedHtml, "text/html");
+      expect(attachedHtml).toContain("Keep your original tax documents with your records.");
+      expect(attachedHtml).not.toContain("Print your uploaded W-2 Copy B");
+      const attachedSummary = new DOMParser().parseFromString(render(true), "text/html");
       expect(attachedSummary.querySelector("details:not([open])")?.textContent).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
     }
     workspace.documents = [uploaded, { ...uploaded, id: "second-wage-statement" }];

@@ -46,8 +46,9 @@ import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ord
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
-export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = null }: {
+export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = null, privatePaperRehearsal = false }: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId?: string | null;
+  privatePaperRehearsal?: boolean;
 }) {
   const marketplaceProof = state.taxYear === 2026 && state.federalOrdinaryPaperDraft?.confirmation
     ? state.federalOrdinaryPaperDraft.marketplaceAttachment : undefined;
@@ -143,6 +144,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const deductionLabel = summary.homeowner ? "Itemized deductions"
     : summary.result?.primaryClaimedAsDependent ? "Dependent standard deduction" : "Standard deduction";
   const annualHold = state.taxYear === 2026;
+  const experimentalEstimate = annualHold && !privatePaperRehearsal;
   const method = summary.result?.authority.regularTaxMethod;
   const gainsWorksheet = method === "qualified-dividends" ? "Qualified Dividends and Capital Gain Tax Worksheet"
     : method === "schedule-d" ? "Schedule D Tax Worksheet" : undefined;
@@ -210,13 +212,13 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          {(summary.childlessEic || refundableFamily) && <p>{annualHold ? "The IRS has published the 2026 EIC table. Filing still requires the final annual instructions and verification of any required Schedule 3-A." : "The earned income credit uses the final 2025 IRS EIC table."}</p>}
+          {(summary.childlessEic || refundableFamily) && <p>The earned income credit uses the final {state.taxYear} IRS EIC table.</p>}
           {annualHold ? <>
-            <p>Keep your original tax documents with your records until a filing copy is available.</p>
-            <details>
+            <p>Keep your original tax documents with your records.</p>
+            {privatePaperRehearsal && <details>
               <summary>Paper assembly after approval</summary>
               {assembly}
-            </details>
+            </details>}
           </> : assembly}
           {!annualHold && <p>
             Find your <a href="https://www.irs.gov/filing/where-to-file-paper-tax-returns-with-or-without-a-payment" target="_blank" rel="noreferrer">IRS mailing address for Form 1040</a>.
@@ -224,11 +226,14 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
           </p>}
         </>
       ) : <p>{summary.message}</p>}
-      {annualHold && summary.americanOpportunity && lines?.["29"] && lines["29"] !== "0" && <p>Refundable American Opportunity Credit also requires the final Schedule 3-A. The available schedule is a draft.</p>}
-      {annualHold && summary.marketplace && <p>The final 2026 Form 8962 and its instructions are pending. Keep your Marketplace statement with your records.</p>}
-      {annualHold && summary.tuition && <p>The 2026 Form 8863 is final. Its annual instructions are pending.</p>}
-      {annualHold && summary.stockSale && <p>The 2026 Schedule D is a draft. The final schedule is required for filing.</p>}
-      <p>{annualHold
+      {annualHold && privatePaperRehearsal && <>
+        {(summary.childlessEic || refundableFamily) && <p>Filing still requires the final annual instructions and verification of any required Schedule 3-A.</p>}
+        {summary.americanOpportunity && lines?.["29"] && lines["29"] !== "0" && <p>Refundable American Opportunity Credit also requires the final Schedule 3-A. The available schedule is a draft.</p>}
+        {summary.marketplace && <p>The final 2026 Form 8962 and its instructions are pending. Keep your Marketplace statement with your records.</p>}
+        {summary.tuition && <p>The 2026 Form 8863 is final. Its annual instructions are pending.</p>}
+        {summary.stockSale && <p>The 2026 Schedule D is a draft. The final schedule is required for filing.</p>}
+      </>}
+      <p>{experimentalEstimate ? "Viva La Tax does not provide a filing copy for this 2026 estimate." : annualHold
         ? "A filing copy is unavailable until the final 2026 Form 1040 instructions are verified and this return passes independent filing review."
         : "A filing copy is unavailable until this return has passed independent filing review."}</p>
     </section>
