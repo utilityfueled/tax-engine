@@ -38,7 +38,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03JointBankWorkspaceOriginal",
+    "currentCombinedCandidate": "activeContinuation.dec03OhioFullYearW2CompletedEstimate",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -511,11 +511,23 @@
     ]
   },
   "activeContinuation": {
+    "dec03OhioFullYearW2CompletedEstimate": {
+      "source": "a7e9773534f2ffa5b3edd74cdd385b02e6fe04c2",
+      "testResult": "112 tests across four Ohio suites, web typecheck, scoped ESLint, 11,495 spec references and browser registry source binding passed.",
+      "scope": "Single full-year Ohio resident with one matched W-2 and no taxing district, closed-year and up-to-date Ohio account evidence. Actual Ohio payment facts and the ordinary wage method are required. Stock filing remains held.",
+      "browserResult": "The exact Ohio feature patch on optimized dd33ec8ab saved and reopened a synthetic post-year estimate with $932 tax, $1,000 withheld and $68 overpayment after two explicit domicile answers and W-2 ownership confirmation. An edited source was held, completed review stayed held on December 3 and both filing endpoints returned 404.",
+      "receipt": ".local/upgrade-evidence/dec03-oh-2026-full-year-w2-browser/green-browser/receipt.json",
+      "receiptSha256": "594e454763a99962d75952fcc391c809653fbc325a5f82303f5dbbaf7e28eae8",
+      "authority": "https://tax.ohio.gov/individual/who-must-file/whats-new",
+      "open": "Final Ohio return and instructions, independently reviewed expected values and integrated current-source rehearsals remain open."
+    },
     "dec03PostgresBookwormSameVolumeRollback": {
       "source": "afdb14077509201123f52fc3657a50e05e97f14a",
       "receipt": ".local/upgrade-evidence/dec03-bookworm-pgdata-rollback/native-arm64-uIfAQS5C/validation.json",
       "receiptSha256": "9655dcfea303a3a616250e6c8202653228831cca88c31f85b1fe656741923103",
       "result": "Native ARM64 exact PostgreSQL 16.16 Bookworm stock to signed seven-package candidate to original stock used the same disposable PGDATA and cluster, verified clean stops, exact numeric writes before/in/after the rollback, inherited configuration, collations, roles and cleanup.",
+      "nativeAmd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47252177005",
+      "nativeAmd64WorkflowSource": "e7252a027a8975d16bb194e53771a3a0bfffd2db",
       "open": "Current dependency candidate remains optional. Native AMD64 same-volume rehearsal, owner disposition with review dates, matched per-platform release scans and default Compose/CI image acceptance remain open."
     },
     "dec03JointBankWorkspaceOriginal": {
@@ -525,7 +537,10 @@
       "reopenedExamples": "One W-2 with the self-host storage adapter printed $35,000 wages, $1,701 interest, $453 tax, $2,000 withheld, and $1,547 refund. Hosted storage adapter with two W-2s printed $70,000 wages, $1,701 interest, $4,247 tax, $4,000 withheld and $247 due. The original bank statement matched byte for byte as a records copy.",
       "receipt": ".local/upgrade-evidence/dec03-2026-joint-bank-original/root-integrated.log",
       "combinedSchedule": ".local/upgrade-evidence/dec01-release-verification/afdb14077509201123f52fc3657a50e05e97f14a/schedule.log",
-      "open": "Optimized browser packet verification is in progress. Final general IRS instructions and independent filing review remain open."
+      "optimizedBrowserResult": "Optimized afdb14077 with ordinary physical W-2 and Form 1099-INT uploads. Private self-host and signed-in hosted-mode loopback TLS/PostgreSQL downloaded two Form 1040 pages and Schedule B, opened them again from My Returns, and verified 36 printed positions per 1040 and the $1,547 refund. Both originals matched. Stock, hosted anonymous and other-account routes stayed closed. A same-facts replacement with different bytes required new confirmation.",
+      "optimizedReceipt": ".local/upgrade-evidence/dec03-2026-joint-bank-original/optimized-afdb14077/summary.json",
+      "optimizedReceiptSha256": "3c30ae896141fa9d2d3bcf797e6684ca652213ddfde0b5966ee3aab126fbc643",
+      "open": "Current protected Vercel Preview positive, final general IRS instructions and independent filing review remain open."
     },
     "dec03PaOrdinaryNonresidentBrowser": {
       "source": "dd33ec8ab3754a268cc964250d75a834d0fd516b",
