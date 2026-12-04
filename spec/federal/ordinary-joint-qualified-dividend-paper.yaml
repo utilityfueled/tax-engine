@@ -20,7 +20,7 @@ lines:
       of $11,139 is lower than $11,174 of tax on all $97,000. With $12,000 wage
       withholding and $120.50 dividend withholding rounded to $121, the refund
       is $982. Attach W-2 Copy B and keep the tax worksheet in the taxpayer's records.
-    testRef: "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::reopens a verified joint source pair and prints the qualified dividend rate boundary"
+    testRef: "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::reopens a verified joint source pair and prints the qualified dividend rate boundary on %s"
   - line: "Schedule B Parts II and III and original proof"
     formula: |
       Use the actual unrounded Box 1a for the over-$1,500 trigger. On the

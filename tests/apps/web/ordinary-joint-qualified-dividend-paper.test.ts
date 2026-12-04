@@ -82,8 +82,9 @@ async function uploadAndSelect(adapter: Adapter, withholding = "120.50", ordinar
   };
 }
 
-it("reopens a verified joint source pair and prints the qualified dividend rate boundary", async () => {
-  for (const adapter of ["self-host", "hosted"] as const) {
+it.each(["self-host", "hosted"] as const)(
+  "reopens a verified joint source pair and prints the qualified dividend rate boundary on %s",
+  async adapter => {
     const browserCache = memoryIndexedDb();
     vi.stubGlobal("indexedDB", browserCache.indexedDB);
     vi.stubGlobal("IDBKeyRange", browserCache.IDBKeyRange);
@@ -122,8 +123,8 @@ it("reopens a verified joint source pair and prints the qualified dividend rate 
     } finally {
       vi.unstubAllGlobals();
     }
-  }
-});
+  },
+);
 
 it("holds an unexpected original and keeps 2026 outside this paper cohort", async () => {
   expect(canCollectGuidedFederalOrdinaryPaperSources(fixture(2026, "spouse").state)).toBe(false);

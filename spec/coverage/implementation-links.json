@@ -26,7 +26,7 @@
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-w2-paper-1040.ts",
       "testRefs": [
-        "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::reopens a verified joint source pair and prints the qualified dividend rate boundary",
+        "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::reopens a verified joint source pair and prints the qualified dividend rate boundary on %s",
         "tests/apps/web/ordinary-joint-qualified-dividend-paper.test.ts::attaches positive Box 4 even when it prints zero and keeps exact-zero originals for the taxpayer"
       ],
       "note": "Qualifies the private 2025 joint paper packet with one W-2 and one verified domestic Form 1099-DIV, including Schedule B when applicable. The public and 2026 filing gates remain separate."
