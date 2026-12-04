@@ -32,6 +32,7 @@
     "paDelawareCommuterRecoveryEvidence": "activeContinuation.dec03PaDelawareCommuterRecovery",
     "focusedTestTimingEvidence": "activeContinuation.dec03ReleaseTimingCases",
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
+    "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "currentCombinedCandidate": "activeContinuation.dec03SingleDividendAttachments",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -741,6 +742,25 @@
         "https://www.irs.gov/taxtopics/tc404"
       ]
     },
+    "dec03JointWageDividend2026Estimate": {
+      "source": "b58ac0ea96282bc22ac19a652cf6274da4d0d196",
+      "scope": "Dated estimate for a couple filing jointly with one W-2 and one domestic Form 1099-DIV, one confirmed qualified holding, and the standard deduction. Both spouses reconcile original records and choose an observed-through date. Reopening reconstructs the estimate; changed sources or conflicting retained documents require attention. Known employer/EIN or exact Box 1/2 conflicts hold. The official W-2 extractor can omit employer/EIN when those values are confirmed from the actual original. Both actual Medicare boxes are required and possible Form 8959 tax or withholding holds.",
+      "example": "$129,800 wages, $1,600 ordinary dividends including $600 qualified, $99,200 taxable income after $32,200 standard deduction, $11,384 tax, $12,121 federal withholding, $737 estimated refund. The physical final 2026 Form 1040 filing and public state/federal gates are not changed.",
+      "focusedReceipt": ".local/upgrade-evidence/dec03-2026-joint-wage-dividend-preview/root-v3-policy-green.log",
+      "focusedReceiptSha256": "35fe22b3a68f3bc0b59dfded1f7b0d2209b6b8f5ed4c91ba062b404086256745",
+      "verification": "25 integrated tests, independent 10 focused checks including the physically generated official-layout W-2 parser proof, web types, lint with one preexisting warning, and 11,485 spec references. Retained earlier failures reproduce the missing estimate, a $9 omitted Medicare withholding credit, and a false conflict when the extractor left employer/EIN blank.",
+      "integratedSchedule": ".local/upgrade-evidence/dec01-release-verification/b58ac0ea96282bc22ac19a652cf6274da4d0d196/schedule.log",
+      "advisories": "Exact source pnpm registry production and all-package audits reported zero known advisories. The earlier ARM64 scan's 70 high findings were all Debian packages marked wont-fix by the scanner catalog, with no available fixed version in that scan. The remaining image review and risk ownership are open.",
+      "providerCatalog": "December 3 public indexes list GPT-6.2 Sol, GPT-6 Luna and Gemini 3.8 Flash. The exact pinned model evaluation artifacts passed their static sync check. Current authenticated live generation and independent qualification remain separate.",
+      "browserObservation": "On exact b58ac0ea9 app code, a manual original confirmation survives optimized browser reload and My Returns. A real Guided W-2 upload and reconfirmation produces $737 but an immediate reload holds again. Persistence fills an optional document storage field that the original digest currently includes. Advanced generic upload separately fails to pass the active workspace tax year. Both defects are reproduced and under correction.",
+      "open": "Real original upload after reopen, current-source signed hosted browser, Advanced 2026 generic upload and public launch gates.",
+      "sources": [
+        "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=13",
+        "https://www.irs.gov/irb/2025-45_IRB",
+        "https://www.irs.gov/taxtopics/tc560",
+        "https://www.irs.gov/pub/irs-pdf/iw2w3.pdf"
+      ]
+    },
     "dec03OriginalOvertimeW2": {
       "source": "abfb5e896",
       "scope": "An eligible single 2026 worker uses one original W-2 with Code TT. The worker must confirm that the full amount matches actually paid FLSA qualified overtime. A known discrepancy, a false or old worksheet-only confirmation, mismatched source facts or a changed original holds and explains the W-2c path. The preexisting dated transition proof still applies for 2025. Only the preexisting private paper rehearsal is eligible.",
@@ -748,6 +768,9 @@
       "printed": "Form 1040 wages $35,000, standard deduction $16,100, overtime deduction $1,000, taxable income $17,900, tax $1,903, withholding $2,000, refund $97. Schedule 1-A had 24 matching positions on each three-page download, including the original employer, EIN and Code TT.",
       "manifest": ".local/upgrade-evidence/dec03-w2-original-code-tt/manifest.json",
       "manifestSha256": "3a9f4ab7199681e916725bc2cb7b248d8a33d8a4de54341738366d38162ae3b8",
+      "hostedLoopbackManifest": ".local/upgrade-evidence/dec03-w2-original-code-tt/hosted-loopback/manifest.json",
+      "hostedLoopbackManifestSha256": "37014f6641f4e7a9f18a150376cd2bff6c57c4e7739508736fd1e37e00e775f4",
+      "hostedLoopback": "Exact abfb5e896 signed-in optimized local hosted Chromium with isolated TLS PostgreSQL held inaccurate TT and printed/reopened the $97 refund, generated Schedule 1-A and byte-identical W-2. Stock signed-in, anonymous, different actor and signed-out requests held protected blanks, and even the rehearsal actor could not use the public filing route. Deletion removed the SQL row and browser original. Database, credentials and cache removed. No deployed staging result.",
       "open": "Final general 2026 Form 1040 instructions, federal printed software acceptance and required independent human review. Current-source hosted positive overtime rehearsal is open.",
       "sources": [
         "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf#page=9",
@@ -762,7 +785,12 @@
       "change": "Give each physical settlement and the below-floor and exact-floor archive exercises a separate test, under the same default deadlines and with all original assertions.",
       "focusedReceipt": ".local/upgrade-evidence/dec03-release-timing-regressions/focused.log",
       "focusedReceiptSha256": "f6fe2630450be63f7e2a7f7a7eb9e54b7d124328f9c640c7e47576bb688454b9",
-      "focused": "49 tests across the same two suites. 11,478 spec references and unchanged normalized inventory. Current full verification remains open."
+      "focused": "49 tests across the same two suites. 11,478 spec references and unchanged normalized inventory.",
+      "residentSource": "6ab4041d6",
+      "residentCause": "The full 295f9b607 unit run exceeded the same five-second deadline for five Ohio resident renders in one test. The renewed test cases isolate the main packet, each no-remittance edge, and the late-date packet. The original date rejection and physical assertions are retained.",
+      "residentReceipt": ".local/upgrade-evidence/dec03-release-timing-regressions/resident-and-mover.log",
+      "residentReceiptSha256": "b260cb783eea4ed550f43d98918e8cab718a42d458ba3fe63b49ea7438b23c70",
+      "residentFocused": "29 tests across the two Ohio suites, 11,481 spec references and clean normalized inventory. Current full verification remains open."
     },
     "dec03SingleDividendAttachments": {
       "source": "95c8808658724d52a794f39d742f05daf17fbbd4",
