@@ -547,6 +547,15 @@
         "result": "Vercel READY with no production target or alias. Health 200, anonymous app session empty and stock federal blank 404. The signed-in synthetic owner started blank, uploaded and confirmed one actual W-2 and reopened $35,000 wages, $16,100 deduction, $2,000 withholding, $2,023 tax and $23 due. Same W-2 hash on reopen, no public filing downloads, no unexpected requests or page errors, disposable workspace removed and account signed out. Two earlier driver runs are retained with cleanup, updated Guided question and updated estimate/standard deduction labels; no app change was required.",
         "buildNote": "Vercel completed the deployment; its Sentry source-map upload reported 403. Hosted source-map delivery remains unverified."
       },
+      "paFullYearSingleW2BothDistributions": {
+        "receiptDirectory": ".local/upgrade-evidence/dec03-pa-2026-full-year-w2-prepared/",
+        "selfHostReceiptSha256": "a65f38724848d39ba53bd16ac7d217e9aaf54d46f19b499316cfac741bc6bc9d",
+        "protectedPreviewReceiptSha256": "252522da183479c269f8826f8b5b198ed1893aeda0f66b2f76c40f706abb85da",
+        "sourceW2Sha256": "cc86ac237ec9617082f87600789b6b17789c16d38c8bceabaf29fd3c530f7700",
+        "authority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax",
+        "result": "From blank Guided, both builds uploaded the original W-2 and confirmed required residency, payroll, account and completion records. $75,000 taxable and worldwide Schedule SP income, $2,303 tax and withholding, and zero due or overpayment before and after reopen, with the same W-2 hash. Only the browser clock was advanced to March 2, 2027; the records show March 1. Editing the source hid the estimate and both federal/PA filing endpoints returned 404. Hosted metadata stayed redacted; the test workspace was removed and the account signed out.",
+        "retainedAttempts": "The first local launch was blocked before browser startup. The first hosted browser reached all verification points and failed an obsolete guess of two API saves; the successful attempt asserted exactly one redacted metadata save and verified that the confirmed facts reopened from the browser draft."
+      },
       "open": "The 21-check exact-source suite is underway. Positive private filing on this deployed source, current Linux native rehearsals and independent human privacy review remain open."
     },
     "dec03DependentStudentPrintedNoEic": {

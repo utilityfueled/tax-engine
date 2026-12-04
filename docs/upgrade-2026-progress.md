@@ -33,6 +33,14 @@ and $23 due. The W-2 still matched the uploaded bytes. Both views held the
 filing download. The test return was removed and the account signed out.
 Earlier private filing-copy runs used a separate Preview grant.
 
+A full-year Pennsylvania resident with one W-2 reopened the same 2026
+state-only estimate on the protected Preview and optimized self-host
+at `683c1025c`. Both showed $75,000 taxable wages, $2,303 tax and withholding,
+and zero balance. Both retained the exact original W-2. The rehearsals advanced
+only the browser clock to exercise the completed-year review. Changing a
+source withdrew the estimate, and the federal and Pennsylvania filing-copy
+routes both stayed closed. [Pennsylvania tax rate](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
