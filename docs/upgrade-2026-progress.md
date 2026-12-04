@@ -6,6 +6,15 @@ Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
 the latest application revision, exact-source runs and open dependencies. The
 [execution brief](upgrade-2026-execution-brief.md) defines completion.
 
+| Return or release check | Verified | Still needed |
+| --- | --- | --- |
+| Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
+| Protected hosted filing copies | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Public filing requires the publisher assignment, annual instructions and independent qualification listed above. |
+| Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from physical W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency cases reopened with actual uploaded W-2s. Selected 2025 state family packets also reopened. | Both final 2026 state packets and independent review. |
+| Release and AI | The December 3 package audit reported zero advisories. All 21 local release checks passed on `a9ee813a3`, including 34,200 unit tests and 88.82% branch coverage. | Final integrated CI and native image evidence, independent review of held-out AI cases and launch authorization. |
+
+## Evidence by taxpayer and distribution
+
 The supported single dependent student (ages 19–23, no qualifying child) can
 reopen the ordinary W-2 return with the IRS-required Form 1040 line 27c marked.
 On `4b7e7da5a`, optimized self-host and signed-in local TLS/PostgreSQL both
@@ -41,14 +50,12 @@ only the browser clock to exercise the completed-year review. Changing a
 source withdrew the estimate, and the federal and Pennsylvania filing-copy
 routes both stayed closed. [Pennsylvania tax rate](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax)
 
-| Return or release check | Verified | Still needed |
-| --- | --- | --- |
-| Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
-| Protected hosted filing copies | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Public filing requires the publisher assignment, annual instructions and independent qualification listed above. |
-| Pennsylvania and Ohio | Selected 2025 federal and state family packets reopened. On protected Preview, the NY–PA commuter saved and reopened two pay estimates, with $829 PA tax and $11 excess revised to $39 short. The VA–OH mover reopened $740 Ohio tax and $60 excess on the protected Preview and locally. | Both states’ final 2026 return packets and independent review. The protected build predated the Ohio estimate for workers with only year-to-date wages and savings. |
-| Release and AI | The December 3 package audit reported zero advisories. All 21 local release checks passed on `a9ee813a3`, including 34,200 unit tests and 88.82% branch coverage. | Final integrated CI and native image evidence, independent review of held-out AI cases and launch authorization. |
-
-## Evidence by taxpayer and distribution
+On the same source, both distributions also reopened a part-year resident
+with $39,000 of PA wages and $1,197 tax and withholding, and a nonresident with
+$9,000 of PA wages and $276 tax and rounded withholding. Both had zero due and
+kept the exact uploaded W-2 bytes. Changing a confirmed source held the
+estimate. Federal and Pennsylvania filing-copy routes stayed closed. [PA sourcing rules](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) ·
+[2026 PA rate and instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3)
 
 - A single worker under 50 with two 2026 W-2s and two regular traditional 401(k)s confirmed both employers’ plan records and reopened the private self-host Form 1040 rehearsal. It printed $55,000 wages, $4,400 withheld, $4,423 tax and $23 due. Both Copy Bs matched and the voucher printed $23. `a6e68fe9c` passed all 13 focused checks under the default timeouts. Deferrals above the combined limit and cases with special plan rules still require review. Public filing remains gated. [IRS deferral limits](https://www.irs.gov/pub/irs-drop/n-25-67.pdf) · [2026 tax tables](https://www.irs.gov/pub/irs-pdf/p1040.pdf)
 - The same two-employer case on exact `a6e68fe9c` reopened and downloaded the identified Form 1040, both unchanged Copy Bs and the $23.00 voucher in signed-in local TLS/PostgreSQL hosting. Both employer records stayed separate, hosted metadata was redacted, and the other account and stock profile could not access the forms. Current native rehearsals are queued on `471755c59` with identical application code. [Native single-W-2 Linux runs](https://github.com/utilityfueled/tax-engine/actions/runs/47261192641) · [Native ARM64 recovery run](https://github.com/utilityfueled/tax-engine/actions/runs/47261190110)
