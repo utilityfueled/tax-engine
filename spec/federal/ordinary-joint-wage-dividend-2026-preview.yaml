@@ -56,6 +56,22 @@ lines:
       detected conflict and retain the current document identity and facts.
     irsRef: "https://www.irs.gov/instructions/iw2w3"
     testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::uses confirmed original identity when extracted W-2 identity is blank"
+  - line: "Form 1099-DIV recipient Copy B retained for the joint estimate"
+    formula: |
+      For the sole recognized continuous-use Copy B in the workspace, read the
+      printed calendar year, payer name and TIN, recipient name and full or
+      masked TIN, account when printed, and Boxes 1a, 1b, 2a and 4 from the
+      original itself. Check the recipient against the spouse or primary filer
+      identified in the sole entered dividend source. Blank unreported boxes
+      mean zero; hold printed conflicts and additional boxes outside this
+      cohort. A missing detected year and a user-confirmed 2026 metadata year
+      both still require the printed 2026 year. Bind the browser-held PDF's
+      SHA-256 and document ID to the dated estimate. On reopen in Guided and
+      Advanced, withhold the estimate while its bytes are unavailable or have
+      changed. Retain manual outside records when no eligible original is
+      uploaded. This confirmation prepares no filing copy or attachment.
+    irsRef: "https://www.irs.gov/pub/irs-pdf/f1099div.pdf"
+    testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::binds the official continuous-use spouse Copy B to the 2026 estimate on reopen"
   - line: "Saved confirmation with retained originals"
     formula: |
       A stored estimate confirmation continues to apply when the workspace is
@@ -66,7 +82,11 @@ lines:
       Keep the actual source identity and reference, year, recognized facts and
       current inventory bound. Removing or replacing an original or changing
       its recognized facts requires a fresh dated confirmation.
+      Switching back to a previous workspace requires a fresh local byte
+      check before the saved estimate can appear.
     testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::reopens an uploaded original without changing its confirmed source binding"
+    testRefs:
+      - "tests/apps/web/joint-wage-dividend-original-ready.test.tsx::requires a new byte check on returning to a previous workspace"
   - line: "Public capability disclosure"
     formula: |
       Help and the 2026 federal support table describe the provisional

@@ -54,6 +54,7 @@ import { guidedFlowForReviewPdfRequest } from "@/lib/guided-federal-ordinary-pap
 import { createLocalWorkspaceDraftRead, reconcileWorkspaceGuidedState } from "@/lib/workspace-guided-state";
 import { hasConflictingProvisionalRetirementDocuments, hasGuided2026SeniorRetireeIncome, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
 import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
+import { useJointWageDividendOriginalReady } from "@/lib/use-joint-wage-dividend-original";
 import { hasConflicting2026JointWageDividendDocuments, hasGuided2026JointWageDividendIncome, provisionalJointDividendDocumentHold } from "@/lib/guided-2026-joint-wage-dividend-preview";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { getInterviewQuestionUiHint } from "@/lib/interview-question-ui";
@@ -485,11 +486,17 @@ export function ReturnWorkspaceScreen({
     : ownerScopeKey && workspaceRevision ? hostedGuidedDraftId(ownerScopeKey, workspaceId, workspaceRevision) : null,
   [localWorkspaceEditingEnabled, ownerScopeKey, workspaceId, workspaceRevision]);
 
-  const advancedGuidedReview = useMemo(() => {
+  const nextGuidedFlowState = useMemo(() => {
     if (guidedMode || !workspace || workspace.id !== workspaceId || !guidedDraft) return null;
     const browserStorage = getBrowserStorage();
-    const nextGuidedFlowState = browserStorage ? loadGuidedFlowState(browserStorage, guidedDraft) : null;
-    if (!nextGuidedFlowState) return null;
+    return browserStorage ? loadGuidedFlowState(browserStorage, guidedDraft) : null;
+  }, [guidedDraft, guidedMode, workspace, workspaceId]);
+  const jointDividendOriginalReady = useJointWageDividendOriginalReady(
+    nextGuidedFlowState?.sectionData.review?.ordinary2026JointWageDividend, documentCacheWorkspaceId,
+  );
+
+  const advancedGuidedReview = useMemo(() => {
+    if (!workspace || !nextGuidedFlowState) return null;
 
     const issues = collectGuidedReviewIssues(nextGuidedFlowState);
     const { filingStatus } = nextGuidedFlowState.segmentation;
@@ -506,7 +513,7 @@ export function ReturnWorkspaceScreen({
       const guidedPreview = computeGuidedPreview(nextGuidedFlowState);
       const provisional = guidedPreview?.provisionalFederal;
       if (provisional?.jointWageDividend) {
-        if (hasConflicting2026JointWageDividendDocuments(nextGuidedFlowState, workspace.documents)) {
+        if (!jointDividendOriginalReady || hasConflicting2026JointWageDividendDocuments(nextGuidedFlowState, workspace.documents)) {
           provisionalDocumentConflict = provisionalJointDividendDocumentHold;
         }
       } else if (provisional && (provisional.socialSecurityOnly
@@ -542,7 +549,7 @@ export function ReturnWorkspaceScreen({
       };
     }
     return { state: nextGuidedFlowState, issues, fallbackPreview, provisionalDocumentConflict };
-  }, [guidedDraft, guidedMode, workspace, workspaceId]);
+  }, [jointDividendOriginalReady, nextGuidedFlowState, workspace]);
   const persistedGuidedFlowState = advancedGuidedReview?.state ?? null;
   const guidedFallbackPreview = advancedGuidedReview?.fallbackPreview ?? null;
   const guidedReviewIssues = advancedGuidedReview?.issues ?? [];

@@ -100,6 +100,7 @@ import { SectionPersonalInfo } from "./section-personal-info";
 import { SectionW2Income } from "./section-w2-income";
 import { SectionSelfEmployment } from "./section-self-employment";
 import { SectionInvestmentIncome } from "./section-investment-income";
+import { useJointWageDividendOriginalReady } from "@/lib/use-joint-wage-dividend-original";
 import { JointWageDividend2026EstimateDetails } from "./joint-wage-dividend-2026-estimate-details";
 import { hasConflicting2026JointWageDividendDocuments, provisionalJointDividendDocumentHold } from "@/lib/guided-2026-joint-wage-dividend-preview";
 import { BooleanFact } from "./fact-fields";
@@ -838,7 +839,8 @@ function SectionContent({
               documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />}
           <SeniorRetireePaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />
-          <JointWageDividend2026EstimateDetails state={state} documents={workspace.documents} onChange={onStateChange} />
+          <JointWageDividend2026EstimateDetails state={state} documents={workspace.documents}
+            cacheWorkspaceId={documentCacheWorkspaceId} onChange={onStateChange} />
           <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange} />
         </SectionReview>
@@ -1438,8 +1440,11 @@ export function GuidedInterviewShell({
   const previewMatchesYear = workspace.returnSummary.targetTaxYear == null || flowState.taxYear === workspace.returnSummary.targetTaxYear;
   const preview = previewMatchesYear ? currentEvaluation.preview : { metrics: null, blockedBy: null };
   const provisional = preview.metrics?.provisionalFederal;
+  const jointDividendOriginalReady = useJointWageDividendOriginalReady(
+    flowState.sectionData.review?.ordinary2026JointWageDividend, documentCacheWorkspaceId ?? null,
+  );
   const documentConflict = provisional && (provisional.jointWageDividend
-    ? hasConflicting2026JointWageDividendDocuments(flowState, workspace.documents)
+    ? !jointDividendOriginalReady || hasConflicting2026JointWageDividendDocuments(flowState, workspace.documents)
     : provisional.socialSecurityOnly
       ? hasConflictingSocialSecurityOnlyDocuments(flowState, workspace.documents)
       : hasConflictingProvisionalRetirementDocuments(workspace.documents));

@@ -9,11 +9,15 @@ import { d } from "@/utils/decimal";
 import { buildTaxInputFromGuidedData, type GuidedPreviewMetrics } from "./guided-interview-bridge";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
+import { getCachedWorkspaceDocumentFile } from "./workspace-document-file-cache";
+
+type DividendOriginal = { documentId: string; sha256: string };
 
 export interface JointWageDividend2026Confirmation {
   observedThrough: string;
   sourcesSha256: string;
   documentsSha256: string;
+  dividendOriginal?: DividendOriginal;
 }
 
 export const provisionalJointDividendDocumentHold = "Review the uploaded W-2 and Form 1099-DIV and confirm the estimate again.";
@@ -58,12 +62,16 @@ function hasRecognizedW2WagesAndWithholding(document: WorkspaceDocumentRecord): 
   return payroll.length > 0 && payroll.every(summary => recognized.test(summary.wages) && recognized.test(summary.federalWithheld));
 }
 
+function isRecipientDividendCopy(document: WorkspaceDocumentRecord): boolean {
+  return document.kind === "1099-div" && document.coverage === "needs-review";
+}
+
 function actualDocumentInventory(documents: readonly WorkspaceDocumentRecord[]) {
   const originals = documents.filter(document => !isGuidedSyntheticDocument(document) && document.matchedFixtureId == null &&
     document.kind !== "training-scenario" && (document.taxYear == null || document.taxYear === 2026));
   const seen = new Set<string>();
   for (const document of originals) {
-    if (document.taxYear !== 2026 || (document.kind !== "w2" && document.kind !== "1099-div") || seen.has(document.kind) ||
+    if ((document.taxYear !== 2026 && !isRecipientDividendCopy(document)) || (document.kind !== "w2" && document.kind !== "1099-div") || seen.has(document.kind) ||
         (document.kind === "w2" && !hasRecognizedW2WagesAndWithholding(document))) {
       throw new Error(provisionalJointDividendDocumentHold);
     }
@@ -87,17 +95,18 @@ function fingerprintDocuments(documents: readonly WorkspaceDocumentRecord[]): st
 export function hasConflicting2026JointWageDividendDocuments(state: GuidedFlowState, documents: readonly WorkspaceDocumentRecord[]): boolean {
   try {
     const originals = actualDocumentInventory(documents);
-    const confirmed = state.sectionData.review?.ordinary2026JointWageDividend?.documentsSha256;
+    const confirmed = state.sectionData.review?.ordinary2026JointWageDividend;
+    if (confirmed?.dividendOriginal?.documentId !== originals.find(isRecipientDividendCopy)?.id) return true;
     // An older confirmation still applies when the complete earlier snapshot matches.
-    return confirmed !== fingerprintDocuments(originals) && confirmed !== fingerprint(originals);
+    return confirmed?.documentsSha256 !== fingerprintDocuments(originals) && confirmed?.documentsSha256 !== fingerprint(originals);
   } catch {
     return true;
   }
 }
 
-export function confirmGuided2026JointWageDividend(
-  state: GuidedFlowState, documents: readonly WorkspaceDocumentRecord[], observedThrough: string,
-): JointWageDividend2026Confirmation {
+export async function confirmGuided2026JointWageDividend(
+  state: GuidedFlowState, documents: readonly WorkspaceDocumentRecord[], observedThrough: string, cacheWorkspaceId: string | null = null,
+): Promise<JointWageDividend2026Confirmation> {
   const input = TaxYearInputSchema.safeParse(buildTaxInputFromGuidedData(state));
   if (!input.success) throw new Error("Complete both spouses’ income records and the standard deduction answers first.");
   const sourcesSha256 = describeSources(state, input.data, observedThrough);
@@ -131,7 +140,31 @@ export function confirmGuided2026JointWageDividend(
       }
     }
   }
-  return { observedThrough, sourcesSha256, documentsSha256: fingerprintDocuments(originals) };
+  const recipientCopy = originals.find(isRecipientDividendCopy);
+  const confirmation = { observedThrough, sourcesSha256, documentsSha256: fingerprintDocuments(originals) };
+  if (!recipientCopy) return confirmation;
+
+  const holder = dividend.accountHolder === "primary" ? input.data.taxpayer.primary
+    : dividend.accountHolder === "spouse" ? input.data.taxpayer.spouse : undefined;
+  const { payerTin, accountReference, qualifiedDividends, totalCapitalGainDistributions, federalWithheld } = dividend;
+  if (!holder || !payerTin || !accountReference || qualifiedDividends == null || totalCapitalGainDistributions == null || federalWithheld == null) {
+    throw new Error("Enter the holder, payer TIN, account and amounts from the original Form 1099-DIV.");
+  }
+  const primaryFirstName = state.sectionData["personal-info"]?.firstName;
+  const recipientName = [dividend.accountHolder === "primary" ? primaryFirstName : holder.firstName, holder.lastName].join(" ");
+  const recipientNameWithMiddle = [holder.firstName, holder.lastName].join(" ");
+  const { readDividendOriginal } = await import("./federal-dividend-paper-original");
+  const { attachment } = await readDividendOriginal(cacheWorkspaceId, recipientCopy.id, {
+    taxYear: 2026, recipientName, recipientNameWithMiddle, recipientSsn: holder.ssn,
+    dividend: { ...dividend, payerTin, accountReference, qualifiedDividends, totalCapitalGainDistributions, federalWithheld },
+  });
+  return { ...confirmation, dividendOriginal: attachment };
+}
+
+export async function matches2026JointDividendOriginal(cacheWorkspaceId: string | null, original: DividendOriginal): Promise<boolean> {
+  if (!cacheWorkspaceId) return false;
+  const file = await getCachedWorkspaceDocumentFile(cacheWorkspaceId, original.documentId);
+  return file !== null && bytesToHex(sha256(new Uint8Array(await file.arrayBuffer()))) === original.sha256;
 }
 
 export function tryGuided2026JointWageDividendPreview(state: GuidedFlowState, input: TaxYearInput): GuidedPreviewMetrics | null {
