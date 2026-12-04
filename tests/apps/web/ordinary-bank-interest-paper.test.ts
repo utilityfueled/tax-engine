@@ -214,8 +214,18 @@ it("attaches the identified Schedule B only above the exact threshold", async ()
     workspace.returnSummary.targetTaxYear = year;
     const args = { state: restored, workspace, cacheWorkspaceId: null, template: await readFile(`forms/blank/${year}/f1040.pdf`),
       observedThrough: "2026-12-02" };
-    const instructions = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, { state: restored, workspace }));
-    expect(instructions.includes("Attach the printed Schedule B behind Form 1040.")).toBe(amount !== "1500.00");
+    const scheduleBInstructions = "Attach the printed Schedule B behind Form 1040.";
+    const estimate = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, { state: restored, workspace }));
+    expect(estimate.includes(scheduleBInstructions)).toBe(year === 2025 && amount !== "1500.00");
+    if (year === 2026) {
+      expect(estimate).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+      expect(estimate).not.toContain("Paper assembly after approval");
+      const rehearsal = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {
+        state: restored, workspace, privatePaperRehearsal: true,
+      }));
+      expect(rehearsal).toContain("Paper assembly after approval");
+      expect(rehearsal).toContain(scheduleBInstructions);
+    }
     if (amount === "1500.00") {
       const low = await prepareSavedBankInterestPaperPacket(args);
       expect(low.scheduleB).toBeUndefined();
