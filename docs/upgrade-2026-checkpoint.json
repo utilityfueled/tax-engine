@@ -38,7 +38,7 @@
     "focusedTestTimingEvidence": "activeContinuation.dec03ReleaseTimingCases",
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
-    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
+    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04ExperimentalReleaseScope.protectedPreview",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -519,7 +519,18 @@
       "receiptDirectory": ".local/upgrade-evidence/dec04-experimental-scope/",
       "focusedSha256": "a7bde217a94c872c8c02434e57804eadf7f34cf41a71d5649ae7b7f94af5139c",
       "browserSha256": "db6e6c6ba0e148780f31ed0346ccc1f6ac49260664c453624dd02e5e2a7a9bcd",
-      "buildSha256": "4a3b4a2093847e70ab28871c185cfa2ff0461cb2bd4d453582d2f60eee3fdd69"
+      "buildSha256": "4a3b4a2093847e70ab28871c185cfa2ff0461cb2bd4d453582d2f60eee3fdd69",
+      "protectedPreview": {
+        "source": "a249d365fd0cb3f9bbe64e7cf1390e566d9f32d6",
+        "deploymentId": "dpl_2RFZpb8kywF9VKi7xMXSWxxY1Wa9",
+        "receiptDirectory": ".local/upgrade-evidence/dec04-experimental-scope/fresh-preview/",
+        "targetSha256": "ba15835bcae5d99ed17d345735b093a2b0980003c06f443e1c4f8e51fab5607d",
+        "publicSurfacesSha256": "b077dddd03c136328e576ab2bc7f741bb53d21461ea3c9a62cdf0e5d54de3f03",
+        "browserSha256": "b6403e57bfcb8ffcf3cb835c9c79426e914268014894c6fd9b554d87736cd88c",
+        "result": "Protected Preview served the updated Help and Support guidance. Both federal filing-copy blank routes returned 404 without a taxpayer session. A signed-in staging account created an empty return, uploaded and confirmed one physical sample W-2, saved, and reopened $35,000 wages, $2,000 withholding, $2,023 tax and $23 due. The reopened original matched its uploaded bytes. Stock filing-copy downloads stayed unavailable, hosted workspace metadata was redacted, the synthetic return was deleted and the session signed out. The same revision's automatic Production build was canceled.",
+        "firstBrowserReceiptSha256": "a1240acb8fa5af3fd1a7a53d3ab8d4d6e91c276cecfbecb1adf08afdea1b7e0f",
+        "browserRetry": "The first journey completed but recorded one unexpected event after its in-journey counter check. The retry drained the browser before shutdown and checked the counter through teardown. It finished with zero unexpected events and page errors. Both synthetic returns were removed and signed out."
+      }
     },
     "dec04OrdinaryFundSourceReadback": {
       "reviewedApplication": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",

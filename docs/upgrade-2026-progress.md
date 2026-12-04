@@ -15,6 +15,13 @@ Pennsylvania and Ohio draft scenarios. All 74 focused checks passed. Optimized
 Chromium confirmed the disclosures on desktop and mobile, with both stock
 federal filing-copy blank routes still returning 404.
 
+The protected hosted Preview at `a249d365f` served the same disclosures. A
+signed-in synthetic user uploaded one W-2, confirmed it, saved and reopened a
+2026 estimate with $35,000 wages, $2,000 withheld, $2,023 tax and $23 due. The
+reopened W-2 matched the uploaded bytes. The stock filing copy stayed closed.
+The test return was removed and the account signed out. The automatic
+production build was canceled.
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
