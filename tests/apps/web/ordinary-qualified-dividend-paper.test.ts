@@ -90,8 +90,16 @@ it("prints Schedule B for ordinary dividends over the threshold and keeps the qu
     assert.ok(restored);
     const workspace = createWorkspaceRecord("ordinary-dividends-schedule-b");
     workspace.returnSummary.targetTaxYear = year;
-    const instructions = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: restored, workspace}));
-    expect(instructions).toContain("Attach the printed Schedule B behind Form 1040.");
+    const scheduleBInstructions = "Attach the printed Schedule B behind Form 1040.";
+    const summary = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: restored, workspace}));
+    expect(summary.includes(scheduleBInstructions)).toBe(year === 2025);
+    if (year === 2026) {
+      expect(summary).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+      const rehearsal = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {
+        state: restored, workspace, privatePaperRehearsal: true,
+      }));
+      expect(rehearsal).toContain(scheduleBInstructions);
+    }
     const request = {state:restored, workspace, cacheWorkspaceId:null, template:await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough:"2026-12-02"};
     await expect(prepareSavedQualifiedDividendPaperPacket(request)).rejects.toThrow(/Schedule B/);
     const packet = await prepareSavedQualifiedDividendPaperPacket({...request, scheduleBTemplate:await readFile(`forms/blank/${year}/f1040sb.pdf`)});
@@ -174,7 +182,15 @@ it("reopens dividend withholding from the matched original on the actual return"
     workspace.returnSummary.targetTaxYear = year;
     const html = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: saved, workspace}));
     expect(html).toContain("Form 1099-DIV withholding · line 25b</dt><dd>$121");
-    expect(html).toContain("Attach the original Form 1099-DIV Copy B you confirmed separately");
+    const dividendInstructions = "Attach the original Form 1099-DIV Copy B you confirmed separately";
+    expect(html.includes(dividendInstructions)).toBe(year === 2025);
+    if (year === 2026) {
+      expect(html).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+      const rehearsal = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {
+        state: saved, workspace, privatePaperRehearsal: true,
+      }));
+      expect(rehearsal).toContain(dividendInstructions);
+    }
     const packet = await prepareSavedQualifiedDividendPaperPacket({state: saved, workspace, cacheWorkspaceId: null,
       template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03",
       ...(year === 2026 && {refundElection: {taxYear: year, refundAmount: "50", accountType: "checking" as const,
