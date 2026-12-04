@@ -22,6 +22,19 @@ reopened W-2 matched the uploaded bytes. The stock filing copy stayed closed.
 The test return was removed and the account signed out. The automatic
 production build was canceled.
 
+On `c2db481b6`, the standard 2026 estimate explains that a filing copy is
+unavailable and keeps paper assembly in the explicitly enabled private
+rehearsal. Optimized self-host Chromium saved and reopened the $23 balance
+estimate. Both filing blank routes returned 404 before and after reopen.
+The private run still printed the due, refund and zero-balance cases and
+restored the original W-2 from an encrypted backup. The native Linux workflow
+now checks the standard estimate as well as the private print rehearsal.
+The protected Preview at the same revision also reopened the $23 estimate
+without paper assembly or a download. Both blank routes returned 404. The
+uploaded W-2 matched after reopening, the synthetic return was removed, and
+the account signed out with zero unexpected requests or browser errors. The
+`main` push's automatic production build was canceled.
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |

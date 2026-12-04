@@ -38,7 +38,7 @@
     "focusedTestTimingEvidence": "activeContinuation.dec03ReleaseTimingCases",
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
-    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04ExperimentalReleaseScope.protectedPreview",
+    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04SignedInExperimentalEstimate.protectedPreview",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -513,6 +513,24 @@
     ]
   },
   "activeContinuation": {
+    "dec04SignedInExperimentalEstimate": {
+      "source": "c2db481b6c7d34d983e997a2dd037db5e377e4fd",
+      "result": "Standard 2026 estimates retain the amounts and recordkeeping guidance and explicitly offer no filing copy. Paper assembly is shown only during the authorized private rehearsal. The standard and private runs share the ordinary entry and reopen flow in the native Linux workflow.",
+      "checks": "68 focused tests, web typecheck, spec validation (11,508 references, zero missing or broken), workflow lint and scoped lint (one existing warning, zero errors). The focused test reproduced the former standard-mode assembly copy before the fix.",
+      "receiptDirectory": ".local/upgrade-evidence/dec04-signed-in-experimental-estimate/",
+      "stockSha256": "de304a15f7641ac1d89b01b305e22be37989d34d50577e7485eb91b096cc2714",
+      "privateSha256": "1256028baa01408431b8cb24009a577ffe5ecf8508d8cb3a1dfccbc4ef5bdccc",
+      "buildSha256": "fb9786c63926586a446ed8eac9be87429fbcab979a6084208efffbbafbb2a234",
+      "selfHost": "Optimized Chromium reopened the standard one-W-2 estimate at $35,000 wages, $2,000 withheld, $2,023 tax and $23 due. Form 1040 and 1040-V blank routes returned 404 before and after reopen. The private $23 due, $477 refund and zero-balance controls still printed, reopened and recovered the uploaded W-2 in the encrypted-backup case. The owned build checkout was removed after the last server stopped.",
+      "protectedPreview": {
+        "source": "c2db481b6c7d34d983e997a2dd037db5e377e4fd",
+        "deploymentId": "dpl_8jDx3xh7F41Az9hxNVoBSDYxotHA",
+        "targetSha256": "337b606dd84f5410555ed77d0dfa2045b43215d495fd581314b1c8e4dd00044c",
+        "protectionSha256": "7934181caadef4f0d8a76d0702b86bf185ba12a2e40aa53edbd06737b92a3760",
+        "browserSha256": "4eb099d735b03bb79fa0a0bce538ca2204aad3796e77d9061a2eb77703b8f1b2",
+        "result": "Vercel Authentication protected the Preview. The signed-in browser freshly uploaded one fictional W-2 and saved and reopened the 2026 estimate with $35,000 wages, $2,000 withheld, $2,023 tax and $23 due. Both filing-copy blank routes returned 404. Paper assembly and download controls were absent. The stored original matched after reopening. Two saves, zero unexpected requests or page errors through shutdown, synthetic return removed and signed out. Vercel canceled the automatic production build for this revision."
+      }
+    },
     "dec04ExperimentalReleaseScope": {
       "decision": "The owner confirmed there is no assigned IRS publisher code and deferred official paper filing. Current work covers experimental estimates, private drafts, review-only downloads and recovery. The IRS inquiry remains unsent and public filing-copy gates stay closed.",
       "result": "Help, Support and README describe the ordinary 2026 one-W-2 federal estimate. Support identifies the selected Pennsylvania and Ohio residencies without promising a filing release. 74 focused disclosure, private-paper gate, filing renderer and federal table tests passed, as did web typecheck and scoped lint. The optimized build served both pages in Chromium at 390 and 1280 pixels. The stock Form 1040 and Form 1040-V blank routes returned 404 at both widths. The first browser harness attempt reached the correct Help copy inside a closed FAQ; opening the FAQ made the visible-text check pass. Both owned build copies were removed.",
