@@ -39,7 +39,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03TwoPlanIntegratedRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03SentryPatchCombinedRelease",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -73,7 +73,7 @@
     "latestSelfHostLifecycleEvidenceKey": "activeContinuation.dec01NativeF6bLifecycle",
     "latestNativeArm64RepeatabilityEvidenceKey": "activeContinuation.dec01NativeArm64Repeatability",
     "latestForm6198PhysicalEvidenceKey": "activeContinuation.nov28Form6198PhysicalCandidate",
-    "applicationCommit": "4b7e7da5a5bd6c4ba985e0b82faf8717cdb951eb",
+    "applicationCommit": "683c1025c3ba7dbba4674185dc92c9284a118260",
     "latestScopedApplicationCommit": "672d77484",
     "latestGuidedReleaseEvidenceKey": "activeContinuation.dec01GuidedReceiptsAndDraftRecovery",
     "latestDependentCountEvidenceKey": "activeContinuation.dec01GuidedDependentCount",
@@ -512,6 +512,17 @@
     ]
   },
   "activeContinuation": {
+    "dec03SentryPatchCombinedRelease": {
+      "source": "683c1025c3ba7dbba4674185dc92c9284a118260",
+      "dependencyDecision": "Update SDK 10.76.2 to 10.78.0, which includes the 10.77.1 advisory fix. With a Sentry-hosted browser DSN the existing tunnel satisfies the vendor's deployment prerequisite. SDK 11 remains separately unqualified.",
+      "vendorAdvisory": "https://github.com/getsentry/sentry-javascript/security/advisories/GHSA-fvxq-xq4h-rqgm",
+      "focusedChecks": "Seven passing installed-SDK privacy/configuration tests, web typecheck, exact browser source bindings and independent technical diff review. Both registry audits returned zero advisories.",
+      "auditAllSha256": "de746d7d71ffdaf5af79a33ed1befeab253126887ed0266a0c73a6669acd22c4",
+      "auditProductionSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/683c1025c3ba7dbba4674185dc92c9284a118260/schedule.log",
+      "priorNativeSource": "activeContinuation.dec03TwoPlanIntegratedRelease",
+      "open": "The 21-check exact-source suite and optimized synthetic browser compatibility runs are underway. Prior Linux native rehearsals remain queued. The independent human privacy review remains open."
+    },
     "dec03DependentStudentPrintedNoEic": {
       "source": "4b7e7da5a5bd6c4ba985e0b82faf8717cdb951eb",
       "result": "The supported single dependent student with one W-2 and no qualifying child now prints Form 1040 line 27c for 2025 and 2026. All eight private copies in optimized self-host and signed-in local TLS/PostgreSQL before and after reopening mark lines 12a and 27c, leave EIC blank and show $4,000 wages, $4,450 deduction, zero tax and a $300 refund. The original W-2 bytes matched. Stock and other-account gates held and hosted records stayed redacted.",

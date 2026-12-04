@@ -36,6 +36,17 @@ over, and check the age and Form 8880 eligibility boundaries. Calculate Form
 both original attachments and the voucher. [IRS multiple-plan guidance](https://www.irs.gov/retirement-plans/how-much-salary-can-you-defer-if-youre-eligible-for-more-than-one-retirement-plan) ·
 [2026 deferral limits](https://www.irs.gov/pub/irs-drop/n-25-67.pdf).
 
+For the 2025 and 2026 single dependent student aged 19–23 with no qualifying
+child, independently determine dependency status, the earned-income limit on
+the standard deduction and childless EIC eligibility. Verify the taxpayer can
+be claimed on line 12a, that line 27a is blank and that line 27c is marked.
+Compare withholding and refund against the original Copy B. The [checkpoint](upgrade-2026-checkpoint.json)
+identifies the self-host and local hosted specimens under
+`dec03DependentStudentPrintedNoEic`.
+[2025 IRS Pub. 596](https://www.irs.gov/pub/irs-prior/p596--2025.pdf#page=17) ·
+[2026 IRS Pub. 596, Rule 11](https://www.irs.gov/publications/p596) ·
+[IRS Pub. 501](https://www.irs.gov/publications/p501).
+
 Review the wage-earner case before the additional returns below. For the
 confirmed blind worker, independently determine the standard deduction and
 verify the taxpayer's checkbox and any required statement retained in the
