@@ -52,7 +52,9 @@ it('public 2026 support discloses Pennsylvania and Ohio source work without prom
     if(jurisdiction==='Pennsylvania'||jurisdiction==='Ohio'){
       expect(notes).toContain('draft methods under review');
     }else if(jurisdiction==='Federal'){
-      expect(notes).toContain('Provisional federal estimates for selected retirement cases');
+      expect(notes).toContain('Experimental federal estimates');
+      expect(notes).toContain('retirement cases');
+      expect(notes).toContain('Final Form 1040 instructions are pending.');
       expect(capabilities).toContain('confirm the income and the period covered by the records');
     }else{
       expect(notes).toBe('Year-specific rules, conformity, facts and final forms remain under review');
