@@ -58,3 +58,8 @@ lines:
     description: "Keep the rule pack’s table citations tied to the tax year when the IRS current-publication URL changes."
     formula: "Each annual rule pack records the IRS archive URL and SHA-256 for its final Publication 1040. Historical source entries retain their original tax year."
     testRef: "tests/models/rule-packs.test.ts::keeps both final tax table citations tied to the archived annual publication"
+  - line: "final-2026-table-authority-status"
+    description: "Record the completed 2026 table comparisons with the published revision and the remaining return qualification requirements."
+    formula: "Record final Publication 1040 as authority for its Tax Table and Tax Computation Worksheet, and final Publication 596 as independent IRS evidence for its EIC table and worked examples. Record the final Publication 596 year and file hash. Full-year calculation and filing qualification still require the final annual instructions and the applicable form and independent review gates."
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf; https://www.irs.gov/pub/irs-pdf/p596.pdf#page=28"
+    testRef: "tests/models/rule-packs.test.ts::records final 2026 table evidence while annual qualification is incomplete"

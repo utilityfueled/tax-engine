@@ -1554,7 +1554,7 @@
     "src/models/rental-use-allocation-2026.ts": "f9e32e375008ddfb40bd93ecc56f621a6086fd84af05b0d9f2986c9963b0d325",
     "src/models/royalty-property-sources.ts": "81e4d322c1d791f0eaf5ee55f20619d84c20eab5775a4982af1573001cfa95d7",
     "src/models/rrta-payroll-sources.ts": "cc0b8c41906827ed06ca8dd43c54aa9f4bd2cdd93788c85189fac09d875e1312",
-    "src/models/rule-pack-metadata.ts": "4bddda20986f04029289714800f560e6f5b63d8097dd1f76b01ec76830df1d08",
+    "src/models/rule-pack-metadata.ts": "0dd96df6fff343f271c0fc01cd742ed7e107802f88308dc10676c011314ae9c9",
     "src/models/sales-tax-tables.ts": "4870c133eff79f4315be0b62abc4d0c50d228c95144c95ea5aac740b23bc78b8",
     "src/models/savings-bond-reissue-sources.ts": "d5bd768fe04b5720b5f6381aadf1f13a19088734424ae8936a9ec8a2d913f0c6",
     "src/models/schedule-a-medical-receipt-2026.ts": "fcfe96c644fe57402c162b094a9c3e03ff428d1d9db135b2763b31743a4c34dc",

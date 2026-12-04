@@ -470,6 +470,7 @@ export const FEDERAL_RULE_PACKS: Readonly<Record<number, RulePackMetadata>> = fr
       { url: "https://www.irs.gov/instructions/i1040sd", section: "Official ScheduleD Tax Worksheet1-47 and QDCG1-25; source gain/loss worksheets remain separately unqualified", revision: "2025 final instructions", retrievedAt: "2026-10-25" },
       { url: "https://www.irs.gov/instructions/i1040sj", section: "Current-year Tax Table and actual three base-year Tax Rate Schedules", revision: "2025 final instructions", retrievedAt: "2026-10-25" },
       { url: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf", section: "Final 2026 Tax Table (2,062 bands), Tax Computation Worksheet (21 bands), and Earned Income Credit Table (1,405 bands and eight partial intervals)", revision: "Publication 1040 (2026), final PDF c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9", retrievedAt: "2026-12-02" },
+      { url: "https://www.irs.gov/pub/irs-pdf/p596.pdf", section: "Chapter 6 worked examples and the final 2026 EIC Table (1,405 bands, 11,240 amounts and eight partial intervals)", revision: "Publication 596 (2026), final PDF e3834ba44254b49098e7d42a21b4df464aa4091e077274e0c03b35bff1cdb262", retrievedAt: "2026-12-03" },
       { url: "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf", section: "Tax Table, Tax Computation Worksheet and Earned Income Credit Table, printed pages 2–27", revision: "2026 draft dated August 28, 2026", retrievedAt: "2026-11-26" },
       { url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=40", section: "Line 16 Tax Table and Tax Computation Worksheet routing", revision: "2026 draft dated November 24, 2026", retrievedAt: "2026-11-26" },
       { url: "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf#page=54", section: "Earned Income Credit Table, printed pages 53–64, including partial intervals", revision: "2026 draft dated November 24, 2026", retrievedAt: "2026-11-26" },
@@ -500,7 +501,13 @@ export const FEDERAL_RULE_PACKS: Readonly<Record<number, RulePackMetadata>> = fr
       { url: "https://www.irs.gov/publications/p505", section: "2026 SALT, Medicare and NIIT amounts", revision: "2026 Publication 505", retrievedAt: "2026-10-24" },
       { url: "https://www.irs.gov/pub/irs-pdf/p926.pdf", section: "Household employment tax rates and wage bases", revision: "2026 Publication 926", retrievedAt: "2026-10-24" },
     ],
-    limitations: ["The constant data has a complete federal shape, but the complete 2026 federal calculation is not implemented or qualified. Do not substitute another year's rules.", "Schedule 1-A, other law changes, state conformity and final form mappings remain release gates.", "Transition amounts for vehicles and residence debt do not establish eligibility after statutory termination dates.", "Ordinary 2026 tax and the Earned Income Credit use draft tables. Final 2026 table qualification, Schedule D source gain/loss worksheets, and Form 4952 election integration remain open."],
+    limitations: [
+      "The complete 2026 federal calculation remains unavailable. Use only the rules admitted for an explicitly supported scenario and year.",
+      "Full-year qualification still requires the final 2026 Form 1040 instructions, the applicable final Schedule 3-A and other forms, and independent review.",
+      "State conformity, final form mappings and the remaining Schedule 1-A work continue to gate release.",
+      "Vehicle and residence debt transitions require documented eligibility through the applicable termination dates.",
+      "Schedule D source gain and loss worksheets and Form 4952 election integration remain open.",
+    ],
   },
 });
 

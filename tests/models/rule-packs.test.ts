@@ -109,4 +109,21 @@ describe("explicit federal rule packs", () => {
     expect(getRulePack(2025).sources.map(source => source.url)).not.toContain(current.url);
   });
 
+  it("records final 2026 table evidence while annual qualification is incomplete", () => {
+    const annual = getRulePack(2026);
+    const publication = {
+      url: "https://www.irs.gov/pub/irs-pdf/p596.pdf",
+      revision: expect.stringContaining("e3834ba44254b49098e7d42a21b4df464aa4091e077274e0c03b35bff1cdb262"),
+    };
+    expect(annual.sources).toContainEqual(expect.objectContaining(publication));
+    expect(getRulePack(2025).sources).not.toContainEqual(expect.objectContaining(publication));
+    expect(annual.limitations).toEqual(expect.arrayContaining([
+      expect.stringMatching(/final 2026 Form 1040 instructions/),
+      expect.stringMatching(/Schedule 3-A/),
+    ]));
+    expect(annual.limitations.join(" ")).not.toMatch(/use draft tables|final 2026 table qualification/i);
+    expect(annual.calculationStatus).toBe("incomplete");
+    expect(annual.filingQualified).toBe(false);
+  });
+
 });
