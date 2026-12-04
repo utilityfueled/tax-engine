@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { d } from "@/utils/decimal.js";
 import { calculateOhioResidentReturn } from "./oh-return.js";
+import { computeMedicalHealthCareExpensesWorksheet } from "./oh-schedule-adjustments.js";
 
 const reportedDollars = z.string().regex(/^\d{1,12}$/u);
 const sources = z.strictObject({
@@ -29,15 +30,18 @@ export function calculateOhioOrdinarySeniorRetiree(input: unknown) {
     throw new Error("The reported 2025 pension and taxable Social Security must add up to federal adjusted gross income.");
   }
 
+  const medicalSources = {
+    federalAgi,
+    medicalInsurancePremiumsDuringMedicareOrEmployerEligibility: medicarePremiums,
+  };
   const { it1040, scheduleOfAdjustments, scheduleOfCredits } = calculateOhioResidentReturn({
+    ...medicalSources,
     taxYear,
     filingStatus: "single",
-    federalAgi,
     exemptions: 1,
     taxableSocialSecurity: federalTaxableSocialSecurity,
     retirementIncome: federalPension,
     isSenior: true,
-    medicalInsurancePremiumsDuringMedicareOrEmployerEligibility: medicarePremiums,
   });
   return {
     lines: {
@@ -55,7 +59,7 @@ export function calculateOhioOrdinarySeniorRetiree(input: unknown) {
       nonrefundableCredits: it1040.line9_nonrefundableCredits,
       taxAfterCredits: it1040.line10_taxAfterCredits,
     },
-    medicalWorksheet: scheduleOfAdjustments.medicalHealthCareWorksheet,
+    medicalWorksheet: computeMedicalHealthCareExpensesWorksheet(medicalSources),
     audit: [
       ...scheduleOfAdjustments.lines
         .filter(({ line }) => line === "27" || line === "44" || line === "47")

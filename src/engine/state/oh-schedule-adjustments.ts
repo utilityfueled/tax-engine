@@ -228,7 +228,6 @@ export interface OhioScheduleOfAdjustmentsResult {
   line41_adoptedStudentGrantPayments: Decimal;
   line43_medicalHealthCareExpensesDeduction: Decimal;
   line44_medicalHealthCareExpensesDeduction: Decimal;
-  medicalHealthCareWorksheet: ReturnType<typeof computeMedicalHealthCareExpensesWorksheet>;
   line44_medicalSavingsAccountDeduction: Decimal;
   line45_medicalSavingsAccountDeduction: Decimal;
   line45_qualifiedOrganDonorExpenses: Decimal;
@@ -344,8 +343,12 @@ function computeMedicalSavingsAccountWorksheet(
   };
 }
 
-function computeMedicalHealthCareExpensesWorksheet(
-  input: OhioScheduleOfAdjustmentsInput,
+export function computeMedicalHealthCareExpensesWorksheet(
+  input: Pick<OhioScheduleOfAdjustmentsInput, "federalAgi"
+    | "medicalInsurancePremiumsBeforeMedicareOrEmployerEligibility"
+    | "medicalLongTermCareInsurancePremiums"
+    | "medicalInsurancePremiumsDuringMedicareOrEmployerEligibility"
+    | "medicalCareExpenses">,
 ): {
   premiumsBeforeEligibility: Decimal;
   longTermCarePremiums: Decimal;
@@ -904,7 +907,6 @@ export function calculateOhioScheduleOfAdjustments(
     line36_totalDeductions: line47,
     line47_totalDeductions: line47,
     taxableBusinessIncome: taxableBizIncome,
-    medicalHealthCareWorksheet,
     lines: audit.getLines(),
   };
 }

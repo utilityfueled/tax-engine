@@ -36,6 +36,9 @@ it("uses the unreimbursed Medicare threshold on federal AGI", () => {
   const result = calculateOhioOrdinarySeniorRetiree({ ...source, medicarePremiums: "4000" });
   expect([result.lines.medicalDeduction, result.lines.deductions, result.lines.ohioAgi, result.lines.taxBeforeCredits,
     result.lines.taxAfterCredits].map(value => value.toFixed())).toEqual(["955", "10555", "30045", "386", "116"]);
+  const worksheet = result.medicalWorksheet;
+  expect([worksheet.premiumsDuringEligibility, worksheet.thresholdBaseAgi, worksheet.threshold,
+    worksheet.thresholdedExpenses, worksheet.deduction].map(value => value.toFixed())).toEqual(["4000", "40600", "3045", "955", "955"]);
 });
 
 it("uses the whole-dollar bracket boundary and never turns unused credits into a refund", () => {

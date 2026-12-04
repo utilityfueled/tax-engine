@@ -663,6 +663,16 @@ describe("Ohio Schedule of Adjustments", () => {
     expect(result.line44_medicalHealthCareExpensesDeduction.toNumber()).toBe(1000);
   });
 
+  it("keeps supporting worksheet details out of the general Ohio adjustments result", () => {
+    const result = calculateOhioScheduleOfAdjustments(makeInput({
+      federalAgi: "40600",
+      medicalInsurancePremiumsDuringMedicareOrEmployerEligibility: "4000",
+    }));
+
+    expect(result.line44_medicalHealthCareExpensesDeduction.toFixed()).toBe("955");
+    expect(result).not.toHaveProperty("medicalHealthCareWorksheet");
+  });
+
   // -------------------------------------------------------------------------
   // Line 45 — Medical savings account deduction
   // -------------------------------------------------------------------------
