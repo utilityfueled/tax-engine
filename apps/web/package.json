@@ -16,7 +16,7 @@
     "test:e2e:hosted:webhook": "node ./scripts/run-real-stripe-webhook-smoke.mjs"
   },
   "dependencies": {
-    "@sentry/nextjs": "10.76.2",
+    "@sentry/nextjs": "10.78.0",
     "@tax-engine/contracts": "workspace:*",
     "@tax-engine/engine": "workspace:*",
     "@upstash/ratelimit": "2.2.0",

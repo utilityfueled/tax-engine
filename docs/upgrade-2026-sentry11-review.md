@@ -1,10 +1,22 @@
 # Separate Sentry11 review
 
-Decision, November3UTC: retain `@sentry/nextjs`10.76.2 for this upgrade. No SDK,
-lockfile, telemetry option or runtime behavior changes in this review. Revisit
-on a relevant advisory or by November7, whichever comes first; the active
-upgrade maintainer owns that follow-up. Human security/privacy review remains
-unassigned and required by the execution brief.
+December 3 follow-up. Stay on SDK 10 and update the pin to `10.78.0`.
+`10.77.1` fixes an advisory that applies to the previous pin when the hosted
+DSN points at Sentry and the configured `/monitoring` tunnel is used. The
+September advisory was already fixed in `10.75.2`. The upgrade changes the
+dependency and its lockfile entries. The app's telemetry settings and source
+map credential gate stay the same. [October vendor advisory](https://github.com/getsentry/sentry-javascript/security/advisories/GHSA-fvxq-xq4h-rqgm) ·
+[September vendor advisory](https://github.com/getsentry/sentry-javascript/security/advisories/GHSA-mchm-gjx6-7h55) ·
+[10.78.0 release](https://github.com/getsentry/sentry-javascript/releases/tag/10.78.0)
+
+The installed 10.78.0 SDK passed all seven focused privacy and configuration
+tests, including the synthetic browser transport envelope. Web typechecking
+passed. Registry audits reported zero advisories across 550 total and 457
+production dependencies. The [SDK 11.23.0 release](https://github.com/getsentry/sentry-javascript/releases/tag/11.23.0)
+remains subject to the separate qualification below. Human privacy review
+remains unassigned and required by the execution brief.
+
+The November 3 review below records the original decision and evidence.
 
 The [official release](https://sentry.io/changelog/javascript-sdk-v11/),
 [pinned11.0.0 migration guide](https://github.com/getsentry/sentry-javascript/blob/11.0.0/MIGRATION.md)
