@@ -9,5 +9,12 @@ lines:
     testRef: "tests/scripts/new212-host-pdf-timing.test.ts::forwards only exact opt-in without opening other environment scope"
   - line: "same-inherited-runner-boundary"
     description: "Preserve both runners and all workloads"
-    formula: "The optional CPU childEnv derives from the same reducer and profilerEnv spreads childEnv. No separate allowlist, workers, retries, deadlines, case collection, scheduling, request budget, host interpreter or production code change. Preserve all actions and assertions, entire strict Python PDF oracle and execFileSync arguments. Log only the ten fixed phase enums, boundaries, elapsedMs and success boolean; missing records remain incomplete."
+    formula: |
+      Both runners use the shared environment reducer. Test the ordinary child's
+      selected loopback URL with the fixed external, default managed and custom
+      managed ports after target admission. Preserve the shared allowlist,
+      workers, retries, deadlines, case collection, scheduling, request budget,
+      host interpreter, strict Python PDF oracle, and execFileSync arguments.
+      Log only the ten fixed phase enums, boundaries, elapsedMs, and success
+      boolean. Missing records remain incomplete.
     testRef: "tests/scripts/new212-host-pdf-timing.test.ts::propagates the same fixed opt-in through both actual runner constructions"
