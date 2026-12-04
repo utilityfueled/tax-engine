@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn, prepareGuidedFederalOvertimeReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { calculateOrdinaryW2WithOvertime } from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import { calculateOrdinaryW2WithOvertime, digestOrdinaryOvertimeSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { prepareSavedOvertimePaperPacket } from "@/lib/saved-overtime-paper-packet";
 import { emptySchedule1AData } from "@/lib/guided-schedule-1-a-facts";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
@@ -44,6 +44,70 @@ it("reconciles qualified premium to the employer, dated annual evidence and W-2"
   }
 });
 
+it("reconciles only the annual 2026 W-2 Code TT without a separate employer statement", () => {
+  const { state, w2, row, draft } = worker(2026);
+  const annualW2 = { ...draft, overtimePayroll: {
+    sourceTaxYear: "2026", uncorrectedCodeTTMatchesActualPaid: true, noOtherItemsExceptOvertimeConfirmed: true,
+  } };
+  row.reportingSourceReference = "2026 Form W-2 Box 12 Code TT";
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, annualW2);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened);
+  const inputs = prepareGuidedFederalOvertimeReturn(reopened);
+  assert.ok(inputs);
+  expect(inputs.workpaper.overtimePayroll).toEqual(annualW2.overtimePayroll);
+  expect(inputs.sources.overtimeWorksheet.overtime[0].reportingSourceReference).toBe(draft.sourceReference);
+  const result = calculateOrdinaryW2WithOvertime(inputs.sources, inputs.workpaper, currentLocalCivilDate());
+  expect(result.form1040.lines).toMatchObject({ "1a": "35000", "13a": "1000", "15": "17900", "16": "1903", "25a": "2000", "34": "97" });
+  expect(result.form1040.authority).toMatchObject({ annualInstructions: "awaiting-final", taxTable: "final-year-tax-table" });
+
+  const alteredWorksheet = {
+    ...inputs.sources.overtimeWorksheet,
+    overtime: [{ ...inputs.sources.overtimeWorksheet.overtime[0], reportingSourceReference: "Different source" }],
+  };
+  const alteredSources = { ...inputs.sources, overtimeWorksheet: alteredWorksheet };
+  expect(() => calculateOrdinaryW2WithOvertime(alteredSources, {
+    ...inputs.workpaper, canonicalInputSha256: digestOrdinaryOvertimeSources(alteredSources),
+  }, currentLocalCivilDate())).toThrow(/original 2026 W-2 as the source/i);
+  expect(() => calculateOrdinaryW2WithOvertime(inputs.sources, {
+    ...inputs.workpaper, originalW2: { ...inputs.workpaper.originalW2,
+      record: { ...inputs.workpaper.originalW2.record, box12CodeTT: "999.99" } },
+  }, currentLocalCivilDate())).toThrow(/federal boxes to match/i);
+
+  for (const overtimePayroll of [
+    { ...annualW2.overtimePayroll, sourceTaxYear: "2025" },
+    { ...annualW2.overtimePayroll, uncorrectedCodeTTMatchesActualPaid: false },
+    { ...annualW2.overtimePayroll, noOtherItemsExceptOvertimeConfirmed: false },
+  ]) {
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...annualW2, overtimePayroll })).toThrow();
+  }
+  for (const differentTT of [undefined, "0", "999.99", "1000.01"]) {
+    w2.box12CodeTT = differentTT;
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, annualW2)).toThrow();
+    expect(prepareGuidedFederalOvertimeReturn(state)).toBeNull();
+  }
+
+  const historical = worker(2025);
+  historical.row.reportingSourceReference = historical.draft.sourceReference;
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(historical.state, historical.draft)).toThrow(/separate FLSA premium/i);
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(historical.state, {
+    ...historical.draft, overtimePayroll: annualW2.overtimePayroll,
+  })).toThrow();
+});
+
+it("holds known incorrect Code TT even when it matches the 2026 worksheet", () => {
+  const { state, w2, row, draft } = worker(2026);
+  Object.assign(w2, { box12CodeTT: "10000" });
+  Object.assign(row, { qualifiedPremium: "10000", reportingSourceReference: "Annual Form W-2 Code TT" });
+  const worksheetMatchOnly = { sourceTaxYear: "2026", w2CodeTTConfirmed: true, noOtherItemsExceptOvertimeConfirmed: true };
+  // Only $5,000 of this $10,000 Code TT entry is known to be qualified pay.
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, overtimePayroll: worksheetMatchOnly }))
+    .toThrow(/qualified overtime/i);
+  const incorrectCodeTT = { sourceTaxYear: "2026", uncorrectedCodeTTMatchesActualPaid: false, noOtherItemsExceptOvertimeConfirmed: true };
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, overtimePayroll: incorrectCodeTT }))
+    .toThrow(/request Form W-2c/i);
+});
+
 it("limits the qualified premium to $12,500 and rejects an amount above wages or an ineligible SSN", () => {
   const { state, w2, row, draft } = worker(2025);
   Object.assign(w2, { wages: "48000", socialSecurityWages: "48000", socialSecurityWithheld: "2976", medicareWages: "48000", medicareWithheld: "696" });
@@ -65,7 +129,10 @@ it("limits the qualified premium to $12,500 and rejects an amount above wages or
 it("prints the annual overtime schedule, taxable income, tax and refund after reopening",async()=>{
   for(const year of [2025,2026] as const) {
     const {state,draft}=worker(year);
-    state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
+    const annualProof = year === 2026
+      ? { sourceTaxYear: "2026", uncorrectedCodeTTMatchesActualPaid: true, noOtherItemsExceptOvertimeConfirmed: true }
+      : draft.overtimePayroll;
+    state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,{...draft,overtimePayroll:annualProof});
     const reopened=parseGuidedFlowState(JSON.stringify(state));assert.ok(reopened);
     const workspace=createWorkspaceRecord("overtime");workspace.returnSummary.targetTaxYear=year;
     const refund=year===2025?"45":"97";

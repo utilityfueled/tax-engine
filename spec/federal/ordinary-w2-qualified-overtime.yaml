@@ -5,7 +5,8 @@ notes: |
   Final 2025 Schedule 1-A SHA256 64f97b38ff4218e2f188fd55a8aab7043556687487c82bbefe0b6dd1a956ecd4.
   Final 2026 Schedule 1-A blank SHA256 d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54.
   Use the final 2025 instructions, IRS Notice 2025-69 and General Instructions for Forms W-2/W-3 (2026).
-  The 2026 annual Form 1040 instructions and ordinary income tax table remain provisional.
+  The 2026 ordinary tax table is final in Publication 1040 (see tax-table.yaml for the archived PDF and SHA256).
+  Final 2026 annual Form 1040 instructions and authorization for 2026 filing remain pending.
 lines:
   - line: "Schedule 1-A Part I lines 1–3"
     description: "MAGI begins with federal AGI"
@@ -16,7 +17,18 @@ lines:
     formula: "For 2025 use a separately identified employer payroll statement of the FLSA premium included in W-2 box 1 under the transition rules. For 2026 require that qualified premium equal W-2 box 12 code TT and identify the actual employer and EIN on line 16a. No unreported compensation or other sources. Combine W-2 and zero nonemployee amounts, limit to $12,500, then reduce by $100 for each complete $1,000 of MAGI above $150,000, down to zero. The wage-plus-overtime packet requires wages within the current documented AMT-safe range. Part VI is the allowed deduction."
     irsRef: "https://www.irs.gov/pub/irs-drop/n-25-69.pdf"
     testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles qualified premium to the employer, dated annual evidence and W-2"
+  - line: "2026 Schedule 1-A line 16a, confirmed original W-2"
+    description: "The employee's annual Form W-2, Box 12 Code TT, supplies the employer-reported qualified overtime"
+    formula: "Use the sole actual annual W-2, with an employment-valid SSN, its employer identity and a positive Code TT amount confirmed by the taxpayer. Require explicit affirmation that the employer's original uncorrected Code TT states the full FLSA premium actually paid in 2026. Reconcile the entire Code TT amount exactly to the FLSA premium in the annual worksheet and bind the prepared worksheet to that W-2's original source reference. Keep original Copy B custody and replacement checks. The 2025 transition route still requires the distinct itemized employer evidence. The final 2026 schedule and Tax Table support the identified private rehearsal under existing release checks."
+    irsRef: "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf"
+    testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::reconciles only the annual 2026 W-2 Code TT without a separate employer statement"
+  - line: "2026 Schedule 1-A line 16a, discrepant Code TT"
+    description: "Known reporting errors are held before the ordinary paper rehearsal"
+    formula: "An overstated Code TT cannot support an amount above the qualified overtime actually paid. Understated, overstated, disputed and corrected records require separate review. Matching a worksheet to an inaccurate Code TT is insufficient."
+    irsRef: "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf#page=9"
+    testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::holds known incorrect Code TT even when it matches the 2026 worksheet"
   - line: "Form 1040 13b (2025), 13a (2026), 14–16, 24, 25a and 34–35a"
     description: "Additional deduction, tax, withholding and refund on identified paper forms"
-    formula: "Wages and AGI include the entire $35,000 of pay. Add a $1,000 substantiated premium deduction to the standard deduction, leaving $18,250 taxable in 2025 or $17,900 provisional in 2026. At $2,000 withheld the annual income-tax table gives $1,955 and a $45 refund for 2025 or $1,903 and a $97 provisional refund for 2026. After reopening reconcile the original W-2 and payroll evidence and require a fresh local refund election."
+    formula: "Wages and AGI include the entire $35,000 of pay. Add a $1,000 substantiated premium deduction to the standard deduction, leaving $18,250 taxable in 2025 or $17,900 in 2026. At $2,000 withheld the annual income-tax table gives $1,955 and a $45 refund for 2025 or $1,903 and a $97 private-rehearsal refund for 2026. After reopening reconcile the original W-2 and applicable annual source evidence and require a fresh local refund election."
+    irsRef: "https://www.irs.gov/pub/irs-pdf/p1040.pdf"
     testRef: "tests/apps/web/ordinary-w2-qualified-overtime.test.ts::prints the annual overtime schedule, taxable income, tax and refund after reopening"

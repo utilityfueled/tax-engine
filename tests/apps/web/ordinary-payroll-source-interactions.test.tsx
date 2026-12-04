@@ -90,7 +90,7 @@ it("keeps a personal HSA deposit separate from Code W and withdraws both confirm
   } });
 });
 
-it.each([2025, 2026] as const)("binds the %i overtime payroll entry to its employer, employee, date and exact premium", async year => {
+it.each([2025, 2026] as const)("uses the applicable %i employer original for qualified overtime", async year => {
   const state = ordinaryW2Interview(year);
   state.segmentation.lifeEvents = ["additional-deductions"];
   const w2 = firstW2(state);
@@ -99,7 +99,22 @@ it.each([2025, 2026] as const)("binds the %i overtime payroll entry to its emplo
     overtime: [{ owner: "primary", compensationSourceId: "formW2:0", qualifiedPremium: "1000.37", compensationExcludedFromWages: "0",
       requiredByFlsa: true, reportingSourceReference: "Employer payroll reconciliation" }] } };
   const saved = await openSources(state);
-  expect(panel.container.textContent).toContain(year === 2025 ? "separate accounting" : "Box 12 Code TT");
+  if (year === 2026) {
+    expect(panel.container.textContent).toContain("request Form W-2c from your employer");
+    for (const field of ["Payroll statement tax year", "Date of the employer’s premium statement",
+      "Employer EIN for the premium", "Employee SSN for the premium", "FLSA premium shown"]) {
+      expect(panel.container.textContent).not.toContain(field);
+    }
+    const checkedOriginal = "I checked my original, uncorrected 2026 W-2.";
+    await answer(checkedOriginal, "true");
+    await answer("Are this W-2 and qualified overtime", "true");
+    expect(saved()?.overtimePayroll).toEqual({ sourceTaxYear: "2026", uncorrectedCodeTTMatchesActualPaid: true,
+      noOtherItemsExceptOvertimeConfirmed: true });
+    await answer(checkedOriginal, "false");
+    expect(saved()?.overtimePayroll?.uncorrectedCodeTTMatchesActualPaid).toBe(false);
+    return;
+  }
+  expect(panel.container.textContent).toContain("separate accounting");
   await answer("Payroll statement tax year", String(year));
   await answer("Date of the employer’s premium statement", year + "-11-30");
   await answer("Employer EIN for the premium", w2.employerEin);

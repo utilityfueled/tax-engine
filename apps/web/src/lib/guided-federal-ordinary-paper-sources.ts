@@ -426,7 +426,8 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   }
   const senior = seniorClaim ? readGuidedSeniorProof(input?.schedule1A, draft.seniorEvidence) : undefined;
   if (draft.seniorEvidence && !senior) throw new Error("Reconcile your senior deduction records with the current return.");
-  const overtime = hasGuidedOvertimePaperFacts(state) ? readGuidedOvertimeProof(input?.schedule1A, draft.overtimePayroll) : undefined;
+  const overtime = hasGuidedOvertimePaperFacts(state)
+    ? readGuidedOvertimeProof(input?.schedule1A, taxYear, draft.sourceReference ?? "", draft.overtimePayroll) : undefined;
   if (draft.overtimePayroll && !overtime) throw new Error("Reconcile your overtime evidence with the current annual deduction worksheet.");
   const eic = hasGuidedChildlessEicPaperFacts(state) ? readGuidedChildlessEicPaperSources(input?.eic, draft.childlessEic) : undefined;
   if (draft.childlessEic && !eic) throw new Error("Review the saved EIC records against the current income and filing status.");

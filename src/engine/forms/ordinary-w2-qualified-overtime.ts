@@ -9,7 +9,7 @@ const money = z.string().regex(/^\d{1,12}(?:\.\d{1,2})?$/u);
 const zero = money.refine(amount => d(amount).isZero());
 const reference = z.string().trim().min(1);
 
-export const OvertimePayrollProof = z.strictObject({
+const ItemizedOvertimeStatement = z.strictObject({
   sourceTaxYear: z.enum(["2025", "2026"]),
   statementDate: z.string(),
   employerEin: z.string().regex(/^(?:\d{9}|\d{2}-\d{7})$/u),
@@ -18,6 +18,15 @@ export const OvertimePayrollProof = z.strictObject({
   employerItemizedPremiumConfirmed: z.literal(true),
   noOtherItemsExceptOvertimeConfirmed: z.literal(true),
 });
+
+const AnnualCodeTTConfirmation = z.strictObject({
+  sourceTaxYear: z.literal("2026"),
+  uncorrectedCodeTTMatchesActualPaid: z.literal(true),
+  noOtherItemsExceptOvertimeConfirmed: z.literal(true),
+});
+
+// Keep the itemized statement shape for 2025 and already confirmed 2026 drafts.
+export const OvertimePayrollProof = z.union([ItemizedOvertimeStatement, AnnualCodeTTConfirmation]);
 
 export const OrdinaryOvertimeWorksheet = Schedule1ASchema.strict().safeExtend({
   ...ordinarySchedule1AFields, seniorOwners: z.tuple([]),
@@ -42,13 +51,20 @@ export function calculateOrdinaryOvertimeDeduction(
   const [w2] = canonical.w2s;
   const year = facts.sourceTaxYear;
   if (canonical.w2s.length !== 1 || !w2 || year !== canonical.taxpayer.taxYear || proof.sourceTaxYear !== String(year)
-    || !isActualDate(proof.statementDate) || proof.statementDate < `${year}-01-01` || proof.statementDate > observedThrough
+    || d(row.qualifiedPremium).gt(w2.wages) || !d(row.reportedCompensation).eq(w2.wages)
+    || (year === 2025 ? w2.box12CodeTT !== undefined : !d(w2.box12CodeTT).eq(row.qualifiedPremium))) {
+    throw new Error(year === 2026
+      ? "Match the entire qualified overtime amount to Box 12 Code TT on the original 2026 W-2."
+      : "Reconcile the employer’s separate FLSA premium with the original annual W-2.");
+  }
+  const sameOriginal = row.reportingSourceReference.toLowerCase() === originalReference.trim().toLowerCase();
+  if ("uncorrectedCodeTTMatchesActualPaid" in proof) {
+    if (!sameOriginal) throw new Error("Use the original 2026 W-2 as the source of the qualified overtime amount.");
+  } else if (sameOriginal || !isActualDate(proof.statementDate)
+    || proof.statementDate < `${year}-01-01` || proof.statementDate > observedThrough
     || proof.employerEin.replaceAll("-", "") !== w2.employer.ein.replaceAll("-", "")
     || proof.employeeSsn.replaceAll("-", "") !== canonical.taxpayer.primary.ssn.replaceAll("-", "")
-    || !d(proof.qualifiedPremium).eq(row.qualifiedPremium) || d(row.qualifiedPremium).gt(w2.wages)
-    || row.reportingSourceReference.toLowerCase() === originalReference.trim().toLowerCase()
-    || !d(row.reportedCompensation).eq(w2.wages)
-    || (year === 2025 ? w2.box12CodeTT !== undefined : !d(w2.box12CodeTT).eq(row.qualifiedPremium))) {
+    || !d(proof.qualifiedPremium).eq(row.qualifiedPremium)) {
     throw new Error("Reconcile the employer’s separate FLSA premium, annual wage statement and employee identifiers with the original records.");
   }
   const result = calculateWageSchedule1A(canonical);
