@@ -153,7 +153,7 @@ describe("Node 26 runtime source contract", () => {
     expect(smoke).toContain("assert.deepEqual(afterPackages, expectedPackages");
   });
   it("preserves the reviewed dependency lock exactly", () => {
-    expect(createHash("sha256").update(read("pnpm-lock.yaml")).digest("hex")).toBe("b9d4b7fc242cd05eefb81d643701fd1f6ea50537aee7c81fc55bc05689b880ff");
+    expect(createHash("sha256").update(read("pnpm-lock.yaml")).digest("hex")).toBe("2e27adc6ff60b1e134aab91ef38536a904ac42140fc2234db65155d02564f415");
   });
   it("updates active operational prerequisites without rewriting historical receipts", () => {
     expect(read("README.md")).toContain("Node.js 26.13.1");

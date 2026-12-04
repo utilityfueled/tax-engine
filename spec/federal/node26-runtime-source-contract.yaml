@@ -39,8 +39,11 @@ notes: |
   resolutions. Its historical lock SHA-256 is
   1c891ac3a1ccfed5b1e225c65a70c8cd682a2200de8645bc08d8c54d9df564fb.
   The separately reviewed Sentry maintenance update 683c1025c pins the
-  Next.js SDK to 10.78.0 and retains the telemetry configuration. Bind the
-  current lock SHA-256 b9d4b7fc242cd05eefb81d643701fd1f6ea50537aee7c81fc55bc05689b880ff.
+  Next.js SDK to 10.78.0 and retains the telemetry configuration. Its historical
+  lock SHA-256 is b9d4b7fc242cd05eefb81d643701fd1f6ea50537aee7c81fc55bc05689b880ff.
+  Commit 607e00785 updates the existing ESLint and Execa cross-spawn selections
+  to 7.1.1 for GHSA-w3gc-668g-rf8f. Bind the current lock SHA-256
+  2e27adc6ff60b1e134aab91ef38536a904ac42140fc2234db65155d02564f415.
   Future dependency changes require their own source review and exact successor.
   The November 11 Node security update includes high-severity HTTP/2 and TLS
   fixes and upgrades bundled Undici to 8.12.4. The November 24 image refresh
