@@ -36,7 +36,7 @@ lines:
     testRef: "tests/engine/forms/rrta-tip-payroll.test.ts::retains unsupported payroll and unknown-source denials"
   - line: "year-gates"
     description: "Retain actual year and public calculation qualification"
-    formula: "Only actual2025/2026 source and same-year constants; published2025 source formulas plus enacted2026 rules do not authorize public2026 constants/forms/filing"
+    formula: "Only actual 2025 or 2026 sources with matching-year constants. The public full-return constants remain unavailable and the 2026 rule pack remains incomplete, pending independent review and unqualified for filing."
     testRef: "tests/engine/federal-rrta-tip-payroll.test.ts::retains actual public2026 refusal and year currentness"
   - line: "historical-paper-boundary"
     description: "Retain unavailable RRTA paper qualification before I/O"

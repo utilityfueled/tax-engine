@@ -36,7 +36,12 @@ it('deducts source-qualified nonrailroad tips without changing payroll liability
 it('retains actual public2026 refusal and year currentness', async () => {
     const actual = await vi.importActual<typeof import('@/models/constants.js')>('@/models/constants.js');
     expect(() => actual.getConstants(2026)).toThrow();
-    expect(getRulePack(2026).limitations.join(' ')).toContain('complete 2026 federal calculation is not implemented');
+    expect(getRulePack(2026)).toMatchObject({
+        taxYear: 2026,
+        calculationStatus: 'incomplete',
+        reviewStatus: 'independent-review-pending',
+        filingQualified: false,
+    });
     const input = rrtaTipInput(2026);
     need(input.rrtaPayrollSources).sourceTaxYear = 2025;
     expect(() => calculateFederalTax(input)).toThrow();
