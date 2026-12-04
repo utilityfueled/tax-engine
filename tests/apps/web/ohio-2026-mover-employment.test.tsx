@@ -111,6 +111,8 @@ it.each([
     const result = reopenedDom.container.querySelector('[aria-label="2026 Ohio completed wage estimate"]')?.textContent;
     expect(result).toContain('Estimated Ohio income tax$' + expected.incomeTax);
     expect(result?.replaceAll(',', '')).toContain('Ohio nonresident credit$' + expected.credit);
+    const accountDate = required(reopened.sectionData['state-return']?.ohioPayments?.currentTiming?.asOfDate);
+    expect(result).toContain(`Ohio account records reviewed as of ${accountDate}.`);
     if (paid) {
       expect(result).toContain('Estimated return balance$60');
       expect(result).toContain('Recorded payment$60');

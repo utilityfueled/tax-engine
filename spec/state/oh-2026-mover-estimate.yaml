@@ -34,4 +34,7 @@ lines:
       tax, NRC credit, Ohio withholding, estimated overpayment or balance due. For
       a balance that has been paid, report the original recorded payment and the
       amount remaining. The normal year-end account-date and source checks apply.
+      Display the saved account review date for part-year residents and
+      nonresidents as well as full-year residents. It is an observation date
+      for the estimate and does not imply filing or a state assessment.
     testRef: "tests/apps/web/ohio-2026-mover-employment.test.tsx::enters and reopens the 2026 %s payroll originals through the guided state section"

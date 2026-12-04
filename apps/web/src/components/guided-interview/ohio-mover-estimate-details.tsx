@@ -73,7 +73,7 @@ export function OhioCompletedWageEstimateDetails({ input, data }: { input: TaxYe
         <dt>Recorded payment</dt><dd>{formatGuidedCurrency(result.actualBalancePayment.actualBalancePaymentApplied)}</dd>
         <dt>Outstanding balance</dt><dd>{formatGuidedCurrency(result.actualBalancePayment.outstandingTaxBalance)}</dd>
       </> : <><dt>Estimated overpayment</dt><dd>{formatGuidedCurrency(result.refund)}</dd></>}
-    </dl>{fullYearResident && <p>Ohio account records reviewed as of {result.recordsAsOf}.</p>}
+    </dl><p>Ohio account records reviewed as of {result.recordsAsOf}.</p>
     <p>The 2026 Ohio return requires final state forms.</p></>}
   </section>;
 }
