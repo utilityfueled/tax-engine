@@ -120,7 +120,7 @@
     "latestQualifiedDividendEvidenceKey": "activeContinuation.dec01QualifiedDividendHoldingRecords",
     "latestExactCoverageEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.finalReleaseRerun.coverage",
     "latestFrozenReleaseAttemptEvidenceKey": "activeContinuation.dec01FrozenReleaseAttempt",
-    "latestCombinedLocalEvidenceKey": "activeContinuation.dec03TwoPlanIntegratedRelease",
+    "latestCombinedLocalEvidenceKey": "activeContinuation.dec03SentryRuntimeContractFollowup.combinedLocal",
     "latestForm8911And8995ReviewFindingsEvidenceKey": "activeContinuation.dec01Form8911And8995ReviewFindings",
     "latestForm8995PrivateReviewEvidenceKey": "activeContinuation.dec01Form8995MinimumReview",
     "latestForm8911PrivateReviewEvidenceKey": "activeContinuation.dec01Form8911PersonalReview",
@@ -504,11 +504,12 @@
     "rrtaTimingEvidenceKey": "activeContinuation.nov24RRTALinuxComparison",
     "unitCoverageEvidenceKey": "activeContinuation.nov30ConsolidatedTaxAndAiVerification",
     "remaining": [
-      "The exact 8f178b398 Mac and native ARM64 browser suites each passed 657 cases with five expected skips. Obtain final public Linux x86-64 CI, image and browser evidence. The earlier 2fb4db3f9 x86-64 image and recovery checks passed, while its strict browser run timed out.",
-      "Assign qualified independent tax reviewers for expected outputs and interpretations, including Sections 443, 172/1202, 68/8960, Marketplace estimate exception, and the QBI minimum with any separate cooperative deduction. Qualify the final form revision, blank hash, maps and transfers for every enabled federal, Pennsylvania and Ohio scenario.",
-      "Assign independent human AI case and response reviewers and preserve the 160 development/80 held-out partition. The configured Preview Google credential returned both generation-capable model listings on December 1. Actual cross-provider comparisons and held-out qualification still require their own approved plans and results. Keep promotion disabled.",
-      "Resolve or assign each applicable final-image advisory with an owner and expiry before release. After the December 1 Terser 5.51.3 update, npm audits returned zero findings across 550 full and 457 production dependencies in the fixed frozen tree.",
-      "Hosted cybersecurity rehearsals are deferred at the owner's direction. Hosted qualification remains open."
+      "Obtain final IRS general Form 1040 instructions and the publisher's IRS source code and applicable paper-form acceptance, including the 1040-V treatment. The publisher inquiry is drafted and unsent. Obtain the final 2026 Pennsylvania and Ohio packets and outstanding federal companion instructions, then qualify exact form revisions, blank hashes, maps and transfers for every enabled scenario.",
+      "Assign qualified independent tax reviewers for expected outputs and unresolved interpretations, including Sections 443, 172/1202 and 68/8960, the Marketplace estimate exception and the QBI minimum with any separate cooperative deduction. The human tax review packet is in docs/upgrade-2026-human-tax-review-packet.md.",
+      "Complete public Linux AMD64 browser, paper, recovery and release-image checks on the current application and native AMD64 database same-volume rollback. The current exact ARM64 image passed the one-W-2 physical paper, recovery, import and scan; the matching native GitHub jobs and database rollback job are queued.",
+      "Resolve or document every applicable final-image finding with exposure, an owner and expiry. The current web image has zero Critical and 70 High findings. The PostgreSQL candidate still has Critical and High findings. Current npm registry audits returned zero findings for both trees.",
+      "Complete the remaining deployed Preview qualifications and independent hosted privacy review. Outage and security rehearsals deferred by the owner remain open, as does deployed Sentry source-map delivery. Leave production, public filing and model promotion closed until qualified and authorized.",
+      "Assign independent human AI case and response reviewers, reconcile outstanding provider attempts, and complete approved repeated cross-provider and held-out qualification. Retain the 160 development and 80 held-out cases as distinct sets and leave promotion closed."
     ]
   },
   "activeContinuation": {
@@ -536,7 +537,15 @@
       "reviewedLockSha256": "b9d4b7fc242cd05eefb81d643701fd1f6ea50537aee7c81fc55bc05689b880ff",
       "checks": "Updated the source spec and the fixed expected SHA-256 only. The assertion still rejects any lockfile difference. All 18 focused runtime and installed-SDK tests and spec validation passed. Optimized local and protected Preview application results still bind the unchanged application inputs.",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/777ae51a5eb3498c676f81b4fdb6d8154efe075b/schedule.log",
-      "currentUnit": "34,470 passed and 101 documented skips. Coverage and strict browser release checks continue.",
+      "currentUnit": "34,470 passed and 101 documented skips in both the unit and coverage suites.",
+      "combinedLocal": {
+        "source": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
+        "receiptDirectory": ".local/upgrade-evidence/dec01-release-verification/777ae51a5eb3498c676f81b4fdb6d8154efe075b/",
+        "outcomeSha256": "d4750323e901546bdae7e967c1bfaf3d625452418492a33844e22b231d9298c3",
+        "browserSummarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+        "cleanupSha256": "3a8670630e5f8d63972d74e5ecddba7628465b83ae36f388c2359b1b44b02ab0",
+        "result": "All 21 gates passed with the same frozen tests and prerequisites. Unit and coverage each passed 34,470 with 101 existing skips. Branch coverage was 88.77% against 85%. All nine strict Chromium batches completed, with 676 passed and five documented skips. All 11,505 spec lines resolved. The distinct PostgreSQL 16.16 ledgers each passed 44 tests. Registry audits found zero issues in 550 full and 457 production dependencies. The browser and owned scratch closed. Later spec prose was checked separately in dec04OrdinaryFundSourceReadback."
+      },
       "nativePaperCurrent": {
         "receiptDirectory": ".local/upgrade-evidence/dec04-native-777ae51a-single-w2/native-777ae51a5-z75PBE3z/",
         "qualificationManifestSha256": "b138f49b3aa0d38f6f25091cf39190b40417b5a05a04f5c02427d0f6744e155c",
@@ -568,7 +577,7 @@
         "appAndTestInputsMatch": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
         "observedStatus": "Queued on public native AMD64 and ARM64 runners."
       },
-      "open": "The unchanged exact-revision 21-check release suite is underway with frozen samples and gates on a separate local port."
+      "open": "Current application and standard release gates passed locally. Exact native AMD64 qualification, remaining hosted qualification and human advisory dispositions are open."
     },
     "dec03SentryPatchCombinedRelease": {
       "source": "683c1025c3ba7dbba4674185dc92c9284a118260",
@@ -1540,7 +1549,9 @@
       },
       "federalPublisherInquiry": {
         "status": "Owner knows of no IRS source code assignment. Inquiry prepared as an unsent draft for the IRS Substitute Forms Program. Code assignment, reproduction basis and voucher treatment remain open.",
-        "source": "https://www.irs.gov/irb/2026-44_irb"
+        "source": "https://www.irs.gov/irb/2026-44_irb",
+        "localDraft": ".local/upgrade-evidence/dec03-federal-official-paper-comparison/irs-publisher-inquiry.md",
+        "localDraftSha256": "f9b2089389c9425077a05e13e6e184d5ba31123c7a4d26b58eb1f358a13e1075"
       },
       "bankBackupWithholding": {
         "source": "bb0915bce",

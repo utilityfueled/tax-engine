@@ -11,7 +11,13 @@ the latest application revision, exact-source runs and open dependencies. The
 | Single worker, one W-2, standard deduction | At $35,000 in wages, the 2026 Form 1040 showed $2,023 tax. Native Linux AMD64 and ARM64 reopened $23 due, a $477 refund and zero balance. A subsequent ARM64 run restored the $23 return in an empty browser and printed the correct voucher. | Final IRS general Form 1040 instructions, publisher source identification, applicable paper-form acceptance and independent review. |
 | Protected hosted filing copies | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Public filing requires the publisher assignment, annual instructions and independent qualification listed above. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from physical W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency cases reopened with actual uploaded W-2s. Selected 2025 state family packets also reopened. | Both final 2026 state packets and independent review. |
-| Release and AI | The December 3 package audit reported zero advisories. All 21 local release checks passed on `a6e68fe9c`, including 34,467 unit tests, 88.77% branch coverage and 676 Chromium cases. The current `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current local rerun, current native AMD64 evidence, final image advisory dispositions, independent held-out AI review and launch authorization. |
+| Release and AI | All 21 local release checks passed on `777ae51a5`, including 34,470 unit tests, 88.77% branch coverage, 676 Chromium cases and two registry audits with zero findings. The same revision's ARM64 image passed paper, recovery, archive import and scanning. | Current native AMD64 evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
+
+The combined release run retained 101 documented unit skips and five documented
+Chromium skips. All nine browser batches passed. The branch coverage threshold
+stayed at 85%. The managed browser server closed and its scratch checkout was
+removed. The source notes added afterward passed their focused calculation and
+print checks, spec validation and the inventory check.
 
 ## December 4 ARM64 release rehearsal
 
