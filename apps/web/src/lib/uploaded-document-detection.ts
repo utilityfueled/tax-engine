@@ -17,6 +17,7 @@ export interface ParsedUploadedDocument {
   taxYear?: number | null;
   // Transient evidence for attachment review. Workspace records store proposals separately.
   w2OfficialCopyB?: true;
+  studentLoanOfficialAmounts?: { box1: string; box2: boolean };
   kind: WorkspaceDocumentKind;
   coverage: WorkspaceDocumentCoverage;
   label: string;

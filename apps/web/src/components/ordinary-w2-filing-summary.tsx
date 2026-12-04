@@ -1,6 +1,8 @@
 "use client";
 
 import { marketplaceOriginal2026Hold } from "@/lib/federal-marketplace-statement-original";
+import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments, studentLoanOriginalHold } from "@/lib/federal-student-loan-original";
+import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
 import Decimal from "decimal.js";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
@@ -55,6 +57,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const marketplaceVerified = useVerifiedMarketplaceOriginal(cacheWorkspaceId, marketplaceProof);
   const annualHold = state.taxYear === 2026;
   const experimentalEstimate = annualHold && !privatePaperRehearsal;
+  const loanProof = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
+    ? state.federalOrdinaryPaperDraft.studentLoanAttachment : undefined;
+  const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const reviewDetails = experimentalEstimate ? "federal estimate details" : "federal paper return details";
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
@@ -112,7 +117,17 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (!inputs) return { message: retirement ? "Confirm your original W-2, SSA-1099 and any senior deduction records." : business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? `Confirm your W-2, government Form 1099-G and ${reviewDetails} in the guided interview.` : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? `Confirm your W-2, bank Form 1099-INT and ${reviewDetails} in the guided interview.` : educator
       ? `Confirm your W-2, educator worksheet and ${reviewDetails} in the guided interview.`
       : `Confirm your W-2 and ${reviewDetails} in the guided interview.` };
-    if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
+    let wageWorkspace = workspace;
+    if (experimentalEstimate && loan) {
+      const originals = studentLoanOriginalDocuments(workspace);
+      if (originals.length || loanProof) {
+        if (!loanProof || !studentLoanVerified || !matchesStudentLoanOriginalDocument(originals, loanProof)) {
+          return { message: studentLoanOriginalHold };
+        }
+        wageWorkspace = { ...workspace, documents: workspace.documents.filter(document => document.id !== loanProof.documentId) };
+      }
+    }
+    if (!workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
     try {
@@ -135,7 +150,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [marketplaceVerified, reviewDetails, state, workspace]);
+  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const refundableFamily = Boolean((summary.headHousehold || summary.jointChild) && lines?.["28"] && lines["28"] !== "0");

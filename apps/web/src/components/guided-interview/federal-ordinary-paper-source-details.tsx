@@ -1,12 +1,14 @@
 "use client";
 import { marketplaceOriginal2026Hold, marketplaceStatement2026Documents } from "@/lib/federal-marketplace-statement-original";
 import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
+import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments } from "@/lib/federal-student-loan-original";
+import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
 import { governmentPaperDocuments } from "@/lib/federal-government-paper-original";
 import { dividendPaperDocuments } from "@/lib/federal-dividend-paper-original";
-import { inspectGuided2026MarketplaceOriginal, inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
+import { inspectGuided2026MarketplaceOriginal, inspectGuided2026StudentLoanOriginal, inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
 import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-covered-stock-sale";
@@ -90,6 +92,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const draft = state.federalOrdinaryPaperDraft;
   const marketplaceProof = state.taxYear === 2026 && draft?.confirmation ? draft.marketplaceAttachment : undefined;
   const marketplaceVerified = useVerifiedMarketplaceOriginal(cache, marketplaceProof);
+  const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
+  const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
+  const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
   const two = hasTwoEmployerPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const jointDividend = hasJointQualifiedDividendPaperFacts(state);
@@ -99,7 +104,6 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
   if (!draft && !supported) return null;
 
-  const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
   const sectionTitle = experimentalEstimate ? "Federal estimate details" : "Federal paper return details";
   const marketplaceOriginals = state.taxYear === 2026 && state.sectionData.credits?.premiumTaxCredit
     ? marketplaceStatement2026Documents(workspace) : [];
@@ -116,7 +120,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   );
 
   const edit = (patch: Partial<GuidedFederalOrdinaryPaperDraft>) => {
-    save({ ...draft, ...patch, confirmation: undefined, attachment: undefined, marketplaceAttachment: undefined });
+    save({ ...draft, ...patch, confirmation: undefined, attachment: undefined, marketplaceAttachment: undefined, studentLoanAttachment: undefined });
   };
 
   async function confirm(paper: GuidedFederalOrdinaryPaperDraft) {
@@ -150,14 +154,20 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       if (currentProbe.current !== probe) return;
       const unboundPaper = { ...paper };
       delete unboundPaper.marketplaceAttachment;
+      delete unboundPaper.studentLoanAttachment;
       const checked = attachment ? { ...unboundPaper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : unboundPaper;
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
       const governmentAttachment = await inspectSelectedGovernmentOriginal(state, workspace, cache, { ...checked, attachment });
       const dividendAttachment = await inspectSelectedDividendOriginal(state, workspace, cache, { ...checked, attachment });
       const ssaAttachment = await inspectSelectedSsaOriginal(state, workspace, cache, { ...checked, attachment });
       const marketplaceAttachment = await inspectGuided2026MarketplaceOriginal(state, workspace, cache, { ...checked, attachment });
+      const studentLoanAttachment = experimentalEstimate
+        ? await inspectGuided2026StudentLoanOriginal(state, workspace, cache, { ...checked, attachment }) : undefined;
       if (currentProbe.current !== probe) return;
-      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(marketplaceAttachment && { marketplaceAttachment }), ...(governmentAttachment && { governmentAttachment }), ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
+      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(marketplaceAttachment && { marketplaceAttachment }),
+        ...(studentLoanAttachment && { studentLoanAttachment }), ...(governmentAttachment && { governmentAttachment }),
+        ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }),
+        ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original documents and try again.");
     } finally {
@@ -224,7 +234,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const dependentStudent = hasGuidedDependentStudentFacts(state) || Boolean(draft.dependentStudent);
   const plainWageWithholdingReview = isSingleWagePlanReturn(state, payroll.length) && !contributors.length
     && !draft.traditional401k && !dependentStudent && !minimumTaxCheck;
-  const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources &&
+  const studentLoanOriginals = experimentalEstimate && sources?.studentLoan ? studentLoanOriginalDocuments(workspace) : [];
+  const studentLoanReady = studentLoanOriginals.length || loanProof
+    ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
+  const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && studentLoanReady &&
     (sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) : sources.bankInterest && !sources.dividend ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
       sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 

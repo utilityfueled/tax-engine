@@ -1,13 +1,26 @@
 // Spec: spec/federal/ordinary-w2-student-loan-interest.yaml.
 import { readFile } from "node:fs/promises";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { prepareGuidedFederalStudentLoanReturn, confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { prepareGuidedFederalStudentLoanReturn, confirmGuidedFederalOrdinaryPaperDraft, inspectGuided2026StudentLoanOriginal, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { emptyAdjustmentData, parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { emptyStudentLoanFacts, emptyStudentLoanSource } from "@/lib/guided-student-loan-facts";
 import { prepareSavedOrdinaryStudentLoanPaperPacket } from "@/lib/saved-ordinary-student-loan-paper-packet";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { ensureWorkspace } from "@/lib/workspace-storage";
+import { ensureWorkspace, ingestFilesIntoWorkspace } from "@/lib/workspace-storage";
+import { detectUploadedDocumentFromFile, type ParsedUploadedDocument } from "@/lib/uploaded-document-detection";
+import { getCachedWorkspaceDocumentFile } from "@/lib/workspace-document-file-cache";
+import { matchesStudentLoanOriginal2026 } from "@/lib/federal-student-loan-original";
+
+vi.mock("@/lib/uploaded-document-detection", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/uploaded-document-detection")>(),
+  detectUploadedDocumentFromFile: vi.fn(),
+}));
+
+vi.mock("@/lib/workspace-document-file-cache", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/workspace-document-file-cache")>(),
+  getCachedWorkspaceDocumentFile: vi.fn(),
+}));
 
 function interview(year: 2025 | 2026) {
   const state = ordinaryW2Interview(year);
@@ -24,6 +37,47 @@ function interview(year: 2025 | 2026) {
       qtpTaxFreeEarningsUsedForInterest: "0", reductionsDistinctConfirmed: true, educationExpenseIds: [] }] } };
   return state;
 }
+
+it("binds the uploaded loan statement only to matching exact boxes and retained bytes", async () => {
+  const state = interview(2026);
+  const draft = { ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null, studentLoanReturnConfirmed: true };
+  const statement = new File(["fictional original borrower statement"], "borrower-2026.pdf", { type: "application/pdf" });
+  const detected: ParsedUploadedDocument = {
+    kind: "1098-e", taxYear: 2026, coverage: "needs-review", label: "2026 Form 1098-E Copy B", notes: "",
+    studentLoanOfficialAmounts: { box1: "1200.00", box2: false }, seededFactIds: [], detectedFacts: [],
+  };
+  const empty = ensureWorkspace({ getItem: () => null, setItem() {}, removeItem() {} } as unknown as Storage, "loan-original");
+  const workspace = ingestFilesIntoWorkspace(empty, [{ name: statement.name, size: statement.size, detectedDocument: detected }], "self-host", 2026);
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  const detect = vi.mocked(detectUploadedDocumentFromFile);
+  cached.mockResolvedValue(statement);
+  try {
+    for (const amounts of [{ box1: "1200.01", box2: false }, { box1: "1200.00", box2: true }]) {
+      detect.mockResolvedValueOnce({ ...detected, studentLoanOfficialAmounts: amounts });
+      await expect(inspectGuided2026StudentLoanOriginal(state, workspace, workspace.id, draft)).rejects.toThrow("Match Boxes 1 and 2");
+    }
+    detect.mockResolvedValueOnce(detected);
+    const proof = await inspectGuided2026StudentLoanOriginal(state, workspace, workspace.id, draft);
+    expect(proof).toMatchObject({ documentId: workspace.documents[0].id, sha256: expect.stringMatching(/^[a-f0-9]{64}$/) });
+    if (!proof) throw new Error("Expected the verified 1098-E.");
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, studentLoanAttachment: proof });
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    expect(reopened?.federalOrdinaryPaperDraft?.studentLoanAttachment).toEqual(proof);
+    if (!reopened) throw new Error("Expected the saved student-loan draft.");
+    expect(prepareGuidedFederalStudentLoanReturn(reopened)).toBeTruthy();
+    await expect(matchesStudentLoanOriginal2026(workspace.id, proof)).resolves.toBe(true);
+    cached.mockResolvedValueOnce(new File(["replacement with the same name"], statement.name));
+    await expect(matchesStudentLoanOriginal2026(workspace.id, proof)).resolves.toBe(false);
+    cached.mockResolvedValueOnce(null);
+    await expect(matchesStudentLoanOriginal2026(workspace.id, proof)).resolves.toBe(false);
+    const ambiguous = { ...workspace, documents: [...workspace.documents, { ...workspace.documents[0], id: "second-original" }] };
+    await expect(inspectGuided2026StudentLoanOriginal(state, ambiguous, workspace.id, draft)).rejects.toThrow("Keep one original");
+    await expect(inspectGuided2026StudentLoanOriginal(state, empty, empty.id, draft)).resolves.toBeUndefined();
+  } finally {
+    cached.mockReset();
+    detect.mockReset();
+  }
+});
 
 it("reopens the source-confirmed student loan and prepares both official forms", async () => {
   for (const year of [2025, 2026] as const) {

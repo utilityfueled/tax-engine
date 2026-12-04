@@ -46,6 +46,18 @@ const correction = {
 };
 
 describe("2026 Form 1098-E Copy B evidence", () => {
+  // Spec: spec/federal/ordinary-w2-student-loan-interest.yaml.
+  it("exposes both verified boxes only for an original statement", async () => {
+    const original = await read20261098ECopyB(officialLabels, async () => [box1, box2, correction]);
+    expect(original?.studentLoanOfficialAmounts).toEqual({ box1: "1234.56", box2: true });
+
+    const corrected = { ...correction, fieldValue: "2", defaultAppearanceData: { fontName: "ZaDb", fontSize: 5.6 } };
+    for (const annotations of [[box1, box2, corrected], [box1, correction]]) {
+      const unverified = await read20261098ECopyB(officialLabels, async () => annotations);
+      expect(unverified?.studentLoanOfficialAmounts).toBeUndefined();
+    }
+  });
+
   // Spec: spec/federal/form-1098-e.yaml#sourceEvidence.
   it("retains the printed 2026 year, Box 1 cents and genuine Box 2 checked state for review", async () => {
     const parsed = await read20261098ECopyB(officialLabels, async () => [box1, box2, correction]);

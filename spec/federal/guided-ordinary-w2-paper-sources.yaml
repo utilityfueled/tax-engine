@@ -18,7 +18,7 @@ lines:
     formula: >-
       Ask main home in the United States unless already explicitly answered in guided claimant facts, occupation, digital asset answer, presidential election fund, third-party designee, IP PIN assignment, and self-preparation. Ask filing-time US citizenship, nationality or lawful US work authorization explicitly for 2026. Unknown stays unknown. Positive digital assets, a third-party designee and a paid preparer are held for a separate path. A single ordinary wage earner may confirm that an assigned IRS IP PIN will be entered privately on each federal print; store only that choice.
       Keep the paper entry and expanded controls inside the Review panel so the separate navigation cannot cover them at desktop or mobile widths. Use native buttons for pointer and keyboard activation.
-    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores private paper answers through the ordinary guided controls"
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores federal estimate facts without directing the taxpayer to file"
   - line: "private-custody"
     description: "Revalidate source-bound workpaper after reopen and restore"
     formula: "Save the optional draft only with browser-private guided state scoped to the workspace or hosted owner and revision. The encrypted backup retains it with source originals. Confirm the current values; any changed identity or source requires renewed review. Exclude paper particulars from workspace summary, AI context and existing review PDF request while preserving the existing short-period redaction."

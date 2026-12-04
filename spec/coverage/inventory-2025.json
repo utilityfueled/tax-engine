@@ -9632,7 +9632,7 @@
       "implementationTestRefs": [
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::uses ordinary identity address and exact current Copy B amounts for both paper years",
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::holds conflicting incomplete changed and unsupported originals",
-        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores private paper answers through the ordinary guided controls",
+        "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::collects and restores federal estimate facts without directing the taxpayer to file",
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::keeps private paper facts in revision-scoped browser recovery and out of review and AI payloads",
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::requires the actual EIC child answer on a single wage-only return",
         "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::reconciles the blind worker's actual eligibility and tax before preparing paper",
@@ -14351,7 +14351,8 @@
       "enginePath": "src/engine/forms/student-loan-interest.ts",
       "packetPath": "src/pdf/single-educator-schedule-1.ts",
       "implementationTestRefs": [
-        "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms"
+        "tests/apps/web/ordinary-w2-student-loan.test.ts::reopens the source-confirmed student loan and prepares both official forms",
+        "tests/apps/web/ordinary-w2-student-loan.test.ts::binds the uploaded loan statement only to matching exact boxes and retained bytes"
       ],
       "implementationNote": "Carries the eligible borrower’s net interest from original lender and assistance records to Schedule 1 and Form 1040.",
       "specExists": true,

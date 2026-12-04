@@ -1,4 +1,5 @@
 import type { MarketplaceOriginal2026 } from "./federal-marketplace-statement-original";
+import type { StudentLoanOriginal2026 } from "./federal-student-loan-original";
 import { marketplaceRecords, type MarketplacePaperDraft } from "@/models/ordinary-marketplace-paper";
 import { calculateOrdinaryMarketplaceReturn, digestOrdinaryMarketplaceSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEducationPaper, readGuidedEducationPaper } from "./guided-llc-paper";
@@ -145,6 +146,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   personalHsaDeposit?: PersonalHsaDepositDraft;
   hsaReturnConfirmed?: boolean | null;
   studentLoanReturnConfirmed?: boolean | null;
+  studentLoanAttachment?: StudentLoanOriginal2026;
   educatorWorksheetReference?: string;
   educatorReturnConfirmed?: boolean | null;
   attachment?: FederalOrdinaryW2Attachment;
@@ -1103,6 +1105,21 @@ export async function inspectGuided2026MarketplaceOriginal(
   const paper = collect(state, draft);
   if (!paper.marketplace) return undefined;
   return verifyMarketplaceStatement2026(cache, originals[0].id, paper.marketplace, paper.ssn);
+}
+
+export async function inspectGuided2026StudentLoanOriginal(
+  state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cache: string | null, draft: GuidedFederalOrdinaryPaperDraft,
+): Promise<StudentLoanOriginal2026 | undefined> {
+  if (state.taxYear !== 2026 || !hasGuidedStudentLoanPaperFacts(state)) return undefined;
+  const { studentLoanOriginalDocuments, verifyStudentLoanOriginal2026 } = await import("./federal-student-loan-original");
+  const originals = studentLoanOriginalDocuments(workspace);
+  if (!originals.length) return undefined;
+  if (originals.length !== 1 || originals[0].taxYear !== 2026 || originals[0].matchedFixtureId) {
+    throw new Error("Keep one original 2026 Form 1098-E Copy B for this estimate.");
+  }
+  const { studentLoan } = collect(state, draft);
+  if (!studentLoan) throw new Error("Confirm the student-loan worksheet against your original Form 1098-E.");
+  return verifyStudentLoanOriginal2026(cache, originals[0].id, studentLoan.form);
 }
 
 function marketplaceInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, marketplace: NonNullable<GuidedFederalOrdinaryPaperSources["marketplace"]>) {

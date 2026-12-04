@@ -152,5 +152,9 @@ export async function read20261098ECopyB(
   const box2Note = box2 === true
     ? " Box 2 is checked. For loans made before September 1, 2004, Box 1 excludes origination fees, capitalized interest, or both."
     : box2 === false ? " Box 2 is unchecked." : "";
-  return { ...document, notes: `Box 1 reports $${amount}.${box2Note} Confirm the amount against the original borrower statement.` };
+  return {
+    ...document,
+    ...(box2 !== undefined && { studentLoanOfficialAmounts: { box1: amount, box2 } }),
+    notes: `Box 1 reports $${amount}.${box2Note} Confirm the amount against the original borrower statement.`,
+  };
 }
