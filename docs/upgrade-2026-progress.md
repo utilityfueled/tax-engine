@@ -45,6 +45,14 @@ still needs human dispositions. The isolated guest and its working files were
 removed, and the existing Podman sockets matched before and after. Exact hashes
 and receipt locations are in the [checkpoint](upgrade-2026-checkpoint.json).
 
+GitHub's native ARM64 rehearsal also passed the one-W-2 print, reopening and
+encrypted recovery using the same tax application code. Its AMD64 application
+job is still queued. Separately, GitHub's native AMD64 PostgreSQL job passed
+stock-to-candidate-to-stock rollback on one disposable data volume. It checked
+exact writes, roles, collations, three normal stops and cleanup. The database
+candidate remains optional. [One-W-2 run](https://github.com/utilityfueled/tax-engine/actions/runs/47270672182) ·
+[PostgreSQL rollback run](https://github.com/utilityfueled/tax-engine/actions/runs/47252177005)
+
 ## Evidence by taxpayer and distribution
 
 For a single worker with one W-2 and one domestic fund distribution, the

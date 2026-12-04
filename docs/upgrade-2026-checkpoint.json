@@ -506,7 +506,7 @@
     "remaining": [
       "Obtain final IRS general Form 1040 instructions and applicable federal companion instructions for the experimental calculations. Obtain the final 2026 Pennsylvania and Ohio packets and qualify exact form revisions, blank hashes, maps and transfers for any enabled review downloads. The owner deferred the IRS publisher code, paper-form acceptance and public filing. The publisher inquiry remains unsent.",
       "Assign qualified independent tax reviewers for expected outputs and unresolved interpretations, including Sections 443, 172/1202 and 68/8960, the Marketplace estimate exception and the QBI minimum with any separate cooperative deduction. The human tax review packet is in docs/upgrade-2026-human-tax-review-packet.md.",
-      "Complete public Linux AMD64 browser, paper, recovery and release-image checks on the current application and native AMD64 database same-volume rollback. The current exact ARM64 image passed the one-W-2 physical paper, recovery, import and scan; the matching native GitHub jobs and database rollback job are queued.",
+      "Complete public Linux AMD64 browser, recovery and release-image checks on the current application. GitHub native ARM64 passed the matching one-W-2 browser and recovery workflow. The current local ARM64 image passed paper, recovery, import and scan. The pinned optional PostgreSQL Bookworm candidate passed same-volume rollback on native ARM64 and AMD64. Its promotion and final advisory dispositions remain open.",
       "Resolve or document every applicable final-image finding with exposure, an owner and expiry. The current web image has zero Critical and 70 High findings. The PostgreSQL candidate still has Critical and High findings. Current npm registry audits returned zero findings for both trees.",
       "Complete the remaining deployed Preview qualifications and independent hosted privacy review. Outage and security rehearsals deferred by the owner remain open, as does deployed Sentry source-map delivery. Leave production, public filing and model promotion closed until qualified and authorized.",
       "Assign independent human AI case and response reviewers, reconcile outstanding provider attempts, and complete approved repeated cross-provider and held-out qualification. Retain the 160 development and 80 held-out cases as distinct sets and leave promotion closed."
@@ -583,7 +583,10 @@
         "run": "https://github.com/utilityfueled/tax-engine/actions/runs/47270672182",
         "source": "80281eb62cf1a03c01cb42b34a8bd46c1f62d0fd",
         "appAndTestInputsMatch": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
-        "observedStatus": "Queued on public native AMD64 and ARM64 runners."
+        "observedStatus": "Public native ARM64 succeeded and its receipt was downloaded and checked. Native AMD64 is queued.",
+        "arm64Receipt": ".local/upgrade-evidence/dec04-experimental-scope/remote-linux-arm64/single-w2-receipt.json",
+        "arm64ReceiptSha256": "97ca52a5bc4e9495a9fbc14898e1f8b38ee5c365a7af040c82235a58e5c88c90",
+        "arm64Result": "The stock federal blank returned 404. The private test printed $35,000 wages, $2,000 withholding, $2,023 tax and $23 due. It also tested a $477 refund and a zero balance. The first print, reopen and encrypted recovery retained the same original W-2 digest. This rehearsal predates the December 4 Help and Support wording change."
       },
       "open": "Current application and standard release gates passed locally. Exact native AMD64 qualification, remaining hosted qualification and human advisory dispositions are open."
     },
@@ -794,7 +797,11 @@
       "result": "Native ARM64 exact PostgreSQL 16.16 Bookworm stock to signed seven-package candidate to original stock used the same disposable PGDATA and cluster, verified clean stops, exact numeric writes before/in/after the rollback, inherited configuration, collations, roles and cleanup.",
       "nativeAmd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47252177005",
       "nativeAmd64WorkflowSource": "e7252a027a8975d16bb194e53771a3a0bfffd2db",
-      "open": "Current dependency candidate remains optional. Native AMD64 same-volume rehearsal, owner disposition with review dates, matched per-platform release scans and default Compose/CI image acceptance remain open."
+      "nativeAmd64Log": ".local/upgrade-evidence/dec04-experimental-scope/remote-linux-amd64-postgres/workflow.log",
+      "nativeAmd64LogSha256": "16645df37821f8bab3efef77c3148924c0c85436d6634fb242666b31eeaa3497",
+      "nativeAmd64ReceiptSha256": "d64998dc80e7fe1fb0ca4e03fbf7e38a3f7c7b9825cd5acd565379f4179dc41d",
+      "nativeAmd64Result": "Native Linux AMD64 used one disposable PGDATA for stock to the signed package candidate and back to stock. It verified three normal stops, collations and roles, exact patched and rollback writes, the linked ARM64 receipt and successful cleanup.",
+      "open": "Current dependency candidate remains optional. Owner disposition with review dates, matched per-platform release scans and default Compose/CI image acceptance remain open."
     },
     "dec03JointBankWorkspaceOriginal": {
       "source": "afdb14077509201123f52fc3657a50e05e97f14a",
