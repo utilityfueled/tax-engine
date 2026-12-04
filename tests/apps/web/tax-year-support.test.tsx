@@ -87,7 +87,9 @@ describe("public scenario and output capability disclosure", () => {
 
     expect(ohio[4]).toContain("Eligible full-year residents, part-year residents and nonresidents can enter and confirm actual employer and payroll records in the guided return.");
     expect(ohio[4]).toContain("ordinary wage-only single or joint returns for adults under 65 outside Ohio taxing school districts");
-    expect(ohio[4]).toContain("Save the records in your private draft. Tax estimates and review PDFs are unavailable for this employment intake.");
+    expect(ohio[4]).toContain("Save the records in your private draft.");
+    expect(ohio[4]).toContain("Eligible single full-year residents with one W-2 can review an Ohio income tax estimate after year end once they confirm their residency and Ohio tax account records.");
+    expect(ohio[4]).toContain("full return calculation and PDFs unavailable");
     expect(html).toContain(`<td>${ohio[4]}</td><td>Unavailable</td>`);
   });
 
