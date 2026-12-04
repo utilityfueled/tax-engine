@@ -1,13 +1,16 @@
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import { prepareOrdinaryMarketplacePacket } from "@/pdf/ordinary-w2-paper-1040";
 import { printed1040Amount, printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 import { describe, expect, it } from "vitest";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { emptyCreditsData, parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { emptyPremiumTaxCreditFacts } from "@/lib/guided-premium-tax-credit-facts";
-import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { confirmGuidedFederalOrdinaryPaperDraft, inspectGuided2026MarketplaceOriginal, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { matchesMarketplaceStatement2026 } from "@/lib/federal-marketplace-statement-original";
+import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 
 function fixture(year:2025|2026,advance:string){
@@ -110,4 +113,111 @@ it("keeps the blind wage-only deduction out of the Marketplace filing packet", (
   state.sectionData["personal-info"]!.standardDeductionFacts!.primaryBlind = true;
   expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, blindnessEvidence: "total" }))
     .toThrow("Confirm one W-2 and one full-year Marketplace policy as the only additional federal item.");
+});
+
+async function marketplaceStatement2026(overrides: Record<number, string> = {}, mark?: "void" | "corrected", flattened = false) {
+  const pdf = await PDFDocument.load(await readFile("forms/blank/2026/f1095a.pdf"));
+  const form = pdf.getForm();
+  const fields = form.getFields();
+  const entries: Record<number, string> = {
+    1: "OH", 2: "POLICY-1358", 3: "Example Insurance", 4: "Jordan A Example", 5: "XXX-XX-3333",
+    10: "01/01/2026", 11: "12/31/2026", 16: "Jordan A Example", 17: "XXX-XX-3333",
+    19: "01/01/2026", 20: "12/31/2026",
+    77: "6000.00", 78: "6000.00", 79: "6000.00",
+  };
+  for (let row = 0; row < 12; row++) {
+    for (let column = 0; column < 3; column++) entries[41 + row * 3 + column] = "500.00";
+  }
+  const statement = flattened ? await PDFDocument.create() : pdf;
+  if (flattened) {
+    const [page, instructions] = await statement.copyPages(pdf, [0, 1]);
+    page.node.delete(PDFName.of("Annots"));
+    statement.addPage(page);
+    statement.addPage(instructions);
+  }
+  const font = flattened ? await statement.embedFont(StandardFonts.Helvetica) : undefined;
+  for (const [index, value] of Object.entries({ ...entries, ...overrides })) {
+    const field = fields.find(candidate => candidate.getName().endsWith(`.f1_${index}[0]`));
+    if (!field) throw new Error(`Missing fixture field ${index}`);
+    const textField = form.getTextField(field.getName());
+    if (font && value) {
+      const { x, y, height } = textField.acroField.getWidgets()[0].getRectangle();
+      statement.getPage(0).drawText(value, { font, x: x + 3, y: y + height / 2 - 2, size: 8 });
+    } else textField.setText(value);
+  }
+  if (mark) form.getCheckBox(`topmostSubform[0].Page1[0].Pg1Header[0].c1_1[${mark === "void" ? 0 : 1}]`).check();
+  return new File([Uint8Array.from(await statement.save())], "taxpayer-marketplace-2026.pdf", { type: "application/pdf" });
+}
+
+it("accepts one matching official 2026 Marketplace original only after verifying the retained PDF", async () => {
+  const { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } = await import("@/lib/workspace-document-file-cache");
+  const { createWorkspaceRecord, ingestFilesIntoWorkspace } = await import("@/lib/workspace-storage");
+  const { prepareUploadableFiles } = await import("@/lib/uploaded-document-detection");
+  const { state, draft } = fixture(2026, "500");
+  const file = await marketplaceStatement2026();
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord("marketplace-2026-original"),
+    await prepareUploadableFiles([file]), "self-host", 2026);
+  expect(workspace.returnSummary.targetTaxYear).toBe(2026);
+  const original = workspace.documents[0];
+  expect(original).toMatchObject({ kind: "1095-a", coverage: "needs-review", taxYear: 2026, matchedFixtureId: null });
+  await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId: original.id, file }]);
+  try {
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft, undefined, workspace)).toThrow(/Marketplace original/);
+    const marketplaceAttachment = await inspectGuided2026MarketplaceOriginal(state, workspace, workspace.id, draft);
+    if (!marketplaceAttachment) throw new Error("Expected a verified statement.");
+    expect(marketplaceAttachment).toEqual({
+      documentId: original.id,
+      sha256: createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex"),
+    });
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft, marketplaceAttachment }, undefined, workspace);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    if (!reopened) throw new Error("Expected the saved return to reopen.");
+    const candidate = prepareGuidedMarketplaceReturn(reopened);
+    if (!candidate) throw new Error("Expected the resumed Marketplace estimate.");
+    expect(workspaceMatchesOrdinaryW2Original(workspace, candidate.paper)).toBe(true);
+    expect(workspaceMatchesOrdinaryW2Original({ ...workspace, documents: [] }, candidate.paper)).toBe(false);
+    expect(workspaceMatchesOrdinaryW2Original({ ...workspace, documents: [{ ...original, id: "replacement" }] }, candidate.paper)).toBe(false);
+    const duplicate = { ...workspace, documents: [original, { ...original, id: "duplicate" }] };
+    expect(workspaceMatchesOrdinaryW2Original(duplicate, candidate.paper)).toBe(false);
+    await expect(inspectGuided2026MarketplaceOriginal(state, duplicate, workspace.id, draft)).rejects.toThrow(/only the original/);
+    await expect(matchesMarketplaceStatement2026(workspace.id, marketplaceAttachment)).resolves.toBe(true);
+    await expect(matchesMarketplaceStatement2026("unrelated-owner", marketplaceAttachment)).resolves.toBe(false);
+    await expect(prepareOrdinaryMarketplacePacket({ ...candidate, observedThrough,
+      template: await official("f1040"), form8962Template: await official("f8962"),
+    })).rejects.toThrow("The final 2026 Form 8962 and its instructions are pending.");
+    const flattened = await marketplaceStatement2026({}, undefined, true);
+    await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId: original.id, file: flattened }]);
+    await expect(matchesMarketplaceStatement2026(workspace.id, marketplaceAttachment)).resolves.toBe(false);
+    await expect(inspectGuided2026MarketplaceOriginal(state, workspace, workspace.id, draft)).resolves.toMatchObject({ documentId: original.id });
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(workspace.id, [original.id]);
+  }
+});
+
+it.each([
+  { field: "wrong recipient", overrides: {4: "Taylor Example", 5: "XXX-XX-4444"}, message: /policy number, recipient/ },
+  { field: "wrong covered person", overrides: {17: "XXX-XX-4444"}, message: /policy number, recipient/ },
+  { field: "wrong policy", overrides: {2: "POLICY-1359"}, message: /policy number, recipient/ },
+  { field: "different coverage year", overrides: {19: "01/01/2025"}, message: /January 1/ },
+  { field: "extra covered person", overrides: {21: "Taylor Example"}, message: /January 1/ },
+  { field: "one-cent monthly difference", overrides: {50: "500.01"}, message: /exact cents/ },
+  { field: "one-cent annual difference", overrides: {79: "6000.01"}, message: /annual totals/ },
+  { field: "corrected flag", mark: "corrected" as const, message: /checkbox/ },
+  { field: "void flag", mark: "void" as const, message: /checkbox/ },
+])("holds an actual Marketplace statement with $field", async ({field, overrides, mark, message}) => {
+  const { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } = await import("@/lib/workspace-document-file-cache");
+  const { createWorkspaceRecord, ingestFilesIntoWorkspace } = await import("@/lib/workspace-storage");
+  const { prepareUploadableFiles } = await import("@/lib/uploaded-document-detection");
+  const { state, draft } = fixture(2026, "500");
+  const file = await marketplaceStatement2026(overrides, mark);
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`marketplace-original-${field}`),
+    await prepareUploadableFiles([file]), "self-host", 2026);
+  const [document] = workspace.documents;
+  expect(document).toMatchObject({kind:"1095-a", taxYear:2026});
+  await cacheWorkspaceDocumentFiles(workspace.id, [{documentId: document.id, file}]);
+  try {
+    await expect(inspectGuided2026MarketplaceOriginal(state, workspace, workspace.id, draft)).rejects.toThrow(message);
+  } finally {
+    await deleteCachedWorkspaceDocumentFiles(workspace.id, [document.id]);
+  }
 });

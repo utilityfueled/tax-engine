@@ -1,4 +1,5 @@
 import { governmentPaperDocuments } from "./federal-government-paper-original";
+import { marketplaceStatement2026Documents } from "./federal-marketplace-statement-original";
 import { dividendPaperDocuments } from "./federal-dividend-paper-original";
 import { ssaPaperDocuments } from "./ordinary-ssa-original";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
@@ -14,6 +15,13 @@ export function workspaceMatchesOrdinaryW2Original(
     taxYear: paper.taxYear, originalW2s: [paper.originalW2], originalBank: paper.originalBank,
   });
   let uploaded = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
+  if (paper.originalMarketplace) {
+    const { documentId, sha256 } = paper.originalMarketplace;
+    const original = marketplaceStatement2026Documents(workspace);
+    if (!paper.marketplace || paper.taxYear !== 2026 || original.length !== 1 || original[0].id !== documentId ||
+      documentId === paper.originalW2.copyBDocumentId || !/^[a-f0-9]{64}$/u.test(sha256)) return false;
+    uploaded = uploaded.filter(doc => doc.id !== documentId);
+  }
   if (paper.originalGovernmentCopy) {
     const { documentId } = paper.originalGovernmentCopy;
     if (!allowIncomeStatement || !paper.government || paper.originalSsa || paper.originalDividendCopy ||

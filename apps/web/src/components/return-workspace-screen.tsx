@@ -1414,7 +1414,7 @@ export function ReturnWorkspaceScreen({
             </article>
           </div>
           {persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
-            ? <OrdinaryW2FilingSummary state={persistedGuidedFlowState} workspace={workspace} /> : null}
+            ? <OrdinaryW2FilingSummary state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} /> : null}
           {privatePaperRehearsal && persistedGuidedFlowState && persistedGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear && <>
             {persistedGuidedFlowState.federalOrdinaryPaperDraft?.socialSecurityOnly?.confirmation && <PrivateSocialSecurityOnlyPaperCopy
               state={persistedGuidedFlowState} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId} />}

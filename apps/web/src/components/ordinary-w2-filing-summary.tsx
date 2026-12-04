@@ -1,5 +1,7 @@
 "use client";
 
+import { marketplaceOriginal2026Hold } from "@/lib/federal-marketplace-statement-original";
+import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
 import Decimal from "decimal.js";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -44,7 +46,12 @@ import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ord
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
-export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlowState; workspace: ReturnWorkspaceRecord }) {
+export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = null }: {
+  state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId?: string | null;
+}) {
+  const marketplaceProof = state.taxYear === 2026 && state.federalOrdinaryPaperDraft?.confirmation
+    ? state.federalOrdinaryPaperDraft.marketplaceAttachment : undefined;
+  const marketplaceVerified = useVerifiedMarketplaceOriginal(cacheWorkspaceId, marketplaceProof);
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
     const joint = hasHouseholdWagePaperFacts(state);
@@ -82,6 +89,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
     const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : marketplace ? prepareGuidedMarketplaceReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    if (marketplace && !marketplaceVerified) return { message: marketplaceOriginal2026Hold };
     if (!inputs && marketplace) return {message:"Confirm the original W-2, full-year Marketplace statement and twelve months of coverage before preparing Form 8962."};
     if (!inputs && tuition) return { message: "Confirm your original W-2, school Form 1098-T and payment ledger for the education credit." };
     if (!inputs && pension) return { message: "Confirm the original W-2, Form 1099-R and retirement account records in the guided interview." };
@@ -123,7 +131,7 @@ export function OrdinaryW2FilingSummary({ state, workspace }: { state: GuidedFlo
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [state, workspace]);
+  }, [marketplaceVerified, state, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const refundableFamily = Boolean((summary.headHousehold || summary.jointChild) && lines?.["28"] && lines["28"] !== "0");

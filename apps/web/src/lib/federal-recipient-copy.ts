@@ -23,8 +23,9 @@ type SurfaceFactory = {
 };
 type Printed = { str: string; width: number; transform: number[] };
 export type RecipientCopyLayout = {
-  form: "1099-INT" | "1099-DIV" | "1099-G";
+  form: "1099-INT" | "1099-DIV" | "1099-G" | "1095-A";
   cells: RecipientCopyCell[];
+  pageWidth?: number;
   pageHeight?: number;
   templateOperations: number;
   drawingSha256: string;
@@ -57,7 +58,7 @@ function verifyTemplate(
     return value;
   });
   if (bytesToHex(sha256(new TextEncoder().encode(serialized))) !== layout.drawingSha256)
-    hold("Choose the supported, single official recipient Copy B.");
+    hold(layout.form === "1095-A" ? "Choose the supported official 2026 Marketplace statement." : "Choose the supported, single official recipient Copy B.");
   const plainText = new Set<number>([
     code.save,
     code.restore,
@@ -197,6 +198,8 @@ export function matchesPayer(lines: string[], expected: string): boolean {
 
 export async function readRecipientCopy(file: File, layout: RecipientCopyLayout) {
   const cells = layout.cells;
+  const dimensions = [0, 0, layout.pageWidth ?? 612, layout.pageHeight ?? 792].join(",");
+  const copy = layout.form === "1095-A" ? "Marketplace statement" : "recipient Copy B";
   const hold: RejectCopy = (reason) => {
     throw new Error("Review the original Form " + layout.form + ". " + reason);
   };
@@ -208,18 +211,18 @@ export async function readRecipientCopy(file: File, layout: RecipientCopyLayout)
       const ops = await back.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
       if (
         back.rotate !== 0 ||
-        back.view.join(",") !== [0, 0, 612, layout.pageHeight ?? 792].join(",") ||
+        back.view.join(",") !== dimensions ||
         back.userUnit !== 1 ||
         (await back.getAnnotations({ intent: "any" })).length ||
         ops.fnArray.length !== layout.instructions.templateOperations
       ) {
-        hold("Choose the recipient Copy B and its original instruction page.");
+        hold(`Choose the ${copy} and its original instruction page.`);
       }
       verifyTemplate({ ...layout, ...layout.instructions }, hold, ops, pdfjs.OPS);
-    } else if (pdf.numPages !== 1) hold("Choose one recipient Copy B.");
+    } else if (pdf.numPages !== 1) hold(`Choose one ${copy}.`);
     const page = await pdf.getPage(1);
-    if (page.rotate !== 0 || page.view.join(",") !== [0, 0, 612, layout.pageHeight ?? 792].join(",") || page.userUnit !== 1)
-      hold("Choose the original upright letter-size Copy B.");
+    if (page.rotate !== 0 || page.view.join(",") !== dimensions || page.userUnit !== 1)
+      hold(layout.form === "1095-A" ? "Choose the original upright Marketplace statement." : "Choose the original upright letter-size Copy B.");
     const ops = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
     verifyTemplate(layout, hold, ops, pdfjs.OPS);
     const printed = printedCells(

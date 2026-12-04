@@ -1,3 +1,4 @@
+import type { MarketplaceOriginal2026 } from "./federal-marketplace-statement-original";
 import { marketplaceRecords, type MarketplacePaperDraft } from "@/models/ordinary-marketplace-paper";
 import { calculateOrdinaryMarketplaceReturn, digestOrdinaryMarketplaceSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEducationPaper, readGuidedEducationPaper } from "./guided-llc-paper";
@@ -93,6 +94,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   overtimePayroll?: GuidedOvertimePayrollDraft;
   childlessEic?: GuidedChildlessEicPaperDraft;
   marketplacePaper?: MarketplacePaperDraft;
+  marketplaceAttachment?: MarketplaceOriginal2026;
   tuition?: TuitionDraft;
   saverCredit?: GuidedOrdinarySaverCreditDraft;
   noOtherItemsExceptSaverCreditConfirmed?: boolean | null;
@@ -519,6 +521,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(blindnessEvidence ? { blindnessEvidence } : {}),
     ...(dependentStudent?.success ? { dependentStudent: dependentStudent.data, dependentEarnedIncome: input.standardDeductionFacts!.dependentEarnedIncome } : {}),
     ...(marketplace ? { marketplace } : {}),
+    ...(marketplace && taxYear === 2026 && draft.marketplaceAttachment ? { originalMarketplace: draft.marketplaceAttachment } : {}),
     ...(tuition ? { tuition } : {}),
     ...(senior ? { senior } : {}),
     ...(overtime ? { overtime } : {}),
@@ -1083,6 +1086,19 @@ export async function inspectSelectedDividendOriginal(state:GuidedFlowState, wor
   if(!dividendPaperDocuments(workspace,state.taxYear).some(doc=>doc.id===id)) throw new Error("Select the Form 1099-DIV with the confirmed calendar year.");
   const paper=collect(state,{...draft,dividendCopyDocumentId:undefined,dividendAttachment:undefined});
   return (await readDividendOriginal(cache,id,dividendOriginalFacts(paper))).attachment;
+}
+
+export async function inspectGuided2026MarketplaceOriginal(
+  state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cache: string | null, draft: GuidedFederalOrdinaryPaperDraft,
+): Promise<MarketplaceOriginal2026 | undefined> {
+  if (state.taxYear !== 2026 || !state.sectionData.credits?.premiumTaxCredit) return undefined;
+  const { marketplaceStatement2026Documents, verifyMarketplaceStatement2026 } = await import("./federal-marketplace-statement-original");
+  const originals = marketplaceStatement2026Documents(workspace);
+  if (!originals.length) return undefined;
+  if (originals.length !== 1) throw new Error("Keep only the original Form 1095-A for this policy and return.");
+  const paper = collect(state, draft);
+  if (!paper.marketplace) return undefined;
+  return verifyMarketplaceStatement2026(cache, originals[0].id, paper.marketplace, paper.ssn);
 }
 
 function marketplaceInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources, marketplace: NonNullable<GuidedFederalOrdinaryPaperSources["marketplace"]>) {

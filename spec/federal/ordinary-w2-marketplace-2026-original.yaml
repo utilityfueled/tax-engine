@@ -1,0 +1,24 @@
+form: "2026 Form 1095-A for one worker and a full-year unshared policy"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-pdf/f1095a.pdf"
+notes: |
+  Retain this source in the browser for the taxpayer's records. 2026 Form
+  8962 and annual filing instructions must be final before a filing copy.
+  The existing 2025 pathway and the separately held original remain supported.
+lines:
+  - line: "Form 1095-A Parts I–III and designation"
+    formula: |
+      When an actual Form 1095-A is uploaded for this 2026 return, match exactly
+      one original to the one W-2 taxpayer. Verify the calendar year from the
+      final 2026 layout, both recipient and sole covered person names and TINs
+      (full or IRS-permitted masked), the referenced policy number, and the
+      full-year policy and sole person's coverage dates. Hold any marked VOID
+      or CORRECTED statement, additional covered person, ambiguous file, or
+      different owner. Match each of lines 21 through 32 columns A, B and C and
+      line 33 to the already reconciled records at exact Decimal cents, using
+      blank only as zero for the advance credit where the IRS permits it.
+      Bind the verified SHA-256 to this local original and require the same
+      bytes at reopen before showing the verified calculation. A replaced or
+      removed source, changed source answers, or other current actual original
+      requires fresh confirmation. Keep Form 1095-A with the taxpayer's records.
+    testRef: "tests/apps/web/ordinary-marketplace-paper.test.ts::accepts one matching official 2026 Marketplace original only after verifying the retained PDF"

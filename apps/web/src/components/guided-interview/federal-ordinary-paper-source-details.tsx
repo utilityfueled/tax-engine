@@ -1,10 +1,12 @@
 "use client";
+import { marketplaceOriginal2026Hold, marketplaceStatement2026Documents } from "@/lib/federal-marketplace-statement-original";
+import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
 import { governmentPaperDocuments } from "@/lib/federal-government-paper-original";
 import { dividendPaperDocuments } from "@/lib/federal-dividend-paper-original";
-import { inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
+import { inspectGuided2026MarketplaceOriginal, inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
 import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-covered-stock-sale";
@@ -47,7 +49,7 @@ import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-pape
 import { OrdinaryOvertimePaperFields } from "./ordinary-overtime-paper-fields";
 import { OrdinaryChildlessEicPaperFields } from "./ordinary-childless-eic-paper-fields";
 import { OrdinarySaverCreditPaperFields } from "./ordinary-saver-credit-paper-fields";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
   canChoosePrivatePrimaryIpPin, canCollectGuidedFederalOrdinaryPaperSources, confirmGuidedFederalOrdinaryPaperDraft,
@@ -74,16 +76,19 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   onStateChange: (state: GuidedFlowState) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [request, setRequest] = useState<{ state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cache: string | null } | null>(null);
   const cache = documentCacheWorkspaceId === undefined && workspace.storageMode === "local-browser"
     ? workspace.id : documentCacheWorkspaceId ?? null;
+  const pending = request?.state === state && request.workspace === workspace && request.cache === cache;
   const currentProbe = useRef(0);
-  useEffect(() => {
-    // A document read must not restore data to a return or revision that the user has left.
+  useLayoutEffect(() => {
+    // Invalidate before browser work resumes after the old Review panel leaves the page.
     return () => { currentProbe.current += 1; };
   }, [state, workspace, cache]);
 
   const draft = state.federalOrdinaryPaperDraft;
+  const marketplaceProof = state.taxYear === 2026 && draft?.confirmation ? draft.marketplaceAttachment : undefined;
+  const marketplaceVerified = useVerifiedMarketplaceOriginal(cache, marketplaceProof);
   const two = hasTwoEmployerPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const jointDividend = hasJointQualifiedDividendPaperFacts(state);
@@ -92,6 +97,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const multiple = two || (joint && payroll.length === 2);
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
   if (!draft && !supported) return null;
+
+  const marketplaceOriginals = state.taxYear === 2026 && state.sectionData.credits?.premiumTaxCredit
+    ? marketplaceStatement2026Documents(workspace) : [];
 
   function save(paper: GuidedFederalOrdinaryPaperDraft | undefined) {
     setError(null);
@@ -105,13 +113,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   );
 
   const edit = (patch: Partial<GuidedFederalOrdinaryPaperDraft>) => {
-    save({ ...draft, ...patch, confirmation: undefined, attachment: undefined });
+    save({ ...draft, ...patch, confirmation: undefined, attachment: undefined, marketplaceAttachment: undefined });
   };
 
   async function confirm(paper: GuidedFederalOrdinaryPaperDraft) {
     const probe = ++currentProbe.current;
+    const attempt = { state, workspace, cache };
     setError(null);
-    setPending(true);
+    setRequest(attempt);
     try {
       if (joint || two) {
         if (multiple && !paper.secondW2) throw new Error("Enter the second employer’s Copy B details.");
@@ -136,17 +145,20 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       const attachment = paper.copyBDelivery === "uploaded-original"
         ? await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, cache, paper.copyBDocumentId) : undefined;
       if (currentProbe.current !== probe) return;
-      const checked = attachment ? { ...paper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : paper;
+      const unboundPaper = { ...paper };
+      delete unboundPaper.marketplaceAttachment;
+      const checked = attachment ? { ...unboundPaper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : unboundPaper;
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
       const governmentAttachment = await inspectSelectedGovernmentOriginal(state, workspace, cache, { ...checked, attachment });
       const dividendAttachment = await inspectSelectedDividendOriginal(state, workspace, cache, { ...checked, attachment });
       const ssaAttachment = await inspectSelectedSsaOriginal(state, workspace, cache, { ...checked, attachment });
+      const marketplaceAttachment = await inspectGuided2026MarketplaceOriginal(state, workspace, cache, { ...checked, attachment });
       if (currentProbe.current !== probe) return;
-      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(governmentAttachment && { governmentAttachment }), ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
+      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(marketplaceAttachment && { marketplaceAttachment }), ...(governmentAttachment && { governmentAttachment }), ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original paper sources and try again.");
     } finally {
-      setPending(false);
+      setRequest(current => current === attempt ? null : current);
     }
   }
 
@@ -413,7 +425,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 onChange={educatorWorksheetReference => edit({ educatorWorksheetReference, educatorReturnConfirmed: null })} />
               <BooleanFact label="I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments."
                 value={draft.educatorReturnConfirmed ?? null} onChange={educatorReturnConfirmed => edit({ educatorReturnConfirmed })} />
-            </> : state.sectionData.credits?.premiumTaxCredit ? <fieldset><legend>Original Marketplace statement for the filing copy</legend>
+            </> : state.sectionData.credits?.premiumTaxCredit ? <fieldset><legend>{state.taxYear === 2026 ? "Original Marketplace statement for the 2026 estimate" : "Original Marketplace statement for the filing copy"}</legend>
+              {state.taxYear === 2026 && <p className="guided-hint">{marketplaceOriginals.length === 1
+                ? "The browser checks your uploaded Form 1095-A against these answers and all twelve months when you confirm."
+                : "Upload your original Form 1095-A in Your Documents or use the statement you keep separately."}</p>}
+              {marketplaceProof && (!marketplaceVerified || marketplaceOriginals.length !== 1 || marketplaceOriginals[0].id !== marketplaceProof.documentId) && <p role="status" className="guided-hint">{marketplaceOriginal2026Hold}</p>}
               {([["recipientName","Recipient full name on Form 1095-A"],["recipientSsn","Recipient SSN or last four digits as shown on Form 1095-A"],
                 ["enrolleeName","Sole covered individual's full name"],["enrolleeSsn","Sole covered individual's SSN or last four digits as shown"],["policyNumber","Policy number on the original Form 1095-A"],
                 ["annualPremium","Annual enrollment premium, line 33 column A"],["annualBenchmark","Annual benchmark premium, line 33 column B"],
@@ -462,7 +478,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             onChange={saverCredit => edit({ saverCredit, noOtherItemsExceptSaverCreditConfirmed: null })} />}
           <p>Check that the original has no payroll items that require additional federal reporting. If you use a separate paper Copy B, keep it to attach to the signed Form 1040.</p>
           <button className="utility-button" type="button" onClick={() => { void confirm(draft); }}>
-            {pending ? "Checking the original Copy B…" : "Confirm federal paper sources"}
+            {pending ? "Checking the originals…" : "Confirm federal paper sources"}
           </button>
         </fieldset>
       )}

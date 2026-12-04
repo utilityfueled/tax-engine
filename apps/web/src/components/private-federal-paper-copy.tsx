@@ -1,5 +1,6 @@
 "use client";
 
+import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
 import { hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryEducationReturn, calculateOrdinaryMarketplaceReturn } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -121,6 +122,9 @@ export function PrivateFederalPaperCopy(props: Props) {
 }
 
 function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Props) {
+  const marketplaceProof = state.taxYear === 2026 && state.federalOrdinaryPaperDraft?.confirmation
+    ? state.federalOrdinaryPaperDraft.marketplaceAttachment : undefined;
+  const marketplaceVerified = useVerifiedMarketplaceOriginal(cacheWorkspaceId, marketplaceProof);
   const pinInput = useRef<HTMLInputElement>(null);
   const filingYearConfirmation = useRef<HTMLInputElement>(null);
   const pinRevision = useRef(0);
@@ -155,6 +159,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const two = joint ? prepareGuidedJointWageReturn(state) : hasTwoEmployerPaperFacts(state) ? prepareGuidedTwoEmployerPaperReturn(state) : null;
   const one = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : marketplace ? prepareGuidedMarketplaceReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : teacher ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
   const confirmed = two ?? one;
+  if (marketplace && !marketplaceVerified) return null;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper, dividend || government))) return null;
   const year = confirmed.paper.taxYear;
   const separate = one?.paper.originalW2.copyBDelivery === "separate-paper";
