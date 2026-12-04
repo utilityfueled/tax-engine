@@ -513,6 +513,15 @@
     ]
   },
   "activeContinuation": {
+    "dec04PreviewSourceMaps": {
+      "source": "c2db481b6c7d34d983e997a2dd037db5e377e4fd",
+      "deploymentId": "dpl_8jDx3xh7F41Az9hxNVoBSDYxotHA",
+      "receiptDirectory": ".local/upgrade-evidence/dec04-preview-sourcemaps/",
+      "assetReceiptSha256": "c99a4dee68d2eb8885febe95acc90c30204f11283aaa3a097a86a07d098d3c0d",
+      "environmentReceiptSha256": "0efd50fbf7c31efcd313eec059230a2d298f09e88120e7d822578be1ac58a468",
+      "result": "Five expected Sentry configuration names are present for Preview. The home page linked 15 same-origin JavaScript assets. Fourteen contained the Sentry bundler's UUID-bound debug-ID marker and none advertised a source map URL. The retained Preview build events had no explicit upload receipt. Sentry's dashboard redirected to sign-in.",
+      "open": "Use an authenticated Sentry view to match the deployment's artifact bundle or verify a synthetic event's original stack frames. Deployed source-map delivery remains unverified."
+    },
     "dec04SignedInExperimentalEstimate": {
       "source": "c2db481b6c7d34d983e997a2dd037db5e377e4fd",
       "result": "Standard 2026 estimates retain the amounts and recordkeeping guidance and explicitly offer no filing copy. Paper assembly is shown only during the authorized private rehearsal. The standard and private runs share the ordinary entry and reopen flow in the native Linux workflow.",

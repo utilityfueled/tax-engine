@@ -35,6 +35,13 @@ uploaded W-2 matched after reopening, the synthetic return was removed, and
 the account signed out with zero unexpected requests or browser errors. The
 `main` push's automatic production build was canceled.
 
+The same protected Preview registered Sentry debug IDs in 14 of the 15
+JavaScript assets linked from its home page. None of those assets advertised
+a source map URL. The five Sentry build and runtime variables are configured
+for Preview. Confirming that Sentry received the matching artifact bundle or
+resolved a synthetic stack frame still requires an authenticated Sentry
+view. [Sentry debug evidence](https://docs.sentry.io/api/events/get-debug-information-related-to-source-maps-for-a-given-event/)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
