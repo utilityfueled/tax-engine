@@ -3,7 +3,60 @@ import { mkdtemp, writeFile, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { options, rowsFromReport, auditCollection, planBatches, exactUnion, testList, reconcile, runSchedule, snapshot, verifyAudit, containerProof, environment, ohioSchedulerEnvironment, noEnvFiles } from '../../scripts/run-browser-tests.mjs';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { assertManagedBrowserPortFree, browserTarget, options, rowsFromReport, auditCollection, planBatches, exactUnion, testList, reconcile, runSchedule, snapshot, verifyAudit, containerProof, environment, ohioSchedulerEnvironment, noEnvFiles } from '../../scripts/run-browser-tests.mjs';
+
+describe('managed browser port', () => {
+    it('selects an explicit managed loopback port while preserving the fixed defaults', () => {
+        expect(options(['--managed-port=43129']).managedPort).toBe(43129);
+        expect(browserTarget(options([]), {})).toEqual({ external: false, managedPort: 3099, baseUrl: 'http://127.0.0.1:3099' });
+        expect(browserTarget(options([]), { PLAYWRIGHT_BASE_URL: 'http://127.0.0.1:3099' }).managedPort).toBe(3099);
+        for (const args of [['--managed-port', '43129'], ['--managed-port=43129']]) {
+            const parsed = options([...args, '--timeout=30000']);
+            expect(parsed.args).toEqual(['--timeout=30000', '--workers=2', '--retries=0']);
+            expect(browserTarget(parsed, { PLAYWRIGHT_BASE_URL: 'http://127.0.0.1:43129' })).toEqual({
+                external: false, managedPort: 43129, baseUrl: 'http://127.0.0.1:43129',
+            });
+            expect(() => browserTarget(parsed, { PLAYWRIGHT_BASE_URL: 'http://127.0.0.1:3099' })).toThrow(/URL/);
+        }
+        const external = { PLAYWRIGHT_DISABLE_WEBSERVER: 'true', PLAYWRIGHT_BASE_URL: 'http://127.0.0.1:3109' };
+        expect(browserTarget(options([]), external)).toEqual({ external: true, managedPort: null, baseUrl: 'http://127.0.0.1:3109' });
+        expect(() => browserTarget(options(['--managed-port=43129']), external)).toThrow(/external/);
+        for (const url of ['http://localhost:3099', 'http://127.0.0.1:43129', 'https://127.0.0.1:3099', 'http://127.0.0.1:3099/']) {
+            expect(() => browserTarget(options([]), { PLAYWRIGHT_BASE_URL: url })).toThrow(/URL/);
+        }
+    });
+    it('rejects malformed, duplicate and utility port choices', () => {
+        const invalid = ['0', '22', '3109', '65536', '043129', ' 43129', '43129.0', '4e4', '+43129', 'http://127.0.0.1:43129'];
+        for (const port of invalid) expect(() => options([`--managed-port=${port}`])).toThrow(/port/i);
+        expect(() => options(['--managed-port'])).toThrow(/port/i);
+        expect(() => options(['--managed-port=43129', '--managed-port', '43129'])).toThrow(/port/i);
+        expect(() => options(['--list', '--managed-port=43129'])).toThrow(/port/i);
+    });
+    it('holds a loopback port taken after preflight while leaving its owner active', async () => {
+        const owner = createServer();
+        owner.listen(0, '127.0.0.1');
+        await once(owner, 'listening');
+        const address = owner.address();
+        if (!address || typeof address === 'string') throw Error('Expected an IPv4 loopback port');
+        try {
+            await expect(assertManagedBrowserPortFree(address.port)).rejects.toThrow(/already bound/);
+        } finally {
+            await new Promise<void>((resolve, reject) => owner.close(error => error ? reject(error) : resolve()));
+        }
+        await expect(assertManagedBrowserPortFree(address.port)).resolves.toBeUndefined();
+        const lateOwner = createServer();
+        lateOwner.listen(address.port, '127.0.0.1');
+        await once(lateOwner, 'listening');
+        try {
+            await expect(assertManagedBrowserPortFree(address.port)).rejects.toThrow(/already bound/);
+            expect(lateOwner.listening).toBe(true);
+        } finally {
+            await new Promise<void>((resolve, reject) => lateOwner.close(error => error ? reject(error) : resolve()));
+        }
+    });
+});
 
 describe('Ohio scheduler measurement environment', () => {
     it.each([['container', true], ['managed', false]] as const)('forwards the admitted %s scopes only', (mode, external) => {
@@ -124,12 +177,12 @@ describe('browser-rate-window protocol', () => {
             await writeFile(mock, `import{appendFileSync}from'node:fs';export function spawnSync(f,a){appendFileSync(process.env.TRACE,JSON.stringify({probe:a,file:f})+'\\n');return{status:0};}`);
             await writeFile(runner, `import{appendFileSync}from'node:fs';export async function main(a,o){appendFileSync(process.env.TRACE,JSON.stringify({browser:a,python:o?.parentEnv?.TAX_ENGINE_PDF_TEST_PYTHON})+'\\n');return 0;}`);
             await writeFile(hook, `import{registerHooks}from'node:module';registerHooks({resolve(s,c,n){if(s==='node:child_process')return{url:${JSON.stringify(new URL('file://' + mock).href)},shortCircuit:true};if(s==='./run-browser-tests.mjs')return{url:${JSON.stringify(new URL('file://' + runner).href)},shortCircuit:true};return n(s,c);}});`);
-            const child = spawnSync(process.execPath, ['--import', hook, new URL('../../scripts/run-tests.mjs', import.meta.url).pathname, '--browser', '--timeout=30000', '--retries=0'], { env: { TRACE: trace }, encoding: 'utf8' });
+            const child = spawnSync(process.execPath, ['--import', hook, new URL('../../scripts/run-tests.mjs', import.meta.url).pathname, '--browser', '--managed-port=43129', '--timeout=30000', '--retries=0'], { env: { TRACE: trace }, encoding: 'utf8' });
             expect(child.status).toBe(0);
             const events = (await readFile(trace, 'utf8')).trim().split('\n').map(line=>JSON.parse(line));
             expect(events).toHaveLength(2);
             expect(events[0].probe).toEqual(['-c', "import pypdf; raise SystemExit(pypdf.__version__ != '6.10.0')"]);
-            expect(events[1].browser).toEqual(['--timeout=30000', '--retries=0']);
+            expect(events[1].browser).toEqual(['--managed-port=43129', '--timeout=30000', '--retries=0']);
             expect(events[1].python).toBe(events[0].file);
         }
         finally {

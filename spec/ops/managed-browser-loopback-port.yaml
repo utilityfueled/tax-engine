@@ -1,0 +1,27 @@
+form: "Managed browser loopback port"
+taxYear: 2026
+status: "release-orchestration control"
+reference: "scripts/run-browser-tests.mjs"
+notes: |
+  Independent managed release rehearsals can use different explicitly selected
+  loopback ports. The ordinary production wrapper still defaults to 3099. The
+  exact job-owned and native container modes still use 3109 and retain their
+  existing runtime identity, source, automation and deadline checks.
+lines:
+  - line: "Managed port selection"
+    formula: |
+      The strict browser wrapper accepts a single --managed-port with a decimal
+      integer from 1024 through 65535, excluding the external runtime's 3109.
+      It consumes the option before forwarding other arguments to Playwright.
+      Managed Next and Playwright use the same 127.0.0.1 port. A separately
+      supplied Playwright URL must match it exactly. List and help do not select
+      a server port. An external runtime rejects this managed-only option.
+    testRef: "tests/scripts/browser-rate-orchestrator.test.ts::selects an explicit managed loopback port while preserving the fixed defaults"
+  - line: "Owned socket admission"
+    formula: |
+      Check the exact IPv4 loopback socket before the production build and again
+      after the build, immediately before starting Next. Stop on a conflict
+      without contacting, reusing or terminating the existing listener. Next
+      owns the selected socket after startup and is the only managed process
+      eligible for the runner's existing readiness checks and cleanup.
+    testRef: "tests/scripts/browser-rate-orchestrator.test.ts::holds a loopback port taken after preflight while leaving its owner active"

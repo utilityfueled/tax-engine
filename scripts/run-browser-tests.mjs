@@ -16,9 +16,11 @@ export function need(ok, label = 'Browser orchestration requires review') { if (
     throw Error(label); }
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const loopbackHost = '127.0.0.1', defaultManagedPort = 3099, externalPort = 3109;
+const externalBaseUrl = `http://${loopbackHost}:${externalPort}`;
 export function options(args) {
     const result = [];
-    let utility = false;
+    let utility = false, managedPort;
     for (let i = 0; i < args.length; i++) {
         const a = args[i];
         need(typeof a === 'string' && !/[\n\r\0]/u.test(a), 'Invalid CLI argument');
@@ -32,6 +34,12 @@ export function options(args) {
             continue;
         }
         const at = a.indexOf('='), flag = at < 0 ? a : a.slice(0, at), value = at < 0 ? args[++i] : a.slice(at + 1);
+        if (flag === '--managed-port') {
+            need(managedPort === undefined && typeof value === 'string' && /^[1-9][0-9]{3,4}$/u.test(value) &&
+                Number(value) >= 1024 && Number(value) <= 65535 && Number(value) !== externalPort, 'Invalid or duplicate managed browser port');
+            managedPort = Number(value);
+            continue;
+        }
         need(['--grep', '--grep-invert', '--project', '--timeout', '--trace', '--retries', '--workers'].includes(flag) && typeof value === 'string', 'Unsupported browser option');
         if (flag === '--retries') {
             need(value === '0', 'Browser qualification requires zero retries');
@@ -49,7 +57,19 @@ export function options(args) {
         if (at < 0)
             result.push(value);
     }
-    return { args: [...result, '--workers=2', '--retries=0'], utility };
+    need(!utility || managedPort === undefined, 'Managed browser port requires a runtime run');
+    return { args: [...result, '--workers=2', '--retries=0'], utility, managedPort };
+}
+export function browserTarget(parsed, parentEnv) {
+    const external = parentEnv.PLAYWRIGHT_DISABLE_WEBSERVER === 'true';
+    if (external) {
+        need(parsed.managedPort === undefined, 'Managed browser port is unavailable for an external runtime');
+        return { external, managedPort: null, baseUrl: externalBaseUrl };
+    }
+    const managedPort = parsed.managedPort ?? defaultManagedPort;
+    const baseUrl = `http://${loopbackHost}:${managedPort}`;
+    need(!parentEnv.PLAYWRIGHT_BASE_URL || parentEnv.PLAYWRIGHT_BASE_URL === baseUrl, 'Managed browser URL changed');
+    return { external, managedPort, baseUrl };
 }
 export function rowsFromReport(report, workers = 2) {
     need(report && Array.isArray(report.suites) && Array.isArray(report.errors) && !report.errors.length, 'Missing/global-error report');
@@ -311,7 +331,15 @@ async function stopOwned(process) {
     const result = await Promise.race([process.closed, new Promise(resolve => { const timer = setTimeout(() => resolve(null), 30000); timer.unref(); })]);
     return Boolean(result && !result.ioError && (result.signal === 'SIGTERM' || result.exit === 143 || result.exit === 0));
 }
-async function freePort(port) { await new Promise((resolve, reject) => { const server = createServer(); server.once('error', () => reject(Error('Browser port already bound'))); server.listen(port, '127.0.0.1', () => server.close(resolve)); }); }
+export async function assertManagedBrowserPortFree(port) {
+    await new Promise((resolve, reject) => {
+        const probe = createServer();
+        probe.once('error', error => reject(Error(error.code === 'EADDRINUSE'
+            ? `Managed browser port ${port} already bound on ${loopbackHost}`
+            : `Could not check managed browser port ${port} on ${loopbackHost}`, { cause: error })));
+        probe.listen(port, loopbackHost, () => probe.close(error => error ? reject(error) : resolve()));
+    });
+}
 /** Separate documented mutable response data from this exact build's compiled identity. */
 export function classifyBuild(all, appRoutes, prerender) {
     need(appRoutes && typeof appRoutes === 'object' && !Array.isArray(appRoutes) && prerender?.routes && typeof prerender.routes === 'object' && !Array.isArray(prerender.routes), 'Missing route-cache declarations');
@@ -367,7 +395,7 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
     const audit = JSON.parse(await readFile(path.join(root, 'scripts/browser-request-budgets.json'), 'utf8'));
     await verifyAudit(root, audit);
     need(!parentEnv.PLAYWRIGHT_USE_DEV_SERVER, 'Production browser suite requires production runtime');
-    const external = parentEnv.PLAYWRIGHT_DISABLE_WEBSERVER === 'true';
+    const { external, managedPort, baseUrl } = browserTarget(parsed, parentEnv);
     const schedulerEnvironment = ohioSchedulerEnvironment(parentEnv, external);
     const native = nativeAdmission(parentEnv, external);
     const schoolPhases = schoolPhaseEnvironment(parentEnv, external);
@@ -376,10 +404,8 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
         need(deadlines.length === 1 && deadlines[0] === '30000', 'Native container requires explicit unchanged 30000ms deadline');
     }
     if (external && !native)
-        need(parentEnv.GITHUB_ACTIONS === 'true' && parentEnv.PLAYWRIGHT_BASE_URL === 'http://127.0.0.1:3109' && parentEnv.CANDIDATE_IMAGE_ID?.match(/^sha256:[a-f0-9]{64}$/u), 'External runtime must be exact job-owned container');
-    else if (!external)
-        need(!parentEnv.PLAYWRIGHT_BASE_URL || parentEnv.PLAYWRIGHT_BASE_URL === 'http://127.0.0.1:3099', 'Managed browser URL changed');
-    const env = { ...environment(parentEnv), PLAYWRIGHT_BASE_URL: external ? 'http://127.0.0.1:3109' : 'http://127.0.0.1:3099' };
+        need(parentEnv.GITHUB_ACTIONS === 'true' && parentEnv.PLAYWRIGHT_BASE_URL === externalBaseUrl && parentEnv.CANDIDATE_IMAGE_ID?.match(/^sha256:[a-f0-9]{64}$/u), 'External runtime must be exact job-owned container');
+    const env = { ...environment(parentEnv), PLAYWRIGHT_BASE_URL: baseUrl };
     const out = path.join(app, 'test-results', `rate-window-${Date.now()}-${process.pid}`);
     await mkdir(path.dirname(out), { recursive: true });
     await mkdir(out);
@@ -401,7 +427,7 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
     const fullKeys = new Set(full.map(r => r.key));
     need(selected.every(r => fullKeys.has(r.key)), 'Selected case absent from complete collection');
     const batches = planBatches(selected, audit);
-    await save('plan.json', { selected: selected.map(r => ({ key: r.key, id: r.id, timeout: r.timeout, expectedStatus: r.expectedStatus })), batches: batches.map(b => ({ keys: b.rows.map(r => r.key), bounds: b.bounds })), external });
+    await save('plan.json', { selected: selected.map(r => ({ key: r.key, id: r.id, timeout: r.timeout, expectedStatus: r.expectedStatus })), batches: batches.map(b => ({ keys: b.rows.map(r => r.key), bounds: b.bounds })), external, ...(external ? {} : { managedPort }) });
     for (let i = 0; i < batches.length; i++) {
         const list = path.join(out, `batch-${i + 1}.txt`);
         await writeFile(list, testList(batches[i].rows), { flag: 'wx' });
@@ -417,7 +443,7 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
     process.once('SIGTERM', abort);
     try {
         if (!external) {
-            await freePort(3099);
+            await assertManagedBrowserPortFree(managedPort);
             const start = performance.now();
             building = launch(process.execPath, [path.join(app, 'node_modules/next/dist/bin/next'), 'build', '--webpack'], { cwd: app, env, log: path.join(out, 'build'), stream: true });
             const buildDeadline = setTimeout(() => requestStop(building), Math.max(1, 180000 - (performance.now() - start)));
@@ -428,7 +454,8 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
             need(!r.ioError && !r.signal && r.exit === 0, 'Production build failed');
             need(equal(await snapshot(root, sourceDirs, sourceFiles), before), 'Source drift during build');
             compiled = await buildSnapshot(root);
-            server = launch(process.execPath, [path.join(app, 'node_modules/next/dist/bin/next'), 'start', '--port', '3099'], { cwd: app, env, log: path.join(out, 'server'), stream: true });
+            await assertManagedBrowserPortFree(managedPort);
+            server = launch(process.execPath, [path.join(app, 'node_modules/next/dist/bin/next'), 'start', '--hostname', loopbackHost, '--port', String(managedPort)], { cwd: app, env, log: path.join(out, 'server'), stream: true });
             let ready = false;
             while (performance.now() - start < 180000 && !interrupted && server.child.exitCode === null) {
                 if (/Ready in/u.test(server.output())) {
