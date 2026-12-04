@@ -66,6 +66,20 @@ describe("public scenario and output capability disclosure", () => {
     expect(help).toContain("Filing exports are unavailable for all years.");
   });
 
+  it("describes the dated joint wage and dividend estimate on public help and support pages", () => {
+    const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
+    const help = renderToStaticMarkup(<HelpPage />);
+    const support = renderToStaticMarkup(<SupportPage />);
+    for (const page of [help, support]) {
+      expect(page).toContain("one W-2 and one domestic Form 1099-DIV with qualified dividends");
+      expect(page).toContain("standard deduction");
+    }
+    expect(federal?.[4]).toContain("confirm both spouses’ original records through an actual date");
+    expect(federal?.[4]).toContain("full return calculation and PDFs unavailable");
+    expect(federal?.[5]).toBe("Unavailable");
+    expect(help).toContain("Filing exports are unavailable for all years.");
+  });
+
   it("lists private Ohio employment intake for all three 2026 residency statuses", () => {
     const ohio = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Ohio");
     if (!ohio) throw new Error("Missing 2026 support for Ohio");

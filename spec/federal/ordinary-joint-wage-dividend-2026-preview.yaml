@@ -67,3 +67,12 @@ lines:
       current inventory bound. Removing or replacing an original or changing
       its recognized facts requires a fresh dated confirmation.
     testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::reopens an uploaded original without changing its confirmed source binding"
+  - line: "Public capability disclosure"
+    formula: |
+      Help and the 2026 federal support table describe the provisional
+      estimate for eligible joint filers with only one W-2 and one domestic
+      Form 1099-DIV reporting qualified dividends, using the standard
+      deduction. The support table requires reconciling both spouses’ original
+      records through an actual date. Public full-return calculations,
+      review PDFs and filing exports stay unavailable.
+    testRef: "tests/apps/web/tax-year-support.test.tsx::describes the dated joint wage and dividend estimate on public help and support pages"
