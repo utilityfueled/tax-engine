@@ -1,6 +1,7 @@
 /** Spec: spec/state/pa-ordinary-w2-private-paper.yaml. Expected amounts were hand-derived before product output. */
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { sha256 } from "@noble/hashes/sha2.js";
+import { randomUUID } from "node:crypto";
 import { PDFDocument } from "pdf-lib";
 import { expect, it } from "vitest";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
@@ -139,7 +140,7 @@ async function preparedTwoW2(shape: Shape, change: { secondW2?: Partial<Fictiona
   if (year === 2025) confirmPennsylvania(state, shape, first, second, change.remaining, rows, change.account, change.interest, change.asOfDate, change.postings);
   // Both original Copy Bs go through the federal two-employer Copy B confirmation.
   const originals = await Promise.all([first, second].map((w, i) => drawOriginalW2(w, `Fictional-${shape}-${i + 1}-2025-W-2.pdf`)));
-  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-two-${shape}`), await prepareUploadableFiles(originals.map(o => o.file)));
+  const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`private-pa-two-${shape}-${randomUUID()}`), await prepareUploadableFiles(originals.map(o => o.file)));
   workspace.returnSummary.targetTaxYear = year;
   const ids = workspace.documents.map(document => document.id);
   await cacheWorkspaceDocumentFiles(workspace.id, originals.map((o, i) => ({ documentId: needed(ids[i]), file: o.file })));
@@ -354,36 +355,39 @@ it("gives the saved two W-2 commuter the W-2 Reconciliation Worksheet message wh
 });
 
 
-it("prints both employers and the dated bank interest on the resident PA-40", async () => {
+async function verifyResidentW2AndBankPackets(phase: "original" | "reopened") {
   const { prepareSavedPennsylvaniaW2PaperPacket } = await import("@/lib/saved-pennsylvania-w2-paper-packet");
   const { prepareSavedTwoEmployerPaperPacket } = await import("@/lib/saved-two-employer-paper-packet");
   const { readFile } = await import("node:fs/promises");
   const prepared = await preparedTwoW2("resident", { interest: "1500.01", remaining: "47" });
   try {
-    for (const state of [prepared.firstState, prepared.state]) {
-      const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, state, paper: { ...prepared.paper, payment: "mypath" } });
-      const [front, back, compensation] = await printedRows(packet.pa40, [1, 2, 3]);
-      for (const [baseline, amount] of [[360,"57420"],[318,"57420"],[296,"1500"],[144,"58920"],[101,"58920"]] as const)
-        expect(printedAt(front, amount, 420, 555, baseline, baseline+20)).toBe(1);
-      for (const [line, amount] of [["12","1809"],["13","1762"],["26","47"],["28","47"]] as const)
-        expect(printedAt(back, amount, 420, 557, page2Line[line], page2Line[line]+20)).toBe(1);
-      const statement = compensation.map(row => row.str).join(" ");
-      for (const entry of expected.resident.statement) expect(statement).toContain(entry);
-      expect(packet.scheduleA).toBeUndefined();
-      expect(packet.wageStatements).toEqual(prepared.originals);
-      const federal = await prepareSavedTwoEmployerPaperPacket({ ...prepared, state, template: await readFile("forms/blank/2025/f1040.pdf"),
-        scheduleBTemplate: await readFile("forms/blank/2025/f1040sb.pdf") });
-      const [first, second] = await printedRows(federal.form1040, [1,2]);
-      expect(printed1040Amount(first, "1a")).toBe("57420");
-      expect(printed1040Amount(first, "2b")).toBe("1500");
-      expect(printed1040Amount(second, "16")).toBe("4943");
-      expect(printed1040Amount(second, "37")).toBe("543");
-      expect(federal.employeeCopyBs).toEqual(prepared.originals);
-      const [schedule] = await printedRows(needed(federal.scheduleB),[1]);
-      expect(schedule.some(row => row.str === completeInterestSource.payer)).toBe(true);
-    }
+    const state = phase === "reopened" ? prepared.state : prepared.firstState;
+    const packet = await prepareSavedPennsylvaniaW2PaperPacket({ ...prepared, state, paper: { ...prepared.paper, payment: "mypath" } });
+    const [front, back, compensation] = await printedRows(packet.pa40, [1, 2, 3]);
+    for (const [baseline, amount] of [[360,"57420"],[318,"57420"],[296,"1500"],[144,"58920"],[101,"58920"]] as const)
+      expect(printedAt(front, amount, 420, 555, baseline, baseline+20)).toBe(1);
+    for (const [line, amount] of [["12","1809"],["13","1762"],["26","47"],["28","47"]] as const)
+      expect(printedAt(back, amount, 420, 557, page2Line[line], page2Line[line]+20)).toBe(1);
+    const statement = compensation.map(row => row.str).join(" ");
+    for (const entry of expected.resident.statement) expect(statement).toContain(entry);
+    expect(packet.scheduleA).toBeUndefined();
+    expect(packet.wageStatements).toEqual(prepared.originals);
+    const federal = await prepareSavedTwoEmployerPaperPacket({ ...prepared, state, template: await readFile("forms/blank/2025/f1040.pdf"),
+      scheduleBTemplate: await readFile("forms/blank/2025/f1040sb.pdf") });
+    const [first, second] = await printedRows(federal.form1040, [1,2]);
+    expect(printed1040Amount(first, "1a")).toBe("57420");
+    expect(printed1040Amount(first, "2b")).toBe("1500");
+    expect(printed1040Amount(second, "16")).toBe("4943");
+    expect(printed1040Amount(second, "37")).toBe("543");
+    expect(federal.employeeCopyBs).toEqual(prepared.originals);
+    const [schedule] = await printedRows(needed(federal.scheduleB),[1]);
+    expect(schedule.some(row => row.str === completeInterestSource.payer)).toBe(true);
   } finally { await deleteCachedWorkspaceDocumentFiles(prepared.workspace.id); }
-});
+}
+
+it("prints both employers and the dated bank interest on the resident PA-40", () => verifyResidentW2AndBankPackets("original"));
+
+it("reopens both employers and the dated bank interest on the resident PA-40", () => verifyResidentW2AndBankPackets("reopened"));
 
 
 it("preserves the late filing minimum for the resident whose employers covered the PA tax", async () => {
