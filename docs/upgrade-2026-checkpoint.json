@@ -28,7 +28,8 @@
     "finalEarnedIncomeCreditAuthorityEvidence": "activeContinuation.dec03FinalEarnedIncomeCreditAuthority",
     "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
     "paDelawareCommuterRecoveryEvidence": "activeContinuation.dec03PaDelawareCommuterRecovery",
-    "currentCombinedCandidate": "activeContinuation.dec03OhioPrintVerifierRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03OhioAdjustmentCompatibilityRelease",
+    "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
     "externalStateWorkstream": "activeContinuation.dec02ClaudeStateIntegration",
@@ -700,6 +701,22 @@
       "schedule": ".local/upgrade-evidence/dec01-release-verification/c21d1352a5344627d9db00a85f6c521d8e7f53a1/schedule.log",
       "olderRunFailure": "The 30b3ad9c6 Ohio bank packet test's own Python subprocess was blocked in read-all on stdin for more than 20 minutes and was stopped. The failure and sampled stack were retained. The independent physical assertions now read a completed file with a 15-second bound.",
       "review": "Both affected suites passed in concurrent check runs. One run passed 11 tests and an instance with adjacent tests passed 21. ESLint reported zero errors. Independent review confirmed the page lists and all strict field assertions stayed identical."
+    },
+    "dec03OhioAdjustmentCompatibilityRelease": {
+      "source": "20beddc87b2cb3973ca8545dab4416f24e3f6ffd",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/20beddc87b2cb3973ca8545dab4416f24e3f6ffd/schedule.log",
+      "firstFailure": "Exact f3c9684f3 unit checks reported 36 failures across four longstanding Ohio output and source-commitment suites. The preceding eb7d20828 passed all 120. Exact ecffb3ebf reproduced all 36 expected and received pairs from f3 by adding the detailed medical worksheet to the general adjustments object.",
+      "diagnosisReceiptSha256": "f9a9baad2847e50150c669290cda3322378e39617e84736916e736d77555bf8e",
+      "status": "The existing worksheet calculator supplies the retiree filing copy without adding properties to ordinary Ohio results. The original digest assertions passed unchanged. 198 focused tests, 92 physical and state tests, web typecheck, spec inventory and 11,468 spec references passed. Exact combined release gates are running."
+    },
+    "dec03PostgresTrixieCandidate": {
+      "baseSource": "c21d1352a5344627d9db00a85f6c521d8e7f53a1",
+      "scope": "Separate native ARM64 comparison of the official PostgreSQL 16.16 Bookworm and Trixie images. 149 synthetic checks passed, including Bookworm dump to fresh Trixie, new exact-decimal Trixie write and logical restore to fresh exact Bookworm. The untouched original Bookworm volume reopened with its original records only.",
+      "databaseReceipt": ".local/upgrade-evidence/dec03-postgres16-trixie-native-qualification/native-c21d1352a-8wRhlJZ1/database-comparison.json",
+      "databaseReceiptSha256": "d3f6995c651e69b71edef645e360292b18fd53c561567014a2821a0028025eee",
+      "scanReceipt": ".local/upgrade-evidence/dec03-postgres16-trixie-native-qualification/native-c21d1352a-8wRhlJZ1/scan/scan-comparison.json",
+      "scanReceiptSha256": "963333b8dc651bae2017a221307b29a2e9e80850e0495cd9b1b67e8fbe638434",
+      "result": "App-independent database comparison. Collation changed from libc version 2.36 to 2.41. Trixie had 438 package/advisory pairs, four Critical and 141 High, against 606, nine Critical and 138 High for exact Bookworm. No new Critical identifiers. Running Trixie on the same PGDATA, full two-platform application qualification and outstanding advisory disposition remain open. Compose remains pinned to the existing Bookworm image."
     },
     "dec03CurrentIntegratedCommuterRelease": {
       "source": "30b3ad9c6c4b52aacdfe983c1cd3d95821a536da",
