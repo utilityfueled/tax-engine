@@ -33,6 +33,7 @@
     "focusedTestTimingEvidence": "activeContinuation.dec03ReleaseTimingCases",
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
+    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
     "currentCombinedCandidate": "activeContinuation.dec03SingleDividendAttachments",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -726,7 +727,7 @@
       "selfHostReceipt": ".local/upgrade-evidence/dec03-oh-medicare-local-self-host-20beddc87/self-host-receipt.json",
       "selfHostReceiptSha256": "c7bcd680d55617108407f49af38334a1539c2b7b904ad2acb504c9d9412b6104",
       "physicalReceiptSha256": "ca4069c5afdbb61983a2758c78ce024f8039200b45e8b4f88ec028c26c562be8",
-      "fullUnitResult": "34,387 passed and 101 existing skips on exact 20beddc87 in both unit and coverage runs. Coverage passed with 88.80% branches, 90.07% functions, 91.80% statements and 94.65% lines. Browser gate is running.",
+      "fullUnitResult": "34,387 passed and 101 existing skips on exact 20beddc87 in both unit and coverage runs. Coverage passed with 88.80% branches, 90.07% functions, 91.80% statements and 94.65% lines. Browser prerequisite and production build passed, then the managed browser could not bind fixed port 3099 during overlapping checks. No browser pass was recorded.",
       "fullCoverageLogSha256": "265cc166cded0f50830bfffec063cbb6771085ab200359d3ce7df88845da0ab6",
       "fullUnitLogSha256": "3194b545be5657b0a1bbb0a2802f178acf334e192432b96d7b8aa782e9b76575"
     },
@@ -746,6 +747,14 @@
         "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf",
         "https://www.irs.gov/taxtopics/tc404"
       ]
+    },
+    "dec03OrdinarySingleW2CurrentHosted": {
+      "source": "b6419b4ed77b254e5adba23e893efb044bd6dfb3",
+      "receipt": ".local/upgrade-evidence/dec03-advanced-2026-w2-ingress/hosted-single-w2-exact-b641-eic/receipt.json",
+      "receiptSha256": "bf1ec0457f7a89faa72cd30996e9fecc7b553ac057d43c2697bc47982a0e5ab6",
+      "printed": "$35,000 wages, $16,100 standard deduction, $18,900 taxable, $2,023 tax, $2,000 withheld, and $23 due. Both actual two-page Form 1040 copies checked 28 printed fields, 10 checkboxes and four blank regions. Downloaded original W-2 matched the upload on both phases.",
+      "scope": "Unseeded normal single W-2 interview with no overtime, isolated signed-in hosted optimized bundle over loopback TLS PostgreSQL. The named synthetic rehearsal actor alone could download its copy. Stock, anonymous and second account held. Server, database and build scratch removed.",
+      "open": "Protected deployed positive evidence is older. Public paper acceptance, IRS publisher code, final general federal instructions and independent review remain open."
     },
     "dec03JointWageDividend2026Estimate": {
       "source": "b58ac0ea96282bc22ac19a652cf6274da4d0d196",
