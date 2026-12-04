@@ -515,7 +515,11 @@
       "source": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
       "previousCandidate": "14302793eeedaec84de316156e56833e28316cee",
       "schedule": ".local/upgrade-evidence/dec01-release-verification/a6e68fe9cb05077ea13246d2ceccba9b3d52b383/schedule.log",
-      "open": "Exact current 21-check release verification is underway on dedicated loopback port 43222 with the same pinned fixtures and test and coverage gates. Corrected GitHub native paper runs still await runners."
+      "nativeSource": "471755c5946d0f5357dca93d00597d227e1ab631",
+      "nativeSourceDifference": "Only the progress checklist and human review packet changed after a6e68fe9c. Application and test inputs are identical.",
+      "nativeBothArchitecturesPaperRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47261192641",
+      "nativeArm64RecoveryRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47261190110",
+      "open": "Exact current 21-check release verification is underway on dedicated loopback port 43222 with the same pinned fixtures and test and coverage gates. Native runs are queued."
     },
     "dec03TwoEmployerTraditional401kPlans": {
       "source": "a6e68fe9cb05077ea13246d2ceccba9b3d52b383",
@@ -524,8 +528,12 @@
       "receipt": ".local/upgrade-evidence/dec03-two-jobs-two-plan/self-host-2026-production-receipt.json",
       "receiptSha256": "e57ef60371048d2108fa1b38af9ad178fcdb8f12a56d4f8e21500e0cf288e17b",
       "manifestSha256": "db695504677a8a63ed5e7e700307ee11ccfc99dfb54271e0f6d93de3263036f2",
+      "hostedResult": "Exact optimized local TLS/PostgreSQL build EG7pSR5ovbGXQbQfkH1AS. The allowed fictional owner downloaded and reopened Form 1040, both byte-exact originals and the $23.00 voucher. The two annual Code D records remained separate. PostgreSQL and API metadata were redacted. The stock, signed-out and unrelated owner profiles held the forms. Disposable services and build cache were cleared.",
+      "hostedReceipt": ".local/upgrade-evidence/dec03-two-jobs-two-plan/hosted-exact/hosted-2026-production-receipt.json",
+      "hostedReceiptSha256": "d7c21945e7d9f473b65bdda27e4a311c2fe26761e50ffde8fdb3ca9af0c8b897",
+      "hostedPrintedReceiptSha256": "2a107b4b4f3d342fc894f924487377e4765a18defad00bfcfcb06db5a8f5356c",
       "authority": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf",
-      "open": "Exact current signed-in local hosted exercise is underway. Public paper gating still requires the final general IRS instructions, publisher paperwork and independent qualified review."
+      "open": "Deployed hosted verification remains separate. Public paper gating still requires the final general IRS instructions, publisher paperwork and independent qualified review."
     },
     "dec03OhioNonresident2026OriginalBrowser": {
       "source": "14302793eeedaec84de316156e56833e28316cee",
