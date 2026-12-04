@@ -2,6 +2,7 @@
   "resume": {
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "jointWageDividendPaperEvidence": "activeContinuation.dec03JointWageDividendPaper",
+    "singleDividendAttachmentEvidence": "activeContinuation.dec03SingleDividendAttachments",
     "singleWorkerBlindnessEvidence": "activeContinuation.dec03SingleWorkerBlindness",
     "ohioResidentDualWithholdingEvidence": "activeContinuation.dec03OhioResidentDualWithholding",
     "marketplacePaperEvidence": "activeContinuation.dec03MarketplacePaper",
@@ -29,7 +30,7 @@
     "finalEarnedIncomeCreditAuthorityEvidence": "activeContinuation.dec03FinalEarnedIncomeCreditAuthority",
     "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
     "paDelawareCommuterRecoveryEvidence": "activeContinuation.dec03PaDelawareCommuterRecovery",
-    "currentCombinedCandidate": "activeContinuation.dec03OhioAdjustmentCompatibilityRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03SingleDividendAttachments",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -713,7 +714,9 @@
       "status": "The existing worksheet calculator supplies the retiree filing copy without adding properties to ordinary Ohio results. The original digest assertions passed unchanged. 198 focused tests, 92 physical and state tests, web typecheck, spec inventory and 11,468 spec references passed. Optimized self-host Chromium reopened the same seven-page packet. Nine worksheet rows and the official widget positions agreed, with a $955 line 44 deduction and $121 due. Both source PDFs matched, and an extra W-2 held the packet after reload. The signed-in deployed rehearsal and exact combined release gates remain open.",
       "selfHostReceipt": ".local/upgrade-evidence/dec03-oh-medicare-local-self-host-20beddc87/self-host-receipt.json",
       "selfHostReceiptSha256": "c7bcd680d55617108407f49af38334a1539c2b7b904ad2acb504c9d9412b6104",
-      "physicalReceiptSha256": "ca4069c5afdbb61983a2758c78ce024f8039200b45e8b4f88ec028c26c562be8"
+      "physicalReceiptSha256": "ca4069c5afdbb61983a2758c78ce024f8039200b45e8b4f88ec028c26c562be8",
+      "fullUnitResult": "34,387 passed and 101 existing skips on exact 20beddc87. Coverage and browser gates are running.",
+      "fullUnitLogSha256": "3194b545be5657b0a1bbb0a2802f178acf334e192432b96d7b8aa782e9b76575"
     },
     "dec03JointWageDividendPaper": {
       "source": "295f9b607fb14dca396418f3b4dd46c75bec9c5a",
@@ -730,6 +733,22 @@
         "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
         "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf",
         "https://www.irs.gov/taxtopics/tc404"
+      ]
+    },
+    "dec03SingleDividendAttachments": {
+      "source": "95c8808658724d52a794f39d742f05daf17fbbd4",
+      "jointTestSplitSource": "7bbeca6b094d5d52a8bedead0dbbc3ac7f5eaa8f",
+      "tests": "68 integrated tests across eight suites, web typecheck, lint with zero errors, clean inventory and all 11,477 spec references passed. Earlier unconditional combined draft check reproduced a Guided edit failure. The reviewed final patch restores it and holds incorrect year or unexpected originals during actual issuance.",
+      "testReceipt": ".local/upgrade-evidence/dec03-single-qualified-dividend-attachments/root-integrated-green.log",
+      "testReceiptSha256": "b546d40c876f011b2f71c2c7699ae4ca534c8ebbfbd45d92ca775286e086d841",
+      "status": "Private single and combined investment paths tie separately held positive Box 4 to the current payer, owner, year, recipient and original. Exact-zero verified PDF stays in taxpayer records. Exact-positive verified PDF is an attachment even when the printed withholding rounds to zero. Incomplete or conflicting Schedule B answers hold issuance.",
+      "earlierBrowserReceipt": ".local/upgrade-evidence/dec03-single-qualified-dividend-attachments/browser-bound/evidence.sha256",
+      "earlierBrowserReceiptSha256": "baa4d0778a107a9caac55025d89792a2853c57b3e8e55dfac7fa6fbbf81c8842",
+      "earlierBrowserScope": "Pre-final combined confirmation adjustment, patch 62d766b0. Actual self-host Chromium reopened refunds of $877, $877 and $998. The zero case downloaded a records copy, one cent downloaded an attachment and $120.50 printed $121 while showing the separately held instructions. Exact latest browser and combined release are running.",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/95c8808658724d52a794f39d742f05daf17fbbd4/schedule.log",
+      "sources": [
+        "https://www.irs.gov/taxtopics/tc404",
+        "https://www.irs.gov/instructions/i1040sb"
       ]
     },
     "dec03PostgresTrixieCandidate": {
