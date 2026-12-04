@@ -39,6 +39,9 @@ lines:
     description: Rebuild the current taxpayer, federal Copy B, employer and actual Ohio state originals from the reopened return before printing.
     formula: Compare a separate actual W-2 Copy 2 and locally confirmed mailing contact, render the four identified forms and disclose that the taxpayer must include Copy 2 with the signed return.
     testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2"
+  - line: "saved-return-no-remittance"
+    formula: "For Ohio tax of $522 and withholding of $521, $522, or $523, prepare the identified four-page return with no actual amount to pay or receive."
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prepares the resident return without remittance for %s withholding"
   - line: "private-template"
     description: Send only the exact final 2025 state blank to the private paper workspace.
     formula: Resolve the 2025 bundle through the existing gated blank service. A public context or a 2026 request cannot retrieve the Ohio blank.

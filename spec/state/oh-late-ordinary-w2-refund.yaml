@@ -40,7 +40,7 @@ lines:
   - line: "saved-dates"
     description: Confirm the state account and actual planned filing date through the print date.
     formula: Reopening a private Ohio paper packet must use the taxpayer's actual observation date and an expected filing date today or later. Explicitly dated timely control remains available on its original observation date.
-    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2"
+    testRef: "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund after reopening with the late filing date"
   - line: "wage-only-sources"
     description: Qualify the taxpayer's original sources independently of their effect on adjusted gross income.
     formula: Accept one ordinary W-2, identity, standard deduction, neutral guided eligibility answers and Ohio account originals. Empty default source lists are allowed. Any additional income, election, contribution or foreign reporting obligation requires a different method even if it leaves AGI unchanged.

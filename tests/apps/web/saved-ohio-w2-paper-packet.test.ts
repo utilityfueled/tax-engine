@@ -24,34 +24,42 @@ const copy2 = { firstName: "Jordan", middleInitial: "A", lastName: "Example", ss
   ohioEmployerID: "071004129", wages: "35000.00", federalWithheld: "2000.00", stateWages: "35000.00", stateWithheld: "600.00",
   street: "PO Box 761", apartment: "", city: "Columbus", state: "OH", zip: "43216", telephone: "6145550174", confirmed: true };
 
-it("prints the Ohio refund from a reopened interview with separate physical Copy 2", async () => {
-  const state = ohioPrivateW2Guided();
+async function savedResidentInputs(state: ReturnType<typeof ohioPrivateW2Guided>, withholding = copy2.stateWithheld) {
   const reopened = required(parseGuidedFlowState(JSON.stringify(state)));
   const workspace = createWorkspaceRecord("ohio-reopened");
   workspace.returnSummary.targetTaxYear = 2025;
-  const args = { state: reopened, workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null, template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"),
-    paper: copy2 };
-  await expect(prepareSavedOhioW2PaperPacket({ ...args, observedThrough: "2026-12-02" })).rejects.toThrow(/filing date/i);
+  return { state: reopened, workspace, observedThrough: "2026-04-01", cacheWorkspaceId: null,
+    template: await readFile("forms/blank/2025/oh-it1040-bundle.pdf"),
+    paper: { ...copy2, stateWithheld: withholding } };
+}
+
+it("prints the Ohio refund from a reopened interview with separate physical Copy 2", async () => {
+  const args = await savedResidentInputs(ohioPrivateW2Guided());
   const result = await prepareSavedOhioW2PaperPacket(args);
   expect(result.refund).toBe("78");
   const pages = await printedRows(result.packet, [1, 2, 3, 4]);
   for (const page of pages) expect(page.map(item => item.str).join("").replaceAll(/\s/gu, "")).toContain("111223333");
   expect(pages[0].map(item => item.str).join("")).toContain("JORDAN");
-  expect(JSON.stringify(reopened)).not.toContain("PO Box 761");
-  expect(JSON.stringify(reopened)).not.toContain("6145550174");
-  for (const withholding of ["521", "522", "523"]) {
-    const reopenedResident = required(parseGuidedFlowState(JSON.stringify(ohioPrivateW2Guided(undefined, withholding))));
-    const settled = await prepareSavedOhioW2PaperPacket({ ...args, state: reopenedResident,
-      paper: { ...args.paper, stateWithheld: withholding } });
-    expect([settled.amountDue, settled.refund, settled.pageCount]).toEqual(["0", "0", 4]);
-  }
+  expect(JSON.stringify(args.state)).not.toContain("PO Box 761");
+  expect(JSON.stringify(args.state)).not.toContain("6145550174");
+  delete args.state.sectionData["state-return"]?.ohioReturnHeaderSources;
+  await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/Ohio|source/iu);
+});
+
+it.each(["521", "522", "523"])("prepares the resident return without remittance for %s withholding", async (withholding) => {
+  const args = await savedResidentInputs(ohioPrivateW2Guided(undefined, withholding), withholding);
+  const settled = await prepareSavedOhioW2PaperPacket(args);
+  expect([settled.amountDue, settled.refund, settled.pageCount]).toEqual(["0", "0", 4]);
+});
+
+it("prints the Ohio refund after reopening with the late filing date", async () => {
   const december = "2026-12-02";
-  const late = required(parseGuidedFlowState(JSON.stringify(ohioPrivateW2Guided({ asOfDate: december, expectedDate: december }))));
-  const latePacket = await prepareSavedOhioW2PaperPacket({ ...args, state: late, observedThrough: december });
+  const timely = await savedResidentInputs(ohioPrivateW2Guided());
+  await expect(prepareSavedOhioW2PaperPacket({ ...timely, observedThrough: december })).rejects.toThrow(/filing date/i);
+  const late = await savedResidentInputs(ohioPrivateW2Guided({ asOfDate: december, expectedDate: december }));
+  const latePacket = await prepareSavedOhioW2PaperPacket({ ...late, observedThrough: december });
   expect(latePacket.refund).toBe("78");
   expect((await printedRows(latePacket.packet, [2]))[0].some(item => item.str === "78")).toBe(true);
-  delete reopened.sectionData["state-return"]?.ohioReturnHeaderSources;
-  await expect(prepareSavedOhioW2PaperPacket(args)).rejects.toThrow(/Ohio|source/iu);
 });
 
 it("uses the full federal AGI for an Ohio worker with qualified overtime", async () => {

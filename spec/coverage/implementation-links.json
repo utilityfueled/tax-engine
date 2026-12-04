@@ -2209,7 +2209,7 @@
       "testRefs": [
         "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::uses the actual late original filing date for a withholding-only resident refund",
         "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds late dates and settlements outside the wage refund case",
-        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund after reopening with the late filing date",
         "tests/engine/state/oh-late-ordinary-w2-refund.test.ts::holds additional original sources even when federal AGI equals wages"
       ],
       "note": "Single late Ohio wage refund from independently dated state account and withholding."
@@ -2222,6 +2222,7 @@
         "tests/pdf/oh-ordinary-w2-private-paper.test.ts::prints the identified IT 1040 and Schedule W in their original cells",
         "tests/pdf/oh-ordinary-w2-private-paper.test.ts::holds unmatched or incomplete Ohio state copies",
         "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prints the Ohio refund from a reopened interview with separate physical Copy 2",
+        "tests/apps/web/saved-ohio-w2-paper-packet.test.ts::prepares the resident return without remittance for %s withholding",
         "tests/apps/web/private-paper-rehearsal-blank.test.ts::delivers the final Ohio bundle only in the private 2025 rehearsal",
         "tests/apps/web/oh-private-residency-controls.test.tsx::asks the full-year resident for the actual source confirmations needed by the paper return",
         "tests/apps/web/saved-ohio-two-earner-joint-paper.test.ts::prints the Ohio joint two-earner return and full dependent schedule"
