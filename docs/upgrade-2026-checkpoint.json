@@ -1,6 +1,7 @@
 {
   "resume": {
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
+    "jointWageDividendPaperEvidence": "activeContinuation.dec03JointWageDividendPaper",
     "singleWorkerBlindnessEvidence": "activeContinuation.dec03SingleWorkerBlindness",
     "ohioResidentDualWithholdingEvidence": "activeContinuation.dec03OhioResidentDualWithholding",
     "marketplacePaperEvidence": "activeContinuation.dec03MarketplacePaper",
@@ -707,7 +708,24 @@
       "schedule": ".local/upgrade-evidence/dec01-release-verification/20beddc87b2cb3973ca8545dab4416f24e3f6ffd/schedule.log",
       "firstFailure": "Exact f3c9684f3 unit checks reported 36 failures across four longstanding Ohio output and source-commitment suites. The preceding eb7d20828 passed all 120. Exact ecffb3ebf reproduced all 36 expected and received pairs from f3 by adding the detailed medical worksheet to the general adjustments object.",
       "diagnosisReceiptSha256": "f9a9baad2847e50150c669290cda3322378e39617e84736916e736d77555bf8e",
-      "status": "The existing worksheet calculator supplies the retiree filing copy without adding properties to ordinary Ohio results. The original digest assertions passed unchanged. 198 focused tests, 92 physical and state tests, web typecheck, spec inventory and 11,468 spec references passed. Exact combined release gates are running."
+      "status": "The existing worksheet calculator supplies the retiree filing copy without adding properties to ordinary Ohio results. The original digest assertions passed unchanged. 198 focused tests, 92 physical and state tests, web typecheck, spec inventory and 11,468 spec references passed. Optimized self-host Chromium reopened the same seven-page packet. Nine worksheet rows and the official widget positions agreed, with a $955 line 44 deduction and $121 due. Both source PDFs matched, and an extra W-2 held the packet after reload. The signed-in deployed rehearsal and exact combined release gates remain open.",
+      "selfHostReceipt": ".local/upgrade-evidence/dec03-oh-medicare-local-self-host-20beddc87/self-host-receipt.json",
+      "selfHostReceiptSha256": "c7bcd680d55617108407f49af38334a1539c2b7b904ad2acb504c9d9412b6104",
+      "physicalReceiptSha256": "ca4069c5afdbb61983a2758c78ce024f8039200b45e8b4f88ec028c26c562be8"
+    },
+    "dec03JointWageDividendPaper": {
+      "source": "295f9b607fb14dca396418f3b4dd46c75bec9c5a",
+      "receipt": ".local/upgrade-evidence/dec03-joint-w2-dividend/browser-receipt.json",
+      "sha256": "76e80a60bccf2b2698f9fac8c97541627e08315b85ae7d7294a230800fa7ec37",
+      "physicalReceiptSha256": "812aae850c3049896a0d74a63a76ea08bfa8973a7a277c387f787922a1e4223c",
+      "checks": "39 exact integrated focused tests, 24 separate review tests, web typecheck, 11,472 spec references and clean generated inventory passed. Independent code review verified the withholding attachment rule and joint Schedule B questions.",
+      "status": "Private 2025 self-host Chromium uploaded and confirmed both originals and reopened the actual Form 1040, Schedule B, qualified dividend worksheet and both originals. $128,500 AGI, $97,000 taxable, $11,139 tax, $12,121 withholding and $982 refund. A third unresolved original held preparation. Signed-in hosted journey and optimized repeat are open. The 2026 cohort and public filing gates remain closed.",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/295f9b607fb14dca396418f3b4dd46c75bec9c5a/schedule.log",
+      "sources": [
+        "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf",
+        "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf",
+        "https://www.irs.gov/taxtopics/tc404"
+      ]
     },
     "dec03PostgresTrixieCandidate": {
       "baseSource": "c21d1352a5344627d9db00a85f6c521d8e7f53a1",
