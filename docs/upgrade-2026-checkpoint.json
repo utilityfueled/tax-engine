@@ -39,7 +39,7 @@
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec03OrdinarySingleW2CurrentHosted",
-    "currentCombinedCandidate": "activeContinuation.dec03SentryPatchCombinedRelease",
+    "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -512,6 +512,16 @@
     ]
   },
   "activeContinuation": {
+    "dec03SentryRuntimeContractFollowup": {
+      "source": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
+      "applicationSource": "683c1025c3ba7dbba4674185dc92c9284a118260",
+      "applicationEvidence": "activeContinuation.dec03SentryPatchCombinedRelease",
+      "failedPriorUnit": "One stale expected lock digest in the Node 26 runtime source contract; 34,469 other tests passed and 101 were skipped. The failure remains in the original run.",
+      "reviewedLockSha256": "b9d4b7fc242cd05eefb81d643701fd1f6ea50537aee7c81fc55bc05689b880ff",
+      "checks": "Updated the source spec and the fixed expected SHA-256 only. The assertion still rejects any lockfile difference. All 18 focused runtime and installed-SDK tests and spec validation passed. Optimized local and protected Preview application results still bind the unchanged application inputs.",
+      "schedule": ".local/upgrade-evidence/dec01-release-verification/777ae51a5eb3498c676f81b4fdb6d8154efe075b/schedule.log",
+      "open": "The unchanged exact-revision 21-check release suite is underway with frozen samples and gates on a separate local port."
+    },
     "dec03SentryPatchCombinedRelease": {
       "source": "683c1025c3ba7dbba4674185dc92c9284a118260",
       "dependencyDecision": "Update SDK 10.76.2 to 10.78.0, which includes the 10.77.1 advisory fix. With a Sentry-hosted browser DSN the existing tunnel satisfies the vendor's deployment prerequisite. SDK 11 remains separately unqualified.",
@@ -556,7 +566,7 @@
         "result": "From blank Guided, both builds uploaded the original W-2 and confirmed required residency, payroll, account and completion records. $75,000 taxable and worldwide Schedule SP income, $2,303 tax and withholding, and zero due or overpayment before and after reopen, with the same W-2 hash. Only the browser clock was advanced to March 2, 2027; the records show March 1. Editing the source hid the estimate and both federal/PA filing endpoints returned 404. Hosted metadata stayed redacted; the test workspace was removed and the account signed out.",
         "retainedAttempts": "The first local launch was blocked before browser startup. The first hosted browser reached all verification points and failed an obsolete guess of two API saves; the successful attempt asserted exactly one redacted metadata save and verified that the confirmed facts reopened from the browser draft."
       },
-      "open": "The 21-check exact-source suite is underway. Positive private filing on this deployed source, current Linux native rehearsals and independent human privacy review remain open."
+      "open": "The full unit run found a stale hardcoded lock digest. The follow-up pins the reviewed successor and continues combined qualification. Positive private filing on this deployed source, current Linux native rehearsals and independent human privacy review remain open."
     },
     "dec03DependentStudentPrintedNoEic": {
       "source": "4b7e7da5a5bd6c4ba985e0b82faf8717cdb951eb",
