@@ -67,3 +67,36 @@ lines:
     description: "The draft never qualifies for filing and keeps private references out of the result"
     formula: "calculationStatus incomplete, filingQualified false; no SSN, last name or source reference in the serialized result; inputs are not mutated."
     testRef: "tests/engine/state/oh-2026-retirement-draft.test.ts::keeps the retirement draft non-filing and private"
+  - line: "guided-post-year-retirement-estimate"
+    description: "Review a saved 2026 Ohio retirement estimate from actual completed records"
+    formula: |
+      For the single full-year Ohio resident in the existing ordinary employer
+      pension and Social Security method, the State Return section can save and
+      replay a source-bound estimate after the end of 2026. Require an actual
+      review date between January 1, 2027 and the current civil date,
+      independently confirmed 2026 domicile with no taxing school district,
+      complete ordinary retirement and Ohio account records, and actual pension,
+      Social Security and Ohio credit-history source references. Require explicit
+      review of the original recipient, payer, year, all amounts and Ohio
+      withholding and Medicare premiums. Confirm source completeness and the absence of additional adjustments,
+      including an Ohio medical expense deduction, credits, payments or lump-sum elections. The ordinary method and confirmed
+      actual figures supply Ohio AGI, credit ordering, withholding and overpayment.
+      Held originals in the app must be current, supported and match saved facts
+      and source digests. When the user keeps originals separately, require an
+      explicit record review and hold conflicting current or unresolved uploads.
+      No draft amount appears after a material source edit. Expose a state-only
+      estimate and its review date. Final forms, independent review and filing
+      eligibility retain their existing holds.
+    testRef: "tests/apps/web/ohio-2026-retiree-estimate.test.tsx::saves and reopens the post-year Ohio pension and Social Security estimate"
+  - line: "guided-retirement-estimate-holds"
+    description: "Hold early, future, incomplete, cross-scope or changed records"
+    formula: "Post-year estimate only; require complete typed facts, current scope, and verified consistent originals. Hold any changed account or unreviewed current upload; ignore a known prior-year upload."
+    testRef: "tests/apps/web/ohio-2026-retiree-estimate.test.tsx::holds early, future, incomplete, cross-scope and changed retirement sources"
+  - line: "guided-retirement-ohio-copy-b"
+    description: "Check the original Ohio withholding row before admitting the uploaded pension"
+    formula: "Require physical Copy B Box 14 equal to the confirmed Ohio withholding, Box 15 equal to the affirmed Ohio payer ID, and Box 16 equal to the confirmed distribution, including cents; hold other state or second rows."
+    testRef: "tests/apps/web/pension-copy-b-physical.test.ts::matches the physical 2026 Ohio pension withholding and rejects a changed Box 14 or Box 15"
+  - line: "guided-retirement-review-transition"
+    description: "Never reuse a previous estimate while this review request is being independently checked"
+    formula: "Hold during revalidation after any workspace, draft or source change, even if the earlier objects recur. Withhold a formerly visible estimate when any original read fails."
+    testRef: "tests/apps/web/ohio-2026-retiree-estimate.test.tsx::does not redisplay a previously reviewed estimate while rechecking returned source objects"

@@ -8,6 +8,7 @@ import { getCachedWorkspaceDocumentFile, MAX_PENSION_COPY_B_BYTES, pensionCopyBD
 
 const mismatch = "The completed, one-page payer Copy B must match the year, payer, recipient, account, distribution code, amounts and withholding you entered. For a different printed layout, use the separately held paper original.";
 type Rect = readonly [number, number, number, number];
+type PensionCopyBStateBoxes = NonNullable<ReturnType<typeof readPARetireePensionStateBoxes>>;
 const boxes = {
   2025: {payer:[52,660,294,732], payerTin:[50,612,173,624], recipientTin:[173,612,295,624], recipient:[52,564,294,600], account:[50,432,238,444],
     gross:[302,720,395,732], taxable:[302,684,395,696], withheld:[403,612,496,624], code:[296,528,366,540]},
@@ -26,21 +27,21 @@ const additionalAmounts: Record<2025 | 2026, readonly Rect[]> = {
 const amountText = /^\$?\s*(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/u;
 
 export function reconcileRetirementOriginalBoxes(year: 2025 | 2026, text: (rect: Rect) => string, hasInk: (rect: Rect) => boolean,
-  paStateBoxes: ReturnType<typeof readPARetireePensionStateBoxes> = null) {
+  firstStateBoxes: PensionCopyBStateBoxes | null = null) {
   const amounts = [...additionalAmounts[year]];
-  // Only the identified Pennsylvania retiree path supports a nonblank state row.
+  // An explicitly verified state method supplies the one printed original state row.
   const empty: Rect[] = [[166.6,468,236.6,480],[238.6,432,294.4,444]];
   for (const bottom of [480,468,444,432]) {
     const withheld = [year === 2025 ? 302.4 : 305.2,bottom,395,bottom+12] as const;
     const jurisdiction = [397,bottom,495.8,bottom+12] as const;
     const distribution = [year === 2025 ? 504 : 506.8,bottom,576,bottom+12] as const;
-    if (year === 2025 && bottom === 480 && paStateBoxes) {
+    if (bottom === 480 && firstStateBoxes) {
       const matchesAmount = (rect: Rect, expected: string) => {
         const printed = text(rect).trim();
         return expected === "" ? !printed && !hasInk(rect) : amountText.test(printed) && d(printed.replace(/[$,\s]/gu, "")).eq(expected);
       };
-      if (!matchesAmount(withheld, paStateBoxes.withheld) || !matchesAmount(distribution, paStateBoxes.distribution) ||
-          text(jurisdiction).trim().replace(/\s+/gu, " ").toUpperCase() !== paStateBoxes.jurisdictionAndPayer) throw new Error(mismatch);
+      if (!matchesAmount(withheld, firstStateBoxes.withheld) || !matchesAmount(distribution, firstStateBoxes.distribution) ||
+          text(jurisdiction).trim().replace(/\s+/gu, " ").toUpperCase() !== firstStateBoxes.jurisdictionAndPayer) throw new Error(mismatch);
     } else {
       amounts.push(withheld, distribution);
       empty.push(jurisdiction);
@@ -55,12 +56,15 @@ export function reconcileRetirementOriginalBoxes(year: 2025 | 2026, text: (rect:
   for (const rect of empty) if (text(rect).trim() || hasInk(rect)) throw new Error(mismatch);
 }
 
-export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowState, proof: GuidedEmployerPension) {
+export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowState, proof: GuidedEmployerPension,
+  ohioStateBoxes?: PensionCopyBStateBoxes) {
   const year = state.taxYear, row = state.sectionData["income-retirement"]?.entries[0];
   const ssn = state.sectionData["personal-info"]?.ssn?.replace(/\D/gu, "");
   if ((year !== 2025 && year !== 2026) || !row || !proof.recipientName || !proof.recipientTinLast4 || !ssn || !file.size || file.size > MAX_PENSION_COPY_B_BYTES) throw new Error(mismatch);
   const paStateBoxes = readPARetireePensionStateBoxes(state, proof);
-  if (hasPARetireePensionStateBoxes(state) && !paStateBoxes) throw new Error(mismatch);
+  if ((hasPARetireePensionStateBoxes(state) && !paStateBoxes) ||
+      (ohioStateBoxes && (year !== 2026 || state.segmentation.stateCode !== 'OH' || row.state !== 'OH'))) throw new Error(mismatch);
+  const firstStateBoxes = ohioStateBoxes ?? paStateBoxes;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const hash = bytesToHex(sha256(bytes));
   const { task } = await openUploadedPdf(bytes);
@@ -126,7 +130,8 @@ export async function inspectEmployerPensionCopyB(file: Blob, state: GuidedFlowS
         const pixels=context.getImageData(Math.ceil(x),Math.ceil(y),Math.floor((right-left-2)*3),Math.floor((top-bottom-2)*3)).data;
         return pixels.some((value,index) => index%4===0 && value<140 && pixels[index+1]<140 && pixels[index+2]<140);
       };
-      reconcileRetirementOriginalBoxes(year, field, hasInteriorInk, paStateBoxes);
+      reconcileRetirementOriginalBoxes(year, field, hasInteriorInk, firstStateBoxes);
+      if (ohioStateBoxes && checked(244.8, 757.75)) throw new Error(mismatch);
       const ira = year===2025 ? checked(377.3,529.501) : checked(364.4,556.501);
       const row2b = year===2025 ? 664.5 : 670.501;
       if (ira !== row.isIraSepSimple || checked(374.8,row2b) !== row.taxableAmountNotDetermined ||

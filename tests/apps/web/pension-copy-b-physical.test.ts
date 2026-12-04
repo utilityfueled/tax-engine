@@ -70,3 +70,22 @@ describe.each([2025, 2026] as const)("Form 1099-R for %i", year => {
     }
   });
 });
+
+it('matches the physical 2026 Ohio pension withholding and rejects a changed Box 14 or Box 15', async () => {
+  enablePdfCanvas();
+  const state = ordinaryW2Interview(2026);
+  state.segmentation.stateCode = 'OH';
+  state.segmentation.incomeTypes = ['retirement', 'social-security'];
+  delete state.sectionData['income-w2'];
+  state.sectionData['income-retirement'] = { entries: [{ ...completeRetirementSource, sourceTaxYear: '2026',
+    payer: 'Example Retirement Plan', accountReference: 'Test-4490', grossDistribution: '10000', taxableAmount: '10000',
+    federalWithheld: '1000', state: 'OH', stateTaxReporting: 'single', stateWithheld: '100.23', stateDistribution: '10000' }] };
+  const file = await payerCopy(2026, false, { withholding: '100.23', payer: 'OH 12345678', distribution: '10,000.00' });
+  const owner = { recipientName: 'Jordan A Example', recipientTinLast4: '3333' };
+  const expectedRow = { withheld: '100.23', jurisdictionAndPayer: 'OH 12345678', distribution: '10000' };
+  const digest = createHash('sha256').update(new Uint8Array(await file.arrayBuffer())).digest('hex');
+  await expect(inspectEmployerPensionCopyB(file, state, owner, expectedRow)).resolves.toEqual(digest);
+  await expect(inspectEmployerPensionCopyB(file, state, owner, { ...expectedRow, withheld: '100.24' })).rejects.toThrow(/payer Copy B/);
+  await expect(inspectEmployerPensionCopyB(file, state, owner, { ...expectedRow, jurisdictionAndPayer: 'OH 12345679' })).rejects.toThrow(/payer Copy B/);
+  await expect(inspectEmployerPensionCopyB(file, state, owner)).rejects.toThrow(/payer Copy B/);
+});

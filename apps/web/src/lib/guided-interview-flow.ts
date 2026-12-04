@@ -1547,6 +1547,7 @@ export interface StateReturnData {
   ohioSeniorRetireeDistrict?: OhioSeniorRetireeDistrictDraft;
   ohio2026SchoolSources?: Ohio2026SchoolDraft;
   ohio2026OrdinaryEmployment?: Ohio2026OrdinaryEmploymentDraft;
+  ohio2026Retirement?: import('./guided-ohio-2026-retirement').Ohio2026RetirementReviewDraft;
   ohioReciprocalWages?: OhioReciprocalWagesDraft;
   paResidencySources?: PAResidencySources;
   paReciprocitySources?: PAReciprocitySources;
@@ -1985,9 +1986,10 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       ...(socialSecurity?.noOtherPriorYearRepaymentsConfirmed != null ? {
         "income-social-security": { ...socialSecurity, noOtherPriorYearRepaymentsConfirmed: null },
       } : {}),
-      ...(stateReturn && (stateReturn.ohioRetirementCredit || stateReturn.ohio2026OrdinaryEmployment?.confirmation || paHouseholdNeedsReview) ? { "state-return": { ...stateReturn,
+      ...(stateReturn && (stateReturn.ohioRetirementCredit || stateReturn.ohio2026OrdinaryEmployment?.confirmation || stateReturn.ohio2026Retirement?.confirmation || paHouseholdNeedsReview) ? { "state-return": { ...stateReturn,
         ...(stateReturn.ohioRetirementCredit ? { ohioRetirementCredit: { ...stateReturn.ohioRetirementCredit, sourceFactsConfirmed: null } } : {}),
         ...(stateReturn.ohio2026OrdinaryEmployment?.confirmation ? { ohio2026OrdinaryEmployment: { ...stateReturn.ohio2026OrdinaryEmployment, confirmation: undefined } } : {}),
+        ...(stateReturn.ohio2026Retirement?.confirmation ? { ohio2026Retirement: { ...stateReturn.ohio2026Retirement, confirmation: undefined } } : {}),
         ...(paCompletion && paCare && paHouseholdNeedsReview ? { paOrdinaryReturnCompletionSources: { ...paCompletion, sourceFactsConfirmed: null,
           care: { ...paCompletion.care, careSources: requireGuidedPA2026CareReview(paCare) },
         } } : {}),
@@ -3363,15 +3365,15 @@ export function updateSectionData(
   const independentOhioPayments = incomingSchool?.traditionalLevy && incomingSchool.residence.finder.taxBase === 'traditional'
     ? { ohioPayments: undefined } : {};
   const ohio2026SchoolDependenciesChanged = incomingSchool && guidedSourceValuesChanged(
-    { ...ohioStateReturn, ohio2026SchoolSources: undefined, ohio2026OrdinaryEmployment: undefined, ...independentOhioPayments },
-    { ...incomingStateReturn, ohio2026SchoolSources: undefined, ohio2026OrdinaryEmployment: undefined, ...independentOhioPayments },
+    { ...ohioStateReturn, ohio2026SchoolSources: undefined, ohio2026OrdinaryEmployment: undefined, ohio2026Retirement: undefined, ...independentOhioPayments },
+    { ...incomingStateReturn, ohio2026SchoolSources: undefined, ohio2026OrdinaryEmployment: undefined, ohio2026Retirement: undefined, ...independentOhioPayments },
   );
   const invalidate2026School=Boolean(incomingStateReturn?.ohio2026SchoolSources&&(ohio2026SchoolChanged||ohio2026SchoolDependenciesChanged));
   const previousOrdinaryEmployment = ohioStateReturn?.ohio2026OrdinaryEmployment;
   const nextOrdinaryEmployment = incomingStateReturn?.ohio2026OrdinaryEmployment;
   const invalidateOrdinaryEmployment = nextOrdinaryEmployment?.confirmation && guidedSourceValuesChanged(
-    { ...ohioStateReturn, ohio2026OrdinaryEmployment: ohioOrdinaryEmploymentValues(previousOrdinaryEmployment) },
-    { ...incomingStateReturn, ohio2026OrdinaryEmployment: ohioOrdinaryEmploymentValues(nextOrdinaryEmployment) },
+    { ...ohioStateReturn, ohio2026Retirement: undefined, ohio2026OrdinaryEmployment: ohioOrdinaryEmploymentValues(previousOrdinaryEmployment) },
+    { ...incomingStateReturn, ohio2026Retirement: undefined, ohio2026OrdinaryEmployment: ohioOrdinaryEmploymentValues(nextOrdinaryEmployment) },
   );
   const previousOhioResidency = ohioStateReturn?.ohioResidency;
   const nextOhioResidency = incomingStateReturn?.ohioResidency;
@@ -3406,11 +3408,17 @@ export function updateSectionData(
     ohioStateReturn?.ohioReturnHeaderSources, currentOhioHeader, ohioHeaderActualSourceValues,
   );
   const invalidateHeader=Boolean(currentOhioHeader&&(ohioHeaderChanged||ohioResidencyChanged||ohioPaymentsChanged||ohioSchoolDistrictChanged||ohioReciprocalChanged||invalidateBusiness||invalidateResidentCredit));
-  const invalidatedOhioStateReturn = incomingStateReturn && (ohioResidencyChanged || ohioPaymentsChanged || ohioSchoolDistrictChanged || ohioReciprocalChanged || invalidateBusiness || invalidateResidentCredit || invalidateHeader || invalidate2026School || invalidateOrdinaryEmployment || ohioRetirementCreditChanged) ? {
+  const nextOhioRetirement = incomingStateReturn?.ohio2026Retirement;
+  const invalidateOhioRetirement = nextOhioRetirement?.confirmation && guidedSourceValuesChanged(
+    { ...ohioStateReturn, ohio2026Retirement: undefined },
+    { ...incomingStateReturn, ohio2026Retirement: undefined },
+  );
+  const invalidatedOhioStateReturn = incomingStateReturn && (invalidateOhioRetirement || ohioResidencyChanged || ohioPaymentsChanged || ohioSchoolDistrictChanged || ohioReciprocalChanged || invalidateBusiness || invalidateResidentCredit || invalidateHeader || invalidate2026School || invalidateOrdinaryEmployment || ohioRetirementCreditChanged) ? {
     ...(invalidatedPAStateReturn ?? incomingStateReturn),
     ...(ohioRetirementCreditChanged ? { ohioRetirementCredit: { ...currentOhioRetirementCredit, sourceFactsConfirmed: null } } : {}),
     ...(incomingStateReturn.ohio2026SchoolSources&&invalidate2026School?{ohio2026SchoolSources:{...incomingStateReturn.ohio2026SchoolSources,sourceFactsConfirmed:null}}:{}),
     ...(nextOrdinaryEmployment && invalidateOrdinaryEmployment ? { ohio2026OrdinaryEmployment: { ...nextOrdinaryEmployment, confirmation: undefined } } : {}),
+    ...(nextOhioRetirement && invalidateOhioRetirement ? { ohio2026Retirement: { ...nextOhioRetirement, confirmation: undefined } } : {}),
     ...(currentOhioHeader&&invalidateHeader?{ohioReturnHeaderSources:{...currentOhioHeader,sourceFactsConfirmed:null}}:{}),
     ...(incomingStateReturn.ohioResidency && (ohioResidencyChanged||invalidateBusiness||invalidateResidentCredit) ? { ohioResidency: { ...incomingStateReturn.ohioResidency, sourceFactsConfirmed: null,...(currentOhioBusiness&&invalidateBusiness?{businessSources:invalidateOhioBusiness(currentOhioBusiness)}:{}),...(currentOhioResidentCredit&&invalidateResidentCredit?{residentCreditSources:invalidateOhioResidentCredit(currentOhioResidentCredit)}:{}) } } : {}),
     ...(incomingStateReturn.ohioPayments && ohioPaymentsChanged ? { ohioPayments: { ...incomingStateReturn.ohioPayments, sourceFactsConfirmed: null } } : {}),
@@ -3505,6 +3513,7 @@ export function updateSectionData(
           ...(ohioStateReturn.ohioPayments ? {ohioPayments:{...ohioStateReturn.ohioPayments,sourceFactsConfirmed:null}} : {}),
           ...(ohioStateReturn.ohio2026SchoolSources?{ohio2026SchoolSources:{...ohioStateReturn.ohio2026SchoolSources,sourceFactsConfirmed:null}}:{}),
           ...(ohioStateReturn.ohio2026OrdinaryEmployment?.confirmation ? { ohio2026OrdinaryEmployment: { ...ohioStateReturn.ohio2026OrdinaryEmployment, confirmation: undefined } } : {}),
+          ...(ohioStateReturn.ohio2026Retirement?.confirmation ? { ohio2026Retirement: { ...ohioStateReturn.ohio2026Retirement, confirmation: undefined } } : {}),
           ...(ohioStateReturn.ohioSchoolDistrict ? {ohioSchoolDistrict:{...ohioStateReturn.ohioSchoolDistrict,sourceFactsConfirmed:null}} : {}),
           ...(ohioStateReturn.ohioReturnHeaderSources ? {ohioReturnHeaderSources:{...ohioStateReturn.ohioReturnHeaderSources,sourceFactsConfirmed:null}} : {}),
           ...(ohioStateReturn.paMarriedOrdinarySources ? {paMarriedOrdinarySources:{...ohioStateReturn.paMarriedOrdinarySources,sourceFactsConfirmed:null}} : {}),

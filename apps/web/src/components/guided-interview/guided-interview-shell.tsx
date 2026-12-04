@@ -123,6 +123,8 @@ import { SectionPayments } from "./section-payments";
 import { SectionReview } from "./section-review";
 import { SeniorRetireePaperSourceDetails } from "./senior-retiree-paper-source-details";
 import { OhioSeniorRetireeDistrictDetails } from "./ohio-senior-retiree-district-details";
+import { Ohio2026RetireeEstimate } from "./ohio-2026-retiree-estimate";
+import { hasGuidedOhio2026Retirement } from "@/lib/guided-ohio-2026-retirement";
 import { hasGuidedSingleSeniorRetiree } from "@/lib/guided-single-senior-retiree";
 import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-source-details";
 import { PACommuterEstimate } from "./pa-commuter-estimate";
@@ -853,6 +855,11 @@ function SectionContent({
           currentWorkspaceId={workspace.storageMode === "local-browser" ? workspace.id : undefined}
           commuterEstimate={state.segmentation.stateCode === "PA" && state.taxYear === 2026 && state.segmentation.filingStatus === "single" ?
             <PACommuterEstimate state={state} hasAnnualDocuments={workspace.documents.length > 0} onChange={data => onStateChange(updateSectionData(state, "state-return", data))} /> : undefined}
+          retireeEstimate={hasGuidedOhio2026Retirement(state) &&
+            (workspace.returnSummary.targetTaxYear == null || workspace.returnSummary.targetTaxYear === 2026) ?
+            <Ohio2026RetireeEstimate state={state} documents={workspace.documents} cacheId={documentCacheWorkspaceId ?? null}
+              onChange={ohio2026Retirement => onStateChange(updateSectionData(state, "state-return",
+                { ...emptyStateReturnData, ...stateData, ohio2026Retirement }))} /> : undefined}
           retireeSchoolDistrict={state.segmentation.stateCode === "OH" && hasGuidedSingleSeniorRetiree(state) ?
             <OhioSeniorRetireeDistrictDetails state={state} workspace={workspace} cacheWorkspaceId={documentCacheWorkspaceId ?? null}
               onChange={ohioSeniorRetireeDistrict => onStateChange(updateSectionData(state, "state-return",

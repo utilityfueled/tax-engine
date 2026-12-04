@@ -89,6 +89,7 @@ describe("public scenario and output capability disclosure", () => {
     expect(ohio[4]).toContain("ordinary wage-only single or joint returns for adults under 65 outside Ohio taxing school districts");
     expect(ohio[4]).toContain("Save the records in your private draft.");
     expect(ohio[4]).toContain("Eligible single full-year residents with one W-2 can review an Ohio income tax estimate after year end once they confirm their residency and Ohio tax account records.");
+    expect(ohio[4]).toContain("Eligible single full-year residents age 65 or older can also review a completed-year estimate for one employer pension and Social Security if Ohio withholding covers the tax and they did not live in a taxing school district.");
     expect(ohio[4]).toContain("full return calculation and PDFs unavailable");
     expect(html).toContain(`<td>${ohio[4]}</td><td>Unavailable</td>`);
   });

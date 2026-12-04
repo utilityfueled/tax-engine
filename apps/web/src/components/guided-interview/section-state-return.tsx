@@ -161,6 +161,7 @@ export function SectionStateReturn({
   currentWorkspaceId,
   commuterEstimate,
   retireeSchoolDistrict,
+  retireeEstimate,
   data,
   guidedPreview,
   onDataChange,
@@ -176,6 +177,7 @@ export function SectionStateReturn({
   currentWorkspaceId?: string;
   commuterEstimate?: React.ReactNode;
   retireeSchoolDistrict?: React.ReactNode;
+  retireeEstimate?: React.ReactNode;
   originalInput?: TaxYearInput | null;
   ordinaryOriginalInput?: TaxYearInput | null;
   primaryName?: import('@/lib/guided-pa-ordinary-return-facts').GuidedPAPrimaryName;
@@ -299,6 +301,7 @@ export function SectionStateReturn({
             reviewOrdinaryAllocations={current.ohio2026OrdinaryEmployment !== undefined}
             onChange={ohioResidency => onDataChange({...current, ohioResidency})} />
           {retireeSchoolDistrict}
+          {retireeEstimate}
           {(!retireeSchoolDistrict || current.ohioPayments) && <OhioPaymentDetails originalInput={originalInput ?? null} taxYear={taxYear} data={current.ohioPayments}
             onChange={ohioPayments => onDataChange({...current, ohioPayments})} />}
           {taxYear === 2026 && (current.ohioResidency?.schoolDistrictStatus === 'no_ohio_taxing_district_residency' || current.ohio2026OrdinaryEmployment) &&
