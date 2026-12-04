@@ -59,7 +59,7 @@ export function calculateRefundableChildEic(input: {
     claimantInput: { taxpayer, standardDeductionFacts: input.standardDeductionFacts, eic: { claimantEligibility } },
     disallowanceInput: { taxpayer, sources: disallowanceSources, qualifyingChildPresent: true } },
     year === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS);
-  const eicOnlyEstimate = year === 2026 && !joint && input.allowZeroActc && actc.isZero();
+  const eicOnlyEstimate = year === 2026 && input.allowZeroActc && actc.isZero();
   if (!eic.credit.gt(0) || (!actc.gt(0) && !eicOnlyEstimate)) {
     throw new Error(eic.disqualificationReason ?? "Review eligibility for both refundable credits.");
   }

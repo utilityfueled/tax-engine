@@ -75,3 +75,21 @@ lines:
       original-return election. Final 2026 Schedule 3-A and annual instructions are pending.
     irsRef: "https://www.irs.gov/pub/irs-prior/p596--2025.pdf; https://www.irs.gov/pub/irs-pdf/p1040.pdf; https://www.irs.gov/pub/irs-pdf/f1040s8.pdf; https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf"
     testRef: "tests/apps/web/joint-ordinary-wage-paper.test.ts::reopens the one-earner joint return with earned income and additional child credits"
+  - line: "2026 joint experimental estimate, Form 1040 lines 15, 16, 19, 24c, 27a, 28 and 32a–35a"
+    description: "One spouse has one W-2, the other has no income, and one qualifying child generates EIC while the full CTC offsets regular tax."
+    formula: |
+      Keep the one-earner W-2 and documented no-income spouse, both spouse eligibility and
+      history records, the qualifying child, citizenship, and annual benefit election.
+      With $55,000 wages and AGI, subtract the $32,200 joint standard deduction under Rev. Proc. 2025-32 section 4.14.
+      The final 2026 Publication 1040 joint tax-table row [22800,22850) gives $2,283. Apply the
+      full $2,200 CTC under section 4.05 for $83 of tax and $0 ACTC. The final Publication 596
+      one-child joint EIC row [55000,55050) gives $613. With $1,000 withholding, carry EIC
+      through the draft Schedule 3-A settlement for total payments of $1,613 and overpayment of $1,530.
+      This estimate requires positive EIC and no unused CTC. Preserve the annual reconciliation
+      and existing 2025, private-paper, and public filing boundaries.
+    irsRef: "https://www.irs.gov/publications/p1040; https://www.irs.gov/publications/p596; https://www.irs.gov/irb/2025-45_IRB"
+    testRef: "tests/engine/forms/ordinary-family-child.test.ts::admits positive EIC with fully used CTC only for the 2026 joint estimate"
+  - line: "2026 joint experimental estimate display, Form 1040 lines 19, 27a and 34"
+    description: "Show the separate credits and overpayment after confirming and reopening the joint estimate."
+    formula: "Display nonrefundable CTC and refundable EIC. Omit zero ACTC and keep filing-copy output unavailable."
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reopens the joint one-earner estimate when the child tax credit is fully used"

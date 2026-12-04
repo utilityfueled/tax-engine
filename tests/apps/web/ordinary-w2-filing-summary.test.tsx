@@ -14,6 +14,7 @@ import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
+import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundable";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
 const original: WorkspaceDocumentRecord = {
@@ -210,6 +211,48 @@ it("shows the head-of-household estimate when the child tax credit is fully used
     expect(summary.body.textContent).not.toContain("Additional child tax credit");
     expect(summary.querySelector("details")).toBeNull();
     expect(render(true).body.textContent).not.toContain("$1259");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("reopens the joint one-earner estimate when the child tax credit is fully used", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2027-03-02T17:00:00Z"));
+    const { state, family } = refundableJointInterview(2026, "primary");
+    Object.assign(state.sectionData["income-w2"]!.entries[0], {
+      wages: "55000", federalWithheld: "1000", socialSecurityWages: "55000", socialSecurityWithheld: "3410",
+      medicareWages: "55000", medicareWithheld: "797.50",
+    });
+    const workspace = ensureWorkspace(localStorage, "joint-one-earner-eic-only-estimate");
+    workspace.returnSummary.targetTaxYear = 2026;
+    state.federalOrdinaryPaperDraft = family;
+    const panel = await mountGuidedPanel(<FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
+      onStateChange={next => { expect(saveGuidedFlowState(localStorage, workspace.id, next)).toBe(true); }} />);
+    try {
+      await panel.click("Confirm federal estimate details");
+      expect(panel.container.querySelector("[role=alert]")?.textContent).toBeUndefined();
+    } finally {
+      await panel.dispose();
+    }
+    const reopened = loadGuidedFlowState(localStorage, workspace.id)!;
+    const render = (privatePaperRehearsal = false) => new DOMParser().parseFromString(renderToStaticMarkup(
+      <OrdinaryW2FilingSummary state={reopened} workspace={workspace} privatePaperRehearsal={privatePaperRehearsal} />,
+    ), "text/html");
+    const summary = render().querySelector('[aria-label="Federal Form 1040 estimate"]');
+    expect(summary).not.toBeNull();
+    const values = Object.fromEntries([...summary!.querySelectorAll("dt")].map(
+      term => [term.textContent, term.nextElementSibling?.textContent],
+    ));
+    expect(values).toMatchObject({
+      "Nonrefundable child tax credit · Schedule 8812 and line 19": "$2200",
+      "Earned income credit (refundable) · line 27a": "$613",
+      "Overpayment · line 34": "$1530",
+    });
+    expect(summary?.textContent).not.toContain("Additional child tax credit");
+    expect(summary?.querySelector("details")).toBeNull();
+    expect(render(true).body.textContent).not.toContain("$1530");
   } finally {
     vi.useRealTimers();
   }

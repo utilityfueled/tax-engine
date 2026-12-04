@@ -159,8 +159,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
-  const refundableFamily = Boolean((summary.headHousehold || summary.jointChild) && lines?.["28"] && lines["28"] !== "0");
-  const eicWithFullCtc = experimentalEstimate && summary.headHousehold
+  const childHousehold = summary.headHousehold || summary.jointChild;
+  const refundableFamily = Boolean(childHousehold && lines?.["28"] && lines["28"] !== "0");
+  const eicWithFullCtc = experimentalEstimate && childHousehold
     && Boolean(lines?.["27a"] && lines["27a"] !== "0" && lines["28"] === "0");
   const showEarnedIncomeCredit = summary.childlessEic || refundableFamily || eicWithFullCtc;
   const ira = summary.pension && state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;

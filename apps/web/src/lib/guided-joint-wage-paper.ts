@@ -315,7 +315,7 @@ export function calculateGuidedJointReturn(
   if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough, reviewMode).form1040;
   if (workpaper && typeof workpaper === "object" && "secondChildRecord" in workpaper) return calculateJointTwoChildForm1040(sources, workpaper, observedThrough).form1040;
   return workpaper && typeof workpaper === "object" && "childRecord" in workpaper
-    ? calculateJointFamilyForm1040(sources, workpaper, observedThrough).form1040
+    ? calculateJointFamilyForm1040(sources, workpaper, observedThrough, reviewMode).form1040
     : calculateJointOrdinaryWageForm1040(sources, workpaper, observedThrough);
 }
 

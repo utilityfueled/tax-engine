@@ -1,6 +1,7 @@
 /** Specs: spec/federal/form-1040-ordinary-family-child.yaml. */
 import { expect, it } from "vitest";
-import { calculateJointOrdinaryWageForm1040, calculateJointFamilyForm1040, digestJointFamilySources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
+import Decimal from "decimal.js";
+import { calculateJointOrdinaryWageForm1040, calculateJointFamilyForm1040, digestJointFamilySources, digestRefundableJointFamilySources } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 
 function household(taxYear: 2025 | 2026, wages = "70000") {
   const child = { firstName: "Avery", lastName: "Example", ssn: "345-67-8910", dateOfBirth: "2017-04-07", relationship: "child",
@@ -45,4 +46,83 @@ it("requires a current qualifying child and excludes possible EIC", () => {
   }
   const below = household(2025, "57553");
   expect(() => calculateJointFamilyForm1040(below.sources, below.work, "2026-12-02")).toThrow(/EIC/);
+});
+
+const reviewedOn = "2026-12-02";
+
+function refundableHousehold(year: 2025 | 2026, wages = "55000") {
+  const { sources, work } = household(year, wages);
+  const { taxpayer, w2s } = sources;
+  taxpayer.dependents[0].monthsLivedWithYou = 9;
+  Object.assign(w2s[0], {
+    federalWithheld: "1000",
+    socialSecurityWithheld: new Decimal(wages).times("0.062").toFixed(2),
+    medicareWithheld: new Decimal(wages).times("0.0145").toFixed(2),
+  });
+  const refundableChild = {
+    claimantEligibility: {
+      sourceTaxYear: year, sourceReference: "Both spouses' eligibility records", sourceFactsConfirmed: true,
+      primaryNonresidentAlienDuringYear: false, primaryQualifyingChildOfAnotherTaxpayer: false,
+      spouseNonresidentAlienDuringYear: false, spouseQualifyingChildOfAnotherTaxpayer: false,
+    },
+    disallowanceSources: {
+      sourceTaxYear: year, sourceReference: "Complete IRS history", sourceFactsConfirmed: true,
+      claimStatus: "preparing", preparationAsOfDate: reviewedOn, reviewedThroughDate: reviewedOn,
+      filers: (["primary", "spouse"] as const).map(owner => {
+        const { firstName, lastName, ssn } = taxpayer[owner];
+        return { owner, originalTaxpayer: { firstName, lastName, ssn }, sourceReference: `IRS record for ${owner}`,
+          sourceFactsConfirmed: true, allHistoryIncluded: true, denials: [], laterAllowances: [] };
+      }),
+    },
+    answers: {
+      incomeSourceReference: "Wage and financial records", residenceReference: "Custody and school records",
+      continuousUsStayFrom: `${year}-01-01`, continuousUsStayThrough: `${year}-09-30`, residenceMonths: "9",
+      continuousOnlyUsStayConfirmed: true, unmarriedLivingChildConfirmed: true, childTimelySsnConfirmed: true,
+      onlyChildAndSoleClaimantConfirmed: true, noInvestmentIncomeConfirmed: true, noForeignIncomeOrForm2555Confirmed: true,
+      ordinaryEligibleWagesOnlyConfirmed: true,
+      ...(year === 2026 ? { originalReturnConfirmed: true, receiveBenefitConfirmed: true, usCitizenConfirmed: true, spouseUsCitizenConfirmed: true } : {}),
+    },
+  };
+  const canonical = { ...sources, refundableChild };
+  const { ordinaryWagesAndChildCreditOnly: _ordinary, coveredCredits: _zero, ...originals } = work;
+  const workpaper = { ...originals, noIncomeSpouse: "spouse", onlyWagesAndRefundableFamilyCreditsConfirmed: true,
+    canonicalInputSha256: digestRefundableJointFamilySources(canonical) };
+  return { sources: canonical, workpaper };
+}
+
+it("admits positive EIC with fully used CTC only for the 2026 joint estimate", () => {
+  const { sources, workpaper } = refundableHousehold(2026);
+  const taxableIncome = new Decimal("55000").minus("32200");
+  const tax = new Decimal("2283");
+  const ctc = new Decimal("2200");
+  const eic = new Decimal("613");
+  const withholding = new Decimal("1000");
+  const assessed = tax.minus(ctc);
+  const payments = withholding.plus(eic);
+  const overpayment = payments.minus(assessed);
+  expect(calculateJointFamilyForm1040(sources, workpaper, reviewedOn, "estimate").form1040.lines).toMatchObject({
+    "12e": "32200", "15": taxableIncome.toFixed(), "16": tax.toFixed(), "19": ctc.toFixed(), "24c": assessed.toFixed(),
+    "25a": withholding.toFixed(), "27a": eic.toFixed(), "28": "0", "32a": eic.toFixed(), "32b": "0", "32c": eic.toFixed(),
+    "33": payments.toFixed(), "34": overpayment.toFixed(), "35a": overpayment.toFixed(),
+  });
+  expect(() => calculateJointFamilyForm1040(sources, workpaper, reviewedOn)).toThrow(/both refundable credits/);
+
+  const prior = refundableHousehold(2025);
+  expect(() => calculateJointFamilyForm1040(prior.sources, prior.workpaper, reviewedOn, "estimate")).toThrow(/both refundable credits/);
+  const zeroEic = refundableHousehold(2026, "58863");
+  expect(() => calculateJointFamilyForm1040(zeroEic.sources, zeroEic.workpaper, reviewedOn, "estimate")).toThrow();
+  const unusedCtc = refundableHousehold(2026, "2000");
+  expect(() => calculateJointFamilyForm1040(unusedCtc.sources, unusedCtc.workpaper, reviewedOn, "estimate")).toThrow(/both refundable credits/);
+  expect(() => calculateJointFamilyForm1040(sources, { ...workpaper, noIncomeSpouse: "primary" }, reviewedOn, "estimate")).toThrow(/spouse who had no income/);
+
+  const unsupported = {
+    ...sources,
+    refundableChild: {
+      ...sources.refundableChild,
+      claimantEligibility: { ...sources.refundableChild.claimantEligibility, spouseQualifyingChildOfAnotherTaxpayer: true },
+    },
+  };
+  expect(() => calculateJointFamilyForm1040(unsupported, {
+    ...workpaper, canonicalInputSha256: digestRefundableJointFamilySources(unsupported),
+  }, reviewedOn, "estimate")).toThrow();
 });
