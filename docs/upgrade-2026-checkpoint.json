@@ -1,6 +1,7 @@
 {
   "resume": {
     "latestQualificationWork": "activeContinuation.dec03LatestQualificationWork",
+    "paOrdinaryNonresidentBrowserEvidence": "activeContinuation.dec03PaOrdinaryNonresidentBrowser",
     "commonReturnEvidence": "activeContinuation.dec03IntegratedFamilies",
     "jointWageDividendPaperEvidence": "activeContinuation.dec03JointWageDividendPaper",
     "singleDividendAttachmentEvidence": "activeContinuation.dec03SingleDividendAttachments",
@@ -508,6 +509,17 @@
     ]
   },
   "activeContinuation": {
+    "dec03PaOrdinaryNonresidentBrowser": {
+      "source": "dd33ec8ab3754a268cc964250d75a834d0fd516b",
+      "platform": "Optimized self-host Chromium, isolated synthetic April 10, 2026 browser date, 2025 return.",
+      "scope": "Seeded household, payroll, state account and payment-plan facts. Used actual original file upload, the PA and federal source confirmations, separate payment election, print confirmation, actual download and saved re-open.",
+      "result": "Only nonresident selected, district 99999, $56,010 PA wages, $1,720 tax, $1,690 withholding and $30 due. Both copies of the two-page PA-40 and attached original W-2 match before and after reopening.",
+      "stockResult": "Same fact pattern completed without the private print panel; protected blank returned 404.",
+      "receipt": ".local/upgrade-evidence/dec03-pa-single-nonresident-browser/private.json",
+      "receiptSha256": "665454cbc3d63886b88371d60a9fa43f7b7ee550393230b0b07776c77d776eaa",
+      "stockReceipt": ".local/upgrade-evidence/dec03-pa-single-nonresident-browser/stock.json",
+      "sourceAuthority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"
+    },
     "dec03LatestQualificationWork": {
       "appDisclosureCommit": "d97eba5ca",
       "runnerCommit": "c42b6527606d2564f354334d09c46e89eb142a61",

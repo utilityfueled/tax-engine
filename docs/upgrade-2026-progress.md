@@ -15,6 +15,7 @@ the latest application revision, exact-source runs and open dependencies. The
 
 ## Evidence by taxpayer and distribution
 
+- A 2025 Pennsylvania full-year nonresident with one dual-state W-2 downloaded and reopened the private PA-40 on `dd33ec8ab` through optimized self-host Chromium. The two copies matched, including the original W-2. The PA-40 printed $56,010 of Pennsylvania wages, $1,720 tax, $1,690 withheld and $30 due. The run seeded fictional household and account facts, then exercised actual upload, confirmations, separate-payment choice and reopening. Stock held the protected output.
 - On `91f0158e5`, the native ARM64 release image exported and independently imported into a fresh Podman store. The 476,780,544-byte archive, image identity and imported configuration matched. The stock app and PostgreSQL were healthy, all three protected routes returned HTTP 404, and the guest and import scratch were removed.
 - The Advanced 2026 Form 1040 summary labels its amounts as an estimate. Signing and attachment guidance stays in a closed section for use after approval. On `dd33ec8ab`, all 60 focused tests, web types and 11,493 spec references passed.
 - The joint wage-and-dividend estimate is now described on Help and Tax Year Support. On `d97eba5ca`, 25 focused checks and all 11,488 spec references passed. The pages explain that the dated estimate uses two original records and the standard deduction. Public 2026 calculation, review PDFs and filing stay gated outside the supported estimates.
