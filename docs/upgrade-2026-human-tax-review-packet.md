@@ -1,17 +1,17 @@
 # Human tax review packet for the 2026 upgrade
 
-A qualified, independent tax professional needs to check the tax methods and their
-expected results before any scenario can be approved for filing. No CPA, enrolled
-agent or tax attorney has been selected. Human review is **unassigned and pending**;
-it has not been waived. This packet prepares that work. It records no professional
-opinion, signed approval or permission to enable filing.
+A qualified, independent tax professional needs to check the methods and
+expected results for the experimental estimates. No CPA, enrolled agent or tax
+attorney has been selected. Human review is **unassigned and pending**. Official
+filing and publisher approval are deferred. The private paper examples below
+serve as test evidence for the amounts and their placement on the forms.
 
 The project owner is being asked to engage the appropriate reviewer, not to choose
 tax formulas. The questions below belong with that reviewer. Passing tests, an
 agent's source research, a code review, a populated checklist or a correctly drawn
 PDF cannot substitute for the required human work.
 
-## What the reviewer would approve
+## Cases for independent review
 
 ### Single wage earner with the standard deduction
 
@@ -59,12 +59,27 @@ records the exact self-host and isolated hosted browser specimens.
 
 For the single 2026 Marketplace enrollee, use the corrected hosted evidence
 and the original Form 1095-A under `.local/upgrade-evidence/dec03-2026-marketplace-original/`.
+The protected Preview save, reopen and original hashes are recorded in the
+[checkpoint](upgrade-2026-checkpoint.json) under `dec04MarketplaceProtectedEstimate`.
 Check the Marketplace identifier, the annual versus monthly entry decision,
 the poverty guideline and applicable figure, and the full repayment against
 the final Form 8962 and instructions when published. Derive the Form 1040
 settlement from the original W-2 and review whether the Marketplace statement
 belongs among the taxpayer's records or the filing attachments. [2026 Form 1095-A](https://www.irs.gov/pub/irs-pdf/f1095a.pdf) ·
 [Draft 2026 Form 8962 instructions](https://www.irs.gov/pub/irs-dft/i8962--dft.pdf).
+
+For the single 2026 worker using the standard deduction and one qualified
+student loan, start with the $35,000 W-2, $2,000 federal withholding, $1,200
+reported interest and $200 of excluded employer assistance in
+`.local/upgrade-evidence/dec04-student-loan-preview/`. Independently determine
+the eligible interest, the deduction after any phaseout, the Form 1040 tax
+table row and the resulting overpayment. Check how Copy B Box 2 affects the
+interest records and what evidence is needed to exclude overlapping benefits.
+Then compare the result with the saved and reopened estimate on protected
+Preview and optimized self-host, including the hold after removal of the
+confirmed original. [2026 Form 1098-E](https://www.irs.gov/pub/irs-pdf/f1098e.pdf) ·
+[IRS student loan interest guidance](https://www.irs.gov/taxtopics/tc456) ·
+[2026 IRS Tax Table](https://www.irs.gov/publications/p1040).
 
 For the single senior with a fully taxable employer pension and Social
 Security, independently reconcile both original statements, the whole-dollar
