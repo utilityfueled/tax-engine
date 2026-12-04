@@ -42,6 +42,17 @@ for Preview. Confirming that Sentry received the matching artifact bundle or
 resolved a synthetic stack frame still requires an authenticated Sentry
 view. [Sentry debug evidence](https://docs.sentry.io/api/events/get-debug-information-related-to-source-maps-for-a-given-event/)
 
+On `b61d5c0ad`, the standard guided review asks users to confirm federal
+estimate details and identify the original W-2 as a saved PDF or a separate
+paper copy. Its confirmation tells users to keep the W-2 with their records.
+The local optimized browser saved and reopened the $23 estimate with the
+filing-copy gates closed. Private due, refund, zero-balance and encrypted
+recovery cases passed, as did the 2025 and 2026 educator interviews.
+The protected Preview on this revision confirmed the new wording in the
+ordinary upload and review flow. The reopened estimate and uploaded W-2
+matched the original figures and bytes. Both filing-copy blank routes stayed
+closed. The synthetic return was removed and the account signed out.
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |

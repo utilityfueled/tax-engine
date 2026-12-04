@@ -38,7 +38,7 @@
     "focusedTestTimingEvidence": "activeContinuation.dec03ReleaseTimingCases",
     "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "jointWageDividend2026EstimateEvidence": "activeContinuation.dec03JointWageDividend2026Estimate",
-    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04SignedInExperimentalEstimate.protectedPreview",
+    "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04GuidedEstimateDetails.protectedPreview",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -513,6 +513,24 @@
     ]
   },
   "activeContinuation": {
+    "dec04GuidedEstimateDetails": {
+      "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
+      "result": "The standard 2026 review calls the section Federal estimate details. It asks which original W-2 Copy B format the taxpayer used, tells them to keep their original with their records, and reports confirmation without directing them to attach the W-2 or sign a printed return. The private rehearsal still uses its paper-source controls. Saved facts and calculation gates use the same values.",
+      "checks": "28 focused tests and web typecheck passed, plus scoped lint with zero errors and two existing warnings. The focused guided test reproduced the old paper label before the fix. Both educator browser cases and the private due, refund, zero and recovery controls passed with the final optimized build.",
+      "receiptDirectory": ".local/upgrade-evidence/dec04-guided-estimate-details/final/",
+      "stockSha256": "de304a15f7641ac1d89b01b305e22be37989d34d50577e7485eb91b096cc2714",
+      "privateSha256": "e3f4cc3687b60fe17359694c9457099b13be9a5ed5deb5602354449c845dfc9f",
+      "educatorSha256": "2297a91c1459836daa7de764e93716e0f72bf70d45c853ba32ad7cffb802b759",
+      "protectedPreview": {
+        "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
+        "deploymentId": "dpl_4LK2GCM8hEpSxcb1pgrgfmy2SzjC",
+        "receiptDirectory": ".local/upgrade-evidence/dec04-guided-estimate-details/fresh-preview/",
+        "targetSha256": "5e04174b83e34768408897bcad03a70e7ab15e342f2e25a00ee97dc02584f139",
+        "protectionSha256": "7934181caadef4f0d8a76d0702b86bf185ba12a2e40aa53edbd06737b92a3760",
+        "browserSha256": "76b9b760d8f4774bc2d73a0b93c508f4bc40ca5c440fb74c73e2eeb0cade4af6",
+        "result": "A signed-in synthetic user uploaded the original W-2 and confirmed the new estimate details without filing instructions. The reopened estimate had $35,000 wages, $2,000 withheld, $2,023 tax and $23 due. The original W-2 digest matched. Both filing-copy blank routes returned 404. The return was removed and the account signed out after two saves, with no unexpected requests or browser errors. Vercel canceled this revision's automatic production build."
+      }
+    },
     "dec04PreviewSourceMaps": {
       "source": "c2db481b6c7d34d983e997a2dd037db5e377e4fd",
       "deploymentId": "dpl_8jDx3xh7F41Az9hxNVoBSDYxotHA",
