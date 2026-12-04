@@ -1249,7 +1249,17 @@
       "printedReceiptSha256": "8c2fac89884432554b2f62702e64355a8dbf34fbe4b5466bb1c4379469de8614",
       "tests": "Browser held a one-cent mismatch and downloaded matching original bytes after reopen. Voluntary guard and Guided remittance passed 65 and 25 focused tests respectively. Web types and all 28 retirement spec references passed.",
       "paperTests": "Chromium prepared and reopened the private PA-40 and identical original Copy B, with $100 withholding, $100 refund and $0 due. 74 isolated and 31 root integration tests passed along with web types and five spec references.",
-      "open": "Signed-in hosted rehearsal and public qualification."
+      "localHosted": {
+        "source": "683c1025c3ba7dbba4674185dc92c9284a118260",
+        "applicationMatches": "777ae51a5eb3498c676f81b4fdb6d8154efe075b",
+        "receiptDirectory": ".local/upgrade-evidence/dec04-pa-retiree-refund-hosted-current/",
+        "manifestSha256": "e2d05c8524affc271a5fb4c69ea9cb3d2f8c2d0a9ab396185899f0b497ffa457",
+        "browserReceiptSha256": "9ffd754992fd8bf439a4660108ac8d62ff6ca63bd59fb7a2558e9ac2f938c8e9",
+        "printedReceiptSha256": "8d0acd443ffc658c93c69f66edacf864e63e10429df6cc85eba73e620d4e2895",
+        "cleanupSha256": "fdaca8f39eef38ab86074e894f71ce834bfad00b0b2ae3cae67a07b404c93cf8",
+        "result": "Signed-in local TLS/PostgreSQL in optimized Chromium held the one-cent mismatch and accepted the matched original. Actual two-page PA-40s before and after reopen showed zero taxable income, $100 withholding and refund, and zero due. Both downloaded 1099-R Copy Bs matched the source byte for byte. Stock, anonymous, other-owner and signed-out filing-copy gates held. Only a local synthetic entitlement was seeded. The private workspace was deleted and the owned database, server, credentials and build cache were removed."
+      },
+      "open": "Deployed private hosted rehearsal and public qualification."
     },
     "dec03FederalRetirementPreviews": {
       "pensionAndSocialSecuritySource": "b03afa65e22bffc269069e150647e48b85fa20bc",
