@@ -35,9 +35,9 @@ for (const year of [2025, 2026] as const) test.describe(String(year), () => {
     await page.reload();
     await enterClassroomReceipt(page, year);
     await page.getByRole("button", { name: "Review & Summary", exact: true }).click();
-    await confirmTeacherPaperSources(page);
+    await confirmTeacherPaperSources(page, year);
     await page.reload();
-    await expect(page.getByText(/Federal paper sources confirmed/)).toBeVisible();
+    await expect(page.getByText(year === 2026 ? /Federal estimate details confirmed/ : /Federal paper sources confirmed/)).toBeVisible();
     const reopened: GuidedFlowState = await page.evaluate(id => JSON.parse(localStorage.getItem("tax-engine.guided-flow-state.v1:" + id) ?? "null"), id);
     const inputs = prepareGuidedFederalEducatorPaperReturn(reopened);
     if (!inputs) throw new Error("The reopened teacher originals could not be reconciled");

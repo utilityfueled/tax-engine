@@ -53,13 +53,16 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const marketplaceProof = state.taxYear === 2026 && state.federalOrdinaryPaperDraft?.confirmation
     ? state.federalOrdinaryPaperDraft.marketplaceAttachment : undefined;
   const marketplaceVerified = useVerifiedMarketplaceOriginal(cacheWorkspaceId, marketplaceProof);
+  const annualHold = state.taxYear === 2026;
+  const experimentalEstimate = annualHold && !privatePaperRehearsal;
+  const reviewDetails = experimentalEstimate ? "federal estimate details" : "federal paper return details";
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
     const joint = hasHouseholdWagePaperFacts(state);
     if (joint || hasTwoEmployerPaperFacts(state)) {
       const inputs = joint ? prepareGuidedJointWageReturn(state) : prepareGuidedTwoEmployerPaperReturn(state);
       if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper)) {
-        return { message: hasJointQualifiedDividendPaperFacts(state) ? "Confirm the original W-2 and Form 1099-DIV for both spouses." : hasJointBankInterestPaperFacts(state) ? "Confirm each employee W-2, the named savings interest recipient, and both spouses’ filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : "Confirm both employers’ W-2 originals and the federal paper return details in the guided interview." };
+        return { message: hasJointQualifiedDividendPaperFacts(state) ? "Confirm the original W-2 and Form 1099-DIV for both spouses." : hasJointBankInterestPaperFacts(state) ? "Confirm each employee W-2, the named savings interest recipient, and both spouses’ filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : `Confirm both employers’ W-2 originals and the ${reviewDetails} in the guided interview.` };
       }
       try {
         const result = (joint ? calculateGuidedJointReturn : calculateTwoOrdinaryW2Form1040)(inputs.sources, inputs.workpaper, currentLocalCivilDate());
@@ -68,7 +71,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
         const attachDividend = Boolean(jointDividend && new Decimal(jointDividend.federalWithheld).gt(0));
         return { result, tuition,americanOpportunity:tuition, jointDividend: Boolean(jointDividend), attachDividend, jointChild: state.segmentation.filingStatus === "mfj" && "childRecord" in inputs.workpaper, scheduleB: !joint && "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree), jointScheduleB: joint && "scheduleBPartThree" in inputs.sources && Boolean(inputs.sources.scheduleBPartThree), daycare: "dependentCare" in inputs.sources, joint: state.segmentation.filingStatus === "mfj", headHousehold: state.segmentation.filingStatus === "hoh", two: true, delivery: inputs.paper.originalW2s.some(w2 => w2.copyBDelivery === "separate-paper") ? "separate-paper" : "uploaded-original" };
       } catch {
-        return { message: "Review the original W-2 statements and the federal paper return details." };
+        return { message: `Review the original W-2 statements and the ${reviewDetails}.` };
       }
     }
     const hsa = hasGuidedEmployerHsa(state);
@@ -94,7 +97,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (!inputs && marketplace) return {message:"Confirm the original W-2, full-year Marketplace statement and twelve months of coverage before preparing Form 8962."};
     if (!inputs && tuition) return { message: "Confirm your original W-2, school Form 1098-T and payment ledger for the education credit." };
     if (!inputs && pension) return { message: "Confirm the original W-2, Form 1099-R and retirement account records in the guided interview." };
-    if (!inputs && homeowner) return { message: "Review your Form 1098 and itemized deductions. Confirm sole ownership and assessment, payment with your own funds, and the original W-2 payroll amounts in federal paper return details." };
+    if (!inputs && homeowner) return { message: `Review your Form 1098 and itemized deductions. Confirm sole ownership and assessment, payment with your own funds, and the original W-2 payroll amounts in ${reviewDetails}.` };
     if (!inputs && cashGift) return { message: "Confirm the cash payment, donor, qualifying recipient and W-2 before preparing the return." };
     if (!inputs && stockSale) return { message: "Check the original W-2, Form 1099-B and direct reporting answers for Schedule D." };
     if (!inputs && senior) return { message: "Confirm your age, Social Security and income records to prepare the enhanced senior deduction." };
@@ -106,9 +109,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
         ? `The ${year} credit requires distribution records through April 14, ${year + 1}. Confirm the records on or after April 15, ${year + 1}.`
         : "Confirm your W-2, employer plan, distribution records and retirement savings credit eligibility in the guided interview." };
     }
-    if (!inputs) return { message: retirement ? "Confirm your original W-2, SSA-1099 and any senior deduction records." : business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? "Confirm your W-2, government Form 1099-G and federal paper return details in the guided interview." : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? "Confirm your W-2, bank Form 1099-INT and federal paper return details in the guided interview." : educator
-      ? "Confirm your W-2, educator worksheet and federal paper return details in the guided interview."
-      : "Confirm your W-2 and federal paper return details in the guided interview." };
+    if (!inputs) return { message: retirement ? "Confirm your original W-2, SSA-1099 and any senior deduction records." : business ? "Confirm the original W-2, 1099-NEC and business ledger to prepare your schedules." : loan ? "Confirm your W-2, borrower Form 1098-E and student loan worksheet." : government ? `Confirm your W-2, government Form 1099-G and ${reviewDetails} in the guided interview.` : hasGuidedCombinedInvestmentPaperFacts(state) ? "Confirm your W-2, domestic Form 1099-INT and Form 1099-DIV in the guided interview." : dividend ? "Confirm your W-2, Form 1099-DIV and stock holding details in the guided interview." : bank ? `Confirm your W-2, bank Form 1099-INT and ${reviewDetails} in the guided interview.` : educator
+      ? `Confirm your W-2, educator worksheet and ${reviewDetails} in the guided interview.`
+      : `Confirm your W-2 and ${reviewDetails} in the guided interview.` };
     if (!workspaceMatchesOrdinaryW2Original(workspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
@@ -132,7 +135,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [marketplaceVerified, state, workspace]);
+  }, [marketplaceVerified, reviewDetails, state, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const refundableFamily = Boolean((summary.headHousehold || summary.jointChild) && lines?.["28"] && lines["28"] !== "0");
@@ -143,8 +146,6 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const stockLoss = summary.stockSale && lines?.["7a"]?.startsWith("-");
   const deductionLabel = summary.homeowner ? "Itemized deductions"
     : summary.result?.primaryClaimedAsDependent ? "Dependent standard deduction" : "Standard deduction";
-  const annualHold = state.taxYear === 2026;
-  const experimentalEstimate = annualHold && !privatePaperRehearsal;
   const method = summary.result?.authority.regularTaxMethod;
   const gainsWorksheet = method === "qualified-dividends" ? "Qualified Dividends and Capital Gain Tax Worksheet"
     : method === "schedule-d" ? "Schedule D Tax Worksheet" : undefined;

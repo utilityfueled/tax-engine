@@ -69,11 +69,12 @@ const questions = [
   ["selfPrepared", "Are you preparing this return yourself?"],
 ] as const;
 
-export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCacheWorkspaceId, onStateChange }: {
+export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCacheWorkspaceId, onStateChange, privatePaperRehearsal = false }: {
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
   documentCacheWorkspaceId?: string | null;
   onStateChange: (state: GuidedFlowState) => void;
+  privatePaperRehearsal?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<{ state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cache: string | null } | null>(null);
@@ -98,6 +99,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const supported = canCollectGuidedFederalOrdinaryPaperSources(state);
   if (!draft && !supported) return null;
 
+  const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
+  const sectionTitle = experimentalEstimate ? "Federal estimate details" : "Federal paper return details";
   const marketplaceOriginals = state.taxYear === 2026 && state.sectionData.credits?.premiumTaxCredit
     ? marketplaceStatement2026Documents(workspace) : [];
 
@@ -108,7 +111,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
 
   if (!draft) return (
     <button className="utility-button" type="button" onClick={() => save(emptyGuidedFederalOrdinaryPaperDraft())}>
-      Add federal paper return details
+      {experimentalEstimate ? "Add federal estimate details" : "Add federal paper return details"}
     </button>
   );
 
@@ -156,7 +159,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       if (currentProbe.current !== probe) return;
       save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(marketplaceAttachment && { marketplaceAttachment }), ...(governmentAttachment && { governmentAttachment }), ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }), ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
     } catch (failure) {
-      if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original paper sources and try again.");
+      if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original documents and try again.");
     } finally {
       setRequest(current => current === attempt ? null : current);
     }
@@ -252,7 +255,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       value={draft.dividendHoldingConfirmed ?? null} onChange={dividendHoldingConfirmed => edit({dividendHoldingConfirmed})} />}
   </>;
   return (
-    <section className="guided-form-section" aria-label="Federal paper return details">
+    <section className="guided-form-section" aria-label={sectionTitle}>
       {!(combinedInvestments && (hasFundGain || bankWithholding)) && draft.combinedFundBankRecipientLastFour && <button className="utility-button" type="button"
         onClick={() => edit({combinedFundBankRecipientLastFour:undefined,combinedInvestmentReturnConfirmed:null})}>Clear prior bank statement confirmation</button>}
       {joint && !jointBank && draft.bankCopyDocumentId && <button className="utility-button" type="button"
@@ -260,13 +263,15 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       {draft.coveredStockSale && !hasGuidedCoveredStockSale(state) && <button type="button" className="utility-button" onClick={() => edit({ coveredStockSale: undefined })}>Clear prior stock sale answers</button>}
       {exception && !hasFundGain && <button className="utility-button" type="button"
         onClick={() => edit({capitalDistributionException:undefined,dividendReturnConfirmed:null,combinedFundBankRecipientLastFour:undefined})}>Clear prior fund capital gain answers</button>}
-      <h2>Federal paper return details</h2>
+      <h2>{sectionTitle}</h2>
       <p>Use your completed employee Copy B. These details stay in this browser and in your encrypted backup.</p>
-      {!supported ? <p role="status">The saved paper details are for the single W-2 return path. Review your filing status and income sources to use them.</p> : (
+      {!supported ? <p role="status">{experimentalEstimate
+        ? "Review your filing status and income sources before confirming the saved federal estimate details."
+        : "The saved paper details are for the single W-2 return path. Review your filing status and income sources to use them."}</p> : (
         <fieldset disabled={pending}>
-          <legend>Review the original W-2 and your filing answers</legend>
-          <PaperW2OriginalFields draft={draft} documents={documents} entry={payroll[0]} number={1} edit={edit} />
-          {multiple && <PaperW2OriginalFields draft={draft.secondW2 ?? blankW2Original} documents={documents} entry={payroll[1]} number={2}
+          <legend>{experimentalEstimate ? "Review the original W-2 and your tax answers" : "Review the original W-2 and your filing answers"}</legend>
+          <PaperW2OriginalFields draft={draft} documents={documents} entry={payroll[0]} number={1} edit={edit} experimentalEstimate={experimentalEstimate} />
+          {multiple && <PaperW2OriginalFields draft={draft.secondW2 ?? blankW2Original} documents={documents} entry={payroll[1]} number={2} experimentalEstimate={experimentalEstimate}
             edit={patch => edit({ secondW2: { ...(draft.secondW2 ?? blankW2Original), ...patch, attachment: undefined }, twoEmployersConfirmed: null })} />}
           <div className="guided-form-grid">
             <TextFact label="Your occupation" value={draft.occupation} onChange={occupation => edit({ occupation })} />
@@ -283,7 +288,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               value={draft.workAuthorizedAtFiling} onChange={workAuthorizedAtFiling => edit({ workAuthorizedAtFiling })} />}
             {questions.map(([key, label]) => <BooleanFact key={key} label={label} value={draft[key]} onChange={answer => edit({ [key]: answer, ...(key === "ipPinAssigned" && { ipPinAtPrint: undefined }) })} />)}
             {draft.ipPinAssigned && canChoosePrivatePrimaryIpPin(state) && <BooleanFact
-              label="Will you enter your IRS IP PIN privately when you prepare the federal paper copy?"
+              label={experimentalEstimate ? "Will you enter your IRS IP PIN privately if you file elsewhere?" : "Will you enter your IRS IP PIN privately when you prepare the federal paper copy?"}
               value={draft.ipPinAtPrint ?? null} onChange={value => edit({ ipPinAtPrint: value ?? undefined })} />}
             {state.segmentation.filingStatus === "hoh" ? <HeadHouseholdPaperFields employeeBenefits={Boolean(state.sectionData.credits?.dependentCareBenefits)} year={state.taxYear ?? null} value={draft.household} onChange={household => edit({ household })} /> : joint ? <><JointWagePaperFields dividend={jointDividend} education={hasGuidedAotc(state)} ohio2025={state.taxYear === 2025 && state.segmentation.stateCode === "OH"} planEmployers={canConfirmJointEmployeePlans(state) ? contributors : []} oneW2={payroll.length === 1} primaryName={state.sectionData["personal-info"]?.firstName} spouseName={state.sectionData["personal-info"]?.spouse?.firstName} bankInterest={hasJointBankInterestPaperFacts(state)} childrenNames={state.sectionData["personal-info"]?.dependents?.map(person => person.firstName) ?? []} year={state.taxYear ?? null} value={draft.jointWages} onChange={jointWages => edit({ jointWages })} />
             {jointBank && bankSelection}
@@ -483,16 +488,23 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             onChange={childlessEic => edit({ childlessEic })} />}
           {(saver || draft.saverCredit) && state.taxYear && <OrdinarySaverCreditPaperFields year={state.taxYear} value={draft.saverCredit}
             onChange={saverCredit => edit({ saverCredit, noOtherItemsExceptSaverCreditConfirmed: null })} />}
-          <p>Check that the original has no payroll items that require additional federal reporting. If you use a separate paper Copy B, keep it to attach to the signed Form 1040.</p>
+          <p>Check that the original has no payroll items that require additional federal reporting. {experimentalEstimate
+            ? "Keep your W-2 Copy B with your records."
+            : "If you use a separate paper Copy B, keep it to attach to the signed Form 1040."}</p>
           <button className="utility-button" type="button" onClick={() => { void confirm(draft); }}>
-            {pending ? "Checking the originals…" : "Confirm federal paper sources"}
+            {pending ? "Checking the originals…" : experimentalEstimate ? "Confirm federal estimate details" : "Confirm federal paper sources"}
           </button>
         </fieldset>
       )}
-      {confirmed && <p role="status">Federal paper sources confirmed. Sign and date the printed return when the paper filing path is available.</p>}
-      {!confirmed && draft.confirmation && <p role="status">Review the saved paper sources against the current return before using them.</p>}
+      {confirmed && <p role="status">{experimentalEstimate ? "Federal estimate details confirmed."
+        : "Federal paper sources confirmed. Sign and date the printed return when the paper filing path is available."}</p>}
+      {!confirmed && draft.confirmation && <p role="status">{experimentalEstimate
+        ? "Review the saved documents against your current answers before confirming the estimate details."
+        : "Review the saved paper sources against the current return before using them."}</p>}
       {error && <p role="alert">{error}</p>}
-      <button className="utility-button" type="button" disabled={pending} onClick={() => save(undefined)}>Remove federal paper details</button>
+      <button className="utility-button" type="button" disabled={pending} onClick={() => save(undefined)}>
+        {experimentalEstimate ? "Remove federal estimate details" : "Remove federal paper details"}
+      </button>
     </section>
   );
 }

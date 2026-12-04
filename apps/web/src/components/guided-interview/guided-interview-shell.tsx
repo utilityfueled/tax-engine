@@ -846,7 +846,8 @@ function SectionContent({
           <JointWageDividend2026EstimateDetails state={state} documents={workspace.documents}
             cacheWorkspaceId={documentCacheWorkspaceId} onChange={onStateChange} />
           <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
-            documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange} />
+            documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange}
+            privatePaperRehearsal={privatePaperRehearsal} />
         </SectionReview>
       );
     case "state-return": {

@@ -103,7 +103,7 @@ async function enterReturn(page, source, withholding, separatePaper) {
     [/^Box 10 — Dependent-care benefits/, "0.00"], [/^Box 12 code W — Employer HSA contributions/, "0.00"],
   ]) { await text(name).fill(value); await text(name).press("Tab"); }
   await combo(/^State reporting on this W-2/).selectOption("none");
-  const add = button("Add federal paper return details");
+  const add = button(mode === "stock" ? "Add federal estimate details" : "Add federal paper return details");
   for (let section=0; section<11 && !(await add.isVisible()); section++) {
     await next.click();
     const skip = button(/skip this section/i);
@@ -111,7 +111,8 @@ async function enterReturn(page, source, withholding, separatePaper) {
   }
   await add.scrollIntoViewIfNeeded();
   await add.click();
-  await choice("W-2 Copy B delivery").selectOption(separatePaper ? "separate-paper" : "uploaded-original");
+  await choice(mode === "stock" ? "Original W-2 Copy B format" : "W-2 Copy B delivery")
+    .selectOption(separatePaper ? "separate-paper" : "uploaded-original");
   if (separatePaper) {
     await label("Reference for this W-2 original").fill("Example Payroll, 2026 paper Copy B");
     const statutory = choice("Is the statutory employee box marked in Box 13 of this W-2?");
@@ -134,10 +135,17 @@ async function enterReturn(page, source, withholding, separatePaper) {
     ["Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?", "false"],
     ["I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments.", "true"],
   ]) await choice(question).selectOption(value);
-  const confirm = button("Confirm federal paper sources");
+  const confirm = button(mode === "stock" ? "Confirm federal estimate details" : "Confirm federal paper sources");
   await confirm.scrollIntoViewIfNeeded();
   await confirm.click();
-  await expect(page.getByText(/Federal paper sources confirmed/)).toBeVisible();
+  if (mode === "stock") {
+    const estimateDetails = page.getByRole("region", { name: "Federal estimate details", exact: true });
+    await expect(estimateDetails.getByText("Federal estimate details confirmed.", { exact: true })).toBeVisible();
+    await expect(estimateDetails).toContainText("Keep your W-2 Copy B with your records.");
+    await expect(estimateDetails).not.toContainText(/sign and date the printed return|attach to the signed form/i);
+  } else {
+    await expect(page.getByText(/Federal paper sources confirmed/)).toBeVisible();
+  }
   const finish = button(/open full return/i);
   for (let section=0; section<4 && !(await finish.isVisible()); section++) await next.click();
   await finish.click();

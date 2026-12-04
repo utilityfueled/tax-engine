@@ -26,7 +26,8 @@ async function openSources(initial: GuidedFlowState) {
     }} />;
   }
   panel = await mountGuidedPanel(<Interview />);
-  if (!initial.federalOrdinaryPaperDraft) await panel.click("Add federal paper return details");
+  if (!initial.federalOrdinaryPaperDraft) await panel.click(initial.taxYear === 2026
+    ? "Add federal estimate details" : "Add federal paper return details");
   return () => parseGuidedFlowState(JSON.stringify(latest))?.federalOrdinaryPaperDraft;
 }
 

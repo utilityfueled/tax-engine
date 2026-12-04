@@ -10,9 +10,10 @@ export const blankW2Original: GuidedW2OriginalDraft = {
   employeeLastName: "", employeeSsn: "", copyBConfirmed: null,
 };
 
-export function PaperW2OriginalFields({ draft, edit, documents, entry, number }: {
+export function PaperW2OriginalFields({ draft, edit, documents, entry, number, experimentalEstimate = false }: {
   draft: GuidedW2OriginalDraft; edit: (patch: Partial<GuidedW2OriginalDraft>) => void;
   documents: ReturnWorkspaceRecord["documents"]; entry?: W2EntryData; number: 1 | 2;
+  experimentalEstimate?: boolean;
 }) {
   return <fieldset className="guided-fieldset">
     <legend>W-2 original {number}{entry?.employerName ? " · " + entry.employerName : ""}</legend>
@@ -24,14 +25,14 @@ export function PaperW2OriginalFields({ draft, edit, documents, entry, number }:
     </dl> : <p>Review your original in W-2 Income before confirming here.</p>}
     <div className="guided-form-grid">
       <label className="guided-field">
-        <span className="guided-field-label">W-2 Copy B delivery</span>
+        <span className="guided-field-label">{experimentalEstimate ? "Original W-2 Copy B format" : "W-2 Copy B delivery"}</span>
         <select className="guided-input" value={draft.copyBDelivery} onChange={(event) => {
           const value = event.target.value;
           edit({ copyBDelivery: value === "uploaded-original" || value === "separate-paper" ? value : "", copyBDocumentId: "", sourceReference: "", copyBConfirmed: null, paperStatutoryEmployee: null });
         }}>
-          <option value="">Choose how you will attach Copy B</option>
-          <option value="uploaded-original">Attach the original PDF saved in this browser</option>
-          <option value="separate-paper">I will attach the separate paper Copy B</option>
+          <option value="">{experimentalEstimate ? "Choose the original format" : "Choose how you will attach Copy B"}</option>
+          <option value="uploaded-original">{experimentalEstimate ? "Original PDF saved in this browser" : "Attach the original PDF saved in this browser"}</option>
+          <option value="separate-paper">{experimentalEstimate ? "Separate paper Copy B" : "I will attach the separate paper Copy B"}</option>
         </select>
       </label>
       {draft.copyBDelivery === "uploaded-original" && <label className="guided-field">
@@ -40,7 +41,7 @@ export function PaperW2OriginalFields({ draft, edit, documents, entry, number }:
           <option value="">Select the completed Copy B</option>
           {documents.map(document => <option key={document.id} value={document.id}>{document.name}</option>)}
         </select>
-        {documents.length === 0 && <small>Attach the completed same-year PDF in W-2 Income first, or keep your separate paper copy.</small>}
+        {documents.length === 0 && <small>Upload the completed same-year PDF in W-2 Income first, or keep your separate paper copy.</small>}
       </label>}
       {draft.copyBDelivery === "separate-paper" && <TextFact label="Reference for this W-2 original" value={draft.sourceReference}
         onChange={sourceReference => edit({ sourceReference, paperStatutoryEmployee: null, copyBConfirmed: null })} />}

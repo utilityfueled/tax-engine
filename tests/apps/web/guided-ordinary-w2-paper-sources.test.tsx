@@ -110,7 +110,7 @@ it("holds conflicting incomplete changed and unsupported originals", () => {
   expect(readGuidedFederalOrdinaryPaperSources(updateSectionData(edit, "personal-info", person))).toBeNull();
 });
 
-it("collects and restores private paper answers through the ordinary guided controls", async () => {
+it("collects and restores federal estimate facts without directing the taxpayer to file", async () => {
   const draftKey = "paper-ui-synthetic";
   const workspace = ensureWorkspace(localStorage, draftKey);
   expect(saveGuidedFlowState(localStorage, draftKey, fixture(2026))).toBe(true);
@@ -121,12 +121,15 @@ it("collects and restores private paper answers through the ordinary guided cont
   const current = () => loadGuidedFlowState(localStorage, draftKey);
   try {
     const reviewPanel = needed(panel.container.querySelector(".guided-section-transition > .panel"));
-    expect([...reviewPanel.querySelectorAll("button")].some(button => button.textContent?.trim() === "Add federal paper return details")).toBe(true);
-    await panel.click("Add federal paper return details");
-    expect(reviewPanel.querySelector('[aria-label="Federal paper return details"]')).not.toBeNull();
+    expect([...reviewPanel.querySelectorAll("button")].some(button => button.textContent?.trim() === "Add federal estimate details")).toBe(true);
+    await panel.click("Add federal estimate details");
+    const sourcePanel = needed(reviewPanel.querySelector('[aria-label="Federal estimate details"]'));
+    expect(sourcePanel.textContent).toContain("Keep your W-2 Copy B with your records.");
+    expect(sourcePanel.textContent).not.toContain("attach to the signed Form 1040");
+    expect(sourcePanel.textContent).not.toContain("Choose how you will attach Copy B");
     expect(readGuidedFederalOrdinaryPaperSources(current())).toBeNull();
     for (const [label, value] of [
-      ["W-2 Copy B delivery", "separate-paper"], ["Reference for this W-2 original", "Private Copy B holder"],
+      ["Original W-2 Copy B format", "separate-paper"], ["Reference for this W-2 original", "Private Copy B holder"],
       ["Employee first name on W-2 (Box e)", "Jordan"], ["Employee middle initial on W-2 (Box e)", "A"],
       ["Employee last name on W-2 (Box e)", "Example"], ["Employee SSN on W-2 (Box a)", "111-22-3333"],
       ["Your occupation", "Private synthetic job"], ["Was your main home in the United States for more than half of 2026?", "true"],
@@ -140,8 +143,9 @@ it("collects and restores private paper answers through the ordinary guided cont
       ["Do you have a qualifying child for the earned income credit, including a child the other parent claims as a dependent?", "false"],
       ["I reviewed my federal records and confirm I have no dependents, other income, adjustments, credits, additional taxes or other federal payments.", "true"],
     ]) await panel.change(label, value);
-    await panel.click("Confirm federal paper sources");
-    expect(panel.container.textContent).toContain("Federal paper sources confirmed");
+    await panel.click("Confirm federal estimate details");
+    expect(sourcePanel.textContent).toContain("Federal estimate details confirmed.");
+    expect(sourcePanel.textContent).not.toContain("Sign and date the printed return");
     await panel.dispose();
     panel = await mount();
     expect(panel.control("Your occupation").value).toBe("Private synthetic job");

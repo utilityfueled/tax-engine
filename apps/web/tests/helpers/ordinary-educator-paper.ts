@@ -42,9 +42,9 @@ export async function enterClassroomReceipt(page: Page, year: 2025 | 2026) {
 }
 
 /** On Review, after entering the W-2 paper details, confirm how the receipts relate to the claimed W-2. */
-export async function confirmTeacherPaperSources(page: Page) {
+export async function confirmTeacherPaperSources(page: Page, year: 2025 | 2026) {
   await answer(page, "Reference for your educator worksheet and receipts", "School employment log and supply receipts");
   await answer(page, "I checked that this W-2 covers my work at the school on my worksheet, and I checked the receipts. My classroom expenses are my only adjustment, and I have no dependents, other income, credits, additional taxes or other federal payments.", "true");
-  await page.getByRole("button", { name: "Confirm federal paper sources", exact: true }).click();
-  await expect(page.getByText(/Federal paper sources confirmed/)).toBeVisible();
+  await page.getByRole("button", { name: year === 2026 ? "Confirm federal estimate details" : "Confirm federal paper sources", exact: true }).click();
+  await expect(page.getByText(year === 2026 ? /Federal estimate details confirmed/ : /Federal paper sources confirmed/)).toBeVisible();
 }

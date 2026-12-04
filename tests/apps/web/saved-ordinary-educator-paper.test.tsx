@@ -57,7 +57,7 @@ it("reopens the teacher's original sources and displays the resulting Schedule 1
     const { state, workspace, draft } = educatorInterview(year);
     const controls = renderToStaticMarkup(<FederalOrdinaryPaperSourceDetails state={state} workspace={workspace} onStateChange={() => {}} />);
     expect(controls).toContain("Reference for your educator worksheet");
-    expect(controls).toContain("Federal paper sources confirmed");
+    expect(controls).toContain(year === 2026 ? "Federal estimate details confirmed" : "Federal paper sources confirmed");
     const expenses = renderToStaticMarkup(<EducatorSourceDetails taxYear={year} sources={required(state.sectionData.adjustments).educatorExpenseSources} onChange={() => {}} />);
     expect(expenses).toMatch(/Reimbursements for this receipt/);
     const summary = renderToStaticMarkup(<OrdinaryW2FilingSummary state={state} workspace={workspace} />);

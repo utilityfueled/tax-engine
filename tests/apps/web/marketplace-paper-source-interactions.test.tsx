@@ -34,7 +34,7 @@ it("discards a delayed Marketplace confirmation on navigation or workspace chang
     inFlight.push(() => resolve({ documentId:"source", sha256:"a".repeat(64) })),
   ));
   const confirmationButton = () => {
-    const button = [...container.querySelectorAll("button")].find(candidate => /Confirm federal paper sources|Checking the originals/.test(candidate.textContent ?? ""));
+    const button = [...container.querySelectorAll("button")].find(candidate => /Confirm federal estimate details|Checking the originals/.test(candidate.textContent ?? ""));
     if (!button) throw new Error("No confirmation button.");
     return button;
   };
@@ -47,7 +47,7 @@ it("discards a delayed Marketplace confirmation on navigation or workspace chang
     expect(inFlight).toHaveLength(1);
     expect(confirmationButton().textContent).toBe("Checking the originals…");
     await act(async () => root.render(review(second)));
-    expect(confirmationButton().textContent).toBe("Confirm federal paper sources");
+    expect(confirmationButton().textContent).toBe("Confirm federal estimate details");
     await act(async () => confirmationButton().click());
     expect(inFlight).toHaveLength(2);
     await act(async () => inFlight[0]());
