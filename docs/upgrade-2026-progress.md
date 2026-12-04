@@ -71,6 +71,36 @@ removing the statement. The Marketplace figures stayed cleared. All 76 focused
 tests passed, including ordinary removal of an unconfirmed statement. Lint and
 web typecheck passed, and the temporary build was removed after shutdown.
 
+The protected Preview also reopened a single worker’s 2026 student-loan
+estimate with $35,000 wages, a $1,000 deduction, $1,903 tax and $97 overpaid
+from $2,000 withheld. The taxpayer entered $1,200 of interest and $200 of
+excluded employer assistance. Uploading the original Form 1098-E correctly
+held that build’s estimate pending document reconciliation. After the test
+removed the statement and retained the manual source answers, the estimate
+reopened with the verified W-2. The Form 1040 and Schedule 1 blank routes
+stayed closed, the server workspace response stayed redacted, and the test
+return was removed before sign-out. [Final 2026 IRS Tax Table](https://www.irs.gov/publications/p1040)
+
+On `d10b020fe`, the standard 2026 estimate also accepts an uploaded Form
+1098-E Copy B when its readable boxes agree with the confirmed loan worksheet.
+Optimized self-host Chromium and the protected Vercel Preview both saved and
+reopened the same $97 overpayment with byte-exact W-2 and Form 1098-E originals.
+Removing the confirmed statement withheld the estimate, and both filing routes
+stayed closed. The hosted response contained only redacted workspace metadata.
+The synthetic hosted return was removed and the session signed out. A flattened
+statement without a verifiable checkbox stayed on hold. The manual source
+entry path remains available when the original is kept separately. All 56
+focused tests, web typecheck, all 11,509 spec references and the frozen
+inventory check passed. The local build was removed after shutdown.
+Help and Tax Year Support link this estimate to one qualified student loan
+and explain the original Form 1098-E and payment records (`afb9374db`, 21
+focused checks). The coverage run found outdated support and assembly
+expectations left from before the experimental scope change. The corrected
+tests assert that 2026 estimates omit filing instructions and that private
+paper rehearsals still show them. All 48 related dividend, interest and
+summary checks passed (`440624eac`). The full coverage rerun is tracked in the
+[checkpoint](upgrade-2026-checkpoint.json).
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |

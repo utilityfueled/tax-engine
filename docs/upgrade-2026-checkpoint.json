@@ -41,6 +41,8 @@
     "ordinarySingleW2CurrentHostedEvidence": "activeContinuation.dec04GuidedEstimateDetails.protectedPreview",
     "marketplaceProtectedEstimateEvidence": "activeContinuation.dec04MarketplaceProtectedEstimate",
     "marketplaceRemovalGuidanceEvidence": "activeContinuation.dec04MarketplaceRemovalGuidance",
+    "studentLoanProtectedEstimateEvidence": "activeContinuation.dec04StudentLoanProtectedEstimate",
+    "studentLoanBoundOriginalEvidence": "activeContinuation.dec04StudentLoanBoundOriginal",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -515,6 +517,34 @@
     ]
   },
   "activeContinuation": {
+    "dec04StudentLoanBoundOriginal": {
+      "source": "d10b020fef15b26860fc60142d6d2151f445861b",
+      "optimizedBuildId": "9Dy63UnEI_gGYvHnjTRtG",
+      "receipt": ".local/upgrade-evidence/dec04-student-loan-preview/optimized-local/receipt.json",
+      "receiptSha256": "ca00b35fc9da3814bbf477aecbdd410552d161d49d301caa2e16df46a35644d9",
+      "result": "Optimized stock self-host Chromium confirmed and reopened the same 35000 wages, 1000 interest deduction, 1903 regular tax, 2000 withheld and 97 overpayment with both source hashes retained. A flattened original without a verifiable Box 2 checkbox stayed on hold in the earlier rehearsal. Removing the bound original cleared the student-loan estimate. Both filing routes stayed closed and the temporary build was removed after the service shut down.",
+      "checks": "56 focused tests in six files, web typecheck, 11509 resolved spec references, and frozen inventory check. Scoped lint emitted zero errors and 15 pre-existing non-null assertion warnings. The unrelated working inventory was preserved byte for byte.",
+      "protectedPreview": {
+        "deploymentId": "dpl_5oEb14TC1tEADxySuwjZv5rFZRwe",
+        "receipt": ".local/upgrade-evidence/dec04-student-loan-preview/bound-preview/student-loan-result.json",
+        "receiptSha256": "83ca321189b2917f4a5b583364896d491099359b457e85d9a0b97c34c4d67763",
+        "result": "The normal signed-in path uploaded both original statements, confirmed the student loan and saved and reopened the same 35000 wages, 1000 interest deduction, 1903 regular tax, 2000 withheld and 97 overpayment. Both original hashes matched. Removal withdrew the estimate. Hosted workspace metadata was redacted, both blank form routes returned 404, and the synthetic return was removed before signing out. No page or transport errors and no unexpected requests."
+      },
+      "supportAndRegressionTests": {
+        "supportCommit": "afb9374db",
+        "dividendGuidanceCommit": "440624eac",
+        "checks": "21 student-loan, support and joint dividend checks, then 48 original dividend, interest and filing summary checks. Tests assert eligible taxpayers can find the estimate and ordinary 2026 estimates omit filing assembly instructions while the private rehearsals retain them."
+      },
+      "open": "Exact-source full coverage remains in progress. Continue the ordinary Pennsylvania part-year single W-2 browser draft separately."
+    },
+    "dec04StudentLoanProtectedEstimate": {
+      "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
+      "deploymentId": "dpl_4LK2GCM8hEpSxcb1pgrgfmy2SzjC",
+      "receipt": ".local/upgrade-evidence/dec04-student-loan-preview/fresh-preview/student-loan-result.json",
+      "receiptSha256": "02e0c297e2a45af85c5740a7281a94e66d171bf208f224261caa00334cd78bd6",
+      "result": "The existing protected Preview held the estimate with the unbound uploaded 1098-E. After removing that copy and keeping the confirmed source answers, Advanced reopened 35000 wages, 1000 student loan interest, 1903 tax, 2000 withheld and 97 overpaid. Both uploaded originals matched while retained, and the remaining W-2 matched after reopening. The server response stayed redacted, the Form 1040 and Schedule 1 blank routes returned 404, and the synthetic workspace was removed and the session closed with zero unexpected requests or browser errors.",
+      "followUp": "The later source-binding implementation passed its separate protected Preview rehearsal under dec04StudentLoanBoundOriginal."
+    },
     "dec04MarketplaceRemovalGuidance": {
       "source": "f75b0ae09463f8b6c07cb211cf0f4c1cf7f57a14",
       "optimizedBuildId": "fAlIXp0wtHV3hgB2Apt4D",
