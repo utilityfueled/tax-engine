@@ -121,6 +121,15 @@ $68 overpaid. The original W-2 matched, changing the employer source held the
 estimate, and both filing routes stayed closed. The 2026 Ohio booklet remains
 a draft. [Enacted Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025) · [Draft Ohio instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf)
 
+The 2026 changes passed 34,475 tests with 88.77% branch coverage on
+`640f168c6`. The full run used all 15 verified IRS sample PDFs and allowed the
+database TLS tests to bind local listeners. The subsequent `607e00785`
+update fixed the new `cross-spawn` advisory without changing tax or app code.
+Frozen install, lint and 146 focused tests passed on the new lockfile. Both
+npm audits returned zero findings. The offline AI accounting and evaluation
+artifact check also passed, with 228 focused tests and no provider requests.
+[Dependency advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+
 | Return or release check | Verified | Still needed |
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |

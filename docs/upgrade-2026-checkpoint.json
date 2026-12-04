@@ -45,6 +45,7 @@
     "studentLoanBoundOriginalEvidence": "activeContinuation.dec04StudentLoanBoundOriginal",
     "paPartYear2026RerunEvidence": "activeContinuation.dec04PaPartYearStockRehearsal",
     "ohFullYearW2ProtectedEvidence": "activeContinuation.dec04OhioFullYearW2ProtectedEstimate",
+    "experimentalCoverageAndAdvisoryEvidence": "activeContinuation.dec04ExperimentalCoverageAndAdvisory",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -519,6 +520,19 @@
     ]
   },
   "activeContinuation": {
+    "dec04ExperimentalCoverageAndAdvisory": {
+      "coverageSource": "640f168c61754e24963d02cfb5e2546109e8bed4",
+      "coverageReceipt": ".local/upgrade-evidence/dec04-student-loan-preview/coverage-qualification/coverage-summary.json",
+      "coverageReceiptSha256": "cbbc9a5e276b743d74b86993c320b431071ce18d2e2e35e9c5ef287c127ed683",
+      "coverageResult": "34475 tests passed, 101 documented skips and 88.77 percent branch coverage against the unchanged 85 percent minimum. The clean exact-source checkout included Git history, pinned Python and pypdf, 15 verified public IRS sample PDFs and loopback access for the local TLS tests. Owned caches were removed after exit.",
+      "offlineAiResult": "Model evaluation artifacts stayed in sync and 228 focused billing and evaluation tests passed without provider calls. Independent human review, eligible provider reconciliations and held-out qualification remain open.",
+      "dependencySource": "607e00785f3bd7c8ae6ad6a25bc9afd928e4b81c",
+      "dependencyAdvisory": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+      "dependencyResult": "Only the two existing cross-spawn selections and their shared lockfile resolution changed. Independent source review verified compatibility and registry integrity for 7.1.1. Frozen install, scoped lint and 146 local tests passed. Both npm audits reported zero findings across 550 full and 457 production dependency records.",
+      "dependencyFullAuditSha256": "de746d7d71ffdaf5af79a33ed1befeab253126887ed0266a0c73a6669acd22c4",
+      "dependencyProductionAuditSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
+      "open": "The complete local checks and managed Chromium suite on the patched lockfile are in progress. Native integrated application evidence, final annual forms, hosted qualification and human review remain open."
+    },
     "dec04OhioFullYearW2ProtectedEstimate": {
       "hostedSource": "d10b020fef15b26860fc60142d6d2151f445861b",
       "hostedDeploymentId": "dpl_5oEb14TC1tEADxySuwjZv5rFZRwe",
@@ -561,7 +575,7 @@
         "standaloneSupportReceiptSha256": "9ab99d1e9805fd6f3c4d58a0cfc23ef9d36316fbd7b45e5ed9bbcd972ebce774",
         "checks": "21 student-loan, support and joint dividend checks, then 48 original dividend, interest and filing summary checks. Tests assert eligible taxpayers can find the estimate and ordinary 2026 estimates omit filing assembly instructions while the private rehearsals retain them."
       },
-      "open": "Exact-source full coverage remains in progress. The ordinary Pennsylvania part-year single W-2 browser rerun passed and is recorded under dec04PaPartYearStockRehearsal."
+      "followUp": "Full coverage on 640f168c6 passed and is recorded under dec04ExperimentalCoverageAndAdvisory. The ordinary Pennsylvania part-year single W-2 browser rerun passed and is recorded under dec04PaPartYearStockRehearsal."
     },
     "dec04StudentLoanProtectedEstimate": {
       "source": "b61d5c0ad243a6882a2c3c77c50e66a289442aeb",
