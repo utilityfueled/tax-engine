@@ -54,6 +54,7 @@ import { guidedFlowForReviewPdfRequest } from "@/lib/guided-federal-ordinary-pap
 import { createLocalWorkspaceDraftRead, reconcileWorkspaceGuidedState } from "@/lib/workspace-guided-state";
 import { hasConflictingProvisionalRetirementDocuments, hasGuided2026SeniorRetireeIncome, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
 import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
+import { hasConflicting2026JointWageDividendDocuments, hasGuided2026JointWageDividendIncome, provisionalJointDividendDocumentHold } from "@/lib/guided-2026-joint-wage-dividend-preview";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
 import { getInterviewQuestionUiHint } from "@/lib/interview-question-ui";
 import {
@@ -493,19 +494,26 @@ export function ReturnWorkspaceScreen({
     const issues = collectGuidedReviewIssues(nextGuidedFlowState);
     const { filingStatus } = nextGuidedFlowState.segmentation;
     let fallbackPreview: RefundTickerPreviewData | null = null;
-    let provisionalDocumentConflict = false;
+    let provisionalDocumentConflict: string | null = null;
     const allowsGuidedFallback = workspace.returnSummary.status === "ready-to-recompute" || workspace.returnSummary.status === "awaiting-interview";
     if (!workspace.enginePreview
-      && (allowsGuidedFallback || hasGuided2026SeniorRetireeIncome(nextGuidedFlowState) || hasGuided2026SocialSecurityOnlyIncome(nextGuidedFlowState))
+      && (allowsGuidedFallback || hasGuided2026SeniorRetireeIncome(nextGuidedFlowState) ||
+        hasGuided2026SocialSecurityOnlyIncome(nextGuidedFlowState) || hasGuided2026JointWageDividendIncome(nextGuidedFlowState))
       && workspace.returnSummary.targetTaxYear !== null
       && nextGuidedFlowState.taxYear === workspace.returnSummary.targetTaxYear
       && filingStatus !== null
     ) {
       const guidedPreview = computeGuidedPreview(nextGuidedFlowState);
       const provisional = guidedPreview?.provisionalFederal;
-      provisionalDocumentConflict = provisional !== undefined && (provisional.socialSecurityOnly
+      if (provisional?.jointWageDividend) {
+        if (hasConflicting2026JointWageDividendDocuments(nextGuidedFlowState, workspace.documents)) {
+          provisionalDocumentConflict = provisionalJointDividendDocumentHold;
+        }
+      } else if (provisional && (provisional.socialSecurityOnly
         ? hasConflictingSocialSecurityOnlyDocuments(nextGuidedFlowState, workspace.documents)
-        : hasConflictingProvisionalRetirementDocuments(workspace.documents));
+        : hasConflictingProvisionalRetirementDocuments(workspace.documents))) {
+        provisionalDocumentConflict = provisionalRetirementDocumentHold;
+      }
       if (guidedPreview && !provisionalDocumentConflict && (allowsGuidedFallback || guidedPreview.provisionalFederal)) fallbackPreview = {
         filingStatus: mapFilingStatus(filingStatus),
         taxYear: workspace.returnSummary.targetTaxYear,
@@ -1758,7 +1766,7 @@ export function ReturnWorkspaceScreen({
         </div>
       ) : null}
 
-      {advancedGuidedReview?.provisionalDocumentConflict && <p role="status" className="guided-hint">{provisionalRetirementDocumentHold}</p>}
+      {advancedGuidedReview?.provisionalDocumentConflict && <p role="status" className="guided-hint">{advancedGuidedReview.provisionalDocumentConflict}</p>}
       <RefundTicker
         enginePreview={workspace.enginePreview}
         fallbackPreview={guidedFallbackPreview}

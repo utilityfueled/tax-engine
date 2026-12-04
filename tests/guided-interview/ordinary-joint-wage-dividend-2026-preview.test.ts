@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+// Spec: spec/federal/ordinary-joint-wage-dividend-2026-preview.yaml.
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { JointWageDividend2026EstimateDetails } from "@/components/guided-interview/joint-wage-dividend-2026-estimate-details";
+import { ProvisionalFederalEstimateBasis } from "@/components/refund-ticker";
+import { updateGuidedScheduleBPartThree } from "@/lib/guided-schedule-b-part-three";
+import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
+import { calculateOrdinaryJointWageDividend2026Preview } from "@/engine/forms/ordinary-joint-wage-dividend-2026-preview";
+import { calculateForm8959 } from "@/engine/forms/form-8959";
+import { FEDERAL_2026_CONSTANTS } from "@/models/federal-2026-indexed";
+import { d } from "@/utils/decimal";
+import { TaxYearInputSchema } from "@/models/inputs";
+import { confirmGuided2026JointWageDividend, hasConflicting2026JointWageDividendDocuments } from "@/lib/guided-2026-joint-wage-dividend-preview";
+import { canCollectGuidedFederalOrdinaryPaperSources } from "@/lib/guided-federal-ordinary-paper-sources";
+import { loadGuidedFlowState, saveGuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
+import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { computeGuidedPreviewOutcome } from "@/lib/guided-preview-compute";
+import { completeDividendSource, completeW2Entry, startCompleteInterview } from "./complete-facts";
+
+function household() {
+  const state = startCompleteInterview({ filingStatus: "mfj", incomeTypes: ["w2-wages", "investments"], lifeEvents: [], stateCode: null }, 2026);
+  state.sectionData["income-w2"] = { entries: [{ ...completeW2Entry, sourceTaxYear: "2026", wages: "129800", federalWithheld: "12000",
+    socialSecurityWages: "129800", socialSecurityWithheld: "8047.60", medicareWages: "129800", medicareWithheld: "1882.10" }] };
+  state.sectionData["income-investments"] = { interestEntries: [], brokerageEntries: [], dividendEntries: [{
+    ...completeDividendSource, payer: "Example Domestic Corporation", sourceTaxYear: "2026", accountHolder: "spouse",
+    accountReference: "Broker account 7", originalStatementReference: "Named dividend source", ordinaryDividends: "1600", qualifiedDividends: "600", federalWithheld: "120.50",
+    directQualifiedDividendFacts2026: {
+      sourceTaxYear: "2026", sourceAsOfDate: "2026-08-01", statementReference: "Named dividend source",
+      accountHolder: "spouse", accountReference: "Broker account 7", issuerName: "Example Domestic Corporation",
+      securityIdentifier: "SYNTHETIC-EXAMPLE", lotReference: "Purchased lot 8", paymentReference: "Dividend paid in June",
+      positionReference: "August holding record", relatedPaymentReference: "June account activity",
+      originalBox1bAmount: "600", acquiredOn: "2026-04-01", exDividendOn: "2026-06-01", paidOn: "2026-06-20",
+      heldThrough: "2026-07-31", positionEnded: false, sourceFactsConfirmed: true, singleDomesticCommonStockLotConfirmed: true,
+      entireBox1bAllocatedConfirmed: true, noDiminishedRiskConfirmed: true, relatedPaymentObligation: false, relatedPaymentAmount: "0",
+    },
+  }] };
+  state.sectionData.deductions = { method: "standard" } as typeof state.sectionData.deductions;
+  state.sectionData.review = { qof2026Disclosure: false, scheduleBPartThreeByYear: { 2026: {
+    hasForeignAccounts: false, fbarRequired: false, hasForeignTrust: false, foreignAccountCountries: [],
+  } } };
+  return state;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 3, 12));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+});
+
+function confirm(state = household(), documents: WorkspaceDocumentRecord[] = [], date = "2026-12-03") {
+  return updateSectionData(state, "review", { ...state.sectionData.review,
+    ordinary2026JointWageDividend: confirmGuided2026JointWageDividend(state, documents, date) });
+}
+
+it("reopens the confirmed guided estimate and applies the final tax-table and dividend boundary", () => {
+  const state = household();
+  expect(buildTaxInputFromGuidedData(state)).toMatchObject({ deductionElection: "standard", form1099Div: [{ federalWithheld: "120.50" }] });
+  expect(computeGuidedPreviewOutcome(state)).toMatchObject({ metrics: null, blockedBy: expect.stringMatching(/confirm/i) });
+  saveGuidedFlowState(localStorage, "joint-dividend-estimate", confirm(state));
+  const reopened = loadGuidedFlowState(localStorage, "joint-dividend-estimate");
+  if (!reopened) throw new Error("The guided estimate did not reopen.");
+  expect(computeGuidedPreviewOutcome(reopened).metrics).toMatchObject({
+    provisionalFederal: { observedThrough: "2026-12-03", jointWageDividend: true },
+    totalIncome: "131400", taxableIncome: "99200", totalTax: "11384", totalPayments: "12121", refund: "737", amountOwed: "0",
+  });
+  expect(canCollectGuidedFederalOrdinaryPaperSources(reopened)).toBe(false);
+  const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(reopened));
+  expect(input.form1099Div[0].federalWithheld).toBe("120.50");
+  const result = calculateOrdinaryJointWageDividend2026Preview(input, "2026-12-03", "2026-12-03");
+  expect(result.standardDeduction.toFixed()).toBe("32200");
+  const results = Object.fromEntries(result.worksheet.lines.map(line => [line.line, line.value.toFixed()]));
+  expect(results).toMatchObject({ "5": "98600", "9": "300", "18": "45", "22": "11339", "24": "11411", "25": "11384" });
+});
+
+it("holds future dates and changed or unconfirmed sources", () => {
+  for (const date of ["2026-12-04", "2026-02-29", "2025-12-03", "2026-06-21"]) {
+    expect(() => confirm(household(), [], date)).toThrow(/date|observation/i);
+  }
+  const state = confirm();
+  const w2 = state.sectionData["income-w2"];
+  assert.ok(w2);
+  const modified = updateSectionData(state, "income-w2", { ...w2, entries: [{ ...w2.entries[0], wages: "129801" }] });
+  expect(modified.sectionData.review?.ordinary2026JointWageDividend).toBeUndefined();
+  expect(computeGuidedPreviewOutcome(modified).metrics).toBeNull();
+  const restored = updateSectionData(modified, "income-w2", w2);
+  expect(computeGuidedPreviewOutcome(restored).metrics).toBeNull();
+  for (const changes of [{ accountHolder: "primary" as const }, { sourceTaxYear: "2025" }]) {
+    const draft = household();
+    const investments = draft.sectionData["income-investments"];
+    assert.ok(investments);
+    investments.dividendEntries[0] = { ...investments.dividendEntries[0], ...changes };
+    expect(() => confirm(draft)).toThrow(/records/i);
+  }
+  const otherIncome = household();
+  otherIncome.segmentation.incomeTypes.push("social-security");
+  expect(() => confirm(otherIncome)).toThrow();
+  expect(updateGuidedScheduleBPartThree(state, { hasForeignAccounts: true }).sectionData.review?.ordinary2026JointWageDividend).toBeUndefined();
+});
+
+function document(kind: WorkspaceDocumentRecord["kind"], taxYear: number | null, id = kind): WorkspaceDocumentRecord {
+  return { id, kind, taxYear, name: id + ".pdf", size: 7, uploadedAt: "2026-12-02T12:00:00Z", label: id,
+    coverage: "reviewed", notes: "", matchedFixtureId: null, seededFactIds: [],
+    ...(kind === "w2" && { detectedFacts: [detectedWages()] }) };
+}
+
+function detectedWages(changes: Partial<import("@tax-engine/contracts").WorkspaceStructuredFactMachineValueW2Summary> = {}): NonNullable<WorkspaceDocumentRecord["detectedFacts"]>[number] {
+  return { factId: "payroll", idSuffix: "payroll", label: "Wages", value: "129800.00", confidence: "high",
+    machineValue: { entryKind: "w2-summary", sourceFactsVersion: 2, employerName: "", employerEin: "",
+      wages: "129800.00", federalWithheld: "12000.00", ...changes } };
+}
+
+it("uses confirmed original identity when extracted W-2 identity is blank", () => {
+  const state = household();
+  const w2 = document("w2", 2026);
+  expect(computeGuidedPreviewOutcome(state).metrics).toBeNull();
+  const confirmed = confirm(state, [w2]);
+  expect(hasConflicting2026JointWageDividendDocuments(confirmed, [w2])).toBe(false);
+  expect(computeGuidedPreviewOutcome(confirmed).metrics?.refund).toBe("737");
+
+  const wage = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(wage);
+  for (const extractedIdentity of [{ employerName: wage.employerName }, { employerEin: wage.employerEin }]) {
+    expect(() => confirm(state, [{ ...w2, detectedFacts: [detectedWages(extractedIdentity)] }])).not.toThrow();
+  }
+  for (const conflict of [{ employerName: "Different employer" }, { employerEin: "98-7654321" },
+    { wages: "129799.99" }, { federalWithheld: "12000.01" }]) {
+    expect(() => confirm(state, [{ ...w2, detectedFacts: [detectedWages(conflict)] }])).toThrow(/uploaded/);
+  }
+});
+
+it("holds a retained W-2 without recognized Box 1 and Box 2", () => {
+  const state = household();
+  const w2 = document("w2", 2026);
+  for (const detectedFacts of [[], [detectedWages({ wages: "" })], [detectedWages({ federalWithheld: "" })]]) {
+    expect(() => confirm(state, [{ ...w2, detectedFacts }])).toThrow(/uploaded/);
+  }
+});
+
+it("holds missing Medicare facts or potential Form 8959 tax and withholding", () => {
+  const state = household();
+  const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+  const run = () => calculateOrdinaryJointWageDividend2026Preview(input, "2026-12-03", "2026-12-03");
+  expect(run().refund.toFixed()).toBe("737");
+  delete input.w2s[0].medicareWithheld;
+  expect(() => run()).toThrow(/Box 5 and Box 6/i);
+
+  const wage = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(wage);
+  for (const [box5, box6, additionalTax, credit] of [
+    ["201000", "2923.50", "0", "9"],
+    ["251000", "4098.50", "9", "459"],
+    ["200000.01", "2900.00", "0", "0"],
+    ["129800", "1883.50", "0", "2"],
+  ]) {
+    Object.assign(wage, { medicareWages: box5, medicareWithheld: box6 });
+    const original = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
+    const form8959 = calculateForm8959(original, d(0), "married_filing_jointly", FEDERAL_2026_CONSTANTS);
+    expect(form8959.additionalMedicareTax.toFixed()).toBe(additionalTax);
+    expect(form8959.withholdingCredit.toFixed()).toBe(credit);
+    expect(() => confirm(state)).toThrow(/Additional Medicare/i);
+  }
+});
+
+it("holds a conflicting detected W-2 Medicare withholding amount", () => {
+  const state = household();
+  const wage = state.sectionData["income-w2"]?.entries[0];
+  assert.ok(wage);
+  const original: WorkspaceDocumentRecord = { ...document("w2", 2026), detectedFacts: [{
+    factId: "payroll", idSuffix: "payroll", label: "W-2 payroll", value: wage.wages, confidence: "high",
+    machineValue: { entryKind: "w2-summary", employerName: wage.employerName, employerEin: wage.employerEin,
+      wages: wage.wages, federalWithheld: wage.federalWithheld, medicareWages: wage.medicareWages, medicareWithheld: "1883.50" },
+  }] };
+  expect(() => confirm(state, [original])).toThrow(/uploaded/);
+});
+
+it("holds unexpected, unresolved or changed retained uploads and a conflicting detected amount", () => {
+  const originals = [document("w2", 2026), document("1099-div", 2026)];
+  const state = confirm(household(), originals);
+  expect(hasConflicting2026JointWageDividendDocuments(state, originals.reverse())).toBe(false);
+  expect(hasConflicting2026JointWageDividendDocuments(state, [...originals, document("1099-r", 2025)])).toBe(false);
+  for (const extra of [document("1099-r", 2026), document("unknown", null), document("w2", 2026)]) {
+    expect(hasConflicting2026JointWageDividendDocuments(state, [...originals, extra])).toBe(true);
+    expect(() => confirm(household(), [...originals, extra])).toThrow(/uploaded/);
+  }
+  expect(hasConflicting2026JointWageDividendDocuments(state, originals.slice(0, 1))).toBe(true);
+  const badDiv: WorkspaceDocumentRecord = { ...document("1099-div", 2026), detectedFacts: [{
+    factId: "ordinary-dividends", idSuffix: "div", label: "Ordinary dividends", value: "1600", confidence: "high",
+    machineValue: { entryKind: "1099-div-summary", payer: "Example Domestic Corporation", ordinaryDividends: "1600", federalWithheld: "120.49" },
+  }] };
+  expect(() => confirm(household(), [document("w2", 2026), badDiv])).toThrow(/uploaded/);
+});
+
+it("renders the private Review action and labels the calculation as dated actual amounts", () => {
+  const state = confirm();
+  const form = renderToStaticMarkup(createElement(JointWageDividend2026EstimateDetails, { state, documents: [], onChange: () => {} }));
+  expect(form).toContain("Confirm records and calculate estimate");
+  expect(form).toContain("employer name and EIN");
+  expect(form).toContain('value="2026-12-03"');
+  const estimate = computeGuidedPreviewOutcome(state).metrics?.provisionalFederal;
+  if (!estimate) throw new Error("Expected the provisional joint estimate.");
+  const details = renderToStaticMarkup(createElement(ProvisionalFederalEstimateBasis, estimate));
+  expect(details).toContain("2026-12-03");
+  expect(details).toContain("Later payments are excluded.");
+  expect(form + details).not.toMatch(/download|prepare.*copy|ready to file/i);
+});

@@ -11,6 +11,7 @@ import { parseGuidedCurrency } from "./guided-currency";
 import { assertSupportedWholeReturnAccountingPeriod } from "./guided-standard-deduction-facts";
 import { tryGuided2026SeniorRetireePreview } from "./guided-2026-senior-retiree-preview";
 import { tryGuided2026SocialSecurityOnlyPreview } from "./guided-2026-social-security-only-preview";
+import { tryGuided2026JointWageDividendPreview } from "./guided-2026-joint-wage-dividend-preview";
 import { calculateFederalTax } from "@/engine/federal";
 import {calculatePAOrdinaryReturn} from "@/engine/state/pa-ordinary-return";
 import { calculatePAOrdinaryReturnFacts } from "@/engine/state/pa-ordinary-return-facts";
@@ -275,8 +276,9 @@ function runGuidedPreview(state: GuidedFlowState | null | undefined, onBlocked: 
     let requiresOhioReplacementSettlement = false;
     try {
       assertSupportedWholeReturnAccountingPeriod(baseInput.standardDeductionFacts);
-      const provisionalRetirement = tryGuided2026SeniorRetireePreview(state, baseInput) ?? tryGuided2026SocialSecurityOnlyPreview(state, baseInput);
-      if (provisionalRetirement) return provisionalRetirement;
+      const provisionalFederal = tryGuided2026SeniorRetireePreview(state, baseInput) ??
+        tryGuided2026SocialSecurityOnlyPreview(state, baseInput) ?? tryGuided2026JointWageDividendPreview(state, baseInput);
+      if (provisionalFederal) return provisionalFederal;
       const stateData = state.sectionData["state-return"];
       const paymentDraft = stateData?.ohioPayments;
       if (state.segmentation.stateCode === "OH" && canUseOhioEstimatesForScheduleA(baseInput)) {

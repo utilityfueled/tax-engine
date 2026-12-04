@@ -1600,7 +1600,11 @@ export interface SectionDataMap {
   "credits"?: CreditsData;
   "other-taxes"?: OtherTaxesData;
   "payments"?: PaymentData;
-  "review"?: { scheduleBPartThreeByYear?: Partial<Record<2025 | 2026, ScheduleBPartThreeDraft>>; qof2026Disclosure?: boolean | null };
+  "review"?: {
+    scheduleBPartThreeByYear?: Partial<Record<2025 | 2026, ScheduleBPartThreeDraft>>;
+    qof2026Disclosure?: boolean | null;
+    ordinary2026JointWageDividend?: import("./guided-2026-joint-wage-dividend-preview").JointWageDividend2026Confirmation;
+  };
   "state-return"?: StateReturnData;
   [key: string]: unknown;
 }
@@ -1975,6 +1979,9 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
     ...(llcSourcesEntered ? { factsVersion: LLC_YEAR_FACTS_VERSION } : {}),
     sectionData: {
       ...state.sectionData,
+      ...(state.sectionData.review?.ordinary2026JointWageDividend ? {
+        review: { ...state.sectionData.review, ordinary2026JointWageDividend: undefined },
+      } : {}),
       ...(socialSecurity?.noOtherPriorYearRepaymentsConfirmed != null ? {
         "income-social-security": { ...socialSecurity, noOtherPriorYearRepaymentsConfirmed: null },
       } : {}),
@@ -3592,6 +3599,15 @@ export function updateSectionData(
   if (sectionId === "credits" && Boolean(credits?.saversCredit) !== Boolean(savedSaversCredit)) {
     const current = getGuidedSectionRoute(state)[state.currentSectionIndex];
     if (current) return jumpToSection(nextState, current.id);
+  }
+  const previousReview = state.sectionData.review;
+  const currentReview = nextState.sectionData.review;
+  const jointDividendSourceChanged = sectionId === "review"
+    ? guidedSourceValuesChanged(previousReview?.scheduleBPartThreeByYear, currentReview?.scheduleBPartThreeByYear) ||
+      previousReview?.qof2026Disclosure !== currentReview?.qof2026Disclosure
+    : sourceValuesChanged;
+  if (currentReview?.ordinary2026JointWageDividend && jointDividendSourceChanged) {
+    nextState.sectionData.review = { ...currentReview, ordinary2026JointWageDividend: undefined };
   }
   return nextState;
 }

@@ -1,0 +1,58 @@
+form: "Provisional 2026 joint federal estimate with one W-2 and one domestic 1099-DIV"
+taxYear: 2026
+irsReference: "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=13"
+notes: |
+  This is a dated estimate of actual amounts reviewed for both spouses. It does
+  not prepare a filing copy, determine a filing obligation, or project later
+  wages, distributions or withholding. Existing 2025 paper eligibility does
+  not change. Require one employee, one domestic common-stock dividend recipient
+  on the joint return, no other sources or special cases, and standard deduction.
+lines:
+  - line: "Form 1040 lines 1a, 3a, 3b, 9, 12e, 15 and 16"
+    formula: |
+      Use the shared 2026 source-year and common-stock holding-period controls.
+      Enacted 26 USC 1(h)(11)(B)(iii) and 246(c) require at least 61 countable
+      days in the 121 days centered on the ex-dividend date. Exclude acquisition
+      day, include disposition day, and exclude dates with diminished risk. This
+      cohort requires the entire Box 1b amount to qualify from one still-held lot,
+      with no related payments. Confirm both spouses' domestic and Schedule B facts.
+      $129,800 of wages plus $1,600 of ordinary dividends less the $32,200
+      standard deduction leaves $99,200 taxable. The $98,900 top of the zero
+      rate leaves $300 of the $600 qualified dividend at 0% and $300 at 15%.
+      The final 2026 tax table yields $11,339 for $98,600 ordinary taxable
+      income and $11,411 if all $99,200 were taxed as ordinary income. The
+      lesser amount after applying the worksheet is $11,384.
+      See Rev. Proc. 2025-32 sec. 4.03 and 4.14:
+      https://www.irs.gov/pub/irs-drop/rp-25-32.pdf
+    testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::reopens the confirmed guided estimate and applies the final tax-table and dividend boundary"
+  - line: "Form 1040 lines 25a, 25b and 34–35a"
+    formula: |
+      Preserve Box 4 at source cents. Round once within each reported line:
+      $12,000 W-2 withholding and $120.50 dividend withholding report $12,000
+      and $121, yielding $12,121 total payments and a $737 provisional refund.
+      A stored confirmation is bound to the dated, actual source facts. Reject
+      future or changed sources and refuse to display the estimate when a
+      current-year or unresolved uploaded source conflicts.
+    testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::holds future dates and changed or unconfirmed sources"
+  - line: "Form 8959 tax and withholding exception"
+    formula: |
+      Require actual dollar-and-cent values from W-2 Boxes 5 and 6. An absent
+      Box 6 is unknown. Hold the estimate if the sole W-2's Medicare wages
+      exceed the $200,000 employer withholding threshold, independent of the
+      $250,000 joint household liability threshold. Also hold if the shared
+      Form 8959 check finds tax due or a positive withholding credit. Compare
+      Box 6 to any amount detected on the retained original. This estimate
+      calculates neither Additional Medicare tax nor its withholding credit.
+    irsRef: "https://www.irs.gov/publications/p505"
+    testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::holds missing Medicare facts or potential Form 8959 tax and withholding"
+  - line: "W-2 Boxes b, c, 1 and 2, retained original"
+    formula: |
+      An uploaded W-2 for the current year must have recognized Box 1 wages
+      and Box 2 withholding. Compare both at source cents, including an
+      explicitly recognized zero. Compare detected employer name and EIN
+      where present. If extraction leaves either identity field blank,
+      the dated household confirmation must affirm the manually entered
+      employer name and EIN were checked against the original. Reject every
+      detected conflict and retain the current document identity and facts.
+    irsRef: "https://www.irs.gov/instructions/iw2w3"
+    testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::uses confirmed original identity when extracted W-2 identity is blank"

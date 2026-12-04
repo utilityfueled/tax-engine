@@ -1341,6 +1341,7 @@ export type StatePreviewMetrics=SingleStatePreviewMetrics|SeparateStatePreviewMe
 export function isSeparateStatePreview(value:StatePreviewMetrics|null|undefined):value is SeparateStatePreviewMetrics{return value?.kind==='separate-returns';}
 export interface ProvisionalFederalEstimate {
   observedThrough: string;
+  jointWageDividend?: true;
   socialSecurityOnly?: {
     scope: "observed-to-date" | "complete-year";
     filingReview: import("@/engine/forms/ordinary-social-security-only-2026-preview").SocialSecurityOnly2026FilingReview;

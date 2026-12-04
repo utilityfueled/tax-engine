@@ -100,6 +100,8 @@ import { SectionPersonalInfo } from "./section-personal-info";
 import { SectionW2Income } from "./section-w2-income";
 import { SectionSelfEmployment } from "./section-self-employment";
 import { SectionInvestmentIncome } from "./section-investment-income";
+import { JointWageDividend2026EstimateDetails } from "./joint-wage-dividend-2026-estimate-details";
+import { hasConflicting2026JointWageDividendDocuments, provisionalJointDividendDocumentHold } from "@/lib/guided-2026-joint-wage-dividend-preview";
 import { BooleanFact } from "./fact-fields";
 import { QofDispositionDetails } from "./qof-disposition-details";
 import { SectionRentalIncome } from "./section-rental-income";
@@ -836,6 +838,7 @@ function SectionContent({
               documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />}
           <SeniorRetireePaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId ?? null} onStateChange={onStateChange} />
+          <JointWageDividend2026EstimateDetails state={state} documents={workspace.documents} onChange={onStateChange} />
           <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId} onStateChange={onStateChange} />
         </SectionReview>
@@ -1435,11 +1438,14 @@ export function GuidedInterviewShell({
   const previewMatchesYear = workspace.returnSummary.targetTaxYear == null || flowState.taxYear === workspace.returnSummary.targetTaxYear;
   const preview = previewMatchesYear ? currentEvaluation.preview : { metrics: null, blockedBy: null };
   const provisional = preview.metrics?.provisionalFederal;
-  const documentConflict = provisional && (provisional.socialSecurityOnly
-    ? hasConflictingSocialSecurityOnlyDocuments(flowState, workspace.documents)
-    : hasConflictingProvisionalRetirementDocuments(workspace.documents));
+  const documentConflict = provisional && (provisional.jointWageDividend
+    ? hasConflicting2026JointWageDividendDocuments(flowState, workspace.documents)
+    : provisional.socialSecurityOnly
+      ? hasConflictingSocialSecurityOnlyDocuments(flowState, workspace.documents)
+      : hasConflictingProvisionalRetirementDocuments(workspace.documents));
   const { metrics: guidedPreview, blockedBy: guidedPreviewBlockedBy } = documentConflict
-    ? { metrics: null, blockedBy: provisionalRetirementDocumentHold } : preview;
+    ? { metrics: null, blockedBy: provisional?.jointWageDividend ? provisionalJointDividendDocumentHold : provisionalRetirementDocumentHold }
+    : preview;
   const renderAnalysis = flowState.phase === "segmentation" ? null : currentEvaluation.analysis;
   const currentSection = flowState.phase === "interview"
     ? renderAnalysis?.progress.currentSection ?? null

@@ -13522,6 +13522,32 @@
       ]
     },
     {
+      "key": "federal/ordinary-joint-wage-dividend-2026-preview",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=13",
+      "specPath": "spec/federal/ordinary-joint-wage-dividend-2026-preview.yaml",
+      "enginePath": "src/engine/forms/ordinary-joint-wage-dividend-2026-preview.ts",
+      "packetPath": null,
+      "implementationTestRefs": [
+        "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::reopens the confirmed guided estimate and applies the final tax-table and dividend boundary",
+        "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::holds future dates and changed or unconfirmed sources",
+        "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::holds missing Medicare facts or potential Form 8959 tax and withholding",
+        "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::uses confirmed original identity when extracted W-2 identity is blank"
+      ],
+      "implementationNote": "Calculates a dated federal estimate for an ordinary joint W-2 and qualified-dividend pair. No filing forms or e-file eligibility.",
+      "specExists": true,
+      "engineExists": true,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "partial",
+      "knownGaps": [
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ordinary-joint-wages-bank-interest",
       "jurisdiction": "federal",
       "taxYear": 2026,

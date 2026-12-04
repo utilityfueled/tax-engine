@@ -1,5 +1,6 @@
 import type { TaxYearInput } from "@/models/inputs";
 import type { GuidedFlowState } from "./guided-interview-flow";
+import { guidedSourceValuesChanged } from "./guided-source-confirmation";
 
 export type ScheduleBPartThreeDraft = NonNullable<TaxYearInput["scheduleBPartThree"]>;
 
@@ -35,15 +36,19 @@ export function updateGuidedScheduleBPartThree(state: GuidedFlowState, draft: Sc
   const year = state.taxYear;
   if (year !== 2025 && year !== 2026) return state;
   const review = state.sectionData.review;
+  const answers = applicableAnswers(draft);
+  const jointEstimateChanged = year === 2026 && review?.ordinary2026JointWageDividend &&
+    guidedSourceValuesChanged(review.scheduleBPartThreeByYear?.[year], answers);
   return {
     ...state,
     sectionData: {
       ...state.sectionData,
       review: {
         ...review,
+        ...(jointEstimateChanged && { ordinary2026JointWageDividend: undefined }),
         scheduleBPartThreeByYear: {
           ...review?.scheduleBPartThreeByYear,
-          [year]: applicableAnswers(draft),
+          [year]: answers,
         },
       },
     },
