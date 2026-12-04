@@ -1,3 +1,4 @@
+import { separateDividendPaperSourceDigest } from "@/lib/guided-qualified-dividend-paper";
 import {readFile} from "node:fs/promises";
 import {printed1040Amount, printedRows} from "../../pdf/printed-page-text";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
@@ -91,7 +92,8 @@ it("combines both matched 1099 withholding amounts before reporting line 25b", a
     const investments = state.sectionData["income-investments"]!;
     investments.interestEntries[0].federalWithheld = "60.49";
     investments.dividendEntries[0].federalWithheld = "120.49";
-    const confirmed = { ...draft, combinedFundBankRecipientLastFour: "3333", dividendWithholdingRecipientLastFour: "3333" };
+    const matched = { ...draft, combinedFundBankRecipientLastFour: "3333", dividendWithholdingRecipientLastFour: "3333" };
+    const confirmed = { ...matched, dividendSeparatePaper: { confirmed: true, sourceSha256: separateDividendPaperSourceDigest(state, matched) } };
     for (const change of [{combinedFundBankRecipientLastFour: undefined}, {dividendWithholdingRecipientLastFour: "9999"}]) {
       expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, {...confirmed, ...change})).toThrow();
     }
@@ -119,7 +121,8 @@ it("matches both payers when regular dividends and bank interest are the only in
   investments.dividendEntries[0].capitalGainDistributions = "0";
   investments.dividendEntries[0].federalWithheld = "0.49";
   investments.interestEntries[0].federalWithheld = "0.49";
-  const sources = {...incomeOnly, dividendWithholdingRecipientLastFour: "3333"};
+  const matched = { ...incomeOnly, dividendWithholdingRecipientLastFour: "3333" };
+  const sources = { ...matched, dividendSeparatePaper: { confirmed: true, sourceSha256: separateDividendPaperSourceDigest(state, matched) } };
   state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, sources);
   const prepared = prepareGuidedFederalQualifiedDividendReturn(state);
   if (!prepared) throw new Error("Missing confirmed bank and dividend records");

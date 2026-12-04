@@ -24,7 +24,7 @@ import { readSingleWageMinimumTax, type GuidedMinimumTaxDraft } from "./guided-w
 import { CapitalDistributionExceptionSchema } from "@/models/ordinary-qualified-dividend";
 import { hasGuidedCoveredStockSale, readCoveredStockSale, type CoveredStockSaleDraft } from "./guided-covered-stock-sale";
 import { calculateOrdinaryW2WithStockSale, digestCoveredStockSaleSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts, readJointQualifiedDividendPaperSource, readQualifiedDividendPaperSource } from "./guided-qualified-dividend-paper";
+import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts, readJointQualifiedDividendPaperSource, readQualifiedDividendPaperSource, separateDividendPaperSourceDigest } from "./guided-qualified-dividend-paper";
 import { calculateOrdinaryW2WithQualifiedDividends, digestQualifiedDividendSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { BankCdPenaltyReportingSchema, BankInterestCopyBSchema, DomesticScheduleBAnswersSchema, TreasuryInterestReportingSchema, bankStatementPayerCount, exceedsScheduleBIncomeThreshold, taxableStatementInterest } from "@/models/ordinary-bank-interest";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -114,6 +114,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   coveredStockSale?: CoveredStockSaleDraft;
   dividendStatementReference?: string;
   dividendWithholdingRecipientLastFour?: string;
+  dividendSeparatePaper?: { sourceSha256: string; confirmed: boolean } | null;
   dividendHoldingConfirmed?: boolean | null;
   combinedFundBankRecipientLastFour?: string;
   combinedInvestmentReturnConfirmed?: boolean | null;
@@ -576,12 +577,22 @@ function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   return bytesToHex(sha256(new TextEncoder().encode(snapshot)));
 }
 
+function requireSeparateDividendCopy(state: GuidedFlowState, sources: GuidedFederalOrdinaryPaperSources,
+  draft: GuidedFederalOrdinaryPaperDraft) {
+  if (sources.dividend && new Decimal(sources.dividend.federalWithheld).gt(0) && !sources.originalDividendCopy
+      && (draft.dividendSeparatePaper?.confirmed !== true ||
+        draft.dividendSeparatePaper.sourceSha256 !== separateDividendPaperSourceDigest(state, draft))) {
+    throw new Error("Confirm that you have the original Form 1099-DIV Copy B to attach, or select its uploaded PDF.");
+  }
+}
+
 export function confirmGuidedFederalOrdinaryPaperDraft(
   state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, attachment?: FederalOrdinaryW2Attachment, workspace?: ReturnWorkspaceRecord,
 ): GuidedFederalOrdinaryPaperDraft {
   const currentlyBlind = state.sectionData["personal-info"]?.standardDeductionFacts?.primaryBlind === true;
   const current = { ...draft, attachment, blindnessEvidence: currentlyBlind ? draft.blindnessEvidence : undefined };
   const sources = collect(state, current);
+  requireSeparateDividendCopy(state, sources, current);
   if (workspace && sources.government && !workspaceMatchesOrdinaryW2Original(workspace, sources, true)) {
     throw new Error("Match each uploaded document to the original W-2 or Form 1099-G.");
   }
@@ -666,6 +677,7 @@ export function readConfirmedGuidedFederalPaperSources(state: GuidedFlowState | 
   if (!state || !draft?.confirmation) return null;
   try {
     const sources = collect(state, draft);
+    requireSeparateDividendCopy(state, sources, draft);
     return binding(state, draft, sources) === draft.confirmation ? sources : null;
   } catch {
     return null;

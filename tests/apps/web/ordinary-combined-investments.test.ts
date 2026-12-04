@@ -9,6 +9,7 @@ import {confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalBankInterest
 import {calculateOrdinaryW2WithQualifiedDividends} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import {parseGuidedFlowState} from "@/lib/guided-interview-flow";
 import {prepareSavedQualifiedDividendPaperPacket} from "@/lib/saved-qualified-dividend-paper-packet";
+import { separateDividendPaperSourceDigest } from "@/lib/guided-qualified-dividend-paper";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
 import {printedRows} from "../../pdf/printed-page-text";
 
@@ -126,5 +127,40 @@ it("prints the qualified-dividend worksheet for the entire combined income", asy
     }
     const [schedule] = await printedRows(packet.scheduleB,[1]);
     expect(schedule.map(item=>item.str)).not.toContain("600");
+  }
+});
+
+it("requires the separately held dividend copy when Box 4 is positive", async () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = investmentReturn(year, "1000", "1000");
+    state.sectionData["income-investments"]!.dividendEntries[0].federalWithheld = "0.01";
+    const matched = { ...draft, dividendWithholdingRecipientLastFour: "3333" };
+    const sourceSha256 = separateDividendPaperSourceDigest(state, matched);
+    for (const answer of [undefined, { confirmed: false, sourceSha256 }]) {
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...matched, dividendSeparatePaper: answer }))
+        .toThrow(/original Form 1099-DIV/i);
+    }
+    const separate = { ...matched, dividendSeparatePaper: { confirmed: true, sourceSha256 } };
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, separate);
+    const reopened = parseGuidedFlowState(JSON.stringify(state));
+    assert.ok(reopened);
+    const workspace = createWorkspaceRecord("combined-separate-dividend");
+    workspace.returnSummary.targetTaxYear = year;
+    const unexpectedUpload = { ...workspace, documents: [{ id: "unexpected-dividend", kind: "1099-div" as const,
+      taxYear: year, name: "1099-DIV.pdf", coverage: "needs-review" as const, label: "Dividend statement",
+      notes: "", size: 1500, matchedFixtureId: null, uploadedAt: "2026-12-03", seededFactIds: [] }] };
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, separate, undefined, unexpectedUpload)).not.toThrow();
+    const input = { state: reopened, workspace, cacheWorkspaceId: null,
+      template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03" };
+    for (const unreadyWorkspace of [unexpectedUpload, { ...workspace,
+      returnSummary: { ...workspace.returnSummary, targetTaxYear: year === 2025 ? 2026 : 2025 } }]) {
+      await expect(prepareSavedQualifiedDividendPaperPacket({ ...input, workspace: unreadyWorkspace }))
+        .rejects.toThrow(/Confirm the current W-2 and dividend statement/i);
+    }
+    const packet = await prepareSavedQualifiedDividendPaperPacket(input);
+    expect(packet).toHaveProperty("dividendCopyBDelivery", "separate-paper");
+    expect(packet).not.toHaveProperty("dividendCopy");
+    expect(packet.scheduleB).toBeUndefined();
+    expect(packet.lines["25b"]).toBe("0");
   }
 });

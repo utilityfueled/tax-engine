@@ -28,7 +28,7 @@ import { inspectSingleEmployerBankOriginal } from "@/lib/guided-federal-ordinary
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { bankPaperDocuments, hasTwoEmployerPaperFacts, inspectTwoEmployerBankOriginal, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
-import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts } from "@/lib/guided-qualified-dividend-paper";
+import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts, separateDividendPaperSourceDigest } from "@/lib/guided-qualified-dividend-paper";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
 import { enteredInterestSources } from "@/lib/guided-interest-originals";
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
@@ -184,8 +184,12 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const hasCdPenalty = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
     entry => parseGuidedDisplayAmount(entry.earlyWithdrawalPenalty).gt(0));
   const cd = draft.cdPenalty;
-  const dividendWithholding = state.sectionData["income-investments"]?.dividendEntries?.some(
+  const withheldDividend = state.sectionData["income-investments"]?.dividendEntries?.find(
     entry => parseGuidedDisplayAmount(entry.federalWithheld).gt(0));
+  const dividendWithholding = Boolean(withheldDividend);
+  const separateDividendDigest = !jointDividend && withheldDividend && !draft.dividendCopyDocumentId
+    ? separateDividendPaperSourceDigest(state, draft) : undefined;
+  const separateDividendPayer = withheldDividend?.payer.trim();
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
@@ -208,17 +212,22 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     {!combinedInvestments && <>
       {dividendPaperDocuments(workspace, null).length>0 && <p>Confirm the original statement’s printed calendar year in Your Documents.</p>}
       <label className="guided-field"><span className="guided-field-label">Original Form 1099-DIV PDF</span>
-        <select className="guided-input" value={draft.dividendCopyDocumentId??""} onChange={e=>edit({dividendCopyDocumentId:e.target.value||undefined,dividendAttachment:undefined})}>
+        <select className="guided-input" value={draft.dividendCopyDocumentId??""} onChange={e=>edit({dividendCopyDocumentId:e.target.value||undefined,dividendAttachment:undefined,dividendSeparatePaper:null})}>
           <option value="">{jointDividend ? "Select the uploaded original" : "My original is outside this workspace"}</option>
           {dividendPaperDocuments(workspace,state.taxYear).map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
         </select>
       </label>
     </>}
     <TextFact label="Reference for your original Form 1099-DIV" value={draft.dividendStatementReference ?? ""}
-      onChange={dividendStatementReference => edit({dividendStatementReference, dividendWithholdingRecipientLastFour:undefined, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null, capitalDistributionException:undefined,combinedFundBankRecipientLastFour:undefined})} />
+      onChange={dividendStatementReference => edit({dividendStatementReference, dividendWithholdingRecipientLastFour:undefined, dividendSeparatePaper:null, dividendReturnConfirmed: null, combinedInvestmentReturnConfirmed:null, capitalDistributionException:undefined,combinedFundBankRecipientLastFour:undefined})} />
     {dividendWithholding && <TextFact label="Last four digits of the recipient TIN on the Form 1099-DIV showing Box 4 withholding"
       value={draft.dividendWithholdingRecipientLastFour ?? ""} onChange={dividendWithholdingRecipientLastFour =>
-        edit({dividendWithholdingRecipientLastFour, dividendReturnConfirmed:null, combinedInvestmentReturnConfirmed:null})} />}
+        edit({dividendWithholdingRecipientLastFour, dividendSeparatePaper:null, dividendReturnConfirmed:null, combinedInvestmentReturnConfirmed:null})} />}
+    {separateDividendDigest && withheldDividend &&
+      <BooleanFact
+        label={`I have the original ${withheldDividend.sourceTaxYear?.trim() || state.taxYear || ""} Form 1099-DIV Copy B${separateDividendPayer ? ` from ${separateDividendPayer}` : ""} showing $${parseGuidedDisplayAmount(withheldDividend.federalWithheld).toFixed(2)} in Box 4. I will attach it to my paper return.`}
+        value={draft.dividendSeparatePaper?.sourceSha256 === separateDividendDigest ? draft.dividendSeparatePaper.confirmed : null}
+        onChange={confirmed => edit({ dividendSeparatePaper: confirmed === null ? null : { confirmed, sourceSha256: separateDividendDigest } })} />}
     {hasQualifiedDividend && <BooleanFact label={jointDividend
       ? "I checked the dividend recipient’s stock records. The recipient held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date, excluding purchase days and days with reduced risk. The recipient had no sales or related payment obligations."
       : "I checked my stock records. I held the domestic common shares for more than 60 days in the 121-day period beginning 60 days before the ex-dividend date. I excluded purchase days and days with reduced risk. I had no sales or related payment obligations."}
@@ -341,7 +350,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   })} />
                 <BooleanFact label="I have no seller-financed mortgage interest, accrued bond interest, original issue discount adjustment, bond premium adjustment, savings bond exclusion, nominee income, foreign account or signature authority, or foreign trust activity."
                   value={draft.noScheduleBTriggersConfirmed ?? null} onChange={noScheduleBTriggersConfirmed => edit({noScheduleBTriggersConfirmed})} />
-              </> : hasFundGain ? <BooleanFact label="I matched the fund statement to my name, account and taxpayer ID. Only Boxes 1a, 1b or 2a have income. This fund and my W-2 are my only income. I have no nominee or foreign activity, dependents, adjustments, credits, additional taxes or other payments."
+              </> : hasFundGain ? <BooleanFact label="I matched the fund statement to my name, account and taxpayer ID. Only Boxes 1a, 1b or 2a have income. This fund and my W-2 are my only income. I have no nominee income, foreign accounts or signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
                   value={draft.dividendReturnConfirmed} onChange={dividendReturnConfirmed => edit({dividendReturnConfirmed})} /> : <BooleanFact label={hasQualifiedDividend
                 ? "I checked my only Form 1099-DIV. Boxes 1a and 1b show all my dividend income. I checked any withholding in box 4. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."
                 : "I checked my only Form 1099-DIV. Box 1a is my domestic ordinary dividend. Box 1b is zero. I checked any withholding in box 4. All other amounts are zero or blank. I had no sales. This dividend and my W-2 are my only income. I have no nominee income, foreign accounts, signature authority, foreign trusts, dependents, adjustments, credits, additional taxes or other payments."}

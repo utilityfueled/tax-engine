@@ -15,3 +15,13 @@ lines:
   - line: "Qualified Dividends and Capital Gain Tax Worksheet, lines 1, 2, 5, 22 and 25"
     formula: "Qualified Box 1b is part of Box 1a. Subtract the qualified portion from taxable income for the ordinary-rate calculation. Apply the annual qualified-dividend brackets, then limit the total to ordinary tax on all taxable income. Keep the worksheet for records."
     testRef: "tests/apps/web/ordinary-combined-investments.test.ts::prints the qualified-dividend worksheet for the entire combined income"
+  - line: "Original Form 1099-DIV with combined domestic interest"
+    formula: |
+      The combined path uses separately held originals for both statements.
+      A positive unrounded Form 1099-DIV Box 4 requires an affirmative possession
+      and attachment answer. The packet instructs the taxpayer to attach their
+      own original. At exact zero, the Form 1099-DIV stays with their records.
+      Apply the explicit no-other-Schedule-B-trigger answer and hold incomplete
+      or conflicting entered annual answers even at or below both thresholds.
+    irsRef: "https://www.irs.gov/taxtopics/tc404; https://www.irs.gov/instructions/i1040sb"
+    testRef: "tests/apps/web/ordinary-combined-investments.test.ts::requires the separately held dividend copy when Box 4 is positive"

@@ -1,5 +1,6 @@
 import type { OrdinaryW2RefundElection } from "@/pdf/ordinary-w2-refund-election";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
+import { d } from "@/utils/decimal";
 import { prepareOrdinaryQualifiedDividendPaperPacket } from "@/pdf/ordinary-w2-paper-1040.js";
 import { readDividendOriginal } from "./federal-dividend-paper-original";
 import { dividendOriginalFacts, prepareGuidedFederalQualifiedDividendReturn } from "./guided-federal-ordinary-paper-sources";
@@ -27,5 +28,11 @@ export async function prepareSavedQualifiedDividendPaperPacket(input: {
   const packet=await prepareOrdinaryQualifiedDividendPaperPacket({ ...confirmed, template: input.template, scheduleBTemplate: input.scheduleBTemplate,
     workpaper: { ...confirmed.workpaper, fullRefundRequested: Boolean(input.refundElection) },
     refundElection: input.refundElection, observedThrough: input.observedThrough, copyB });
-  return {...packet, ...(originalDividend && {dividendCopy:originalDividend.bytes})};
+  const attachDividend = d(confirmed.sources.dividend.federalWithheld).gt(0);
+  if (attachDividend) {
+    return originalDividend
+      ? { ...packet, dividendCopy: originalDividend.bytes }
+      : { ...packet, dividendCopyBDelivery: "separate-paper" as const };
+  }
+  return originalDividend ? { ...packet, dividendRecordCopy: originalDividend.bytes } : packet;
 }

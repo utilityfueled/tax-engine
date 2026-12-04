@@ -44,6 +44,9 @@ lines:
       line 3b, and write the supported negative Part III answers. Continue to calculate
       the eligible Box 1b portion separately for Form 1040 line 3a and the qualified
       dividends worksheet. For $1,500 or less with no other trigger omit Schedule B.
+      The return confirmation covers nominee dividends, foreign accounts or signature
+      authority, and foreign trusts. Hold conflicting or incomplete Part III answers
+      if the taxpayer starts the annual questions, even below the income threshold.
     irsRef: "https://www.irs.gov/instructions/i1040sb"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::prints Schedule B for ordinary dividends over the threshold and keeps the qualified portion separate"
   - line: "Form 1040 lines 3a and 16 when the qualified amount rounds to zero"
@@ -89,3 +92,30 @@ lines:
       Copy B when Box 4 shows withholding, and keep the other copies for records.
     irsRef: "https://www.irs.gov/pub/irs-pdf/f1099div.pdf; https://www.irs.gov/taxtopics/tc404"
     testRef: "tests/apps/web/dividend-original-paper.test.ts::matches the printed annual recipient and Box 4 against the saved facts"
+  - line: "Form 1099-DIV filing attachment or taxpayer records"
+    formula: |
+      Use the exact Box 4 amount before Form 1040 rounds to whole dollars.
+      Include the verified uploaded Copy B among filing attachments only if Box 4
+      is positive. Keep an exact-zero original among the taxpayer's records.
+      A taxpayer who confirms a positive Box 4 from a separately held original
+      can prepare the return with the instruction to attach that physical copy.
+      Require a separate confirmation of possession when the original is outside
+      the workspace, and never generate a substitute 1099-DIV.
+    irsRef: "https://www.irs.gov/taxtopics/tc404"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::uses exact Box 4 to distinguish the filing attachment from taxpayer records"
+  - line: "Separately held Form 1099-DIV source confirmation"
+    formula: |
+      The confirmation of a separately held Copy B applies only to the source
+      entry, its owner and recipient, the selected filing year and the printed
+      statement reference and recipient TIN ending. A change to those facts
+      requires a new confirmation. Unrelated changes and reopening an unchanged
+      saved return preserve that confirmation.
+    irsRef: "https://www.irs.gov/taxtopics/tc404"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::requires fresh separate-copy confirmation when the issuer or withholding changes"
+  - line: "Schedule B eligibility below the ordinary-dividend threshold"
+    formula: |
+      Accept this domestic-only paper path with no recorded Schedule B Part III
+      answers if the taxpayer confirms no other triggers. If annual answers are
+      present, require complete negative answers even below the income threshold.
+    irsRef: "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf; https://www.irs.gov/instructions/i1040sb"
+    testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::holds partial or positive annual Schedule B answers below the threshold"

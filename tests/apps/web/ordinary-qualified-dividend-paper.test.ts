@@ -6,8 +6,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import {expect,it} from "vitest";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
-import {parseGuidedFlowState} from "@/lib/guided-interview-flow";
-import {confirmGuidedFederalOrdinaryPaperDraft} from "@/lib/guided-federal-ordinary-paper-sources";
+import { parseGuidedFlowState, setInterviewTaxYear, updateSectionData } from "@/lib/guided-interview-flow";
+import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalQualifiedDividendReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { separateDividendPaperSourceDigest } from "@/lib/guided-qualified-dividend-paper";
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache";
+import { inspectSelectedDividendOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
+import { originalDividendStatement } from "../../fixtures/ordinary-dividend-original";
 import {prepareSavedQualifiedDividendPaperPacket} from "@/lib/saved-qualified-dividend-paper-packet";
 import {ordinaryW2Interview,ordinaryW2PaperFacts} from "../../guided-interview/ordinary-w2-paper";
 import {completeDividendEntry} from "../../guided-interview/complete-facts";
@@ -159,7 +163,8 @@ it("reopens dividend withholding from the matched original on the actual return"
   for (const year of [2025, 2026] as const) {
     const { state, draft, entry } = fixture(year);
     entry.federalWithheld = "120.50";
-    const matched = { ...draft, dividendWithholdingRecipientLastFour: "3333" };
+    const withholding = { ...draft, dividendWithholdingRecipientLastFour: "3333" };
+    const matched = { ...withholding, dividendSeparatePaper: { confirmed: true, sourceSha256: separateDividendPaperSourceDigest(state, withholding) } };
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow();
     expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...matched, dividendWithholdingRecipientLastFour: "9999" })).toThrow();
     state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, matched);
@@ -169,6 +174,7 @@ it("reopens dividend withholding from the matched original on the actual return"
     workspace.returnSummary.targetTaxYear = year;
     const html = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state: saved, workspace}));
     expect(html).toContain("Form 1099-DIV withholding · line 25b</dt><dd>$121");
+    expect(html).toContain("Attach the original Form 1099-DIV Copy B you confirmed separately");
     const packet = await prepareSavedQualifiedDividendPaperPacket({state: saved, workspace, cacheWorkspaceId: null,
       template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03",
       ...(year === 2026 && {refundElection: {taxYear: year, refundAmount: "50", accountType: "checking" as const,
@@ -208,4 +214,116 @@ it("binds the dividend original to this taxpayer's federal packet after reopenin
   expect(()=>confirmGuidedFederalOrdinaryPaperDraft(state,{...selected,dividendCopyDocumentId:"other"},undefined,workspace)).toThrow(/original/i);
   await expect(prepareSavedQualifiedDividendPaperPacket({state:restored,workspace,cacheWorkspaceId:null,
     template:new Uint8Array(),observedThrough:"2026-12-03"})).rejects.toThrow(/restore.*1099-DIV/i);
+});
+
+it("uses exact Box 4 to distinguish the filing attachment from taxpayer records", async () => {
+  for (const year of [2025, 2026] as const) {
+    for (const withheld of ["0", "0.01"]) {
+      const { state, draft, entry } = fixture(year);
+      entry.federalWithheld = withheld;
+      const workspace = createWorkspaceRecord("dividend-source-" + year + "-" + withheld);
+      workspace.returnSummary.targetTaxYear = year;
+      const file = await originalDividendStatement({
+        year: String(year), name: "Jordan A Example", payer: entry.payer, account: entry.accountReference, "4": withheld,
+      });
+      const documentId = "dividend-recipient-copy";
+      workspace.documents = [{ id: documentId, kind: "1099-div", taxYear: year, name: file.name,
+        coverage: "needs-review", label: "Dividend statement", notes: "", size: file.size,
+        matchedFixtureId: null, uploadedAt: "2026-12-03", seededFactIds: [] }];
+      await cacheWorkspaceDocumentFiles(workspace.id, [{ documentId, file }]);
+      try {
+        const choice = { ...draft, dividendCopyDocumentId: documentId,
+          ...(withheld !== "0" ? { dividendWithholdingRecipientLastFour: "3333" } : {}) };
+        const dividendAttachment = await inspectSelectedDividendOriginal(state, workspace, workspace.id, choice);
+        assert.ok(dividendAttachment);
+        state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...choice, dividendAttachment }, undefined, workspace);
+        const reopened = parseGuidedFlowState(JSON.stringify(state));
+        assert.ok(reopened);
+        const packet = await prepareSavedQualifiedDividendPaperPacket({ state: reopened, workspace, cacheWorkspaceId: workspace.id,
+          template: await readFile(`forms/blank/${year}/f1040.pdf`), observedThrough: "2026-12-03" });
+        const expected = withheld === "0" ? "dividendRecordCopy" : "dividendCopy";
+        const excluded = withheld === "0" ? "dividendCopy" : "dividendRecordCopy";
+        expect(packet).toHaveProperty(expected, new Uint8Array(await file.arrayBuffer()));
+        expect(packet).not.toHaveProperty(excluded);
+        expect(packet.lines["25b"]).toBe("0");
+      } finally {
+        await deleteCachedWorkspaceDocumentFiles(workspace.id, [documentId]);
+      }
+    }
+  }
+});
+
+it("holds partial or positive annual Schedule B answers below the threshold", () => {
+  for (const year of [2025, 2026] as const) {
+    const { state, draft } = fixture(year);
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).not.toThrow();
+    for (const answers of [{ hasForeignAccounts: false }, { hasForeignAccounts: true, hasForeignTrust: false },
+      { hasForeignAccounts: false, hasForeignTrust: true }]) {
+      state.sectionData.review = { ...state.sectionData.review, scheduleBPartThreeByYear: { [year]: answers } };
+      expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/foreign|Schedule B|domestic/i);
+    }
+  }
+});
+
+it("requires fresh separate-copy confirmation when the issuer or withholding changes", () => {
+  const { state, draft, entry } = fixture(2025);
+  entry.federalWithheld = "120.50";
+  const withholding = { ...draft, dividendWithholdingRecipientLastFour: "3333" };
+  const checked = { ...withholding, dividendSeparatePaper: { confirmed: true, sourceSha256: separateDividendPaperSourceDigest(state, withholding) } };
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, checked);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(reopened?.federalOrdinaryPaperDraft);
+
+  const unrelated = updateSectionData(reopened, "review", {
+    scheduleBPartThreeByYear: { 2025: { hasForeignAccounts: false, hasForeignTrust: false } },
+  });
+  assert.ok(unrelated.federalOrdinaryPaperDraft);
+  expect(separateDividendPaperSourceDigest(unrelated, unrelated.federalOrdinaryPaperDraft)).toBe(checked.dividendSeparatePaper.sourceSha256);
+  unrelated.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(unrelated, unrelated.federalOrdinaryPaperDraft);
+  expect(prepareGuidedFederalQualifiedDividendReturn(unrelated)).not.toBeNull();
+
+  const changed = updateSectionData(unrelated, "income-investments", {
+    interestEntries: [], brokerageEntries: [],
+    dividendEntries: [{ ...entry, payer: "Different Domestic Corporation", federalWithheld: "100.50" }],
+  });
+  assert.ok(changed.federalOrdinaryPaperDraft);
+  expect(changed.federalOrdinaryPaperDraft.dividendStatementReference).toBe(checked.dividendStatementReference);
+  const updatedDraft = changed.federalOrdinaryPaperDraft;
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(changed, updatedDraft)).toThrow(/original Form 1099-DIV/i);
+  const reconfirm = { ...updatedDraft, dividendSeparatePaper: {
+    confirmed: true, sourceSha256: separateDividendPaperSourceDigest(changed, updatedDraft),
+  } };
+  changed.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(changed, reconfirm);
+  expect(prepareGuidedFederalQualifiedDividendReturn(changed)).not.toBeNull();
+});
+
+it("does not reuse separate-copy confirmation for a different recipient, owner or year", () => {
+  const { state, draft, entry } = fixture(2025);
+  entry.federalWithheld = "120.50";
+  const withholding = { ...draft, dividendWithholdingRecipientLastFour: "3333" };
+  const sourceSha256 = separateDividendPaperSourceDigest(state, withholding);
+  const checked = { ...withholding, dividendSeparatePaper: { confirmed: true, sourceSha256 } };
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, checked);
+
+  const personal = state.sectionData["personal-info"];
+  assert.ok(personal);
+  const renamed = updateSectionData(state, "personal-info", { ...personal, firstName: "Taylor" });
+  expect(separateDividendPaperSourceDigest(renamed, checked)).not.toBe(sourceSha256);
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(renamed, { ...checked, employeeFirstName: "Taylor" }))
+    .toThrow(/original Form 1099-DIV/i);
+
+  const transferred = updateSectionData(state, "income-investments", {
+    interestEntries: [], brokerageEntries: [], dividendEntries: [{ ...entry, accountHolder: "spouse" }],
+  });
+  expect(separateDividendPaperSourceDigest(transferred, checked)).not.toBe(sourceSha256);
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(transferred, checked)).toThrow();
+
+  const next = fixture(2026);
+  next.entry.federalWithheld = "120.50";
+  const changedYear = setInterviewTaxYear(state, 2026);
+  expect(separateDividendPaperSourceDigest(changedYear, checked)).not.toBe(sourceSha256);
+  const returned = { ...changedYear, sectionData: next.state.sectionData };
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(returned, {
+    ...next.draft, dividendWithholdingRecipientLastFour: "3333", dividendSeparatePaper: checked.dividendSeparatePaper,
+  })).toThrow(/original Form 1099-DIV/i);
 });
