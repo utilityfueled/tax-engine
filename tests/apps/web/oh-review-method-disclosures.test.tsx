@@ -56,6 +56,9 @@ it('public 2026 support discloses Pennsylvania and Ohio source work without prom
       expect(notes).toContain('retirement cases');
       expect(notes).toContain('Final Form 1040 instructions are pending.');
       expect(capabilities).toContain('confirm the income and the period covered by the records');
+      expect(capabilities).toContain('one qualified student loan');
+      expect(capabilities).toContain('Form 1098-E');
+      expect(capabilities).toContain('confirm the interest and any assistance');
     }else{
       expect(notes).toBe('Year-specific rules, conformity, facts and final forms remain under review');
       expect(capabilities).toBe(generic);
