@@ -30,6 +30,8 @@
     "finalEarnedIncomeCreditAuthorityEvidence": "activeContinuation.dec03FinalEarnedIncomeCreditAuthority",
     "paDelawareCommuterEvidence": "activeContinuation.dec03PaDelawareCommuter",
     "paDelawareCommuterRecoveryEvidence": "activeContinuation.dec03PaDelawareCommuterRecovery",
+    "focusedTestTimingEvidence": "activeContinuation.dec03ReleaseTimingCases",
+    "qualifiedOvertimeOriginalEvidence": "activeContinuation.dec03OriginalOvertimeW2",
     "currentCombinedCandidate": "activeContinuation.dec03SingleDividendAttachments",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -688,6 +690,10 @@
       "deployedStockPreviewReceipt": ".local/upgrade-evidence/dec03-current-protected-preview/stock-receipt.json",
       "nativeReceiptSha256": "ab82d9bd2e60f6e38a540499a4979a3b232f8309b689d0979e2cdc86636b7eb7",
       "nativeReceipt": ".local/upgrade-evidence/dec03-pa-de-recovery-native-followup/native-f3c9684f3-verified-retained-artifacts/native-browser-and-runtime.json",
+      "nativeFreshSource": "95c8808658724d52a794f39d742f05daf17fbbd4",
+      "nativeFreshReceipt": ".local/upgrade-evidence/dec03-pa-de-recovery-native-final-95c/native-95c880865-Us7a3V4o/evidence.sha256",
+      "nativeFreshReceiptSha256": "81bf6933e763bd27f9c85764594adc6dd4ab4596b356fad649cdb9e78d624dbf",
+      "nativeFreshScope": "Linux ARM64 stock blank 404, private Chromium save and reopen, fresh-process encrypted restore without original reselection, and invalid replacement held after reload. Guest oracle verified 35 printed positions and both unchanged originals in all three packets. The driver left the oracle status at its initial not-run on success and exited 1. The retained guest oracle log shows completion and a separate read-only verification produced the exact same printed positions JSON from the collected documents. ARM64 image-ID and layer-bound Syft/Grype scan succeeded with no critical findings, 70 high, 64 medium, 51 negligible, 11 low, three unknown, and no ignored matches. Archive import was not exercised. Owned volume removed and before/after socket listings match.",
       "open": "Named app-actor rehearsal on the deployed protected Preview. Native invalid-replacement and archive import were not exercised. Stock Preview source-map upload returned 403. Final 2026 state forms and state qualification are pending."
     },
     "dec03CurrentRecoveryRelease": {
@@ -734,6 +740,29 @@
         "https://www.irs.gov/pub/irs-prior/i1040sb--2025.pdf",
         "https://www.irs.gov/taxtopics/tc404"
       ]
+    },
+    "dec03OriginalOvertimeW2": {
+      "source": "abfb5e896",
+      "scope": "An eligible single 2026 worker uses one original W-2 with Code TT. The worker must confirm that the full amount matches actually paid FLSA qualified overtime. A known discrepancy, a false or old worksheet-only confirmation, mismatched source facts or a changed original holds and explains the W-2c path. The preexisting dated transition proof still applies for 2025. Only the preexisting private paper rehearsal is eligible.",
+      "verification": "Two RED authority controls, 59 isolated and 41 integrated focused tests, clean normalized inventory, 11,480 spec references, web typecheck and lint with zero errors and seven preexisting warnings. Independently rereviewed the stronger Q21 confirmation. Actual optimized self-host Chromium held on No, then produced fresh and reopened Form 1040 and Schedule 1-A and the unchanged W-2 on Yes.",
+      "printed": "Form 1040 wages $35,000, standard deduction $16,100, overtime deduction $1,000, taxable income $17,900, tax $1,903, withholding $2,000, refund $97. Schedule 1-A had 24 matching positions on each three-page download, including the original employer, EIN and Code TT.",
+      "manifest": ".local/upgrade-evidence/dec03-w2-original-code-tt/manifest.json",
+      "manifestSha256": "3a9f4ab7199681e916725bc2cb7b248d8a33d8a4de54341738366d38162ae3b8",
+      "open": "Final general 2026 Form 1040 instructions, federal printed software acceptance and required independent human review. Current-source hosted positive overtime rehearsal is open.",
+      "sources": [
+        "https://www.irs.gov/pub/taxpros/fs-2026-13.pdf#page=9",
+        "https://www.irs.gov/pub/irs-pdf/iw2w3.pdf",
+        "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
+        "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4"
+      ]
+    },
+    "dec03ReleaseTimingCases": {
+      "source": "bfdae1a87",
+      "observed": "The full 95c880865 unit run exceeded the existing five-second per-case limit while executing three seven-page Ohio packets in one case and two archive capacity exercises in one case.",
+      "change": "Give each physical settlement and the below-floor and exact-floor archive exercises a separate test, under the same default deadlines and with all original assertions.",
+      "focusedReceipt": ".local/upgrade-evidence/dec03-release-timing-regressions/focused.log",
+      "focusedReceiptSha256": "f6fe2630450be63f7e2a7f7a7eb9e54b7d124328f9c640c7e47576bb688454b9",
+      "focused": "49 tests across the same two suites. 11,478 spec references and unchanged normalized inventory. Current full verification remains open."
     },
     "dec03SingleDividendAttachments": {
       "source": "95c8808658724d52a794f39d742f05daf17fbbd4",
