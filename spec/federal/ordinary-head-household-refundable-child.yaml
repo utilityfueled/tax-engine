@@ -20,3 +20,19 @@ lines:
     description: "Refundable credits and full refund"
     formula: "Total tax is zero after the nonrefundable credit. At 1000 federal withholding, 2025 line 32 = 3261 + 1562 = 4823, and 33/34/35a = 5823. Provisional 2026 line 32a = 3447 + 1612 = 5059. Require original 2026 return, citizenship and affirmative benefit election. Schedule 3-A 1a = 5059 from Form 1040 line 32a, 1b = 0 from Form 1040 line 31, and 2 = 5059; 3/4/5 zero; 6 = 5059; 7 yes; 8 = 0. Form 1040 lines 32b/32c = 0/5059; 33/34/35a = 6059."
     testRef: "tests/engine/forms/head-household-child.test.ts::reconciles one child's earned income and additional child tax credits"
+  - line: "2026 experimental estimate, Form 1040 lines 15, 16, 19, 24c, 27a, 28 and 32a–35a"
+    description: "Show positive earned income credit when the entire child tax credit offsets regular income tax."
+    formula: |
+      Keep the existing actual W-2, qualifying child, claimant, current IRS history, citizenship and annual benefit election requirements.
+      Admit positive EIC with zero ACTC only for this 2026 head-of-household experimental estimate. Apply the existing draft Schedule 3-A settlement to the positive EIC.
+      At $48,000 wages and AGI, subtract the $24,150 head-of-household standard deduction under Rev. Proc. 2025-32 section 4.14.
+      The final Publication 1040 page 5 tax table row [23850,23900) produces $2,511 of regular tax. Apply the full $2,200 CTC under section 4.05, leaving $311 tax and zero ACTC.
+      Final Publication 596's [48000,48050) one-child nonjoint row gives $570 EIC. With $1,000 withheld and the confirmed benefit election, the estimate shows $1,259 overpayment.
+      Show the nonrefundable child tax credit and refundable EIC independently. Omit the zero ACTC display.
+      A zero EIC, unavailable claimant facts or an unconfirmed election do not qualify for this branch. Do not change the existing 2025 or filing-copy scopes.
+    irsRef: "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=5; https://www.irs.gov/publications/p596; https://www.irs.gov/irb/2025-45_IRB"
+    testRef: "tests/engine/forms/head-household-child.test.ts::allows EIC without ACTC only for the 2026 head-of-household estimate"
+  - line: "2026 experimental estimate display, credits and settlement"
+    description: "Display the confirmed amounts on the reopened guided estimate."
+    formula: "Present refundable EIC separately from the nonrefundable CTC, omit zero ACTC and keep filing-copy output unavailable."
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::shows the head-of-household estimate when the child tax credit is fully used"

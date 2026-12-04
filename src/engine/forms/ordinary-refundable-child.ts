@@ -21,7 +21,7 @@ export const RefundableChildSources = ChildlessEicPaperSources.extend({ answers:
 export function calculateRefundableChildEic(input: {
   year: 2025 | 2026; taxpayer: TaxYearInput["taxpayer"]; standardDeductionFacts: TaxYearInput["standardDeductionFacts"];
   sources: z.output<typeof RefundableChildSources>; wages: ReturnType<typeof d>; assessed: ReturnType<typeof d>;
-  actc: ReturnType<typeof d>; observedThrough: string;
+  actc: ReturnType<typeof d>; observedThrough: string; allowZeroActc?: boolean;
 }) {
   const { year, taxpayer, sources, wages, assessed, actc, observedThrough } = input;
   const { answers, claimantEligibility, disallowanceSources } = sources;
@@ -59,7 +59,10 @@ export function calculateRefundableChildEic(input: {
     claimantInput: { taxpayer, standardDeductionFacts: input.standardDeductionFacts, eic: { claimantEligibility } },
     disallowanceInput: { taxpayer, sources: disallowanceSources, qualifyingChildPresent: true } },
     year === 2025 ? getConstants(2025) : FEDERAL_2026_CONSTANTS);
-  if (!eic.credit.gt(0) || !actc.gt(0)) throw new Error(eic.disqualificationReason ?? "Review eligibility for both refundable credits.");
+  const eicOnlyEstimate = year === 2026 && !joint && input.allowZeroActc && actc.isZero();
+  if (!eic.credit.gt(0) || (!actc.gt(0) && !eicOnlyEstimate)) {
+    throw new Error(eic.disqualificationReason ?? "Review eligibility for both refundable credits.");
+  }
   if (year === 2025) {
     if (answers.spouseUsCitizenConfirmed || answers.originalReturnConfirmed || answers.receiveBenefitConfirmed || answers.usCitizenConfirmed) throw new Error("Review the annual benefit election.");
     return { credit: eic.credit, months };

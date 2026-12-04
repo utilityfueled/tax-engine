@@ -67,10 +67,16 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (joint || hasTwoEmployerPaperFacts(state)) {
       const inputs = joint ? prepareGuidedJointWageReturn(state) : prepareGuidedTwoEmployerPaperReturn(state);
       if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper)) {
+        if (state.segmentation.filingStatus === "hoh") {
+          return { message: "Confirm your original W-2 and your household and child details in the guided interview." };
+        }
         return { message: hasJointQualifiedDividendPaperFacts(state) ? "Confirm the original W-2 and Form 1099-DIV for both spouses." : hasJointBankInterestPaperFacts(state) ? "Confirm each employee W-2, the named savings interest recipient, and both spouses’ filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : `Confirm both employers’ W-2 originals and the ${reviewDetails} in the guided interview.` };
       }
       try {
-        const result = (joint ? calculateGuidedJointReturn : calculateTwoOrdinaryW2Form1040)(inputs.sources, inputs.workpaper, currentLocalCivilDate());
+        const observedThrough = currentLocalCivilDate();
+        const result = joint
+          ? calculateGuidedJointReturn(inputs.sources, inputs.workpaper, observedThrough, experimentalEstimate ? "estimate" : "paper")
+          : calculateTwoOrdinaryW2Form1040(inputs.sources, inputs.workpaper, observedThrough);
         const tuition="tuition" in inputs.sources && Boolean(inputs.sources.tuition);
         const jointDividend = "dividend" in inputs.sources ? inputs.sources.dividend : undefined;
         const attachDividend = Boolean(jointDividend && new Decimal(jointDividend.federalWithheld).gt(0));
@@ -154,6 +160,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   if (!summary) return null;
   const lines = summary.result?.lines;
   const refundableFamily = Boolean((summary.headHousehold || summary.jointChild) && lines?.["28"] && lines["28"] !== "0");
+  const eicWithFullCtc = experimentalEstimate && summary.headHousehold
+    && Boolean(lines?.["27a"] && lines["27a"] !== "0" && lines["28"] === "0");
+  const showEarnedIncomeCredit = summary.childlessEic || refundableFamily || eicWithFullCtc;
   const ira = summary.pension && state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;
   const statementWithholding = ira ? "IRA withholding" : summary.pension ? "Pension withholding" : summary.government ? "Form 1099-G withholding"
     : lines?.["6a"] !== undefined ? "Benefit withholding" : lines?.["3b"] !== undefined && lines["25b"] !== "0" ? (lines["2b"] !== undefined ? "Forms 1099 withholding" : "Form 1099-DIV withholding")
@@ -208,11 +217,11 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
             {summary.hsa && lines["10"] && lines["10"] !== "0" && <div><dt>HSA deduction · Schedule 1 line 13</dt><dd>${lines["10"]}</dd></div>}
             {summary.educator && <div><dt>Educator expenses · Schedule 1 line 11 and Form 1040 line 10</dt><dd>${lines["10"]}</dd></div>}
             {summary.daycare && <div><dt>Child and dependent care credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>}
-            {lines["19"] && <div><dt>Child tax credit · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
+            {lines["19"] && <div><dt>{eicWithFullCtc ? "Nonrefundable child tax credit" : "Child tax credit"} · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Taxable income · line 15</dt><dd>${lines["15"]}</dd></div>
             <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
             {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
-            {(summary.childlessEic || refundableFamily) && <div><dt>Earned income credit · line 27a</dt><dd>${lines["27a"]}</dd></div>}
+            {showEarnedIncomeCredit && <div><dt>{eicWithFullCtc ? "Earned income credit (refundable)" : "Earned income credit"} · line 27a</dt><dd>${lines["27a"]}</dd></div>}
             {summary.marketplace && <><div><dt>Net premium tax credit · line 31</dt><dd>${lines["31"] ?? "0"}</dd></div><div><dt>Excess advance premium tax credit repayment · line 17</dt><dd>${lines["17"] ?? "0"}</dd></div></>}
             {summary.tuition && <div><dt>{summary.americanOpportunity ? "Nonrefundable American Opportunity Credit" : "Lifetime Learning Credit"} · line 20</dt><dd>${lines["20"]}</dd></div>}
             {summary.americanOpportunity && <div><dt>Refundable American Opportunity Credit · line 29</dt><dd>${lines["29"]}</dd></div>}
@@ -228,7 +237,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
             {lines["34"] ? <div><dt>Overpayment · line 34</dt><dd>${lines["34"]}</dd></div>
               : <div><dt>Amount due · line 37</dt><dd>${lines["37"] ?? "0"}</dd></div>}
           </dl>
-          {(summary.childlessEic || refundableFamily) && <p>The earned income credit uses the final {state.taxYear} IRS EIC table.</p>}
+          {showEarnedIncomeCredit && <p>The earned income credit uses the final {state.taxYear} IRS EIC table.</p>}
           {annualHold ? <>
             <p>Keep your original tax documents with your records.</p>
             {privatePaperRehearsal && <details>

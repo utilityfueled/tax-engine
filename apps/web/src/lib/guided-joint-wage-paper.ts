@@ -283,14 +283,17 @@ function binding(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   return bytesToHex(sha256(new TextEncoder().encode(guidedSourceValuesSnapshot({ current, facts, federalSections }))));
 }
 
-export function confirmJointWagePaperDraft(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, workspace?: ReturnWorkspaceRecord) {
+export function confirmJointWagePaperDraft(
+  state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, workspace?: ReturnWorkspaceRecord,
+  reviewMode: "paper" | "estimate" = "paper",
+) {
   const current = state.segmentation.filingStatus === "hoh" ? headHouseholdPaperInputs(state, draft) : inputs(state, draft);
   if (workspace && canSelectJointBankOriginal(state) &&
       (draft.bankCopyDocumentId || bankPaperDocuments(workspace, state.taxYear).length) &&
       !workspaceMatchesTwoW2Originals(workspace, current.paper)) {
     throw new Error("Match each uploaded document to its original W-2 or bank Form 1099-INT before confirming this return.");
   }
-  calculateGuidedJointReturn(current.sources, current.workpaper, currentLocalCivilDate());
+  calculateGuidedJointReturn(current.sources, current.workpaper, currentLocalCivilDate(), reviewMode);
   return { ...draft, confirmation: binding(state, draft, current) };
 }
 
@@ -303,11 +306,13 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
   } catch { return null; }
 }
 
-export function calculateGuidedJointReturn(sources: unknown, workpaper: unknown, observedThrough: string) {
+export function calculateGuidedJointReturn(
+  sources: unknown, workpaper: unknown, observedThrough: string, reviewMode: "paper" | "estimate" = "paper",
+) {
   if (workpaper && typeof workpaper === "object" && "onlyWagesAndAotcConfirmed" in workpaper) return calculateOrdinaryEducationReturn(sources,workpaper,observedThrough).form1040;
   if (workpaper && typeof workpaper === "object" && "originalDividend" in workpaper) return calculateJointWageWithQualifiedDividend(sources, workpaper, observedThrough);
   if (workpaper && typeof workpaper === "object" && "originalInterest" in workpaper && !("childRecord" in workpaper)) return calculateJointWagesWithBankInterest(sources,workpaper,observedThrough);
-  if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough).form1040;
+  if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough, reviewMode).form1040;
   if (workpaper && typeof workpaper === "object" && "secondChildRecord" in workpaper) return calculateJointTwoChildForm1040(sources, workpaper, observedThrough).form1040;
   return workpaper && typeof workpaper === "object" && "childRecord" in workpaper
     ? calculateJointFamilyForm1040(sources, workpaper, observedThrough).form1040

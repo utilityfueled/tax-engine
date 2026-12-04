@@ -842,7 +842,9 @@ export function digestRefundableHeadHouseholdSources(raw: unknown) {
   return sourceDigest(refundableHeadSources.parse(raw));
 }
 
-export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWorkpaper: unknown, observedThrough: string) {
+export function calculateHeadOfHouseholdChildForm1040(
+  rawSources: unknown, rawWorkpaper: unknown, observedThrough: string, reviewMode: "paper" | "estimate" = "paper",
+) {
   const sources = z.union([daycareSources, refundableHeadSources, headHouseholdSources]).parse(rawSources);
   const originals = "dependentCare" in sources ? daycareWorkpaper.parse(rawWorkpaper) : "refundableChild" in sources ? refundableHeadWorkpaper.parse(rawWorkpaper) : headHouseholdWorkpaper.parse(rawWorkpaper);
   const { homeRecord: home } = originals;
@@ -858,11 +860,11 @@ export function calculateHeadOfHouseholdChildForm1040(rawSources: unknown, rawWo
       d(w2.socialSecurityWithheld).gt(d(w2.socialSecurityWages).times(constants.selfEmploymentTax.socialSecurityRate).div(2).toDecimalPlaces(2))) {
     throw new Error("Review unmarried filing status, qualifying household costs, birth date and the original W-2.");
   }
-  return calculateFamilyCredit(sources, originals, observedThrough);
+  return calculateFamilyCredit(sources, originals, observedThrough, reviewMode === "estimate");
 }
 
 function calculateFamilyCredit(sources: z.output<typeof refundableJointSources> | z.output<typeof jointFamilyBankSources> | z.output<typeof jointDaycareSources> | z.output<typeof jointFamilySources> | z.output<typeof jointTwoChildSources> | z.output<typeof headHouseholdSources> | z.output<typeof refundableHeadSources> | z.output<typeof daycareSources>,
-  originals: z.output<typeof refundableJointWorkpaper> | z.output<typeof jointFamilyBankWorkpaper> | z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string) {
+  originals: z.output<typeof refundableJointWorkpaper> | z.output<typeof jointFamilyBankWorkpaper> | z.output<typeof jointDaycareWorkpaper> | z.output<typeof jointFamilyWorkpaper> | z.output<typeof jointTwoChildWorkpaper> | z.output<typeof headHouseholdWorkpaper> | z.output<typeof refundableHeadWorkpaper> | z.output<typeof daycareWorkpaper>, observedThrough: string, headOfHouseholdEstimate = false) {
   const joint = sources.taxpayer.filingStatus === "married_filing_jointly";
   const { taxYear } = originals;
   const childRecords = "secondChildRecord" in originals ? [originals.childRecord, originals.secondChildRecord] : [originals.childRecord];
@@ -907,8 +909,10 @@ function calculateFamilyCredit(sources: z.output<typeof refundableJointSources> 
   if (!refundable && (schedule8812.unusedCTC.gt(0) || schedule8812.actc.gt(0))) throw new Error("Review the family's refundable child credit.");
   const credit = schedule8812.nonrefundableCTC.toFixed();
   const assessed = taxAfterCare.minus(credit);
+  // Spec: federal/ordinary-head-household-refundable-child.yaml. Other reasons for zero ACTC stay outside this estimate.
+  const allowZeroActc = headOfHouseholdEstimate && schedule8812.nonrefundableCTC.gt(0) && schedule8812.unusedCTC.isZero();
   const familyCredits = refundable && calculateRefundableChildEic({ year: taxYear, taxpayer, standardDeductionFacts: sources.standardDeductionFacts,
-    sources: refundable, wages: agi, assessed, actc: schedule8812.actc, observedThrough });
+    sources: refundable, wages: agi, assessed, actc: schedule8812.actc, observedThrough, allowZeroActc });
   const totalCredits = familyCredits ? familyCredits.credit.plus(schedule8812.actc) : d(0);
   const payments = d(regular.lines["33"]!).plus(familyCredits?.schedule3A?.form1040Line32c ?? totalCredits);
   const refund = payments.gt(assessed) ? payments.minus(assessed).toFixed() : undefined;

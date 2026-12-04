@@ -141,7 +141,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
         const dividendAttachment = jointDividend ? await inspectJointDividendOriginal(state, workspace, cache, originals) : undefined;
         if (currentProbe.current !== probe) return;
         const withBank = { ...originals, ...(bankAttachment && { bankAttachment }) };
-        save(joint ? confirmJointWagePaperDraft(state, { ...withBank, ...(dividendAttachment && { dividendAttachment }) }, workspace)
+        save(joint ? confirmJointWagePaperDraft(state, { ...withBank, ...(dividendAttachment && { dividendAttachment }) },
+          workspace, experimentalEstimate ? "estimate" : "paper")
           : confirmTwoEmployerPaperDraft(state, withBank, workspace));
         return;
       }

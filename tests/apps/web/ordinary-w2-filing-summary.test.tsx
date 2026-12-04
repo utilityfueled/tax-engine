@@ -2,7 +2,7 @@
 /** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { FederalOrdinaryPaperSourceDetails } from "@/components/guided-interview/federal-ordinary-paper-source-details";
 import { ohioPrivateBankGuided } from "../../fixtures/oh-private-bank-interest-guided";
 import { ohioPrivateTwoW2Guided } from "../../fixtures/oh-private-two-w2-guided";
@@ -13,6 +13,8 @@ import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPap
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
+import { mountGuidedPanel } from "./guided-panel-dom";
 
 const original: WorkspaceDocumentRecord = {
   id: "uploaded-original", taxYear: 2025, name: "employee.pdf", size: 1, uploadedAt: "2025-01-01",
@@ -129,4 +131,86 @@ it("shows zero due in the reopened 2026 estimate when withholding covers the exa
   expect(rows).toContainEqual(["W-2 withholding · line 25a", "$2023"]);
   expect(rows).toContainEqual(["Amount due · line 37", "$0"]);
   expect(rows.some(([label]) => label === "Overpayment · line 34")).toBe(false);
+});
+
+it("shows the head-of-household estimate when the child tax credit is fully used", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const reviewedOn = "2027-03-02";
+    vi.setSystemTime(new Date(reviewedOn + "T17:00:00Z"));
+    const state = ordinaryW2Interview(2026);
+    state.segmentation.filingStatus = "hoh";
+    const person = state.sectionData["personal-info"]!;
+    person.dependentCount = "1";
+    person.dependentCountConfirmedForYear = undefined;
+    person.employmentValidSsnIssuedByDueDate = true;
+    person.dependents = [{
+      firstName: "Avery", lastName: "Example", ssn: "345-67-8910", dateOfBirth: "2017-04-07",
+      relationship: "child", monthsLivedWithYou: "9", qualifiesForCTC: true, ctcSsnEligible: true,
+      qualifiesForEIC: true, qualifiesForODC: false,
+    }];
+    person.eicClaimantEligibility = {
+      sourceTaxYear: "2026", sourceReference: "Parent eligibility records", sourceFactsConfirmed: true,
+      primaryNonresidentAlienDuringYear: false, primaryQualifyingChildOfAnotherTaxpayer: false,
+    };
+    const history = fictionalGuidedEmptyEicHistory(person, "hoh", 2026);
+    history.reviewedThroughDate = history.preparationAsOfDate = reviewedOn;
+    person.eicDisallowanceHistory = history;
+    Object.assign(state.sectionData["income-w2"]!.entries[0], {
+      wages: "48000", federalWithheld: "1000", socialSecurityWages: "48000", socialSecurityWithheld: "2976",
+      medicareWages: "48000", medicareWithheld: "696",
+    });
+    const draft = {
+      ...ordinaryW2PaperFacts(2026),
+      hasQualifyingEicChild: true,
+      household: {
+        sourceReference: "Annual household cost ledger", totalCost: "30000", paidByTaxpayer: "22000",
+        unmarriedAtYearEnd: true,
+        child: {
+          sourceReference: "Family records", relationship: "Daughter" as const, sharedUsHomeConfirmed: true,
+          dependencyTestsConfirmed: true, noForm8862Required: true, fullTimeStudent: false, permanentlyDisabled: false,
+        },
+        refundableChild: {
+          incomeSourceReference: "W-2 and account records", residenceReference: "School attendance and lease",
+          continuousUsStayFrom: "2026-01-01", continuousUsStayThrough: "2026-09-30", residenceMonths: "9",
+          continuousOnlyUsStayConfirmed: true, unmarriedLivingChildConfirmed: true, childTimelySsnConfirmed: true,
+          onlyChildAndSoleClaimantConfirmed: true, noInvestmentIncomeConfirmed: true, noForeignIncomeOrForm2555Confirmed: true,
+          ordinaryEligibleWagesOnlyConfirmed: true, onlyWagesAndRefundableFamilyCreditsConfirmed: true,
+          originalReturnConfirmed: true, receiveBenefitConfirmed: true, usCitizenConfirmed: true,
+        },
+      },
+    };
+    const workspace = ensureWorkspace(localStorage, "hoh-eic-only-estimate");
+    workspace.returnSummary.targetTaxYear = 2026;
+    state.federalOrdinaryPaperDraft = draft;
+    const unconfirmed = renderToStaticMarkup(<OrdinaryW2FilingSummary state={state} workspace={workspace} />);
+    expect(unconfirmed).toContain("Confirm your original W-2 and your household and child details");
+    const panel = await mountGuidedPanel(<FederalOrdinaryPaperSourceDetails state={state} workspace={workspace}
+      onStateChange={next => { expect(saveGuidedFlowState(localStorage, workspace.id, next)).toBe(true); }} />);
+    try {
+      await panel.click("Confirm federal estimate details");
+      expect(panel.container.querySelector("[role=alert]")?.textContent).toBeUndefined();
+    } finally {
+      await panel.dispose();
+    }
+    const reopened = loadGuidedFlowState(localStorage, workspace.id)!;
+    const render = (privatePaperRehearsal = false) => new DOMParser().parseFromString(renderToStaticMarkup(
+      <OrdinaryW2FilingSummary state={reopened} workspace={workspace} privatePaperRehearsal={privatePaperRehearsal} />,
+    ), "text/html");
+    const summary = render();
+    expect(summary.querySelector('[aria-label="Federal Form 1040 estimate"]')).not.toBeNull();
+    const values = Object.fromEntries([...summary.querySelectorAll("dt")].map(
+      term => [term.textContent, term.nextElementSibling?.textContent],
+    ));
+    expect(values).toMatchObject({
+      "Nonrefundable child tax credit · Schedule 8812 and line 19": "$2200",
+      "Earned income credit (refundable) · line 27a": "$570",
+      "Overpayment · line 34": "$1259",
+    });
+    expect(summary.body.textContent).not.toContain("Additional child tax credit");
+    expect(summary.querySelector("details")).toBeNull();
+    expect(render(true).body.textContent).not.toContain("$1259");
+  } finally {
+    vi.useRealTimers();
+  }
 });
