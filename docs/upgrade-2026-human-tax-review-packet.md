@@ -13,6 +13,29 @@ PDF cannot substitute for the required human work.
 
 ## Cases for independent review
 
+### One qualifying child with earned income credit and a fully used child tax credit
+
+Independently check the 2026 calculations from the confirmed household and
+claimant records and the fictional W-2 originals. Recompute the amount on
+Form 1040 line 16 and the nonrefundable credit on line 19. Verify the
+qualifying-child count in the EIC table, the refundable amount on line 27a,
+zero additional child tax credit for line 28, and the payment and overpayment
+lines. Check the confirmed 2026 annual benefit election as a separate step.
+
+| Experimental case | Wages | Withholding | Regular tax | Child tax credit | Earned income credit | Overpayment |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Head of household and one qualifying child | $48,000 | $1,000 | $2,511 | $2,200 | $570 | $1,259 |
+| Married filing jointly, one qualifying child and one spouse with no income | $55,000 | $1,000 | $2,283 | $2,200 | $613 | $1,530 |
+
+The [checkpoint](upgrade-2026-checkpoint.json) links the exact receipts and
+original hashes under `dec04StockHeadOfHouseholdEicEstimate` and
+`dec04StockJointOneEarnerEicEstimate`. Both distributions used the stock
+estimate path. Record any differences against the published tables and the
+current instructions for Schedule 8812 and Schedule EIC.
+[IRS tax and EIC tables](https://www.irs.gov/publications/p1040) ·
+[Schedule 8812](https://www.irs.gov/pub/irs-pdf/f1040s8.pdf) ·
+[Schedule EIC](https://www.irs.gov/pub/irs-pdf/f1040sei.pdf)
+
 ### Single wage earner with the standard deduction
 
 Use the private packet at

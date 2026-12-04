@@ -535,6 +535,8 @@
       "hostedReceiptSha256": "dc5287375272136a70d2244f9c361e392c6f38a88c9346475d83e3e65c5ddfdf",
       "selfHostReceipt": ".local/upgrade-evidence/dec04-joint-one-w2-eic-only-estimate/browser/optimized-local.XFrBeQCx/self-host-2026-receipt.json",
       "selfHostReceiptSha256": "0ef5b897cbd70d88fcfaa6b58a6930a77a47cf9068114682476a646a958cf652",
+      "staticChecks": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/companions.VDMzUVz2/checks.txt",
+      "staticChecksSha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507",
       "expectedDollarAmounts": { "wages": 55000, "regularTax": 2283, "childTaxCredit": 2200, "additionalChildTaxCredit": 0, "earnedIncomeCredit": 613, "withholding": 1000, "overpayment": 1530 },
       "result": "Independent code review confirmed the 2026 stock estimate requires one qualifying child, one earner, an affirmative no-income spouse and current claimant records. Fifty-two focused tests passed and 11513 spec references validated. Both stock browser journeys uploaded and confirmed the original, saved and reopened with the same amounts and hash, and held the filing blanks. Preview recovered from one revision conflict, removed its test return and signed out. Combined physical tests exceeded the default timeout on base and candidate; all four diagnostic cases passed individually. Independent human tax review remains open."
     },
@@ -547,6 +549,8 @@
       "hostedDeployment": "dpl_CzeKgrciEXmA3g11QBw5iEBTouex",
       "hostedReceipt": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/hosted-result-20261204225402000.json",
       "hostedReceiptSha256": "a47a24566c670bfbf792e9584cfeb630840b5e9d1817dabc3897fbc89072401f",
+      "emptyHostedAttemptCleanup": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/failed-normal-entry-cleanup-complete.json",
+      "emptyHostedAttemptCleanupSha256": "c654490aa1cd7c422703c99207cfd5f747b73057ac3a42c4c3f940c4b8d1f5c0",
       "staticChecks": ".local/upgrade-evidence/dec04-hoh-eic-with-ctc/companions.TXDTWu1j/checks.txt",
       "expectedDollarAmounts": { "wages": 48000, "regularTax": 2511, "childTaxCredit": 2200, "additionalChildTaxCredit": 0, "earnedIncomeCredit": 570, "withholding": 1000, "overpayment": 1259 },
       "result": "Both optimized browsers confirmed and reopened the estimate and matched the uploaded W-2. Hosted used an empty disposable return created by the normal workspace API, kept the server shell redacted, recovered from one explicit revision conflict and removed the synthetic return before signing out. Both withheld the three filing blanks. Independent code review and scoped checks passed. Independent human tax review remains open."
