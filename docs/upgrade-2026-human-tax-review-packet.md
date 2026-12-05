@@ -13,6 +13,53 @@ PDF cannot substitute for the required human work.
 
 ## Cases for independent review
 
+### Single W-2 with one additional income source or deduction
+
+Calculate each fictional return independently, then compare it with the
+expected values and the reopened stock estimate. All six cases start with
+$35,000 in W-2 wages and a single filer. Review source ownership and year,
+whole-dollar rounding, each form transfer, and the final single-filer
+tax-table row. The amounts below are software expectations awaiting human
+review. [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf).
+
+| Case | Additional facts | Expected result to check |
+| --- | --- | --- |
+| Domestic bank interest | One 1099-INT reports $250 of taxable bank interest. W-2 withholding is $2,000. | $19,150 taxable income, $2,053 tax and $53 due. Check whether the interest goes directly to Form 1040 line 2b on these facts. |
+| Unemployment | One 1099-G reports $2,500 of unemployment compensation and $250 of federal withholding. W-2 withholding is $2,000. | $21,400 taxable income, $2,323 tax and $73 due. Verify Schedule 1 line 7 and the separate withholding on Form 1040 line 25b. |
+| Social Security | One SSA-1099 reports $20,000 of benefits and $500 of federal withholding. W-2 withholding is $2,000. The taxpayer is 65 at year end. | $13,850 taxable benefits, $18,150 standard deduction, $6,000 enhanced senior deduction, $24,700 taxable income, $2,719 tax and $219 due. Check the taxable-benefits worksheet and the Schedule 1-A MAGI inputs. |
+| HSA | Twelve eligible months of self-only HDHP coverage, $900.35 in W-2 Code W and a separate $1,000.25 after-tax contribution. W-2 withholding is $2,000. | $1,000 HSA deduction, $17,900 taxable income, $1,903 tax and $97 overpayment. Check the coverage limit, separate treatment of the two contributions and rounding. |
+| Homeowner | One $250,000 loan balance, $15,000 mortgage interest, $6,100 real estate tax paid and $1,075 state income tax withheld. Federal withholding is $1,000. | $22,175 itemized deductions, $12,825 taxable income, $1,291 tax and $291 due. Check loan and ownership eligibility, actual property tax disbursement and the choice to itemize. |
+| Qualified overtime | W-2 Box 12 Code TT reports $1,000 of qualified overtime included in the $35,000 wages. W-2 withholding is $2,000. | $1,000 Schedule 1-A deduction, $17,900 taxable income, $1,903 tax and $97 overpayment. Check which part of overtime pay qualifies and the treatment of corrected employer reporting. |
+
+Use the exact synthetic source and reopening receipts in the [checkpoint](upgrade-2026-checkpoint.json)
+under the `dec04StockW2BankOriginalEstimate`, `dec04StockW2UnemploymentOriginalEstimate`,
+`dec04StockW2SocialSecurityOriginal`, `dec04StockHsaEstimate`,
+`dec04StockW2HomeownerEstimate` and `dec04StockW2OvertimeEstimate` entries.
+The homeowner rehearsal used manually entered mortgage and property-tax records
+and an uploaded W-2. Record the authority and revision for each determination and
+flag any review that depends on a newer annual instruction.
+
+[Form 1099-INT instructions](https://www.irs.gov/instructions/i1099int),
+[2026 Schedule 1](https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf),
+[2026 Publication 915](https://www.irs.gov/pub/irs-prior/p915--2026.pdf),
+[2026 Form 8889](https://www.irs.gov/pub/irs-prior/f8889--2026.pdf),
+[Schedule A instructions](https://www.irs.gov/instructions/i1040sca),
+[2026 Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf).
+
+### Full-year Pennsylvania resident with Ohio wages and withholding
+
+Review a single full-year Pennsylvania resident with $50,000 wages,
+$1,000 Ohio withholding, and payroll records covering both service
+periods. Verify the employment income qualifies for reciprocal treatment,
+confirm the correct Ohio nonresident transfer and check whether the
+withholding can be recovered through the ordinary state refund path.
+The reopened estimate showed a $50,000 exclusion, $0 Ohio income tax and
+$1,000 estimated Ohio overpayment. Review the Ohio estimate separately
+from any Pennsylvania and local tax treatment. The final Ohio packet
+still needs comparison after publication. The [checkpoint](upgrade-2026-checkpoint.json)
+records the two distribution receipts under `dec04StockOhioReciprocalEstimate`.
+[Ohio employer withholding guidance](https://tax.ohio.gov/help-center/faqs/employer-withholding-filing-requirements/).
+
 ### Two wage earners and one spouse student
 
 Check the two W-2s with $50,000 and $20,000 wages and $3,000 and $1,000
