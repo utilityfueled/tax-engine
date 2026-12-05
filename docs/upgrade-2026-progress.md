@@ -28276,3 +28276,18 @@ reopen and fresh-profile recovery with the same amounts and original PDF.
 Recovery stayed on-device. Both sessions signed out, and the fixture
 copies were removed. Federal, Ohio and Pennsylvania filing routes each
 returned 404 before and after the rehearsals.
+
+### December 5 head-of-household daycare estimate
+
+A head-of-household filer with one W-2, one qualifying child and
+unreimbursed daycare passed the stock self-host and protected Preview
+journeys. On $70,000 wages and $4,000 withholding, the reopened estimate
+showed a $1,050 daycare credit and $2,099 estimated overpayment. The
+displayed lines reconcile to $1,901 total tax. The 2026 Form 2441
+instructions remain a draft.
+[IRS 2026 draft instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+
+Both fresh browser profiles restored the exact original W-2 from
+encrypted recovery. A wrong password left no local draft or original.
+The protected run verified recovery without hosted writes and signed out
+both sessions. The four federal filing routes returned 404 throughout.

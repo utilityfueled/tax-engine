@@ -52,6 +52,7 @@
       "directHostedRecovery": "activeContinuation.dec05DirectHostedRecovery",
       "ohioReciprocalOriginal": "activeContinuation.dec05OhioReciprocalPrintedW2",
       "ohioResidentWithPennsylvaniaWithholding": "activeContinuation.dec05OhioResidentPaWithholding",
+      "headOfHouseholdUnreimbursedDaycare": "activeContinuation.dec05HeadOfHouseholdDaycare",
       "commonReturnSupportDisclosure": "activeContinuation.dec05CommonReturnSupportDisclosure",
       "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
@@ -1188,6 +1189,31 @@
       "jointProtectedSha256": "d41755dab904c41f63038b8e13492d278b55bd039bec614dc68a936ab45b5c91",
       "nativeArm64ExactRun": 47543883174,
       "nativeArm64Fallback": "Exact stock image, recovery and pinned previous-schema migration passed. Full native browser and old application image rollback are separate."
+    },
+    "dec05HeadOfHouseholdDaycare": {
+      "source": "b5545b24732874a7fc87586733efab40eb75f8c8",
+      "deployment": "dpl_5mR8HVfswi33uJRWbtorh85XHVGw",
+      "scope": "Experimental estimate for one head-of-household filer with one W-2, one qualifying child, daycare paid to work and no employer reimbursement.",
+      "form2441Sources": {
+        "finalInstructionsAtCanonicalUrl": "2025",
+        "draftInstructions2026": "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf"
+      },
+      "amounts": {
+        "wages": "70000",
+        "withholding": "4000",
+        "dependentCareCredit": "1050",
+        "totalTaxReconciledFromVisibleLines": "1901",
+        "estimatedOverpayment": "2099"
+      },
+      "distributionResults": "Both stock self-host and protected Preview passed blank Guided entry, saved reopen and fresh encrypted recovery with the exact fictional W-2. Wrong passwords left both fresh profiles empty. The hosted same-account recovery made no hosted writes, both sessions signed out, and each rehearsal removed its synthetic copies.",
+      "officialFilingRoutes": { "f1040": 404, "f1040s8": 404, "f2441": 404, "f1040s3": 404 },
+      "fictionalOriginalSha256": "ec96dd2ce9cce4400b31901cb8bedf65019ad593fd793e581c849a1ba09cd195",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-hoh-daycare-no-reimbursement.LwsyMaqi/optimized-local.DyxTptOZ/receipt.json",
+      "selfHostReceiptSha256": "afe90b54841601744c52b570f4095f8314115437802ebd853a1719c1084d82cd",
+      "selfHostEncryptedBackupSha256": "c0ae2e08296c6e95bf86b3fad048bbcde54825703e0408ab02f06c5ad6443514",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-hoh-daycare-protected.VFczSn7p/run.v1uu8s/receipt.json",
+      "hostedReceiptSha256": "772e5c729893970af1c64a62d7b98c170e64edeed05f542ff84a1b13ff1b5893",
+      "hostedEncryptedBackupSha256": "58c575ce9c88c6e79bbdb19eaff99f4c5e1db623129b7d09481ecb63c481126a"
     },
     "dec05OhioResidentPaWithholding": {
       "source": "b5545b24732874a7fc87586733efab40eb75f8c8",
