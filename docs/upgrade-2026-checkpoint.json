@@ -695,7 +695,13 @@
       "backupSha256": "aa1dc373429c5bdd550af11bc9f4200cb7db31253683ee3cda5f68b0d682cf6c",
       "sourceAuthority": "https://tax.ohio.gov/individual/who-must-file/whats-new",
       "result": "Stock optimized self-host Chromium uploaded the original two-state W-2, confirmed payroll and tax account records, and reopened $1,234 of tax before credits, a $494 nonresident credit, $740 of estimated tax, $800 withheld and $60 overpaid. With the simulated completed-year date, an encrypted backup restored the same figures and original W-2 bytes in a fresh browser context. A wrong password created no draft, a payroll edit held the estimate, and both filing routes returned 404. Zero outside requests or page errors. The test drafts and owned build checkout were removed.",
-      "open": "Protected Preview has separate part-year save and reopen evidence. This recovery result is for self-hosting. Ohio's annual 2026 booklet is marked draft. Independent qualified review remains open."
+      "hostedSource": "f7466c967c16849de91019cc6911b62451018a77",
+      "hostedDeployment": "dpl_CNQ3aPEuUaN2v3DtxZWscBq3wtg4",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-oh-hosted-recovery.mSGSkTV5/hosted.RNdDAlRY/receipt.json",
+      "hostedReceiptSha256": "d595c96e5c2b77f9a07c8c181d6ecdced1fe2a3ceca036b57e476691f314dc42",
+      "hostedBackupSha256": "3613c848d08d66d359ca49942aa2044f1099db00cf06a39f9b7626604dff93b4",
+      "hostedResult": "Protected stock Preview exported one encrypted backup and removed the hosted source. A fresh browser rejected the wrong password, then restored and reopened the same amounts and original W-2. The restored draft was local only, made zero hosted writes and was deleted. Federal and Ohio filing routes stayed closed. The staging account signed out.",
+      "open": "Ohio's annual 2026 booklet is marked draft. Independent qualified review remains open."
     },
     "dec05PaPartYearRecovery": {
       "source": "5880ba6b39b6cb18200b16faddf28268856b0e62",
@@ -704,7 +710,13 @@
       "backupSha256": "5be18efdc81d12790d06e2cbb6289d20090170b3a77038c372c2b380b00c4665",
       "sourceAuthority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents",
       "result": "Stock optimized self-host Chromium uploaded the original W-2, completed the guided part-year estimate, and restored one byte-identical W-2 into a fresh browser context from an encrypted backup. Both visits after restore showed $39,000 of Pennsylvania income, $1,197 of tax and withholding, and zero due or overpaid. The browser date was simulated after year end. A wrong password created no draft, editing confirmed sources held the estimate, and both filing routes returned 404. Zero outside requests or page errors. Both synthetic drafts and the owned build checkout were removed.",
-      "open": "Protected Preview has separate part-year save and reopen evidence. This recovery result is for self-hosting. The published PA-40 remains for 2025. Independent qualified review remains open."
+      "hostedSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+      "hostedDeployment": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-pa-hosted-recovery.vweGtjRe/hosted.tsBTCtqJ/receipt.json",
+      "hostedReceiptSha256": "2f8cbcd41ae9772e1496ff865351a862d88eca9f03b691ec181a308e1103c93a",
+      "hostedBackupSha256": "49f1b13a3af26a257c2981226516f38e6a07586089d2ae7df83826198fe1ab89",
+      "hostedResult": "Protected stock Preview exported one encrypted backup and removed the hosted source. A fresh browser rejected the wrong password, then restored and reopened the same amounts and original W-2. The restored draft was local only, made zero hosted writes and was deleted. Federal and PA filing blanks stayed closed. The staging account signed out.",
+      "open": "The published PA-40 remains for 2025. Independent qualified review remains open."
     },
     "dec05OneChildEstimateSupport": {
       "stockEstimateEvidence": [

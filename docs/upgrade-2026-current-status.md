@@ -11,8 +11,8 @@ Automatic production builds from `main` are disabled.
   distributions. Help and Support describe the verified scenarios.
   [Common return evidence](upgrade-2026-progress.md#current-release-checklist).
 - Pennsylvania and Ohio part-year workers have reopened their 2026 wage
-  estimates on both distributions. Optimized self-host separately restored
-  each worker's encrypted backup with the original W-2. The Pennsylvania
+  estimates on both distributions. Protected Preview and optimized self-host
+  each verified encrypted recovery with the original W-2. The Pennsylvania
   case reopened with a zero balance and the Ohio case reopened with $60
   overpaid. The filing download routes stayed closed.
   [Recovery receipts](upgrade-2026-checkpoint.json).

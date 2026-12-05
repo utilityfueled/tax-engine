@@ -125,6 +125,12 @@ created no draft. Editing a confirmed source withdrew the estimate and both
 filing routes returned 404. The synthetic drafts and owned checkout were
 removed. [Receipt and hashes](upgrade-2026-checkpoint.json).
 
+Protected stock Preview at `83a3f4e50` exported and recovered the same
+Pennsylvania part-year draft. Its fresh browser reopened a zero balance
+and the byte-identical W-2. A wrong password created no draft, and the
+local restore made zero hosted writes. Both filing routes stayed closed.
+The rehearsal removed both synthetic drafts and signed out.
+
 On `90ef9e0a3`, self-host also restored a 2026 Ohio part-year worker's
 draft in a fresh browser from an encrypted backup. The restored original
 two-state W-2 matched byte for byte. The reopened estimate retained a $494
@@ -132,6 +138,13 @@ nonresident credit, $740 tax, $800 withholding and $60 overpaid. A wrong
 password created no draft. Editing a payroll source held the estimate, both
 filing routes returned 404 and the synthetic drafts and build checkout were
 removed. [Receipt and hashes](upgrade-2026-checkpoint.json).
+
+Protected stock Preview at `f7466c967` also recovered the Ohio part-year
+draft in a fresh browser. The reopened estimate retained $60 overpaid,
+the other tax amounts and the original W-2 bytes. The wrong password was
+rejected, the restore made zero hosted writes and both filing routes stayed
+closed. Both synthetic drafts were removed and the account signed out.
+[Receipt and hashes](upgrade-2026-checkpoint.json).
 
 A single full-year Ohio resident outside a taxing school district reopened
 the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
