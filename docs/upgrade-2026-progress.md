@@ -590,6 +590,10 @@ coverage reported 34,507 passes and one failure. Both had 101 skips.
 `8f063426e` routes the PDF checks through the existing file-backed input helper.
 All 116 focused assertions passed. Scoped lint had zero errors and 31 existing
 warnings. The exact-source unit and coverage reruns are in progress.
+All nine companion checks passed on `8f063426e`, including the optimized
+web build. A new native ARM64 run on `5f4b103ad` includes the optional worker
+timing comparison after a strict browser failure. It was queued at dispatch.
+[Native rerun](https://github.com/utilityfueled/tax-engine/actions/runs/47483018614).
 
 ## December 4 ARM64 release rehearsal
 

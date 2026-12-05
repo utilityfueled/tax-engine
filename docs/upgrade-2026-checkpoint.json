@@ -653,6 +653,14 @@
       "testTransportFix": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
       "focusedTests": ".local/upgrade-evidence/dec05-pdf-file-input-checks.GCrkwgjX/tests.log",
       "focusedResult": "All 116 tests in the 14 changed files passed on Node 26.13.1. Existing test assertions and Python PDF checks use the same data. Scoped lint reported zero errors and 31 warnings on untouched assertions.",
+      "companionChecks": ".local/upgrade-evidence/dec04-current-exact-release/companions.KdyNmUDn/checks.txt",
+      "optimizedWebBuild": ".local/upgrade-evidence/dec04-current-exact-release/webbuild.FwRkMrKA/checks.txt",
+      "companionResult": "All nine checks passed on the same test-fix revision, with verified sample hashes and scratch cleanup.",
+      "nativeRecoveryRerun": {
+        "source": "5f4b103ad21a17bb3a194417e5dc9ff6ee772a31",
+        "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47483018614",
+        "statusAtDispatch": "Queued. This run includes the optional worker comparison after a strict browser failure and preserves the 30-second case deadline and zero retries."
+      },
       "fullUnitRerun": ".local/upgrade-evidence/dec04-current-exact-release/unit.6YQ9viVJ",
       "fullCoverageRerun": ".local/upgrade-evidence/dec04-current-exact-release/coverage.Im9gdDTm",
       "rerunSetup": "The first setup attempts stopped during offline dependency installation. The reruns use the existing complete pnpm cache with locked dependencies and verified sample hashes. Results are pending."
