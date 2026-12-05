@@ -113,3 +113,20 @@ lines:
     description: "Collect refundable credit details and reopen the estimate with both original wage records."
     formula: "Require one wage statement per spouse, invalidate confirmation when either statement changes and keep filing-copy output unavailable."
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reopens the joint estimate with two wage earners and both refundable credits"
+  - line: "2026 joint W-2-only family estimate, one-earner original"
+    description: "Recheck the uploaded Copy B of the spouse who earned wages when the estimate reopens."
+    formula: |
+      Match the current local file bytes to the original Copy B digest for the confirmed earner.
+      Keep the documented no-income spouse and the existing family eligibility conditions.
+      Guided Review and Advanced hold after cache loss or same-ID replacement until the current
+      original matches. An explicitly confirmed separate-paper Copy B needs no cached file.
+    testRef: "tests/apps/web/joint-family-w2-original-reopen.test.tsx::holds a one-earner estimate until the original W-2 is restored in both views"
+  - line: "2026 joint W-2-only family estimate, two-earner originals"
+    description: "Recheck each spouse's distinct uploaded Copy B when the estimate reopens."
+    formula: |
+      Recheck each uploaded original independently. If either is missing or changes without
+      changing the document ID, hold Guided Review confirmation and the Advanced estimate.
+      Permit a confirmed separate-paper Copy B for either spouse while still checking any
+      uploaded spouse's file. When the saved originals match, retain the confirmed credit and
+      settlement amounts. The filing-copy boundary and prior-year rules are unchanged.
+    testRef: "tests/apps/web/joint-family-w2-original-reopen.test.tsx::holds a two-earner estimate until each original W-2 is restored in both views"

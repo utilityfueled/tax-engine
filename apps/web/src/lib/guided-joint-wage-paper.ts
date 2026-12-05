@@ -324,6 +324,21 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
   } catch { return null; }
 }
 
+export function confirmedJointFamilyW2EstimateOriginals(state: GuidedFlowState) {
+  const { filingStatus, incomeTypes } = state.segmentation;
+  if (state.taxYear !== 2026 || filingStatus !== "mfj" || incomeTypes.length !== 1 || incomeTypes[0] !== "w2-wages") return [];
+  const current = prepareGuidedJointWageReturn(state);
+  if (!current) return [];
+  const { workpaper } = current;
+  if (!("childRecord" in workpaper) || "secondChildRecord" in workpaper) return [];
+  const refundable = "onlyWagesAndRefundableFamilyCreditsConfirmed" in workpaper &&
+    workpaper.onlyWagesAndRefundableFamilyCreditsConfirmed === true;
+  const nonrefundable = "ordinaryWagesAndChildCreditOnly" in workpaper && workpaper.ordinaryWagesAndChildCreditOnly === true;
+  if (!refundable && !nonrefundable) return [];
+  return current.paper.originalW2s.flatMap(original => original.copyBDelivery === "uploaded-original"
+    ? [{ documentId: original.copyBDocumentId, sha256: original.copyBDocumentSha256 }] : []);
+}
+
 export function calculateGuidedJointReturn(
   sources: unknown, workpaper: unknown, observedThrough: string, reviewMode: "paper" | "estimate" = "paper",
 ) {
