@@ -5,6 +5,8 @@
 // and the shell revision (apps/web/src/lib/hosted-workspace-browser-state.ts). Fictional account data only.
 import { expect, type Page } from '@playwright/test';
 import type { GuidedFlowState } from '../../src/lib/guided-interview-flow';
+import { hostedGuidedDraftId, hostedGuidedModeKey } from '../../src/lib/hosted-workspace-browser-state';
+import { parseHostedWorkspaceRevision } from '../../src/lib/hosted-workspace-revision';
 
 export type Distribution = 'self-host' | 'hosted';
 export const distribution: Distribution = process.env.PLAYWRIGHT_TAX_ENGINE_DISTRIBUTION === 'hosted' ? 'hosted' : 'self-host';
@@ -38,19 +40,28 @@ export async function startGuidedReturn(page: Page) {
 
 /** Writes the seeded current originals where this distribution's return screen reads its guided draft, then reloads. */
 export async function seedGuidedState(page: Page, id: string, state: GuidedFlowState) {
-  await page.evaluate(async ({ id, state, hosted }) => {
-    if (!hosted) {
-      localStorage.setItem(`tax-engine:guided-mode:${id}`, 'true');
-      localStorage.setItem(`tax-engine.guided-flow-state.v1:${id}`, JSON.stringify(state));
-      return;
-    }
-    const response = await fetch(`/api/hosted/workspaces/${encodeURIComponent(id)}`);
-    const body = await response.json() as { ownerScope?: { scopeKey?: string } };
-    const owner = body.ownerScope?.scopeKey, revision = response.headers.get('ETag');
-    if (!owner || !revision) throw new Error('Hosted owner scope and revision required');
-    localStorage.setItem(`tax-engine.hosted-guided-mode.v1:${JSON.stringify([owner, id])}`, 'true');
-    localStorage.setItem(`tax-engine.hosted-guided-draft.v1:${JSON.stringify([owner, id, revision])}`, JSON.stringify(state));
-  }, { id, state, hosted: distribution === 'hosted' });
+  let modeKey = `tax-engine:guided-mode:${id}`;
+  let draftKey = `tax-engine.guided-flow-state.v1:${id}`;
+  if (distribution === 'hosted') {
+    const workspace = await page.evaluate(async id => {
+      const response = await fetch(`/api/hosted/workspaces/${encodeURIComponent(id)}`);
+      if (!response.ok) throw new Error('Hosted workspace required');
+      const body = await response.json() as { ownerScope?: { scopeKey?: string }; workspaceRevision?: unknown };
+      return {
+        owner: body.ownerScope?.scopeKey,
+        revision: Object.hasOwn(body, 'workspaceRevision') ? body.workspaceRevision : response.headers.get('ETag'),
+      };
+    }, id);
+    const owner = required(workspace.owner);
+    const revision = required(parseHostedWorkspaceRevision(workspace.revision));
+    modeKey = hostedGuidedModeKey(owner, id);
+    // The workspace adapter stores the validated revision in its quoted wire format.
+    draftKey = hostedGuidedDraftId(owner, id, `"${revision}"`).storageKey;
+  }
+  await page.evaluate(({ modeKey, draftKey, state }) => {
+    localStorage.setItem(modeKey, 'true');
+    localStorage.setItem(draftKey, JSON.stringify(state));
+  }, { modeKey, draftKey, state });
   await page.reload();
 }
 

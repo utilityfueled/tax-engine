@@ -441,9 +441,10 @@ it("rechecks the uploaded bank original on joint and two-employer stock estimate
 });
 
 /** Spec: spec/federal/ordinary-w2-combined-interest-dividend.yaml. */
-it("rechecks each uploaded original before showing a combined 2026 investment estimate", async () => {
+it("rechecks each uploaded original before confirming Review or showing a combined 2026 investment estimate", async () => {
   const workspace = ensureWorkspace(localStorage, "saved-2026-combined-investment-estimate");
   workspace.returnSummary.targetTaxYear = 2026;
+  const cacheWorkspaceId = "private-combined-investment-cache";
   const wage = { ...original, taxYear: 2026 };
   const bank = { ...wage, id: "bank-original", kind: "1099-int" as const, name: "bank.pdf" };
   const dividend = { ...wage, id: "dividend-original", kind: "1099-div" as const, name: "dividend.pdf" };
@@ -466,14 +467,18 @@ it("rechecks each uploaded original before showing a combined 2026 investment es
     };
   });
   const [bankOriginal, dividendOriginal] = originals;
-  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+  const separateStatements = {
     ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null, combinedInvestmentReturnConfirmed: true,
-    copyBDelivery: "uploaded-original", copyBDocumentId: wage.id, sourceReference: `workspace-copy-b:${wage.id}`,
+    copyBDelivery: "uploaded-original" as const, copyBDocumentId: wage.id, sourceReference: `workspace-copy-b:${wage.id}`,
     bankStatementReference: "Domestic savings statement", dividendStatementReference: "Domestic dividend statement",
     noScheduleBTriggersConfirmed: true,
+  };
+  const wageAttachment = { documentId: wage.id, sha256: "0".repeat(64) };
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...separateStatements,
     bankCopyDocumentId: bank.id, bankAttachment: bankOriginal.attachment,
     dividendCopyDocumentId: dividend.id, dividendAttachment: dividendOriginal.attachment,
-  }, { documentId: wage.id, sha256: "0".repeat(64) }, workspace);
+  }, wageAttachment, workspace);
   expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
   const renderSources = (guidedState: typeof state) => renderToStaticMarkup(
     <FederalOrdinaryPaperSourceDetails state={guidedState} workspace={workspace} onStateChange={() => {}} />,
@@ -493,19 +498,36 @@ it("rechecks each uploaded original before showing a combined 2026 investment es
     const saved = loadGuidedFlowState(localStorage, workspace.id);
     if (!saved) throw new Error("Expected the saved investment estimate");
     expect(saved.federalOrdinaryPaperDraft).toMatchObject({ bankAttachment: bankOriginal.attachment, dividendAttachment: dividendOriginal.attachment });
-    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={saved} workspace={workspace}
-      cacheWorkspaceId="private-combined-investment-cache" />);
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={saved} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId} />);
     try {
       await vi.waitFor(async () => {
         await act(async () => {});
-        expect(cache).toHaveBeenCalledWith("private-combined-investment-cache", bank.id);
-        expect(cache).toHaveBeenCalledWith("private-combined-investment-cache", dividend.id);
+        expect(cache).toHaveBeenCalledWith(cacheWorkspaceId, bank.id);
+        expect(cache).toHaveBeenCalledWith(cacheWorkspaceId, dividend.id);
         check(panel.container.textContent ?? "");
       });
     } finally { await panel.dispose(); }
   }
 
+  const reviewConfirmed = "Federal estimate details confirmed.";
+  async function expectReopenedReview(expectedStatus: string) {
+    const saved = loadGuidedFlowState(localStorage, workspace.id);
+    if (!saved) throw new Error("Expected the saved investment estimate");
+    const panel = await mountGuidedPanel(<FederalOrdinaryPaperSourceDetails state={saved} workspace={workspace}
+      documentCacheWorkspaceId={cacheWorkspaceId} onStateChange={() => {}} />);
+    try {
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        const text = panel.container.textContent ?? "";
+        expect(text).toContain(expectedStatus);
+        if (expectedStatus !== reviewConfirmed) expect(text).not.toContain(reviewConfirmed);
+      });
+    } finally { await panel.dispose(); }
+  }
+
   const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const changedBytes = new TextEncoder().encode("A different statement under the saved document ID");
+  const changedDividend = Object.assign(new File([changedBytes], dividend.name), { arrayBuffer: async () => changedBytes.buffer });
   const interestLine = "Taxable interest · line 2b$250";
   const dividendLine = "Ordinary dividends · line 3b$1000";
   try {
@@ -514,16 +536,24 @@ it("rechecks each uploaded original before showing a combined 2026 investment es
       expect(valid).toContain(interestLine);
       expect(valid).toContain(dividendLine);
     });
-    for (const [missing, formName] of [[bank, "1099-INT"], [dividend, "1099-DIV"]] as const) {
+    await expectReopenedReview(reviewConfirmed);
+    for (const [unavailable, formName, file] of [[bank, "1099-INT", null], [dividend, "1099-DIV", changedDividend]] as const) {
       cache.mockClear();
-      cache.mockImplementation(async (_workspaceId, documentId) => documentId === missing.id
-        ? null : originals.find(({ document }) => document.id === documentId)?.file ?? null);
+      cache.mockImplementation(async (_workspaceId, documentId) => documentId === unavailable.id
+        ? file : originals.find(({ document }) => document.id === documentId)?.file ?? null);
       await expectReopenedDisplay(held => {
         expect(held).not.toContain(interestLine);
         expect(held).not.toContain(dividendLine);
         expect(held).toContain(`Restore the confirmed original Form ${formName} in this browser`);
       });
+      await expectReopenedReview(`Restore the confirmed original Form ${formName} in this browser`);
     }
+    cache.mockClear();
+    workspace.documents = [wage];
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, separateStatements, wageAttachment, workspace);
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    await expectReopenedReview(reviewConfirmed);
+    expect(cache).not.toHaveBeenCalled();
   } finally {
     cache.mockReset();
   }

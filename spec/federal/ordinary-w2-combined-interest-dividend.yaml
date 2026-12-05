@@ -39,3 +39,6 @@ lines:
   - line: "2026 experimental estimate after reopen"
     formula: "The workspace confirms each uploaded statement before calculating and preserves the verified amounts and original bindings on reopen. The experimental estimate displays each Form 1040 amount and keeps the filing copy unavailable."
     testRef: "apps/web/tests/combined-investments-2026.spec.ts::confirms and reopens both uploaded originals in the 2026 combined investment estimate"
+  - line: "2026 guided Review confirmation after reopen"
+    formula: "Show confirmation in guided Review only after each selected investment PDF in this browser matches its saved hash. If an original is missing or has changed, direct the taxpayer to restore or confirm the current statement. Allow confirmation for separately held originals without a cached file."
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks each uploaded original before confirming Review or showing a combined 2026 investment estimate"

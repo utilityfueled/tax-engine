@@ -3,6 +3,7 @@ import { marketplaceOriginal2026Hold, marketplaceStatement2026Documents } from "
 import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
 import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments } from "@/lib/federal-student-loan-original";
 import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
+import { matchesCachedOrdinaryStatementOriginal } from "@/lib/ordinary-statement-original-bytes";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
@@ -52,7 +53,7 @@ import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-pape
 import { OrdinaryOvertimePaperFields } from "./ordinary-overtime-paper-fields";
 import { OrdinaryChildlessEicPaperFields } from "./ordinary-childless-eic-paper-fields";
 import { OrdinarySaverCreditPaperFields } from "./ordinary-saver-credit-paper-fields";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
   canChoosePrivatePrimaryIpPin, canCollectGuidedFederalOrdinaryPaperSources, confirmGuidedFederalOrdinaryPaperDraft,
@@ -96,6 +97,40 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
   const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
+  const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
+  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
+  const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.capitalGainDistributions).gt(0));
+  const combinedStatementSelection = experimentalEstimate && combinedInvestments && bankEntries.length === 1 && !hasFundGain;
+  const sources = readConfirmedGuidedFederalPaperSources(state);
+  const matchingInvestmentDocuments = combinedStatementSelection && sources && workspaceMatchesOrdinaryW2Original(workspace, sources, true)
+    ? workspace.documents : null;
+  const bankProof = sources?.originalBank;
+  const dividendProof = sources?.originalDividendCopy;
+  const investmentCheck = useMemo(() => matchingInvestmentDocuments && (bankProof || dividendProof)
+    ? { cache, bankProof, dividendProof, documents: matchingInvestmentDocuments } : null,
+  [cache, bankProof, dividendProof, matchingInvestmentDocuments]);
+  const [checkedInvestments, setCheckedInvestments] = useState<{
+    request: NonNullable<typeof investmentCheck>;
+    missingForm: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!investmentCheck) return;
+    const { cache, bankProof, dividendProof } = investmentCheck;
+    let current = true;
+    async function findUnavailableOriginal() {
+      for (const [proof, form] of [[bankProof, "Form 1099-INT"], [dividendProof, "Form 1099-DIV"]] as const) {
+        if (proof && !(cache && await matchesCachedOrdinaryStatementOriginal(cache, proof).catch(() => false))) return form;
+        if (!current) return null;
+      }
+      return null;
+    }
+    void findUnavailableOriginal().then(missingForm => {
+      if (current) setCheckedInvestments({ request: investmentCheck, missingForm });
+    });
+    return () => { current = false; };
+  }, [investmentCheck]);
+  const investmentVerification = checkedInvestments?.request === investmentCheck ? checkedInvestments : null;
   const two = hasTwoEmployerPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const jointDividend = hasJointQualifiedDividendPaperFacts(state);
@@ -187,11 +222,6 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const overtime = hasGuidedOvertimePaperFacts(state);
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
-  const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
-  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
-  const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
-    entry => parseGuidedDisplayAmount(entry.capitalGainDistributions).gt(0));
-  const combinedStatementSelection = experimentalEstimate && combinedInvestments && bankEntries.length === 1 && !hasFundGain;
   const bankDocuments = bankEntries.length === 1 && (jointBank || (!joint && hasGuidedBankInterestPaperFacts(state)) || combinedStatementSelection)
     ? bankPaperDocuments(workspace, state.taxYear) : [];
   const bankSelection = <>
@@ -230,7 +260,6 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
   const exception = draft.capitalDistributionException;
-  const sources = readConfirmedGuidedFederalPaperSources(state);
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
   const contributors = payroll.filter(entry => ordinaryPlanPayrollFields.some(field => parseGuidedDisplayAmount(entry[field]).gt(0)));
   const planEmployers = canConfirmSingleEmployeePlan(state, payroll.length) ? contributors : [];
@@ -245,7 +274,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const studentLoanReady = studentLoanOriginals.length || loanProof
     ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && studentLoanReady &&
-    (sources.government || combinedStatementSelection ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
+    (combinedStatementSelection ? matchingInvestmentDocuments && (!investmentCheck || investmentVerification?.missingForm === null) :
+      sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
       (sources.bankInterest && !sources.dividend) || (experimentalEstimate && sources.stockSale)
         ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
       sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
@@ -545,9 +575,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       )}
       {confirmed && <p role="status">{experimentalEstimate ? "Federal estimate details confirmed."
         : "Federal paper sources confirmed. Sign and date the printed return when the paper filing path is available."}</p>}
-      {!confirmed && draft.confirmation && <p role="status">{experimentalEstimate
-        ? "Review the saved documents against your current answers before confirming the estimate details."
-        : "Review the saved paper sources against the current return before using them."}</p>}
+      {!confirmed && draft.confirmation && <p role="status">{investmentVerification?.missingForm
+        ? `Restore the confirmed original ${investmentVerification.missingForm} in this browser or confirm the current statement again.`
+        : investmentCheck && !investmentVerification ? "Checking the saved investment originals…"
+          : experimentalEstimate ? "Review the saved documents against your current answers before confirming the estimate details."
+            : "Review the saved paper sources against the current return before using them."}</p>}
       {error && <p role="alert">{error}</p>}
       <button className="utility-button" type="button" disabled={pending} onClick={() => save(undefined)}>
         {experimentalEstimate ? "Remove federal estimate details" : "Remove federal paper details"}
