@@ -1,5 +1,5 @@
 /** Spec: spec/federal/form-4952-2026-template.yaml. No export path is enabled. */
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../helpers/file-stdin-exec";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";

@@ -15,7 +15,7 @@ import { confirmJointWagePaperDraft } from "@/lib/guided-joint-wage-paper";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { TaxYearInputSchema } from "@/models/inputs";
 import { saveAndReopen } from "./pa-private-paper-sources";
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../../helpers/file-stdin-exec";
 import { prepareSavedOhioW2PaperPacket } from "@/lib/saved-ohio-w2-paper-packet";
 import { W2_SOURCE_BOX12_FIELDS } from "@/lib/guided-w2-facts";
 import { currentLocalCivilDate } from "@/utils/civil-date";

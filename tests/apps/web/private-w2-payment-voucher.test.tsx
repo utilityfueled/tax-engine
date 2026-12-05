@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Spec: spec/federal/form-1040-v.yaml. */
 import { Blob } from "node:buffer";
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../../helpers/file-stdin-exec";
 import { readFile } from "node:fs/promises";
 import { act } from "react";
 import { expect, it, vi } from "vitest";

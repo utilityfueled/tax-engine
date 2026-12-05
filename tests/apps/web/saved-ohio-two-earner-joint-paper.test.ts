@@ -1,5 +1,5 @@
 /** Spec: state/oh-ordinary-w2-private-paper.yaml#joint-two-earners. */
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../../helpers/file-stdin-exec";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import Decimal from "decimal.js";

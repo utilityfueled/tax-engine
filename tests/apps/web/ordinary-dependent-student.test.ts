@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { d } from "@/utils/decimal";
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../../helpers/file-stdin-exec";
 import { readFile } from "node:fs/promises";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { prepareSavedOrdinaryW2PaperSpecimen } from "@/lib/saved-ordinary-w2-paper-packet";

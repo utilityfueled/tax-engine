@@ -1,5 +1,5 @@
 /** Spec: spec/federal/form-4137-2026-template.yaml. */
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../helpers/file-stdin-exec";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PDFName, PDFTextField } from "pdf-lib";

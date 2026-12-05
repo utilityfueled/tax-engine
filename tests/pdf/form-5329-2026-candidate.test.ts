@@ -1,6 +1,6 @@
 /** Spec: spec/federal/form-5329-2026-template.yaml. */
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../helpers/file-stdin-exec";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PDFCheckBox, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFTextField, decodePDFRawStream } from "pdf-lib";

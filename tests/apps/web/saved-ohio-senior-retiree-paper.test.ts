@@ -1,5 +1,5 @@
 /** Spec: state/oh-ordinary-senior-retiree-settlement.yaml. */
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../../helpers/file-stdin-exec";
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 import { calculateOhioOrdinarySeniorRetiree } from "@/engine/state/oh-ordinary-senior-retiree-calculation";

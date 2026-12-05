@@ -3,7 +3,7 @@ import {expect,it,vi} from 'vitest';
 import {mkdtemp,mkdir,rm,access,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,basename} from 'node:path';
-import {execFileSync} from 'node:child_process';
+import {execFileSync} from '../helpers/file-stdin-exec';
 import {calculateFederalTax} from '@/engine/federal';
 import {buildOhioResidentReturnInput} from '@/engine/state/oh-input-adapter';
 import {calculateOhioResidentReturn} from '@/engine/state/oh-return';

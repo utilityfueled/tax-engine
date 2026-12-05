@@ -2,7 +2,7 @@
 import Decimal from "decimal.js";
 import { calculateScheduleR } from "@/engine/forms/schedule-r.js";
 import { getConstants } from "@/models/constants.js";
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../helpers/file-stdin-exec";
 import { createHash } from "node:crypto";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";

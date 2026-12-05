@@ -1,6 +1,6 @@
 /** Spec: spec/state/oh-ordinary-w2-private-paper.yaml */
 import { readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync } from "../helpers/file-stdin-exec";
 import { expect, it } from "vitest";
 import { prepareOhioW2PaperPacket } from "@/pdf/ordinary-w2-paper-oh1040";
 import { ohioOrdinaryResidentOneW2Fixture } from "../fixtures/oh-ordinary-official-review";
