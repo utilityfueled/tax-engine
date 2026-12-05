@@ -38,6 +38,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "pennsylvaniaFullYearRecovery": "activeContinuation.dec05PaFullYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
+      "ohioFullYearRecovery": "activeContinuation.dec05OhFullYearRecovery",
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "socialSecurityOnlyOriginal": "activeContinuation.dec05SocialSecurityOnlyOriginal",
       "next": [
@@ -1005,6 +1006,24 @@
       "lockfileSha256": "2e27adc6ff60b1e134aab91ef38536a904ac42140fc2234db65155d02564f415",
       "receipt": ".local/upgrade-evidence/dec05-live-lockfile-advisories.lBRl1DNn/summary.json",
       "receiptSha256": "1455c4ea1f39ef27c27106c1b55a6275a51e26a331528dc0c44e53dc456386d8"
+    },
+    "dec05OhFullYearRecovery": {
+      "localSource": "b3ed99f1ef1dc034ea701edd02104397b3c2ef0b",
+      "localBuildId": "-XKOHk8S-3Rbyc6wNK8Dn",
+      "cohort": "2026 single full-year Ohio resident with one fictional W-2",
+      "result": "The optimized self-host and protected Preview browsers uploaded and confirmed the same original W-2. Fresh-browser encrypted recovery rejected a wrong password without creating a local draft or file cache, then restored the exact statement and reopened $932 estimated Ohio tax, $1,000 withholding and a $68 overpayment. Editing the employer source held the estimate after reload. Federal and Ohio filing blanks returned 404. Preliminary background facts were seeded.",
+      "localReceiptDirectory": ".local/upgrade-evidence/dec05-oh-full-year-recovery-FCIHDJTT",
+      "localReceiptSha256": "fbee1c05521ff9949f2dd8cbc4e719962f2b16e5dc534684e951bf4adac5f61a",
+      "localIndependentVerificationSha256": "7c1a74aeb55bac48e5893353a1e6a94190de36a3194676f4b3ea16a9ce33b5bb",
+      "sourceW2Sha256": "c3d9eca6ad5cd292311e1eebb7cdfcb3bc471eef2d32d139c64ec61671c9bb91",
+      "hostedSource": "c429940301d39de567062fb8cd2943eb2c34bc88",
+      "hostedDeployment": "dpl_AfeLJHaMt1Zhix6V7BedCgPLg8Xt",
+      "hostedVerification": "The browser runner exited successfully and wrote oh-preview-result.json. The wrapper initially looked for a different receipt filename. The actual receipt confirms zero hosted restore writes, removal of the synthetic hosted source and browser-local restored draft, and sign-out.",
+      "hostedReceiptDirectory": ".local/upgrade-evidence/dec05-oh-full-year-recovery-preview-c4299403.vGBtWrJF/run.1lWNvJQB",
+      "hostedReceiptSha256": "c428f8bbaa4ccf8b3356f38b8cb175008dbf33cfe74291a7949ea5a9b90a68bb",
+      "hostedBackupSha256": "c44b88919eb4a0073db2c255d4480aca03ac615390732bbd3950f1653b27d980",
+      "hostedTargetSha256": "04f233025db98ca069beab118a0bd203bfafd524ee3061d4d4363b0694c5a87c",
+      "remaining": "Independent human review and final annual agency forms remain outstanding for review-output qualification."
     },
     "dec05PaFullYearRecovery": {
       "source": "37a3e97c477fe8236102b90cf9c55956c8b9bef7",
