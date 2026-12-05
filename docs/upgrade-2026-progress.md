@@ -2,9 +2,10 @@
 
 ## Current release checklist
 
-Use the `resume` object in the [checkpoint](upgrade-2026-checkpoint.json) for
-the latest application revision, exact-source runs and open dependencies. The
-[execution brief](upgrade-2026-execution-brief.md) defines completion. On
+The `resume.currentExperimentalWork` entry in the
+[checkpoint](upgrade-2026-checkpoint.json) lists the current revisions, next
+checks and links to evidence. The rest of the checkpoint retains historical
+results. The [execution brief](upgrade-2026-execution-brief.md) defines completion. On
 December 4 the owner confirmed there is no IRS source code on record and
 deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and

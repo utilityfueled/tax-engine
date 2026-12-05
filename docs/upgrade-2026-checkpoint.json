@@ -1,5 +1,26 @@
 {
   "resume": {
+    "currentExperimentalWork": {
+      "scope": "Federal, Pennsylvania and Ohio 2026 experimental estimates, saved drafts, available review downloads and recovery across hosted and self-hosted distributions. The owner deferred the IRS publisher source code and official filing.",
+      "branch": "main",
+      "pensionEstimate": {
+        "supportDisclosureCommit": "cbb727664",
+        "recoveryEvidenceCommit": "4e1d2205e",
+        "evidence": "activeContinuation.dec04StockWagePensionEstimate",
+        "verified": "A single W-2 and taxable employer pension reopened with $23 due on both distributions. A hosted encrypted export restored both byte-identical originals and the same estimate in a fresh self-hosted browser."
+      },
+      "releaseChecks": {
+        "lastPassingCombinedEvidence": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
+        "exactSourceInProgress": "61474aaadb7605996715a64ad94f5cce2bd6fa05",
+        "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
+        "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
+      },
+      "next": [
+        "Record the terminal exact-source local unit, coverage and managed Chromium results. Keep that source distinct from later support text and documentation.",
+        "Verify strict native distribution browser results and finish supported Ohio and Pennsylvania estimate journeys with original statements and save/reopen receipts.",
+        "Use final agency sources for applicable review downloads. Keep independent human tax and AI evaluation, runtime advisory disposition and any unverified hosted release checks open."
+      ]
+    },
     "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
     "latestQualificationWork": "activeContinuation.dec03LatestQualificationWork",
     "postgresBookwormSameVolumeRollbackEvidence": "activeContinuation.dec03PostgresBookwormSameVolumeRollback",
