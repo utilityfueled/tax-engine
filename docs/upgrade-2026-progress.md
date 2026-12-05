@@ -453,6 +453,19 @@ request in five. Earlier exact-source managed Chromium passed all
 and leaves the underlying cause unconfirmed.
 [Exact-source native run](https://github.com/utilityfueled/tax-engine/actions/runs/47464707753).
 
+The two exact-source browser logs show that the completed Ohio
+part-year school phases were slower across the workflow. Native
+header entry took 4.03–4.10 seconds across two completions, versus
+0.88–0.91 seconds across four managed completions. On native, two
+saved reopens took 2.15–2.38 seconds, and the one completed review
+download took 2.68 seconds. Managed reopened in 0.56–0.92 seconds
+and downloaded in 0.66–0.72 seconds, each across four completions.
+The managed filing rejection itself took 4–10 ms. One native case
+completed the saved PDF inspection before its filing rejection hit
+the overall deadline. The samples come from different environments
+and omit phases interrupted by the deadline. They do not isolate
+one slow operation or justify changing the gate.
+
 The separately queued native run on `da54d39fc` passed on Linux ARM64.
 Its artifact matched the GitHub digest. Stock estimates reopened $35,000
 wages, $2,023 tax and $23 due. The private due, refund and zero-balance

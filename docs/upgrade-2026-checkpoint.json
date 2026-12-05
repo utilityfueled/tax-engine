@@ -572,6 +572,15 @@
           "postFilingRejectionRequest": 5
         }
       },
+      "ohioSchoolCompletedPhaseTimingsMs": {
+        "nativeSource": "exact-source native ARM64 job log",
+        "comparisonSource": "exact-source passing managed browser log",
+        "headerEntry": { "native": [4034, 4100], "managed": [877, 889, 896, 909] },
+        "savedReopen": { "native": [2149, 2375], "managed": [556, 600, 919, 923] },
+        "reviewDownload": { "native": [2683], "managed": [662, 680, 704, 724] },
+        "filingRejection": { "native": [], "managed": [4, 5, 5, 10] },
+        "limitations": "Completed phases only, with different execution environments. An empty sample means the log recorded no native completion for that phase. This is observational."
+      },
       "scanFindings": { "critical": 0, "high": 70, "medium": 64, "low": 11, "negligible": 51, "unknown": 3 },
       "artifactEvidence": [
         {
