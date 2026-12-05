@@ -16,6 +16,7 @@ const review = "Review 2026 Pennsylvania joint wage draft";
 const region = '[aria-label="2026 Pennsylvania joint wage draft review"]';
 const householdStatus = '[aria-label="Married Pennsylvania household sources"] [role="status"]';
 const reviewedOn = new Date(2027, 2, 2, 12);
+const box1Taxability = (index: number) => `Wage ${index} all federal Box 1 wages are taxable`;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -30,8 +31,8 @@ afterEach(() => {
   HTMLElement.prototype.scrollTo = scrollTo;
 });
 
-function savedInterview(withholding = ["1600", "1600"]) {
-  const packet = pa2026MarriedOrdinaryDraftFixture({ wages: ["50000", "50000"], withholding, children: 0 });
+function savedInterview(withholding = ["1600", "1600"], wages = ["50000", "50000"]) {
+  const packet = pa2026MarriedOrdinaryDraftFixture({ wages, withholding, children: 0 });
   packet.sources.dispositions = [];
   const { primary, spouse, address } = packet.input.taxpayer;
   const state = startCompleteInterview({ filingStatus: "mfj", stateCode: "PA", incomeTypes: ["w2-wages"], lifeEvents: [] }, 2026);
@@ -74,8 +75,8 @@ it("confirms and reopens a Pennsylvania joint wage draft, then holds it after a 
     expect(output.textContent).toContain("Pennsylvania taxable income$100,000");
     expect(output.textContent).toContain("Pennsylvania income tax$3,070");
     expect(output.textContent).toContain("Pennsylvania withholding" + withholding);
-    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit" + overpayment);
-    expect(output.textContent).toContain("The Working Pennsylvanians Tax Credit is pending the federal earned income credit calculation.");
+    expect(output.textContent).toContain("Calculated overpayment" + overpayment);
+    expect(output.textContent).toContain("Joint wages rule out the federal earned income credit and the Working Pennsylvanians Tax Credit.");
     expect(output.textContent).toContain("The 2026 Pennsylvania return requires final state forms.");
     expect(computeGuidedPreviewOutcome(saved()).metrics).toBeNull();
   };
@@ -92,6 +93,8 @@ it("confirms and reopens a Pennsylvania joint wage draft, then holds it after a 
     await entered.click(confirm);
     expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBeNull();
     await entered.change("Wage 2 actual owner", "spouse");
+    await entered.change(box1Taxability(1), "all-taxable");
+    await entered.change(box1Taxability(2), "all-taxable");
     await entered.click(confirm);
     expect(entered.container.querySelector(householdStatus)?.textContent).toContain("confirmed for the experimental 2026 Pennsylvania draft");
     const confirmed = saved().sectionData["state-return"]?.paMarriedOrdinarySources;
@@ -117,11 +120,14 @@ it("confirms and reopens a Pennsylvania joint wage draft, then holds it after a 
     expect(output.querySelector("dl")).toBeNull();
     expect(output.querySelector('[role="status"]')?.textContent).toMatch(/confirm/i);
     await held.click(confirm);
+    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit$131");
+    await held.change(box1Taxability(2), "all-taxable");
+    await held.click(confirm);
     const confirmed = saved().sectionData["state-return"]?.paMarriedOrdinarySources;
     expect(confirmed?.sourceFactsConfirmed).toBe(true);
     expect(confirmed?.dispositions).toEqual([]);
     expect(output.textContent).toContain("Pennsylvania withholding$3,201");
-    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit$131");
+    expect(output.textContent).toContain("Calculated overpayment$131");
   } finally { await held.dispose(); }
 }, 30_000);
 
@@ -129,12 +135,29 @@ it("shows a Pennsylvania joint wage balance before the couple chooses an expecte
   const { reopen, saved } = savedInterview(["1535", "1500"]);
   const dom = await reopen();
   try {
+    await dom.change(box1Taxability(1), "all-taxable");
+    await dom.change(box1Taxability(2), "all-taxable");
     await dom.click(confirm);
     await dom.click(review);
     const output = required(dom.container.querySelector(region));
     expect(output.textContent).toContain("Pennsylvania income tax$3,070");
     expect(output.textContent).toContain("Pennsylvania withholding$3,035");
-    expect(output.textContent).toContain("Balance due before the Working Pennsylvanians Tax Credit$35");
+    expect(output.textContent).toContain("Calculated balance due$35");
     expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.dispositions).toEqual([]);
+  } finally { await dom.dispose(); }
+});
+
+it("keeps the Pennsylvania joint wage credit pending below the exact federal phaseout", async () => {
+  const { reopen } = savedInterview(["1100", "1100"], ["35000", "35243.99"]);
+  const dom = await reopen();
+  try {
+    await dom.change(box1Taxability(1), "all-taxable");
+    await dom.change(box1Taxability(2), "all-taxable");
+    await dom.click(confirm);
+    await dom.click(review);
+    const output = required(dom.container.querySelector(region));
+    expect(output.textContent).toContain("The Working Pennsylvanians Tax Credit is pending the federal earned income credit calculation.");
+    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit");
+    expect(output.textContent).not.toContain("Joint wages rule out");
   } finally { await dom.dispose(); }
 });

@@ -1,10 +1,17 @@
 /** Spec: state/pa-2026-married-ordinary-draft.yaml. Expected amounts were hand-derived before product output. */
 import { expect, it } from 'vitest';
-import { calculatePA2026MarriedOrdinaryDraft, calculatePA2026MarriedWageEstimate, calculatePAMarriedOrdinaryReturn } from '@/engine/state/pa-married-ordinary-return.js';
+import { calculatePA2026MarriedOrdinaryDraft, calculatePA2026MarriedWageEstimate, calculatePAMarriedOrdinaryReturn, fingerprintPAMarriedWageOriginal } from '@/engine/state/pa-married-ordinary-return.js';
 import { electPA2026MarriedDisposition, pa2026MarriedOrdinaryDraftFixture, rebindPA2026MarriedDraft } from '../../fixtures/pa-2026-married-ordinary-draft.js';
 import { paMarriedOrdinaryFixture } from '../../fixtures/pa-married-ordinary-return.js';
 
 type Fixture = ReturnType<typeof pa2026MarriedOrdinaryDraftFixture>;
+
+function confirmTaxability(f: Fixture) {
+  for (const row of f.sources.wages) {
+    if (row.originalIndex === null) throw new Error('Fictional W-2 missing');
+    row.federalBox1Taxability = { status: 'all-taxable', originalSha256: fingerprintPAMarriedWageOriginal(f.input.w2s[row.originalIndex]) };
+  }
+}
 
 // Schedule SP Table 2 (TRC section 304(d)): married base 13,000 + 2 x 9,500 = 32,000 for 100 percent,
 // then 10 points less for each further $250 "not in excess of" step, 0 above 32,000 + 2,250 = 34,250.
@@ -68,6 +75,7 @@ it.each([
   ['balance', ['1535', '1500'], '3035', '0', '35', '0', '34', /remaining principal needs explicit source-supported/],
 ] as const)('PA2026 joint wage estimate precedes the %s election', (_name, withholding, withheld, overpaid, due, wrongRefund, wrongDue, mismatch) => {
   const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['50000', '50000'], withholding: [...withholding], children: 0 });
+  confirmTaxability(f);
   const disposition = f.sources.dispositions;
   f.sources.dispositions = [];
   const unchanged = JSON.stringify(f);
@@ -75,7 +83,7 @@ it.each([
   const p = estimate.pa40;
   expect([p.totalPATaxableIncome, p.netTaxLiability, p.stateWithholding, p.netOverpayment, p.totalAmountDue].map(v => v.toFixed()))
     .toEqual(['100000', '3070', withheld, overpaid, due]);
-  expect(estimate.workingCredit.status).toBe('held');
+  expect(estimate.workingCredit).toMatchObject({ status: 'not-eligible', reason: 'joint-wages-at-or-above-federal-eic-phaseout' });
   expect(estimate.readiness).toMatchObject({ filingEligible: false, fullFederalCalculated: false, blockers: expect.arrayContaining(['final-2026-forms-unqualified']) });
   expect(JSON.stringify(f)).toBe(unchanged);
   expect(() => calculatePA2026MarriedOrdinaryDraft(f.input, f.sources)).toThrow(/exact actual return disposition coverage/);
@@ -86,6 +94,66 @@ it.each([
   expect(() => calculatePA2026MarriedOrdinaryDraft(f.input, f.sources)).toThrow(mismatch);
   electPA2026MarriedDisposition(f, overpaid, due);
   expect(calculatePA2026MarriedOrdinaryDraft(f.input, f.sources).pa.returns[0].pa40).toMatchObject(p);
+});
+
+it.each([
+  ['70243.99', '35243.99', 'held'],
+  ['70244.00', '35244.00', 'not-eligible'],
+  ['70244.01', '35244.01', 'not-eligible'],
+] as const)('PA2026 joint wage estimate checks the highest exact EIC phaseout at %s', (_total, spouseWages, status) => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['35000', spouseWages], withholding: ['1100', '1100'] });
+  confirmTaxability(f);
+  f.sources.dispositions = [];
+  const result = calculatePA2026MarriedWageEstimate(f.input, f.sources);
+  expect(result.workingCredit.status).toBe(status);
+  expect(result.readiness.blockers.includes('working-pennsylvanians-tax-credit-held-pending-federal-2026-eic')).toBe(status === 'held');
+  if (status === 'not-eligible') {
+    expect(result.workingCredit).toMatchObject({ status, reason: 'joint-wages-at-or-above-federal-eic-phaseout' });
+    if (result.workingCredit.status === 'not-eligible') expect(result.workingCredit.credit.toFixed()).toBe('0');
+  }
+  expect(result.readiness).toMatchObject({ filingEligible: false, fullFederalCalculated: false });
+  expect(result.readiness.blockers).toContain('final-2026-forms-unqualified');
+  expect(result).not.toHaveProperty('federal');
+});
+
+it('PA2026 joint wage estimate keeps WPTC pending without both current Box 1 taxability answers', () => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['35000', '35244'], withholding: ['1100', '1100'] });
+  f.sources.dispositions = [];
+  expect(calculatePA2026MarriedWageEstimate(f.input, f.sources).workingCredit.status).toBe('held');
+  confirmTaxability(f);
+  f.input.w2s[1].stateTaxWithheld = '1101';
+  rebindPA2026MarriedDraft(f);
+  expect(calculatePA2026MarriedWageEstimate(f.input, f.sources).workingCredit.status).toBe('held');
+  confirmTaxability(f);
+  expect(calculatePA2026MarriedWageEstimate(f.input, f.sources).workingCredit.status).toBe('not-eligible');
+});
+
+it('PA2026 joint wage estimate holds WPTC with reported federal Box 1 exclusions', () => {
+  // The spouse’s $35,244 in Box 1 includes $10,000 of federally excluded waiver payments.
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['35000', '35244'], withholding: ['1100', '1100'] });
+  f.sources.dispositions = [];
+  confirmTaxability(f);
+  f.sources.wages[1].federalBox1Taxability = {
+    status: 'has-exclusions', originalSha256: fingerprintPAMarriedWageOriginal(f.input.w2s[1]),
+  };
+  const result = calculatePA2026MarriedWageEstimate(f.input, f.sources);
+  expect(result.workingCredit.status).toBe('held');
+  expect(result.readiness.blockers).toContain('working-pennsylvanians-tax-credit-held-pending-federal-2026-eic');
+});
+
+it('PA2026 joint wage estimate excludes Schedule SP gifts from federal phaseout proof', () => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['35000', '35243.99'], withholding: ['1100', '1100'] });
+  f.sources.dispositions = [];
+  confirmTaxability(f);
+  f.sources.owners[0].sp.categories['5'] = {
+    status: 'entries', sourceReference: 'Fictional Schedule SP gift history',
+    entries: [{
+      sourceReference: 'Fictional distinct gift receipt', date: '2026-05-01', amount: '1', notElsewhereConfirmed: true,
+      original: { kind: 'outside_household_gift', date: '2026-05-01', amount: '1', donorName: 'Fictional Friend',
+        recipientSsn: f.input.taxpayer.primary.ssn, donorInHousehold: false },
+    }],
+  };
+  expect(calculatePA2026MarriedWageEstimate(f.input, f.sources).workingCredit.status).toBe('held');
 });
 
 it('PA2026 joint wage estimate still requires confirmed current wage and tax-account originals', () => {

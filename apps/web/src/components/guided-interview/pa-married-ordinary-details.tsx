@@ -7,6 +7,7 @@ import {PAMarriedResidencyDetails} from './pa-married-residency-details';
 import {PAMarriedPaymentDetails} from './pa-married-payment-details';
 import {PACareSourcesDetails} from './pa-care-sources-details';
 import type {TaxYearInput} from '@/models/inputs';
+import {fingerprintPAMarriedWageOriginal} from '@/engine/state/pa-married-ordinary-return';
 import {PAMarriedOrdinarySourcesSchema,type PAMarriedOrdinarySources} from '@/models/pa-married-ordinary-sources';
 import {emptyGuidedPAMarriedOrdinarySources,updateGuidedPAMarriedOrdinarySources,confirmGuidedPAMarriedOrdinarySources,supportsGuidedPA2026MarriedWageDraft} from '@/lib/guided-pa-married-ordinary-sources';
 type Path=Array<string|number>;
@@ -64,8 +65,27 @@ export function PAMarriedOrdinaryDetails({originalInput,data,onChange}:{original
  <button type="button" onClick={()=>set(['owners'],d.owners.filter((_,i)=>i!==index))}>Remove {prefix} actual household sources</button></>}</section>;})}
  <PAMarriedResidencyDetails originalInput={originalInput} data={d} onChange={next=>{onChange(next);setStatus('');}}/>
  <h4>Original current W2 and actual payroll</h4><p>Choose each original index and actual recipient. Confirmation captures the current original; it does not fill compensation or service dates.</p>
- {d.wages.map((row,index)=>{const p:Path=['wages',index],prefix=`Wage ${index+1}`;return <fieldset key={index}><legend>{prefix}</legend>{field(prefix+' actual original index',[...p,'originalIndex'],row.originalIndex,undefined,true)}{field(prefix+' actual source tax year',[...p,'sourceTaxYear'],row.sourceTaxYear,undefined,true)}{field(prefix+' actual owner',[...p,'accountHolder'],row.accountHolder,[['','Unknown'],['primary','Taxpayer'],['spouse','Spouse']])}{text(prefix+' original source reference',[...p,'sourceReference'],row.sourceReference)}
+ {d.wages.map((row,index)=>{const p:Path=['wages',index],prefix=`Wage ${index+1}`;
+ const wage = row.originalIndex === null ? undefined : originalInput?.w2s[row.originalIndex];
+ const originalSha256 = supportsGuidedPA2026MarriedWageDraft(originalInput, d) && wage && wage.accountHolder === row.accountHolder
+   ? fingerprintPAMarriedWageOriginal(wage) : undefined;
+ const taxability = row.federalBox1Taxability?.originalSha256 === originalSha256 ? row.federalBox1Taxability?.status : undefined;
+ return <fieldset key={index}><legend>{prefix}</legend>{field(prefix+' actual original index',[...p,'originalIndex'],row.originalIndex,undefined,true)}{field(prefix+' actual source tax year',[...p,'sourceTaxYear'],row.sourceTaxYear,undefined,true)}{field(prefix+' actual owner',[...p,'accountHolder'],row.accountHolder,[['','Unknown'],['primary','Taxpayer'],['spouse','Spouse']])}{text(prefix+' original source reference',[...p,'sourceReference'],row.sourceReference)}
  {(['currentUncorrectedNonvoidOriginalConfirmed','allOriginalBoxesKnownConfirmed','ordinaryCashCompensationOnlyConfirmed','noPAFederalCompensationDifferencesConfirmed','sourceFactsConfirmed']as const).map((key,i)=>bool(prefix+' '+['actual current uncorrected nonvoid original checked','actual original boxes all known','actual ordinary cash compensation only','actual no PA federal compensation differences','actual source records checked'][i],[...p,key],row[key]))}
+ {originalSha256 && <>
+   <label className="guided-field">
+     <span className="guided-field-label">{prefix} all federal Box 1 wages are taxable</span>
+     <select className="guided-input" value={taxability ?? ''} onChange={event => {
+       const status = event.target.value;
+       set([...p, 'federalBox1Taxability'], status === 'all-taxable' || status === 'has-exclusions' ? { status, originalSha256 } : undefined);
+     }}>
+       <option value="">Unknown</option>
+       <option value="all-taxable">Yes</option>
+       <option value="has-exclusions">No</option>
+     </select>
+   </label>
+   <p>Choose No if Box 1 includes federally excluded payments, such as qualified Medicaid waiver payments.</p>
+ </>}
  {row.payroll.map((pay,n)=><div key={n}>{(['sourceReference','paidOn','serviceFrom','serviceThrough','grossCompensation','paServicesCompensation','outsidePAServicesCompensation']as const).map((key,i)=>text(prefix+' '+['actual payroll original source reference','actual paid date','actual service from','actual service through','actual gross compensation','actual PA services compensation','actual outside PA services compensation'][i],[...p,'payroll',n,key],pay[key]))}<button type="button" onClick={()=>set([...p,'payroll'],row.payroll.filter((_,i)=>i!==n))}>Remove {prefix} payroll {n+1}</button></div>)}<button type="button" onClick={()=>set([...p,'payroll'],[...row.payroll,blankPayroll()])}>{prefix} add actual payroll record</button><button type="button" onClick={()=>set(['wages'],d.wages.filter((_,i)=>i!==index))}>Remove {prefix} source</button></fieldset>;})}<button type="button" onClick={()=>set(['wages'],[...d.wages,blankWage()])}>Add actual married wage source</button>
  <PAMarriedPaymentDetails originalInput={originalInput} data={d} onChange={next=>{onChange(next);setStatus('');}}/>
  <section aria-label="Actual prior married Pennsylvania history"><h4>Actual prior married Pennsylvania history</h4><p>For separate 2025 full-year resident returns with the same spouses, enter both original 2024 PA-40 and Schedule SP records. Enter every printed amount, including zero; use whole dollars without commas except the decimal printed on Schedule SP line 15. Other prior statuses and positive unsupported sources remain unavailable. These records do not confirm the current household.</p>

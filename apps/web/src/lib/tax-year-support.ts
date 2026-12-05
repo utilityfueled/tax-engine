@@ -33,7 +33,7 @@ const guidedSourceDescriptions2026 = [
   [
     "Pennsylvania",
     "In the guided return, record and confirm an inventory showing no qualifying children for the earned income credit (EIC). Eligible single full-year residents, part-year residents and nonresidents with confirmed records can preview Pennsylvania taxable income and state tax after year end. " +
-      "Eligible married couples who lived in Pennsylvania all year and each have one W-2 can review a joint wage estimate after year end. Confirm both spouses’ payroll and residency records. The Working Pennsylvanians Tax Credit awaits the federal earned income credit calculation. " +
+      "Eligible married couples who lived in Pennsylvania all year and each have one W-2 can review a joint wage estimate after year end. Confirm both spouses’ payroll and residency records. Confirm fully taxable federal Box 1 wages at or above the highest joint earned income credit phaseout to rule out the Working Pennsylvanians Tax Credit. Otherwise the credit remains pending. " +
       "Eligible single full-year residents with an excluded employer pension and Social Security can review a separate completed-year estimate if their records show no state or local withholding.",
     "PA-40 draft methods under review for full-year resident, part-year resident and nonresident returns, including selected ordinary wage, bank-interest and ordinary dividend scenarios.",
   ],

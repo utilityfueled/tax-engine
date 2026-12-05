@@ -54,7 +54,7 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain("Eligible single part-year residents and nonresidents can also review a completed-year estimate with confirmed original wage, payroll allocation and Ohio tax account records.");
     expect(html).toContain("Eligible single full-year residents with an excluded employer pension and Social Security can review a separate completed-year estimate if their records show no state or local withholding.");
     expect(html).toContain("Eligible married couples who lived in Pennsylvania all year and each have one W-2 can review a joint wage estimate after year end.");
-    expect(html).toContain("The Working Pennsylvanians Tax Credit awaits the federal earned income credit calculation.");
+    expect(html).toContain("Confirm fully taxable federal Box 1 wages at or above the highest joint earned income credit phaseout to rule out the Working Pennsylvanians Tax Credit.");
     expect(html).toContain("traditional school district levy before credits");
     expect(html).toContain("separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027");
   });

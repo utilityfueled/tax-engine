@@ -6,7 +6,8 @@ import {matchesPublishedPASchoolDistrict} from './pa-school-district-catalog.js'
 import {sha256} from '@noble/hashes/sha2.js';
 import {bytesToHex} from '@noble/hashes/utils.js';
 import {PAMarriedOrdinarySourcesSchema,type PAMarriedOrdinarySources} from '@/models/pa-married-ordinary-sources.js';
-import {AdjustmentsSchema,W2Schema,type TaxYearInput} from '@/models/inputs.js';
+import {AdjustmentsSchema,W2Schema,type TaxYearInput,type W2} from '@/models/inputs.js';
+import {FEDERAL_2026_INDEXED} from '@/models/federal-2026-indexed.js';
 import type {CalculatedLine,TaxReturnResult} from '@/models/outputs.js';
 import {calculateFederalTax} from '@/engine/federal.js';
 import {calculateW2StateLocalSources} from '@/engine/forms/w2-state-local.js';
@@ -31,6 +32,9 @@ function stable(value:unknown):string{if(Array.isArray(value))return '['+value.m
 function day(value:unknown):string{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/u.test(value))return fail('actual calendar date is missing');const time=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==value)return fail('actual calendar date is impossible');return value;}
 /** Bind actual PA household originals without the self-referential packet or federal Schedule B disclosures. */
 export function snapshotPAMarriedOrdinaryOriginals(input:TaxYearInput):Record<string,unknown>{return structuredClone(Object.fromEntries(Object.entries(input).filter(([key])=>key!=='paMarriedOrdinarySources'&&key!=='scheduleBPartThree')));}
+export function fingerprintPAMarriedWageOriginal(wage: W2): string {
+ return bytesToHex(sha256(new TextEncoder().encode(stable(wage))));
+}
 export interface PAMarriedOrdinaryReturnProjection{
  accountHolder:ReturnOwner;filingChoice:'J'|'M';schoolDistrictCode:string;schoolDistrictName:string;
  residency?:{status:'resident'|'nonresident'|'part_year';residentPeriods:Array<{from:string;through:string}>};
@@ -71,20 +75,38 @@ export function calculatePAMarriedOrdinaryReturnWithFederal(input:TaxYearInput,r
  if(!federal||!hasFullFederal(pennsylvania))return fail('full federal household composition is incomplete');
  return {pennsylvania,federal};
 }
+const pa2026HeldWorkingCredit = {
+ status: 'held',
+ reason: 'federal-2026-earned-income-credit-not-calculated',
+} as const;
+
 export interface PA2026MarriedOrdinaryDraftResult{
  kind:'pa-2026-married-ordinary-source-draft';taxYear:2026;pa:PAMarriedOrdinaryCoreResult;
- workingCredit:{status:'held';reason:'federal-2026-earned-income-credit-not-calculated'};
+ workingCredit: typeof pa2026HeldWorkingCredit;
  readiness:{filingEligible:false;fullFederalCalculated:false;blockers:string[]};
 }
-export interface PA2026MarriedWageEstimateResult extends Pick<PA2026MarriedOrdinaryDraftResult, 'taxYear' | 'workingCredit' | 'readiness'> {
+export interface PA2026MarriedWageEstimateResult extends Pick<PA2026MarriedOrdinaryDraftResult, 'taxYear' | 'readiness'> {
  kind: 'pa-2026-married-wage-estimate';
+ workingCredit: typeof pa2026HeldWorkingCredit | {
+  status: 'not-eligible';
+  reason: 'joint-wages-at-or-above-federal-eic-phaseout';
+  credit: Decimal;
+ };
  pa40: Pick<PA40Result, 'totalPATaxableIncome' | 'netTaxLiability' | 'stateWithholding' | 'netOverpayment' | 'totalAmountDue'>;
 }
 
-function pa2026MarriedReviewStatus(): Pick<PA2026MarriedOrdinaryDraftResult, 'workingCredit' | 'readiness'> {
+function pa2026MarriedReviewReadiness(workingCreditHeld: boolean): PA2026MarriedOrdinaryDraftResult['readiness'] {
  return {
-  workingCredit:{status:'held',reason:'federal-2026-earned-income-credit-not-calculated'},
-  readiness:{filingEligible:false,fullFederalCalculated:false,blockers:['state-only-source-draft','full-federal-calculation-unavailable','working-pennsylvanians-tax-credit-held-pending-federal-2026-eic','final-2026-forms-unqualified','review-only-not-qualified-for-filing']}};
+  filingEligible: false,
+  fullFederalCalculated: false,
+  blockers: [
+   'state-only-source-draft',
+   'full-federal-calculation-unavailable',
+   ...(workingCreditHeld ? ['working-pennsylvanians-tax-credit-held-pending-federal-2026-eic'] : []),
+   'final-2026-forms-unqualified',
+   'review-only-not-qualified-for-filing',
+  ],
+ };
 }
 /** Spec: state/pa-2026-married-ordinary-draft.yaml. Raw-packet scope checks run before any composition. */
 function requirePA2026MarriedStateOnlyScope(input:TaxYearInput,raw:unknown):void{
@@ -100,7 +122,7 @@ function requirePA2026MarriedStateOnlyScope(input:TaxYearInput,raw:unknown):void
 export function calculatePA2026MarriedOrdinaryDraft(input:TaxYearInput,raw:unknown):PA2026MarriedOrdinaryDraftResult{
  requirePA2026MarriedStateOnlyScope(input,raw);
  const {pennsylvania}=composePAMarriedOrdinary(input,raw,'state-draft');
- return {kind:'pa-2026-married-ordinary-source-draft',taxYear:2026,pa:pennsylvania,...pa2026MarriedReviewStatus()};
+ return {kind:'pa-2026-married-ordinary-source-draft',taxYear:2026,pa:pennsylvania,workingCredit:{...pa2026HeldWorkingCredit},readiness:pa2026MarriedReviewReadiness(true)};
 }
 
 /** Confirm the existing 2026 state-only sources and project amounts before settlement elections. */
@@ -232,7 +254,7 @@ function composePAMarriedOrdinary(
   })};
  }
  // The 2026 state-only draft never runs the incomplete federal rule pack; the retained-root and
- // coverage gates above stand in for the federal AGI reconciliation, and EIC/WPTC stay held.
+ // coverage gates above establish the complete ordinary federal wage amounts for the estimate.
  const federal=stateOnly?undefined:calculateFederalTax(federalInput),rawTotal=sum([...aggregates.values()].map(a=>a.raw));
  const worldwideTotal=sum([...aggregates.values()].map(a=>a.worldwide));
  if(federal&&!federal.agi.eq(worldwideTotal))return fail('actual federal income/adjustments contradict the complete wages-only household source method');
@@ -273,7 +295,15 @@ function composePAMarriedOrdinary(
   // PA-40 IN, p. 42. Even with all tax withheld, the late original owes the $5 filing minimum.
   const pa40=calculatePA40({...base,lateFilingOrPaymentPenalty:late?new Money(5):zero(),taxForgivenessCredit:sp.taxForgivenessCredit,otherCredits:scheduleDC?.credit??zero(),underpaymentPenalty:rev.totalInterest});
   if (composition === 'estimate') {
-   return { kind: 'pa-2026-married-wage-estimate', taxYear: 2026, ...pa2026MarriedReviewStatus(), pa40: {
+   // Rev. Proc. 2025-32 §4.06(1): the 3+ child column has the highest MFJ phaseout.
+   const completedPhaseout = FEDERAL_2026_INDEXED.eitc.completedPhaseOutMFJ[3];
+   const allFederalWagesTaxable = sources.wages.every(row => row.federalBox1Taxability?.status === 'all-taxable'
+    && row.originalIndex !== null && row.federalBox1Taxability.originalSha256 === fingerprintPAMarriedWageOriginal(input.w2s[row.originalIndex]));
+   const workingCredit: PA2026MarriedWageEstimateResult['workingCredit'] = allFederalWagesTaxable && worldwideTotal.gte(completedPhaseout)
+    ? { status: 'not-eligible', reason: 'joint-wages-at-or-above-federal-eic-phaseout', credit: publicOrdinaryMoney(zero()) }
+    : { ...pa2026HeldWorkingCredit };
+   return { kind: 'pa-2026-married-wage-estimate', taxYear: 2026, workingCredit,
+    readiness: pa2026MarriedReviewReadiness(workingCredit.status === 'held'), pa40: {
     totalPATaxableIncome: publicOrdinaryMoney(pa40.totalPATaxableIncome), netTaxLiability: publicOrdinaryMoney(pa40.netTaxLiability),
     stateWithholding: publicOrdinaryMoney(pa40.stateWithholding), netOverpayment: publicOrdinaryMoney(pa40.netOverpayment),
     totalAmountDue: publicOrdinaryMoney(pa40.totalAmountDue),

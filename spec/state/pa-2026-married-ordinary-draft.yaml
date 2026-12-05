@@ -19,7 +19,8 @@ notes: |
     from Line 9 of your PA-40" (provisional 2026 layout).
   - WPTC: Act 45 of 2025, section 1603-W.2(c), page 26, "equal to 10% of the Federal
     earned income tax credit received by the taxpayer for the same taxable year". The
-    federal 2026 EIC is not calculated here, so the credit is held, not computed.
+    federal return is not calculated here. The wage estimate can rule out the credit
+    at the highest joint federal earned income credit phaseout.
   - Rounding: PA-40 IN 04-25 page 4, "Eliminate any amount less than $0.50 and increase any
     amount that is $0.50 or more to the next highest dollar" (provisional for 2026).
   The full-federal married entrypoint keeps its 2026 denial. readiness.filingEligible stays
@@ -63,13 +64,13 @@ lines:
       local civil day, and display the amounts only after the end of 2026.
       Two W-2s of $50,000 each and $1,600 of PA withholding each produce
       $100,000 taxable income, $3,070 tax, $3,200 withholding and $130 in
-      overpayment before the Working Pennsylvanians Tax Credit. With withholding
-      of $1,535 and $1,500, the same wages produce a $35 balance before the credit.
+      overpayment. With withholding of $1,535 and $1,500, the same wages produce
+      a $35 balance. In both cases the federal EIC phaseout rules out the Working
+      Pennsylvanians Tax Credit.
       A change to either W-2 holds the old result until the current records are
       confirmed. Correcting the second W-2 to $1,601 withholding produces a
       $131 overpayment without entering a new election.
-      Label the draft experimental. Keep the Working Pennsylvanians Tax Credit
-      pending the federal EIC and keep the final Pennsylvania forms and filing
+      Label the draft experimental and keep final Pennsylvania forms and filing
       gated. Preserve other filing modes, residency methods and prior years.
     sources:
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3"
@@ -78,6 +79,34 @@ lines:
       - "tests/apps/web/pa-2026-married-wage-guided-review.test.tsx::shows a Pennsylvania joint wage balance before the couple chooses an expected payment"
       - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate precedes the %s election"
       - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate still requires confirmed current wage and tax-account originals"
+  - line: "guided-joint-wage-eic-phaseout"
+    description: "Rule out the Working Pennsylvanians Tax Credit in the validated wage-only estimate"
+    formula: |
+      Reconcile both current federal Box 1 amounts to the confirmed complete ordinary
+      cash wages. Each owner must also explicitly confirm that the entire amount
+      in Box 1 is federally taxable, with no exclusions such as qualified Medicaid
+      waiver payments. Bind each answer to the exact current W-2 snapshot. Missing,
+      negative or stale answers keep the credit pending, including in existing drafts.
+      Use the exact Decimal sum before Pennsylvania rounding. For this wages-only
+      method no other federal income or adjustment is supported. At or above
+      $70,244, the completed joint EIC phaseout for three or more qualifying
+      children, every possible qualifying child count yields a federal EIC of zero.
+      Report a zero Working Pennsylvanians Tax Credit and the phaseout reason without
+      computing a federal return or changing the underlying state settlement. Below
+      the boundary preserve the existing pending result, including at $70,243.99.
+      Never substitute state taxable compensation, Schedule SP income or the federal
+      dependent count for this proof. The complete state-only draft's credit hold is
+      separate and unchanged. Keep all final-form and filing gates.
+    sources:
+      - "https://www.irs.gov/irb/2025-45_IRB#REV-PROC-2025-32 sec. 4.06(1)"
+      - "https://www.irs.gov/individuals/certain-medicaid-waiver-payments-may-be-excludable-from-income Q&A 9 and 11"
+      - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"
+    testRef: "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate checks the highest exact EIC phaseout at %s"
+    testRefs:
+      - "tests/apps/web/pa-2026-married-wage-guided-review.test.tsx::keeps the Pennsylvania joint wage credit pending below the exact federal phaseout"
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate keeps WPTC pending without both current Box 1 taxability answers"
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate holds WPTC with reported federal Box 1 exclusions"
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate excludes Schedule SP gifts from federal phaseout proof"
   - line: "wptc-held"
     description: "The Working Pennsylvanians Tax Credit is held until the federal 2026 EIC is calculated"
     formula: |

@@ -56,15 +56,18 @@ function marriedWageDraftAmounts(input: TaxYearInput | null, data: StateReturnDa
   try {
     const { observedOn, result } = reviewGuidedPA2026MarriedWageDraft(input, data);
     const { pa40 } = result;
+    const creditPending = result.workingCredit.status === "held";
     return <>
-      <p>The Working Pennsylvanians Tax Credit is pending the federal earned income credit calculation.</p>
+      <p>{creditPending
+        ? "The Working Pennsylvanians Tax Credit is pending the federal earned income credit calculation."
+        : "Joint wages rule out the federal earned income credit and the Working Pennsylvanians Tax Credit."}</p>
       <dl>
         <dt>Source observation date</dt><dd><time dateTime={observedOn}>{observedOn}</time></dd>
         <dt>Pennsylvania taxable income</dt><dd>{formatGuidedCurrency(pa40.totalPATaxableIncome)}</dd>
         <dt>Pennsylvania income tax</dt><dd>{formatGuidedCurrency(pa40.netTaxLiability)}</dd>
         <dt>Pennsylvania withholding</dt><dd>{formatGuidedCurrency(pa40.stateWithholding)}</dd>
-        <dt>Overpayment before the Working Pennsylvanians Tax Credit</dt><dd>{formatGuidedCurrency(pa40.netOverpayment)}</dd>
-        <dt>Balance due before the Working Pennsylvanians Tax Credit</dt><dd>{formatGuidedCurrency(pa40.totalAmountDue)}</dd>
+        <dt>{creditPending ? "Overpayment before the Working Pennsylvanians Tax Credit" : "Calculated overpayment"}</dt><dd>{formatGuidedCurrency(pa40.netOverpayment)}</dd>
+        <dt>{creditPending ? "Balance due before the Working Pennsylvanians Tax Credit" : "Calculated balance due"}</dt><dd>{formatGuidedCurrency(pa40.totalAmountDue)}</dd>
       </dl>
     </>;
   } catch (error) {
