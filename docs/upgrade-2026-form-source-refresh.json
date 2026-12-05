@@ -503,6 +503,31 @@
     },
     "scope": "Current public source readback for the experimental federal and selected-state release. The Pennsylvania and Ohio HTTP results apply only to the named URLs. Form publication leaves the experimental and filing gates in force."
   },
+  "december5CombinedInvestmentCompanionReadback": {
+    "observedDate": "2026-12-05",
+    "sources": [
+      {
+        "url": "https://www.irs.gov/pub/irs-pdf/f1040s1.pdf",
+        "printedTaxYear": 2026,
+        "sha256": "975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7",
+        "matchesVersionedBlank": "forms/blank/2026/f1040s1.pdf"
+      },
+      {
+        "url": "https://www.irs.gov/pub/irs-pdf/f1040sb.pdf",
+        "printedTaxYear": 2026,
+        "sha256": "f4b1827b12113dcdc2b5e14181b3c658fa5553a277dea02e5106000b592815af",
+        "matchesVersionedBlank": "forms/blank/2026/f1040sb.pdf"
+      },
+      {
+        "url": "https://www.irs.gov/pub/irs-pdf/i1040sb.pdf",
+        "printedTaxYear": 2026,
+        "sha256": "cb1efb3dd0da7c6ec7eaab7a8f59730c323a692ff96dba679fe94515facc73c0",
+        "confirmedRule": "More than $1,500 of taxable interest or ordinary dividends independently requires Schedule B."
+      }
+    ],
+    "receiptDirectory": ".local/upgrade-evidence/dec05-combined-source-readback.lcFsT9hr",
+    "scope": "The current IRS Schedule 1 and Schedule B forms match the versioned 2026 blanks byte for byte. The current 2026 Schedule B instructions confirm the separate interest and dividend thresholds. General 2026 Form 1040 instructions and independent qualification for public review downloads remain pending."
+  },
   "templates": [
     {
       "filename": "f1040.pdf",
