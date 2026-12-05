@@ -58,11 +58,13 @@ Automatic production builds from `main` are disabled.
   advisory signoff remain open.
   [Native ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557962350)
   · [Native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557637363).
-- The published Pennsylvania PA-40 and IRS general Form 1040 instructions
-  still show 2025. Ohio's 2026 instructions are marked draft. Qualified
-  independent tax and AI review, runtime advisory dispositions and strict
-  native release evidence remain open. The checklist tracks remaining hosted
-  rehearsal criteria. Production deployment and model promotion remain gated.
+- The named 2026 Pennsylvania PA-40 and Ohio annual-return URLs returned
+  404. Ohio's draft instructions remain available. The IRS has published the
+  2026 Form 1040, Schedule 1-A and tax tables, while its general Form 1040
+  and Form 2441 instructions still show 2025. Qualified independent tax and
+  AI review, runtime advisory dispositions and strict native release evidence
+  remain open. The checklist tracks the remaining hosted rehearsals.
+  Production deployment and model promotion remain gated.
   [Agency readback](upgrade-2026-form-source-refresh.json).
 
 ## Resume here · November 27

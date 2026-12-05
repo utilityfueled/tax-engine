@@ -425,6 +425,69 @@
       "https://www.irs.gov/pub/irs-pdf/i5329.pdf"
     ]
   },
+  "december5CoreReleaseReadback": {
+    "observedAtUtc": "2026-12-05T19:33:45.298126+00:00",
+    "sources": {
+      "1040": {
+        "url": "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
+        "httpStatus": 200,
+        "pages": 2,
+        "printedTaxYear": 2026,
+        "sha256": "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef"
+      },
+      "1040table": {
+        "url": "https://www.irs.gov/pub/irs-pdf/p1040.pdf",
+        "httpStatus": 200,
+        "pages": 28,
+        "printedTaxYear": 2026,
+        "sha256": "c2d2ddd8a3f7a6b4cf7d77b468ff69931e3ef134d855335580e61095b78fe0e9"
+      },
+      "1040instructions": {
+        "url": "https://www.irs.gov/pub/irs-pdf/i1040gi.pdf",
+        "httpStatus": 200,
+        "pages": 126,
+        "printedTaxYear": 2025,
+        "sha256": "482e9c487c608f1bbeaceef35bc3c0933e8b35443cfff447e4279d590468364a"
+      },
+      "schedule1a": {
+        "url": "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
+        "httpStatus": 200,
+        "pages": 3,
+        "printedTaxYear": 2026,
+        "sha256": "d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54"
+      },
+      "2441instructions": {
+        "url": "https://www.irs.gov/pub/irs-pdf/i2441.pdf",
+        "httpStatus": 200,
+        "pages": 7,
+        "printedTaxYear": 2025,
+        "sha256": "86f0669e78b1dc00bfb99e956673d4fccee9e40d6c44d53623dd08e62567fd39"
+      },
+      "pa2026": {
+        "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_pa-40.pdf",
+        "httpStatus": 404
+      },
+      "pa2026instructions": {
+        "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_pa-40in.pdf",
+        "httpStatus": 404
+      },
+      "oh2026": {
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2026/1040-bundle.pdf",
+        "httpStatus": 404
+      },
+      "oh2026draft": {
+        "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf",
+        "httpStatus": 200,
+        "pages": 72,
+        "printedTaxYear": 2026,
+        "sha256": "44cd225a94dda4c0482ce3bd180bf9cf6e2a47601eab5475bdef842310922089",
+        "draftEndpoint": true
+      }
+    },
+    "receipt": ".local/upgrade-evidence/dec05-core-form-refresh.Bl4KxcgP/receipt.json",
+    "receiptSha256": "61dd3c2bd91d7dcef1d0653b3ea8d76c624c0474652dbe0d93fda67827855c12",
+    "scope": "Current public source readback for the experimental federal and selected-state release. The Pennsylvania and Ohio HTTP results apply only to the named URLs. Form publication leaves the experimental and filing gates in force."
+  },
   "templates": [
     {
       "filename": "f1040.pdf",
