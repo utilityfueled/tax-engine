@@ -15,6 +15,7 @@ import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
 import { getCachedWorkspaceDocumentFile } from "@/lib/workspace-document-file-cache";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { unemploymentSource } from "../../fixtures/guided-government-uc-original";
 import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
 import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundable";
 import { jointWageInterview } from "../../fixtures/ordinary-joint-wages";
@@ -90,6 +91,71 @@ it("rechecks the confirmed SSA-1099 bytes before showing a reopened stock 2026 e
     state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft, undefined, workspace);
     expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
     expect(await reopen()).toContain("Taxable benefits · line 6b$13850");
+    expect(cached).not.toHaveBeenCalled();
+  } finally {
+    cached.mockReset();
+  }
+});
+
+/** Spec: spec/federal/guided-ordinary-unemployment-paper.yaml#uploaded-form-1099-g-in-the-2026-stock-estimate. */
+it("rechecks the confirmed Form 1099-G bytes before showing a reopened stock 2026 estimate", async () => {
+  const workspace = ensureWorkspace(localStorage, "saved-2026-w2-unemployment");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const cacheWorkspaceId = "private-saved-2026-w2-unemployment";
+  const document = { ...original, id: "government-original", taxYear: 2026, name: "benefits-2026.pdf", kind: "1099-g" as const };
+  workspace.documents = [document];
+  const state = ordinaryW2Interview(2026);
+  state.sectionData.review = { qof2026Disclosure: false };
+  state.segmentation.incomeTypes.push("unemployment");
+  const record = { ...unemploymentSource, sourceTaxYear: "2026", sourceFormRevision: "2026-12",
+    compensation: "2500.49", federalWithheld: "249.50", familyLeaveBenefits: "0" };
+  state.sectionData["income-unemployment"] = { compensation: record.compensation, federalWithheld: record.federalWithheld, entries: [record] };
+  const draft = { ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null, governmentReturnConfirmed: true };
+  const originalBytes = new TextEncoder().encode("previously verified unemployment statement bytes");
+  const makeFile = (bytes: Uint8Array<ArrayBuffer>) => Object.assign(new File([bytes], document.name), {
+    arrayBuffer: async () => bytes.buffer,
+  });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, governmentCopyDocumentId: document.id,
+    governmentAttachment: { documentId: document.id, sha256: createHash("sha256").update(originalBytes).digest("hex") },
+  }, undefined, workspace);
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  const reopen = async (privatePaperRehearsal = false, browserCache: string | null = cacheWorkspaceId) => {
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    if (!reopened) throw new Error("Expected saved unemployment return");
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={reopened} workspace={workspace}
+      cacheWorkspaceId={browserCache} privatePaperRehearsal={privatePaperRehearsal} />);
+    try { return panel.container.textContent ?? ""; }
+    finally { await panel.dispose(); }
+  };
+  const unemployment = "Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8";
+  const hold = "Restore the confirmed original Form 1099-G in this browser";
+  try {
+    cached.mockResolvedValue(makeFile(originalBytes));
+    const stock = await reopen();
+    expect(stock).toContain(`${unemployment}$2500`);
+    expect(stock).toContain("Form 1099-G withholding · line 25b$250");
+    expect(stock).toContain("Tax · line 16$2323");
+    expect(stock).toContain("Amount due · line 37$73");
+    expect(stock).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+    const noBrowserCache = await reopen(false, null);
+    expect.soft(noBrowserCache).not.toContain(unemployment);
+    expect.soft(noBrowserCache).toContain(hold);
+    for (const unavailable of [null, makeFile(new TextEncoder().encode("changed under the same document ID"))]) {
+      cached.mockResolvedValue(unavailable);
+      const held = await reopen();
+      expect.soft(held).not.toContain(unemployment);
+      expect.soft(held).toContain(hold);
+    }
+    expect(cached).toHaveBeenCalledWith(cacheWorkspaceId, document.id);
+    cached.mockClear();
+    expect(await reopen(true)).toContain("Paper assembly after approval");
+    expect(cached).not.toHaveBeenCalled();
+    workspace.documents = [];
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft, undefined, workspace);
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    expect(await reopen()).toContain(`${unemployment}$2500`);
     expect(cached).not.toHaveBeenCalled();
   } finally {
     cached.mockReset();

@@ -4,7 +4,7 @@ import { marketplaceOriginal2026Hold } from "@/lib/federal-marketplace-statement
 import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments, studentLoanOriginalHold } from "@/lib/federal-student-loan-original";
 import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
-import { matchesCachedSsaOriginal } from "@/lib/ordinary-ssa-original";
+import { matchesCachedOrdinaryStatementOriginal } from "@/lib/ordinary-statement-original-bytes";
 import Decimal from "decimal.js";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -58,28 +58,28 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const marketplaceVerified = useVerifiedMarketplaceOriginal(cacheWorkspaceId, marketplaceProof);
   const annualHold = state.taxYear === 2026;
   const experimentalEstimate = annualHold && !privatePaperRehearsal;
-  const loanProof = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
-    ? state.federalOrdinaryPaperDraft.studentLoanAttachment : undefined;
+  const confirmedEstimateDraft = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
+    ? state.federalOrdinaryPaperDraft : undefined;
+  const loanProof = confirmedEstimateDraft?.studentLoanAttachment;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
-  const ssaProof = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
-    ? state.federalOrdinaryPaperDraft.ssaAttachment : undefined;
-  const ssaDocument = workspace.documents.find(document => document.id === ssaProof?.documentId);
-  const ssaDigest = ssaProof?.sha256;
-  const ssaRequest = useMemo(() => cacheWorkspaceId && ssaDocument && ssaDigest
-    ? { cacheWorkspaceId, documentId: ssaDocument.id, sha256: ssaDigest } : null,
-  [cacheWorkspaceId, ssaDocument, ssaDigest]);
-  const [verifiedSsa, setVerifiedSsa] = useState<typeof ssaRequest>(null);
+  const statementProof = confirmedEstimateDraft?.governmentAttachment ?? confirmedEstimateDraft?.ssaAttachment;
+  const statementDocument = workspace.documents.find(document => document.id === statementProof?.documentId);
+  const statementDigest = statementProof?.sha256;
+  const statementRequest = useMemo(() => cacheWorkspaceId && statementDocument && statementDigest
+    ? { cacheWorkspaceId, documentId: statementDocument.id, sha256: statementDigest } : null,
+  [cacheWorkspaceId, statementDocument, statementDigest]);
+  const [verifiedRequest, setVerifiedRequest] = useState<typeof statementRequest>(null);
   useEffect(() => {
-    if (!ssaRequest) return;
+    if (!statementRequest) return;
     let current = true;
-    void matchesCachedSsaOriginal(ssaRequest.cacheWorkspaceId, ssaRequest).then(matches => {
-      if (current) setVerifiedSsa(matches ? ssaRequest : null);
+    void matchesCachedOrdinaryStatementOriginal(statementRequest.cacheWorkspaceId, statementRequest).then(matches => {
+      if (current) setVerifiedRequest(matches ? statementRequest : null);
     }, () => {
-      if (current) setVerifiedSsa(null);
+      if (current) setVerifiedRequest(null);
     });
     return () => { current = false; };
-  }, [ssaRequest]);
-  const ssaVerified = ssaRequest !== null && verifiedSsa === ssaRequest;
+  }, [statementRequest]);
+  const verifiedStatement = verifiedRequest === statementRequest ? statementRequest : null;
   const reviewDetails = experimentalEstimate ? "federal estimate details" : "federal paper return details";
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
@@ -156,8 +156,11 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (!workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
-    if (experimentalEstimate && inputs.paper.originalSsa && !ssaVerified) {
-      return { message: "Restore the confirmed original SSA-1099 in this browser or confirm the current statement again." };
+    const originalStatement = inputs.paper.originalGovernmentCopy ?? inputs.paper.originalSsa;
+    if (experimentalEstimate && originalStatement &&
+        (verifiedStatement?.documentId !== originalStatement.documentId || verifiedStatement.sha256 !== originalStatement.sha256)) {
+      const form = inputs.paper.originalGovernmentCopy ? "Form 1099-G" : "SSA-1099";
+      return { message: `Restore the confirmed original ${form} in this browser or confirm the current statement again.` };
     }
     try {
       const observedThrough = currentLocalCivilDate();
@@ -179,7 +182,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, ssaVerified, state, studentLoanVerified, workspace]);
+  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, verifiedStatement, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const sideBusinessEstimate = experimentalEstimate && summary.business;
