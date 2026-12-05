@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 
 export async function originalDividendStatement(overrides: Record<string, string> = {}) {
-  const template = await PDFDocument.load(await readFile("sample-documents/downloads/irs-1099-div-2024.pdf"));
+  const template = await PDFDocument.load(await readFile(new URL("../../sample-documents/downloads/irs-1099-div-2024.pdf", import.meta.url)));
   const doc = await PDFDocument.create();
   const [page] = await doc.copyPages(template, [3]);
   page.node.delete(PDFName.of("Annots"));

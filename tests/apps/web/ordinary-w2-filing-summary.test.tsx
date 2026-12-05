@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
 import { createHash } from "node:crypto";
-import React from "react";
+import React, { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { FederalOrdinaryPaperSourceDetails } from "@/components/guided-interview/federal-ordinary-paper-source-details";
@@ -434,6 +434,95 @@ it("rechecks the uploaded bank original on joint and two-employer stock estimate
       const held = await reopen();
       expect(held).toContain("Restore the confirmed original Form 1099-INT in this browser");
       expect(held).not.toContain("Taxable interest · line 2b");
+    }
+  } finally {
+    cache.mockReset();
+  }
+});
+
+/** Spec: spec/federal/ordinary-w2-combined-interest-dividend.yaml. */
+it("rechecks each uploaded original before showing a combined 2026 investment estimate", async () => {
+  const workspace = ensureWorkspace(localStorage, "saved-2026-combined-investment-estimate");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const wage = { ...original, taxYear: 2026 };
+  const bank = { ...wage, id: "bank-original", kind: "1099-int" as const, name: "bank.pdf" };
+  const dividend = { ...wage, id: "dividend-original", kind: "1099-div" as const, name: "dividend.pdf" };
+  workspace.documents = [wage, bank, dividend];
+  const state = ordinaryW2Interview(2026);
+  state.segmentation.incomeTypes.push("investments");
+  state.sectionData.review = { qof2026Disclosure: false };
+  state.sectionData["income-investments"] = {
+    interestEntries: [{ ...completeInterestSource, sourceTaxYear: "2026", payer: "Domestic Savings",
+      payerTin: "12-3456711", accountReference: "Savings 7812", interestIncome: "250" }],
+    dividendEntries: [{ ...completeDividendEntry, sourceTaxYear: "2026", payer: "Domestic Investment Co",
+      payerTin: "12-3456722", accountReference: "Shares 5097", ordinaryDividends: "1000", qualifiedDividends: "0" }],
+    brokerageEntries: [],
+  };
+  const originals = [bank, dividend].map(document => {
+    const bytes = new TextEncoder().encode(`Previously verified original ${document.kind} statement`);
+    return {
+      document, file: Object.assign(new File([bytes], document.name), { arrayBuffer: async () => bytes.buffer }),
+      attachment: { documentId: document.id, sha256: createHash("sha256").update(bytes).digest("hex") },
+    };
+  });
+  const [bankOriginal, dividendOriginal] = originals;
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null, combinedInvestmentReturnConfirmed: true,
+    copyBDelivery: "uploaded-original", copyBDocumentId: wage.id, sourceReference: `workspace-copy-b:${wage.id}`,
+    bankStatementReference: "Domestic savings statement", dividendStatementReference: "Domestic dividend statement",
+    noScheduleBTriggersConfirmed: true,
+    bankCopyDocumentId: bank.id, bankAttachment: bankOriginal.attachment,
+    dividendCopyDocumentId: dividend.id, dividendAttachment: dividendOriginal.attachment,
+  }, { documentId: wage.id, sha256: "0".repeat(64) }, workspace);
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const renderSources = (guidedState: typeof state) => renderToStaticMarkup(
+    <FederalOrdinaryPaperSourceDetails state={guidedState} workspace={workspace} onStateChange={() => {}} />,
+  );
+  const offered = renderSources(state);
+  expect(offered).toContain("Original bank Form 1099-INT PDF");
+  expect(offered).toContain("Original Form 1099-DIV PDF");
+  const gains = structuredClone(state);
+  const gainStatement = gains.sectionData["income-investments"]?.dividendEntries[0];
+  if (!gainStatement) throw new Error("Expected the dividend statement");
+  gainStatement.capitalGainDistributions = "10";
+  const fundGainSources = renderSources(gains);
+  expect(fundGainSources).not.toContain("Original bank Form 1099-INT PDF");
+  expect(fundGainSources).not.toContain("Original Form 1099-DIV PDF");
+
+  async function expectReopenedDisplay(check: (text: string) => void) {
+    const saved = loadGuidedFlowState(localStorage, workspace.id);
+    if (!saved) throw new Error("Expected the saved investment estimate");
+    expect(saved.federalOrdinaryPaperDraft).toMatchObject({ bankAttachment: bankOriginal.attachment, dividendAttachment: dividendOriginal.attachment });
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={saved} workspace={workspace}
+      cacheWorkspaceId="private-combined-investment-cache" />);
+    try {
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        expect(cache).toHaveBeenCalledWith("private-combined-investment-cache", bank.id);
+        expect(cache).toHaveBeenCalledWith("private-combined-investment-cache", dividend.id);
+        check(panel.container.textContent ?? "");
+      });
+    } finally { await panel.dispose(); }
+  }
+
+  const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const interestLine = "Taxable interest · line 2b$250";
+  const dividendLine = "Ordinary dividends · line 3b$1000";
+  try {
+    cache.mockImplementation(async (_workspaceId, documentId) => originals.find(({ document }) => document.id === documentId)?.file ?? null);
+    await expectReopenedDisplay(valid => {
+      expect(valid).toContain(interestLine);
+      expect(valid).toContain(dividendLine);
+    });
+    for (const [missing, formName] of [[bank, "1099-INT"], [dividend, "1099-DIV"]] as const) {
+      cache.mockClear();
+      cache.mockImplementation(async (_workspaceId, documentId) => documentId === missing.id
+        ? null : originals.find(({ document }) => document.id === documentId)?.file ?? null);
+      await expectReopenedDisplay(held => {
+        expect(held).not.toContain(interestLine);
+        expect(held).not.toContain(dividendLine);
+        expect(held).toContain(`Restore the confirmed original Form ${formName} in this browser`);
+      });
     }
   } finally {
     cache.mockReset();

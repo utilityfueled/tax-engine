@@ -8,13 +8,22 @@ import { workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 import { federalOrdinaryW2CopyBDocuments, type GuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 
+export function hasCombinedInvestmentUploads(paper: GuidedFederalOrdinaryPaperSources): boolean {
+  return Boolean(paper.bankInterest && paper.dividend && (paper.originalBank || paper.originalDividendCopy));
+}
+
 export function workspaceMatchesOrdinaryW2Original(
   workspace: ReturnWorkspaceRecord, paper: GuidedFederalOrdinaryPaperSources, allowIncomeStatement = false,
 ): boolean {
   if (workspace.returnSummary.targetTaxYear !== paper.taxYear) return false;
-  if (paper.originalBank) return !paper.originalGovernmentCopy && !paper.originalDividendCopy && !paper.originalSsa && workspaceMatchesTwoW2Originals(workspace, {
-    taxYear: paper.taxYear, originalW2s: [paper.originalW2], originalBank: paper.originalBank,
-  });
+  if (paper.originalBank) {
+    if (paper.originalGovernmentCopy || paper.originalSsa) return false;
+    if (paper.originalDividendCopy && (!allowIncomeStatement || !paper.dividend)) return false;
+    return workspaceMatchesTwoW2Originals(workspace, {
+      taxYear: paper.taxYear, originalW2s: [paper.originalW2],
+      originalBank: paper.originalBank, originalDividendCopy: paper.originalDividendCopy,
+    });
+  }
   let uploaded = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
   if (paper.originalCoveredStockSaleCopy) {
     const { documentId } = paper.originalCoveredStockSaleCopy;

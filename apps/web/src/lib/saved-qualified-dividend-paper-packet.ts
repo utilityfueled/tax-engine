@@ -5,7 +5,7 @@ import { prepareOrdinaryQualifiedDividendPaperPacket } from "@/pdf/ordinary-w2-p
 import { readDividendOriginal } from "./federal-dividend-paper-original";
 import { dividendOriginalFacts, prepareGuidedFederalQualifiedDividendReturn } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
-import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
+import { hasCombinedInvestmentUploads, workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
 import { readSingleW2CopyB } from "./verified-federal-w2-original";
 
 export async function prepareSavedQualifiedDividendPaperPacket(input: {
@@ -13,6 +13,9 @@ export async function prepareSavedQualifiedDividendPaperPacket(input: {
   template: Uint8Array; scheduleBTemplate?: Uint8Array; refundElection?: OrdinaryW2RefundElection; observedThrough: string;
 }) {
   const confirmed = prepareGuidedFederalQualifiedDividendReturn(input.state);
+  if (confirmed && hasCombinedInvestmentUploads(confirmed.paper)) {
+    throw new Error("The uploaded investment statements are supported for the 2026 experimental estimate.");
+  }
   if (!confirmed || !workspaceMatchesOrdinaryW2Original(input.workspace, confirmed.paper, true)) {
     throw new Error("Confirm the current W-2 and dividend statement for this return.");
   }

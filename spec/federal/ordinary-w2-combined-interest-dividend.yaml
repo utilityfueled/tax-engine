@@ -25,3 +25,17 @@ lines:
       or conflicting entered annual answers even at or below both thresholds.
     irsRef: "https://www.irs.gov/taxtopics/tc404; https://www.irs.gov/instructions/i1040sb"
     testRef: "tests/apps/web/ordinary-combined-investments.test.ts::requires the separately held dividend copy when Box 4 is positive"
+  - line: "2026 experimental estimate with both original statements"
+    formula: |
+      A single taxpayer with one ordinary W-2, one domestic savings Form 1099-INT
+      and one domestic Form 1099-DIV without a capital gain distribution may
+      confirm either or both original investment PDFs in the 2026 estimate.
+      Match each selected original to its own form type, source facts, workspace
+      document and verified hash. Distinct selected originals must account for
+      the uploaded documents exactly once. A changed, missing or mismatched
+      original requires a new confirmation. Preserve both source amounts on save
+      and reopen. This estimate does not authorize a filing copy.
+    testRef: "tests/apps/web/ordinary-combined-investments.test.ts::matches both uploaded originals in the 2026 combined estimate"
+  - line: "2026 experimental estimate after reopen"
+    formula: "The workspace confirms each uploaded statement before calculating and preserves the verified amounts and original bindings on reopen. The experimental estimate displays each Form 1040 amount and keeps the filing copy unavailable."
+    testRef: "apps/web/tests/combined-investments-2026.spec.ts::confirms and reopens both uploaded originals in the 2026 combined investment estimate"

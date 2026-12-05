@@ -8,7 +8,7 @@ import { cacheWorkspaceDocumentFiles } from "@/lib/workspace-document-file-cache
 
 export async function printedBank(amount: string, issuer = "Fictional Domestic Bank", ein = "12-3814267", account = "2187", withholding = "",
   recipient = { year: "2025", name: "Jordan A Example", ssn: "111-22-3333" }) {
-  const blanks = await PDFDocument.load(await readFile("sample-documents/downloads/irs-1099-int-2024.pdf"));
+  const blanks = await PDFDocument.load(await readFile(new URL("../../sample-documents/downloads/irs-1099-int-2024.pdf", import.meta.url)));
   const out = await PDFDocument.create();
   const [page] = await out.copyPages(blanks,[3]);
   page.node.delete(PDFName.of("Annots"));

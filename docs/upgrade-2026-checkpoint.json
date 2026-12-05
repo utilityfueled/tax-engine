@@ -37,9 +37,10 @@
       "unemploymentRecovery": "activeContinuation.dec05StockUnemploymentEncryptedRecovery",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
+      "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "next": [
         "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
-        "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
+        "Run the combined W-2, bank interest and dividend upload and reopen case on the current protected hosted candidate. Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
     "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
@@ -971,6 +972,36 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05CombinedInvestmentOriginals": {
+      "baseSource": "ce86d057c",
+      "spec": "spec/federal/ordinary-w2-combined-interest-dividend.yaml",
+      "candidateFiles": ".local/upgrade-evidence/dec05-combined-investment-originals.GMYTD7NC/candidate-files.sha256",
+      "candidateFilesSha256": "c2ba2dde061b9efe3b37801b86a263e35183f54d3bcafa94cc74a70e034b639a",
+      "cohort": "Single taxpayer, one ordinary W-2, one domestic savings Form 1099-INT and one domestic Form 1099-DIV with no capital gain distribution. The 2026 estimate accepts either or both optional original PDFs.",
+      "result": "The stock self-hosted browser flow uploaded both original statements, confirmed the year and each original, saved and reopened the draft with both document bindings and exact cents, and showed $2,353 estimated federal tax and $353 due. The browser case seeded preliminary interview facts. The filing copy stayed closed.",
+      "browser": {
+        "case": "apps/web/tests/combined-investments-2026.spec.ts",
+        "passed": 1,
+        "report": ".local/upgrade-evidence/dec05-combined-investment-originals.GMYTD7NC/browser-report.json",
+        "reportSha256": "7305736867ddbe413dbe44ee3789d69df17f42b7453eada60c331079b7df5bf7"
+      },
+      "focused": {
+        "passed": 67,
+        "log": ".local/upgrade-evidence/dec05-combined-investment-originals.GMYTD7NC/final-focused.log",
+        "logSha256": "f700d2c2573838e87d0c66b2e8981cff0729bc0cb697d600adcd9263179c841f"
+      },
+      "companions": "Standalone and production web builds, lint, root, contract and web typechecks, spec references and the tracked coverage inventory passed.",
+      "coverageFirstAttempt": "Four suites failed because the diagnostic manifest still counted 681 cases, the archive had no Git history and the sandbox disallowed loopback sockets. The audited collection has 682 cases. With history and loopback available, the four affected suites passed 141 focused tests.",
+      "coverage": {
+        "passed": 34538,
+        "conditionalSkips": 102,
+        "branchesPercent": 88.86,
+        "branchThresholdPercent": 85,
+        "log": ".local/upgrade-evidence/dec05-combined-investment-originals.GMYTD7NC/coverage.log",
+        "logSha256": "682fd74c8b61e843c067fc55a3f59978ce9da6c7051fdb448437723bea4fadce"
+      },
+      "remaining": "Run the uploaded combined return on a current protected hosted candidate. Independent human tax review remains open."
     },
     "dec05SignedSubscriptionRetry": {
       "applicationSource": "d9d1face7d1552eb476a807faa5ad292e6e2f22f",

@@ -42,7 +42,7 @@ import { prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, p
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2Form1040WithEducatorExpense, calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040 } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import type { OrdinaryW2CreditElection, OrdinaryW2RefundElection, RefundWithoutBank } from "@/pdf/ordinary-w2-refund-election.js";
-import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { hasCombinedInvestmentUploads, workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { PrivateW2RefundElection } from "./private-w2-refund-election";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
 
@@ -161,6 +161,7 @@ function PrivateFederalPaperSession({ state, workspace, cacheWorkspaceId }: Prop
   const confirmed = two ?? one;
   if (marketplace && !marketplaceVerified) return null;
   if (!confirmed || (two ? !workspaceMatchesTwoW2Originals(workspace, two.paper) : !one || !workspaceMatchesOrdinaryW2Original(workspace, one.paper, dividend || government))) return null;
+  if (one && hasCombinedInvestmentUploads(one.paper)) return null;
   const year = confirmed.paper.taxYear;
   const separate = one?.paper.originalW2.copyBDelivery === "separate-paper";
   const current = copy?.state === state && copy.workspace === workspace && copy.cacheWorkspaceId === cacheWorkspaceId ? copy : null;

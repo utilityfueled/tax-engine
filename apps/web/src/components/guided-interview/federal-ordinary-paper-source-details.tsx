@@ -188,13 +188,19 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const childlessEic = hasGuidedChildlessEicPaperFacts(state);
   const saver = hasGuidedSaverCreditPaperFacts(state);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
-  const bankDocuments = (jointBank || (!joint && hasGuidedBankInterestPaperFacts(state))) && bankEntries.length === 1 ? bankPaperDocuments(workspace, state.taxYear) : [];
+  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
+  const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
+    entry => parseGuidedDisplayAmount(entry.capitalGainDistributions).gt(0));
+  const combinedStatementSelection = experimentalEstimate && combinedInvestments && bankEntries.length === 1 && !hasFundGain;
+  const bankDocuments = bankEntries.length === 1 && (jointBank || (!joint && hasGuidedBankInterestPaperFacts(state)) || combinedStatementSelection)
+    ? bankPaperDocuments(workspace, state.taxYear) : [];
   const bankSelection = <>
-    {(bankPaperDocuments(workspace, undefined).length > 0 || (jointBank && bankPaperDocuments(workspace, null).length > 0)) && <p>An uploaded document has no confirmed tax year. If it is your bank statement, open it in Your Documents and choose “Confirm document year” using the year printed on the statement.</p>}
+    {(bankPaperDocuments(workspace, undefined).length > 0 || ((jointBank || combinedStatementSelection) && bankPaperDocuments(workspace, null).length > 0)) && <p>An uploaded document has no confirmed tax year. If it is your bank statement, open it in Your Documents and choose “Confirm document year” using the year printed on the statement.</p>}
     {(bankDocuments.length > 0 || draft.bankCopyDocumentId) && <label className="guided-field">
       <span className="guided-field-label">Original bank Form 1099-INT PDF</span>
       <select className="guided-input" value={draft.bankCopyDocumentId ?? ""} onChange={event => edit({
         bankCopyDocumentId: event.target.value, bankAttachment: undefined, bankInterestReturnConfirmed: null,
+        ...(combinedStatementSelection && { combinedInvestmentReturnConfirmed: null }),
         ...(jointBank && draft.jointWages && { jointWages: { ...draft.jointWages, jointWagesAndInterestOnlyConfirmed: null } }),
       })}>
         <option value="">My original is outside this workspace</option>
@@ -209,7 +215,6 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     return sameBank ? `${base} (${index === 0 ? "first" : "second"} account)` : base;
   };
   const bankWithholding = bankEntries.length === 1 && parseGuidedDisplayAmount(bankEntries[0].federalWithheld).gt(0);
-  const combinedInvestments = hasGuidedCombinedInvestmentPaperFacts(state);
   const hasTreasuryInterest = hasGuidedBankInterestPaperFacts(state) && state.sectionData["income-investments"]?.interestEntries?.some(
     entry => parseGuidedDisplayAmount(entry.usSavingsBondInterest).gt(0));
   const treasury = draft.treasuryInterest;
@@ -224,8 +229,6 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const separateDividendPayer = withheldDividend?.payer.trim();
   const hasQualifiedDividend = state.sectionData["income-investments"]?.dividendEntries?.some(
     entry => parseGuidedDisplayAmount(entry.qualifiedDividends).gt(0));
-  const hasFundGain = hasGuidedQualifiedDividendPaperFacts(state) && state.sectionData["income-investments"]?.dividendEntries?.some(
-    entry => parseGuidedDisplayAmount(entry.capitalGainDistributions).gt(0));
   const exception = draft.capitalDistributionException;
   const sources = readConfirmedGuidedFederalPaperSources(state);
   const combined = joint ? prepareGuidedJointWageReturn(state) : two && prepareGuidedTwoEmployerPaperReturn(state);
@@ -242,17 +245,21 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const studentLoanReady = studentLoanOriginals.length || loanProof
     ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && studentLoanReady &&
-    (sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
+    (sources.government || combinedStatementSelection ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
       (sources.bankInterest && !sources.dividend) || (experimentalEstimate && sources.stockSale)
         ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
       sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 
   const dividendFields = <>
     <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
-    {!combinedInvestments && <>
+    {combinedStatementSelection && <p className="guided-hint">Select any Form 1099-INT or Form 1099-DIV you uploaded. Enter a reference for each statement.</p>}
+    {(!combinedInvestments || combinedStatementSelection) && <>
       {dividendPaperDocuments(workspace, null).length>0 && <p>Confirm the original statement’s printed calendar year in Your Documents.</p>}
       <label className="guided-field"><span className="guided-field-label">Original Form 1099-DIV PDF</span>
-        <select className="guided-input" value={draft.dividendCopyDocumentId??""} onChange={e=>edit({dividendCopyDocumentId:e.target.value||undefined,dividendAttachment:undefined,dividendSeparatePaper:null})}>
+        <select className="guided-input" value={draft.dividendCopyDocumentId??""} onChange={e=>edit({
+          dividendCopyDocumentId: e.target.value || undefined, dividendAttachment: undefined, dividendSeparatePaper: null,
+          ...(combinedStatementSelection && { combinedInvestmentReturnConfirmed: null }),
+        })}>
           <option value="">{jointDividend ? "Select the uploaded original" : "My original is outside this workspace"}</option>
           {dividendPaperDocuments(workspace,state.taxYear).map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}
         </select>
@@ -402,6 +409,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   value={exception?.noQofDeferralConfirmed} onChange={noQofDeferralConfirmed => edit({capitalDistributionException:{...exception,noQofDeferralConfirmed}})} />
               </>}
               {combinedInvestments ? <>
+                {combinedStatementSelection && bankSelection}
                 <TextFact label={twoBanks ? statementLabel(0) : "Reference for your original bank Form 1099-INT"} value={draft.bankStatementReference ?? ""}
                   onChange={bankStatementReference => edit({bankStatementReference, combinedInvestmentReturnConfirmed:null, combinedFundBankRecipientLastFour:undefined})} />
                 {(hasFundGain || bankWithholding) && <TextFact label="Last four digits of the recipient TIN on the bank statement" value={draft.combinedFundBankRecipientLastFour ?? ""}
