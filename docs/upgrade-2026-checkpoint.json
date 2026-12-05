@@ -54,6 +54,7 @@
       "commonReturnSupportDisclosure": "activeContinuation.dec05CommonReturnSupportDisclosure",
       "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
+      "jointTwoEarnerChildCreditsRecovery": "activeContinuation.dec05JointTwoEarnerChildCreditsRecovery",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
         "Qualify the current ARM64 run 47536418705 with its audited worker allocation and the unchanged deadlines. The previous CI run missed seven deadlines and the full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain a native AMD64 SBOM and scan and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
@@ -1150,6 +1151,18 @@
         "notes": "The earlier local run used the wrong disposable role, and the expanded run on the installed PostgreSQL 16.14 failed four version-gated mode tests. The checksum-verified 16.16 repeat passed all eight suites without changes to the checks."
       },
       "remaining": "The independent code review and synthetic receipts do not satisfy the separate human AI evaluation or actual protected Stripe automatic retry gates."
+    },
+    "dec05JointTwoEarnerChildCreditsRecovery": {
+      "revision": "9642f611799f7c3fe7cc440e947136952af5f505",
+      "protectedDeployment": "dpl_5jijEDMbTtahjK2CBCx4EWMFQKvR",
+      "result": "Both stock distributions restored two exact, distinct spouses' original W-2s into a fresh browser and reopened all nine estimate amounts. Wages were $35,000, withholding $2,000, regular tax and nonrefundable child credit each $281, earned income credit $3,809, additional child tax credit $1,700 and estimated overpayment $7,509. A wrong password created no draft or original cache. Protected restore made zero hosted writes, sent no application cookies, kept all four filing routes at 404, removed the synthetic return and signed out.",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-mfj-two-earner-recovery.Prtn4DUc/run.OKcYoa0a/receipt.json",
+      "selfHostReceiptSha256": "d7af395d5fcc93cf43d18dd64f8f5e028a980d7b1935b0e8e9d8d98083b8cd8d",
+      "selfHostEncryptedArchiveSha256": "bb321ad4fb10ed89910dde67c15bb508d6a41b974b4dd0d584a3d993df0648ba",
+      "protectedReceipt": ".local/upgrade-evidence/dec05-mfj-two-earner-protected.cqn54xVV/run.3bYBis/receipt.json",
+      "protectedReceiptSha256": "58e3a2d03eb25bd64d9e915884a0657f3c8f1a76085149b4f3ccf565f640fd84",
+      "protectedEncryptedArchiveSha256": "b97888564aad687a3c943135c54f9c26ce08f3f832a1eedac952ef09183f3fa6",
+      "scope": "Fictional estimate and device recovery. Independent tax review remains open and official filing is deferred."
     },
     "dec05JointOneEarnerChildCreditsRecovery": {
       "source": "fafb222477909dc779c2fa7962768b1d5cac987e",

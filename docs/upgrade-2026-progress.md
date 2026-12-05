@@ -62,6 +62,14 @@ left no draft or document cache. Both protected recovery tests saved only on
 the device, with zero hosted writes and no application cookies.
 [Recovery receipts](upgrade-2026-checkpoint.json).
 
+The married two-earner estimate restored both spouses’ exact W-2 uploads on
+stock self-host and protected Preview. Both fresh browsers reopened at $35,000
+in wages, $2,000 withheld, $3,809 in earned income credit, $1,700 in additional
+child tax credit and $7,509 estimated overpaid. A wrong password left no draft
+or originals. Protected restore made zero hosted writes and set no application
+cookies. The synthetic return was removed, the rehearsal account signed out,
+and the public filing routes stayed closed. [Evidence](upgrade-2026-checkpoint.json).
+
 Hosted AI billing now retries settlement once for known transient database
 failures. It reuses the verified provider usage and receipt, including when
 the first commit succeeds and the reply is lost. Tests verify one debit and
