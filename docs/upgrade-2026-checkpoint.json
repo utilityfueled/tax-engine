@@ -12,10 +12,10 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingCoverageSource": "733003ef14d8d434f05dcf4d4478eded520b695f",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05JointStudentTuitionOriginal.coverage",
+        "latestPassingCoverageSource": "b1795ad84efcd7c6a61393919ea7368710ed59be",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.coverage",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
-        "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
+        "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
         "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
@@ -984,6 +984,36 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05IntegratedHomeownerAiArm64Checks": {
+      "source": "b1795ad84efcd7c6a61393919ea7368710ed59be",
+      "evidenceDirectory": ".local/upgrade-evidence/dec05-integrated-final-checks.oHxhGde9",
+      "coverage": {
+        "command": "pnpm test:coverage --maxWorkers=6",
+        "passedFiles": 2547,
+        "skippedFiles": 8,
+        "passedTests": 34563,
+        "skippedTests": 107,
+        "branchesPercent": 88.87,
+        "branchThresholdPercent": 85,
+        "logSha256": "43f1cc9d260b47374fe1964457554c6ef40f6ca6ebed753fc996b48044171bee",
+        "environment": "Clean tracked source archive, Node 26.13.1, pinned pypdf and isolated localhost test listeners. The first attempt lacked permission for existing local listeners and a Marketplace mock still used the old call signature. The test now asserts the required estimate argument. Checks and thresholds were retained."
+      },
+      "companions": {
+        "typecheck.log": "87f985e35ccf822ca4fdbcb59494b34a02c46c2cc60b4b199741a52da0c8a224",
+        "typecheck-web.log": "826958a099531324a473c02cf6919ab3673d2a49e8f3c38ee6b9ef0182132e42",
+        "typecheck-contracts.log": "e9b317687f2684779b3e236687d9867749a697af06d80b7700464ed8bff5b94e",
+        "spec.log": "db8e1ef625612d6c0c64ead655c36d3611b9f1b7c0cf66fb303e38c8e114ad49",
+        "inventory.log": "19265f5d8b39c6bb5db57a6ec8bef2719e36ff0e50efaa7d3e9e2b4f298a5348",
+        "lint.log": "2dcc57138bd0f664e116836c051fc2a808591aeb0bfefebb1b9a6dcbc6d68789",
+        "build.log": "6f1933949a569399824abac5f01b58d272272395d5981405a22253ec008eb005",
+        "build-web.log": "12e265ae9b13e2f90124095bcc0469b0ae330c30e389ec4fd3a673eb6d47e759"
+      },
+      "productionAudit": {
+        "lockfileSha256": "2e27adc6ff60b1e134aab91ef38536a904ac42140fc2234db65155d02564f415",
+        "production-audit.json": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
+        "result": "Zero advisories at every severity in the production dependency registry audit. Native runtime image findings remain open."
+      }
     },
     "dec05OrdinarySingleW2OriginalRecheck": {
       "source": "28f550a4bed523730fa16f04a724ff2ce48dcc73",

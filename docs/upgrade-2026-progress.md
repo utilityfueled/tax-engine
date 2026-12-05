@@ -41,6 +41,12 @@ the first commit succeeds and the reply is lost. Tests verify one debit and
 one synthetic provider call. All 166 scoped PostgreSQL 16.16 checks passed.
 [AI settlement commit](https://github.com/utilityfueled/tax-engine/commit/a4224a989).
 
+The combined `b1795ad84` release passed 34,563 tests with 107 recorded skips
+and 88.87% branch coverage against the 85% gate. Both builds, all three type
+checks, spec validation, inventory and lint passed. The lockfile-bound
+production dependency audit returned zero advisories. Native runtime image
+findings and the ARM64 CI rerun remain open. [Check receipts](upgrade-2026-checkpoint.json).
+
 On `ef2887988`, the December 5 release passed 34,536 coverage tests and measured
 88.85% branch coverage against the 85% release threshold. The run recorded 101
 existing skips. The first attempt omitted the system archive utilities from
