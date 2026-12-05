@@ -710,11 +710,30 @@
       "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
       "open": "Final general instructions and independent qualified review. Official filing is deferred."
     },
+    "dec05ReleaseCompanionRefresh": {
+      "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+      "companionChecks": ".local/upgrade-evidence/dec04-current-exact-release/companions.CgUsUTpB/checks.txt",
+      "inventoryFixCommit": "c496dfe00",
+      "generatedInventorySha256": "6ab283cdf784a5da4a8e6cfd7dad3b77e09bcde3b575ec52524c94dd27f55788",
+      "inventoryCheck": ".local/upgrade-evidence/dec05-exact-inventory.2o8InxPQ/check.log",
+      "npmProductionAudit": ".local/upgrade-evidence/dec05-npm-advisory-refresh.NJGdeFhJ/npm-production-audit.json",
+      "npmProductionAuditSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
+      "priorCoverageSource": "c4e7c7374b897289470926ba6ff453bcbb8ef837",
+      "priorCoverageLog": ".local/upgrade-evidence/dec04-current-exact-release/coverage.B18sSr1X/coverage.log",
+      "priorCoverageLogSha256": "9f93bc83be040030907c1ed130667182a4e1b65deb695e795cf15e2863c4a8d4",
+      "result": "Type checks, spec validation, build, lint and the offline model check passed. Inventory check caught one missing generated reference block. The exact regenerated inventory passed, was committed separately, and preserved the pre-existing working-tree edits. The optimized web build passed for both stock distribution probes. Public npm production advisory inventory reported 457 dependencies and zero advisories. The prior Box 8 coverage run had 34,528 passes, 101 skips and one stale diagnostic SHA assertion. Commit 87c4e9e3d corrected the assertion input without changing the test or limits, and both diagnostic suites passed 28 and 38 checks. Replacement exact coverage and complete managed browser runs are pending."
+    },
     "dec05UploadedCoveredStockSale": {
       "spec": "spec/federal/guided-covered-stock-sale-paper-original.yaml",
       "authority": ["https://www.irs.gov/pub/irs-prior/f1099b--2026.pdf", "https://www.irs.gov/pub/irs-prior/i1099b--2026.pdf"],
       "readerEvidence": ".local/upgrade-evidence/dec05-stock-sale-original-reader/",
-      "result": "Guided can bind one visually checked standalone 2026 Form 1099-B Copy B to the ordinary covered-stock-sale estimate. Confirmation verifies local PDF bytes against the manually reviewed facts; reopening rechecks the original hash and holds absent, replaced or extra copies. The supported single-page layout uses recognizable printed X marks. The existing separate-original path covers manually reviewed facts without an uploaded brokerage statement. Independent source review, 24 focused tests, 482 broader web tests, web typecheck, scoped lint and all 11,533 spec references passed. Browser audit closure verified 2,491 sources with the expected five updated and three new files, unchanged action limits and a matching diagnostic digest. Stock browser verification remains pending."
+      "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-covered-sale-upload.iksa3zxd/optimized-local.bZ82U01Z/receipt.json",
+      "selfHostReceiptSha256": "679d95cf703291a128f4d2e2ac8c1598fd948c79ac0291e8cbc61caf32a0ae15",
+      "protectedPreviewDeployment": "dpl_njukw8EQvSjZYCPF2x8QbwtdJBv3",
+      "protectedPreviewReceipt": ".local/upgrade-evidence/dec05-hosted-covered-sale-upload.22AShU0Z/hosted.PjIW8YBk/receipt.json",
+      "protectedPreviewReceiptSha256": "f424d52682175ca7b3169e37e424aa9407e55f82d3640e3b66cac0c16135dcec",
+      "result": "Guided can bind one visually checked standalone 2026 Form 1099-B Copy B to the ordinary covered-stock-sale estimate. Confirmation verifies local PDF bytes against the manually reviewed facts. Reopening rechecks the original hash and holds absent, replaced or extra copies. The supported single-page layout uses recognizable printed X marks. Independent source review, 24 focused tests, 482 broader web tests, web typecheck, scoped lint and all 11,533 spec references passed. Browser audit closure verified 2,491 sources with unchanged action limits. Optimized self-host and stock protected Preview reopened the two byte-identical originals with a $40,000 gain, $58,900 taxable income, $3,441 tax and $441 due. Removing only the 1099-B bytes held both estimates with the W-2 and source metadata intact. Four filing routes returned 404. Both drivers removed only their own synthetic drafts, with hosted metadata redacted and sign-out verified. The separate-original manual estimate remains available."
     },
     "dec05SingleCoveredStockSaleEstimate": {
       "selfHostSource": "a643775bec09288b939d83cd68e9ba9d3abbc0aa",

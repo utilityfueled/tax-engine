@@ -26,6 +26,13 @@ tax and $441 due. The uploaded W-2 bytes survived reopen. The four filing
 endpoints returned 404. Both drivers removed their own synthetic drafts.
 [Browser receipt index](upgrade-2026-checkpoint.json).
 
+Both distributions now also support an uploaded standalone 2026 Form 1099-B
+Copy B for the same single covered lot. The browser reopened the same $441
+balance due after verifying both PDF hashes. It held the estimate after only
+the 1099-B bytes were removed. The uploaded path supports a readable one-page
+Copy B with matching printed X marks. Taxpayers can separately keep other
+layouts and enter their reviewed facts. [Browser receipt index](upgrade-2026-checkpoint.json).
+
 Optimized self-host and protected Preview recovered the single W-2 and one
 cash side-business estimate into fresh browsers. A wrong password created no
 draft. Each restore reopened eleven figures, including $5,000 profit, $707
