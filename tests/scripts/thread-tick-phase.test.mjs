@@ -334,11 +334,27 @@ test('diagnostic source pins refresh without changing original budgets or collec
  const lifecycle=audit.files['complete-local-lifecycle.spec.ts'];
  assert.equal(lifecycle.caseCount,3);
  assert.deepEqual(lifecycle.requestSourceLines,[129,239,246,298]);
+ // The three 2026 original-document estimate flows require no protected requests.
+ const originalEstimateCases=[
+  'combined-investments-2026.spec.ts',
+  'social-security-only-2026.spec.ts',
+  'joint-student-aotc-2026.spec.ts',
+ ];
+ for(const file of originalEstimateCases){
+  const contract=audit.files[file];
+  assert.equal(contract.caseCount,1);
+  assert.deepEqual(contract.bounds,{'filled-return':0,provider:0,'business-expense-analysis':0,'self-employment-income-analysis':0});
+  assert.deepEqual(contract.requestSourceLines,[]);
+  assert.deepEqual(contract.skippedTitles,[]);
+  assert.equal(Object.hasOwn(contract,'bodyTimeoutMs'),false);
+ }
+ const stateAdoptionFiles=project(audit.files,originalEstimateCases);
+ assert.equal(sha(JSON.stringify(stateAdoptionFiles)),'f5e99c8b29aa51d2ccd2e91857303855e056f9c7bb95b01edf83c1e9c951b920');
  const {
   'ordinary-educator-paper.spec.ts':educator,
   'guided-adoption-mfs-carryforward.spec.ts':adoption,
   ...preAdoptionFiles
- }=audit.files;
+ }=stateAdoptionFiles;
  assert.equal(educator.caseCount,2);
  assert.deepEqual(educator.requestSourceLines,[]);
  assert.deepEqual(Object.values(educator.bounds),[0,0,0,0]);
@@ -369,7 +385,7 @@ test('diagnostic source pins refresh without changing original budgets or collec
  }
  const oldFiles=Object.fromEntries(Object.entries(preAdoptionFiles).filter(([file])=>!Object.hasOwn(newStateCases,file)));
  // Preserve the prior 178 per-file contracts and the full 664-case diagnostic manifest.
- const predecessorFiles=Object.fromEntries(Object.entries(audit.files).filter(([file])=>!Object.hasOwn(newStateCases,file)));
+ const predecessorFiles=project(stateAdoptionFiles,Object.keys(newStateCases));
  assert.equal(sha(JSON.stringify(predecessorFiles)),'c9c7247c7664040d03fe493d89611f5edaf409818ec5aef9b3a77de5781cb261');
  const predecessorCases={...cases,currentFullCaseCount:664,
   currentFullCollectionSha256:'9636259d677645e1c75499edac3c8561a9b28d232e22783674a112ecabf62ee1',
@@ -383,8 +399,14 @@ test('diagnostic source pins refresh without changing original budgets or collec
   'workspace-upload.spec.ts':{...upload,caseCount:30},
  }};
  assert.equal(sha(JSON.stringify(project(historicalAudit,['sourceHashes']))),'f0b4f93c11260d72e39ea769b87028195048a765ef647e02fb316c1938312198');
- assert.equal(cases.currentFullCaseCount,681);
- assert.equal(cases.currentFullCollectionSha256,'1cc7514301fd02b0b1423a4f73f3ef3903186212005a2e68bb457a9e8dbb33af');
+ // Preserve the 681-case diagnostic input reviewed in e0c82e6a6.
+ const stateAdoptionCases={...cases,currentFullCaseCount:681,
+  currentFullCollectionSha256:'1cc7514301fd02b0b1423a4f73f3ef3903186212005a2e68bb457a9e8dbb33af',
+  auditSha256:'6d689dafee54d68f36d0ba723d61d1088c119aa408b3c55456e1bac25bb5385f'};
+ assert.equal(sha(JSON.stringify(stateAdoptionCases,null,2)+'\n'),'4de41ff7c4eabc3ec87a432cce098f78ca007d3e5315dce02ebddf88d426072a');
+ assert.equal(cases.currentFullCaseCount,684);
+ assert.equal(Object.values(audit.files).reduce((sum,contract)=>sum+contract.caseCount,0),684);
+ assert.equal(cases.currentFullCollectionSha256,'bb46d168c50d09ff5fd204221898345dcaa1a0b914979510b8cdca3dfaf97cbc');
  const previousCases={...cases,currentFullCaseCount:657,currentFullCollectionSha256:'c486b270fbc2136a6f6b11c3b0ae1c64c8e03107dc34fc5c77ed7f90aa355525'};
  assert.equal(sha(JSON.stringify(project(previousCases,['auditSha256','targetSourceSha256']))),'f5b67f03b7c03f5b92635aa2cb2725d0fdf04006509a0dab81f104580657d1bb');
  // The full-batch pin refers to its historical 655-case source selection.
