@@ -15,15 +15,18 @@ export const studentLoanEstimate2026Description = "The estimate can include inte
 export const qualifiedDividendEstimate2026Description =
   "Eligible single and joint filers with income from only one W-2 and one domestic Form 1099-DIV with qualified dividends can review a 2026 estimate. " +
   "Choose the standard deduction and confirm the original records and the date they cover. Joint filers must confirm both spouses’ records.";
+export const coveredStockSaleEstimate2026Description =
+  "Eligible single filers with one W-2 and one long-term sale of domestic stock with cost basis reported to the IRS can review a 2026 estimate using the standard deduction. " +
+  "Enter the Form 1099-B amounts manually and retain the statement.";
 
 const guidedSourceDescriptions2026 = [
   [
     "Federal",
     `${ordinaryW2Estimate2026Description} ${commonW2Estimate2026Description} ${studentLoanEstimate2026Description} ` +
       "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records. " +
-      `${qualifiedDividendEstimate2026Description} ` +
+      `${qualifiedDividendEstimate2026Description} ${coveredStockSaleEstimate2026Description} ` +
       "Eligible single workers with one W-2 and one original Form 1095-A covering only them for the full year can review a Marketplace estimate. Upload both statements and confirm the amounts for all 12 months.",
-    "Experimental federal estimates cover selected single W-2 filers, including some with student loan interest. They also cover selected retirement cases, single and joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions are pending.",
+    "Experimental federal estimates cover selected single W-2 filers, including some with student loan interest or one long-term covered stock sale. They also cover selected retirement cases, single and joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions are pending.",
   ],
   [
     "Pennsylvania",

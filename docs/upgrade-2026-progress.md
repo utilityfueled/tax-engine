@@ -19,6 +19,13 @@ estimate and retained the W-2 and both saved confirmations. Both filing
 endpoints returned 404. The hosted test removed its synthetic return and
 signed out. [Browser receipt index](upgrade-2026-checkpoint.json).
 
+Both distributions also saved and reopened a single W-2 estimate with a
+manually entered long-term covered stock sale from a separate fictional
+1099-B. The estimate showed a $40,000 gain, $58,900 taxable income, $3,441
+tax and $441 due. The uploaded W-2 bytes survived reopen. The four filing
+endpoints returned 404. Both drivers removed their own synthetic drafts.
+[Browser receipt index](upgrade-2026-checkpoint.json).
+
 Exclusive unit and coverage runs on `dac857796` each passed 34,526 cases,
 with 101 existing skips. Statements reached 91.80%, branches 88.85%, functions
 90.13% and lines 94.65%, above the unchanged thresholds. Earlier managed

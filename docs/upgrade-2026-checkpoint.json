@@ -12,6 +12,7 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
+        "latestPassingUnitSource": "b8241f8e7ee5a598afb8aa03856481bf43d7f847",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
@@ -19,6 +20,7 @@
         "nativeEvidence": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis"
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
+      "singleCoveredStockSaleEstimate": "activeContinuation.dec05SingleCoveredStockSaleEstimate",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
@@ -701,6 +703,17 @@
       "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
       "open": "Final general instructions and independent qualified review. Official filing is deferred."
     },
+    "dec05SingleCoveredStockSaleEstimate": {
+      "selfHostSource": "a643775bec09288b939d83cd68e9ba9d3abbc0aa",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-covered-sale.edPSdG7Z/optimized-local.WGWhU3QJ/receipt.json",
+      "selfHostReceiptSha256": "6eabb8873aaa1e41595154e70b9c289ed0d249aa6ca9037e0532d6e38aba4f9f",
+      "hostedSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-hosted-covered-sale.tjziKSFO/hosted.Y7DkjPc1/receipt.json",
+      "hostedReceiptSha256": "8a2853e2bee246621e8ee7e23da573a108c50dd8983cf9b939f1545ab4317b7e",
+      "result": "Single taxpayer, one uploaded synthetic W-2 and one manually entered fictional brokerage statement retained outside the workspace. Both stock distributions saved and reopened the $35,000 wages, $40,000 long-term gain, $58,900 taxable income, $3,441 tax, $3,000 withholding and $441 due. Exact W-2 bytes and entered brokerage facts survived reopen. Four filing endpoints returned 404 and each driver removed its own synthetic return. The hosted shell was redacted and the driver signed out.",
+      "authority": ["https://www.irs.gov/publications/p1040", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"],
+      "open": "Filing is deferred. Current final Schedule D and its instructions are printed for 2025. Uploaded brokerage statements are outside this verified manual-entry lane."
+    },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",
       "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47490148302",
@@ -710,6 +723,10 @@
       "workerPairReceipt": ".local/upgrade-evidence/dec05-arm64-47490148302.0fv8mwLe/native-arm64-school-worker-pair/arm64-school-worker-pair.json",
       "workerPairReceiptSha256": "084c7ec73d4f75a08b460e5ff5f206694d8f11c8a953e4c090801457cb9136c3",
       "narrowOptimization": "b8241f8e7 skips a redundant school-source comparison when a pending draft has no dependent confirmation. The regression reads the prior field once instead of twice and preserves the same saved draft. Four focused suites passed 78 tests, with scoped lint, web typecheck and spec mapping also passing.",
+      "optimizationUnitLog": ".local/upgrade-evidence/dec04-current-exact-release/unit.KV4EQlPh/unit.log",
+      "optimizationUnitLogSha256": "86c9c193a35bbc5f5df8c239050726ea1c55ead53b5911630b45eb86bbd877bc",
+      "optimizationUnitResult": "34,527 passed and 101 documented skips on exact b8241f8e7.",
+      "optimizationCodeReview": "Independent read-only source review found the pending-edit condition preserves confirmation transitions, dependent Ohio invalidation, and replay of the legacy Schedule A payment hold. The strict ARM64 timing gate remains separate.",
       "strictRerun": "https://github.com/utilityfueled/tax-engine/actions/runs/47497604695",
       "result": "The strict gate returned 674 active passes, two Ohio school-district timeouts, five documented skips and verified cleanup. Runtime archive import passed. The nonqualifying diagnostic reproduced both failures at two workers and passed all 19 registered cases at one worker. Both diagnostic legs used zero retries and identical 30-second deadlines. The fixed two-then-one order does not isolate warmup. The strict result remains in force."
     },

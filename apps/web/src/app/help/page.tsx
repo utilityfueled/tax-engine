@@ -8,6 +8,7 @@ import {
 } from "@/lib/support";
 import {
   commonW2Estimate2026Description,
+  coveredStockSaleEstimate2026Description,
   ordinaryW2Estimate2026Description,
   qualifiedDividendEstimate2026Description,
   studentLoanEstimate2026Description,
@@ -43,7 +44,7 @@ const faqItems = [
     q: "What tax situations do you support?",
     a: `Tax year 2025 has experimental federal and state calculations for review. Coverage varies by form, residency and facts. ${ordinaryW2Estimate2026Description} ` +
       `${commonW2Estimate2026Description} ${studentLoanEstimate2026Description} ` +
-      `Eligible retirees can also see a provisional 2026 federal estimate. ${qualifiedDividendEstimate2026Description} ` +
+      `Eligible retirees can also see a provisional 2026 federal estimate. ${qualifiedDividendEstimate2026Description} ${coveredStockSaleEstimate2026Description} ` +
       "Eligible single workers with one W-2 and an original Form 1095-A for their own full-year Marketplace coverage can also review an estimate. Full return calculations and review PDFs are unavailable for 2026 while its rules and forms are under review. Filing exports are unavailable for all years.",
   },
   {

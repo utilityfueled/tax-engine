@@ -108,6 +108,15 @@ describe("public scenario and output capability disclosure", () => {
     expect(help).toContain("Filing exports are unavailable for all years.");
   });
 
+  it("describes manual entry for the covered stock-sale estimate on both public pages", () => {
+    const help = renderToStaticMarkup(<HelpPage />);
+    const support = renderToStaticMarkup(<SupportPage />);
+    for (const page of [help, support]) {
+      expect(page).toContain("one long-term sale of domestic stock with cost basis reported to the IRS");
+      expect(page).toContain("Enter the Form 1099-B amounts manually");
+    }
+  });
+
   it("lists private Ohio employment intake for all three 2026 residency statuses", () => {
     const ohio = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Ohio");
     if (!ohio) throw new Error("Missing 2026 support for Ohio");
