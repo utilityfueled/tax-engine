@@ -1102,6 +1102,13 @@
     },
     "dec05SignedSubscriptionRetry": {
       "applicationSource": "d9d1face7d1552eb476a807faa5ad292e6e2f22f",
+      "currentSourceContinuity": {
+        "source": "c429940301d39de567062fb8cd2943eb2c34bc88",
+        "result": "The retained 102-test log matched its recorded hash. All 76 committed runtime dependencies, routes, test inputs and configuration files in the signed-retry closure matched the passed application plus its test overlay. The existing local synthetic result carries forward to this source. There was no rerun or new Stripe delivery.",
+        "receipt": ".local/upgrade-evidence/dec05-signed-retry-current-qVL85UbO/receipt.json",
+        "receiptSha256": "fc3eaa455c690aa94c5e183f82488c1cdf997a0d6da6b4713d80b27dbb1efa74",
+        "verifierSha256": "b156e9731de67ebeb4cdc55f8b972a98362269b2c3b4671124a30071c4ce8"
+      },
       "result": "A signed synthetic subscription update returned a generic no-store 503 on a deferred PostgreSQL receipt failure. The same event returned 200 twice after the fault was removed. One receipt and one subscription write committed, the neighboring subscription was unchanged, and the duplicate did not reload provider state.",
       "evidence": {
         "node": "26.13.1",
