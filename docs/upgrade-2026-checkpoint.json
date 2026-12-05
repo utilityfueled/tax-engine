@@ -22,7 +22,7 @@
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
-        "passedManagedBrowserEvidence": "activeContinuation.dec05OhioAuditRevisionBrowser",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05OriginalDocumentEpochTimestamp.fullManagedBrowser",
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
@@ -696,6 +696,19 @@
         "log": ".local/upgrade-evidence/dec05-epoch-file-green.M1ehXk9T/coverage.log",
         "logSha256": "e6dd4d01b0bed38a849ebb75d0087cec1a7150532f8db49e88f8566c3b18c8b4",
         "optimizedBuildLogSha256": "b4ffa9cb057e162042137ee5e37bc16b273bc2178a70245b840fa3793a7b8b91"
+      },
+      "fullManagedBrowser": {
+        "windows": 9,
+        "cases": 684,
+        "passed": 679,
+        "failed": 0,
+        "existingSkips": 5,
+        "ownedCleanupPassed": true,
+        "epochFileInputsRetained": true,
+        "log": ".local/upgrade-evidence/dec05-epoch-file-green.M1ehXk9T/full-managed.log",
+        "logSha256": "f317419411fb3cc09ff52d22615b92bf7cfa4ec925eac874ac0dfde7595ecb8f",
+        "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
+        "cleanupSha256": "23356b59b3d6ed87005e6775e516bc8d7a287e5bff3abea23d7eb353d5248728"
       },
       "arm64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557962350",
       "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363",
