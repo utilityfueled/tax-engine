@@ -13,6 +13,21 @@ PDF cannot substitute for the required human work.
 
 ## Cases for independent review
 
+### Two wage earners and one spouse student
+
+Check the two W-2s with $50,000 and $20,000 wages and $3,000 and $1,000
+withholding. Verify which spouse is the student and reconcile $4,500 in
+Form 1098-T payments and the tuition ledger against $500 in scholarships.
+Confirm the 2026 SSN answers, eligibility, claim history and $4,000 net
+expenses. Verify the $4,043 joint tax-table figure for $37,800 taxable
+income, $1,500 nonrefundable credit, $2,543 total tax, $1,000 refundable
+credit, and $2,457 overpayment. Check the treatment of draft Schedule 3-A
+when the refundable credit is less than the tax after other credits.
+The [checkpoint](upgrade-2026-checkpoint.json) lists source hashes and
+both stock estimate receipts under `dec04StockJointTwoWageEducationEstimate`.
+[Form 8863](https://www.irs.gov/pub/irs-prior/f8863--2026.pdf) ·
+[2026 IRS tax table](https://www.irs.gov/publications/p1040)
+
 ### One W-2 and one cash side business
 
 Check the single taxpayer's $35,000 wages, $3,000 withholding, $6,000 Form

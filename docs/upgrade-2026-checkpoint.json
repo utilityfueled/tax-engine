@@ -51,6 +51,7 @@
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "stockSideBusinessEstimateEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
+    "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
@@ -528,6 +529,77 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockJointTwoWageEducationEstimate": {
+      "source": "390f6f0f48663aca5496edd5fa8d3abd4c5bd579",
+      "browserAuditSource": "ef8122fa5fa554c4d867552c4d5b5bf399a5eb58",
+      "scope": "2026 stock joint estimate with one W-2 per spouse, one student spouse and no dependents or other items.",
+      "authorities": [
+        "https://www.irs.gov/publications/p1040",
+        "https://www.irs.gov/pub/irs-prior/f8863--2026.pdf",
+        "https://www.irs.gov/pub/irs-dft/i8863--dft.pdf"
+      ],
+      "expectedDollarAmounts": {
+        "wages": "$70000",
+        "standardDeduction": "$32200",
+        "taxableIncome": "$37800",
+        "regularTax": "$4043",
+        "nonrefundableEducationCredit": "$1500",
+        "totalTax": "$2543",
+        "refundableEducationCredit": "$1000",
+        "withholding": "$4000",
+        "overpayment": "$2457"
+      },
+      "w2Sha256": [
+        "6479767f874d9d90d0f078ab67b41654d342fb957287dacb1d15648c627ec673",
+        "d7d5a2be43cda40546288abd7bea4cd29aa5ff97db177dec1e04ad1477cefbb7"
+      ],
+      "schoolStatementSha256": "0396cccf0438a6162d44a16ff8f12153bf2a0e688d1a8e05fcd4f4b567f570b4",
+      "tuitionLedgerSha256": "8ccdb358614f3b68395d26daa4c28b2a72b257b00f36c5a37be258d3004daac7",
+      "localReceipt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser/optimized-local.bcpGlcYP/self-host-2026-receipt.json",
+        "sha256": "56bdf6a66a4b632b3acce021e72e1f5568eeed11bd14a23dbc47d7461f0b987e"
+      },
+      "hostedReceipt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser/hosted-result-20261205004224843.json",
+        "sha256": "90dc83712abea83d4c2e4a5d55d9c1bcf162593f4ffe603f525a28a76dcb887f"
+      },
+      "hostedTarget": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser/hosted.2iVOA67L/target.json",
+        "sha256": "6301f1fd6104ae5ec27f44df9c5908d1b1f2adbcb74acc6dbd68d118bc088610"
+      },
+      "hostedAnonymousGate": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser/hosted.2iVOA67L/anonymous-gate.json",
+        "sha256": "8e2a5f9822f33a939310f5b69d5538333237a2bb66c26b49addf7e4f7aceaa6e"
+      },
+      "hostedDeployment": "dpl_4nUDjXYXUQ4b7MBNJ6UjSfFm3V3Y",
+      "firstLocalAttempt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser/optimized-local.nr81JfmK/self-host-2026-failure.json",
+        "sha256": "33f6fdc6041d58dc152e2ed0c69bf1a0e7d33c127e25b525bde77f303c4265b0"
+      },
+      "firstHostedAttempt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser/hosted-result-20261205004037275.json",
+        "sha256": "3a6dc7b823612b8a9902d58bcda4a5f374e4bedb516033c47335983a1dca8425"
+      },
+      "firstAttemptDisposition": "The first local driver option matched multiple deduction choices. The first hosted driver still checked a child-credit line from its template. Both repeats used the same frozen app. The first hosted attempt removed its synthetic return and signed out.",
+      "focusedTests": 40,
+      "focusedReceipt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/final-focused.log",
+        "sha256": "ef5d9ca5a2c7b4a32ae0b74d37be47f15460b2735225170d442e58a13b593e3f"
+      },
+      "loopbackAuditReceipt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/audit-loopback.log",
+        "sha256": "a9fba36f494bccf974c11b32c51fc5672dc359683ba5787945e1b8326f77ff68"
+      },
+      "remoteRuns": {
+        "ci": 47455689849,
+        "web": 47455689819,
+        "docker": 47455689809
+      },
+      "open": [
+        "Independent qualified review of both wages, the 2026 Form 8863 SSN facts and settlement.",
+        "Final 2026 Form 8863 instructions and Schedule 3-A. Official filing is deferred."
+      ]
+    },
     "dec04StockSideBusinessEstimate": {
       "source": "b6904a976ad9031e82dcea49b55133a7fa434156",
       "browserAuditSource": "b2ff38263863ae7d7bb7084317c1d9c0e96ee23a",
@@ -588,6 +660,22 @@
         "sha256": "3881db99c386f973e1e10279a80b17764ea813be5d6e078fa2f92a85b225cae1"
       },
       "hostedFirstAttemptDisposition": "A harness count failed. The hosted shell correctly held three Guided references and one original. The test returned to a signed-out state after removing its return. The repeat verified all reference types.",
+      "exactUnitAndCoverage": {
+        "counts": {
+          "unitPassed": 34482,
+          "documentedSkips": 101,
+          "branchCoveragePercent": 88.83,
+          "branchThresholdPercent": 85
+        },
+        "unit": {
+          "file": ".local/upgrade-evidence/dec04-stock-side-business/unit.rGvwO8th/unit.log",
+          "sha256": "7fe9dd8bba9f521a74ad4072111f048f1d1ad7d40c3c5d8667a4feaebabb0070"
+        },
+        "coverage": {
+          "file": ".local/upgrade-evidence/dec04-stock-side-business/coverage.FFYxE97Y/coverage.log",
+          "sha256": "efe83f4428deb0e22afcbefa3b4468a60e3d88bec05ae53358dcd88a1f6992c5"
+        }
+      },
       "open": [
         "Final 2026 Form 8995 and instructions for annual-source qualification.",
         "Independent qualified human review."
