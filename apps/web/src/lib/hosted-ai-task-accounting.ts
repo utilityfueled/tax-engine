@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import Decimal from "decimal.js";
 import { maximumAiRequestCost } from "@tax-engine/engine/src/ai-pricing";
 import { AI_PROFILES, AI_TASKS } from "@tax-engine/engine/src/ai-task-registry";
@@ -15,14 +15,14 @@ export class HostedAiRequestReplayError extends Error {
   }
 }
 
-const transientSettlementCodes = new Set([
+const transientTransactionCodes = new Set([
   "40001", "40003", "40P01", "55P03", // serialization, uncertain completion, deadlock, lock timeout
   "08001", "08003", "08006", "08007", "57P01", "57P02", "57P03", // database connection or restart
   "ECONNREFUSED", "ECONNRESET", "EPIPE", "ETIMEDOUT",
 ]);
 
 // pg and pg-pool can report connection failures and deadlines without a SQLSTATE.
-const transientSettlementMessages = new Set([
+const transientTransactionMessages = new Set([
   "Connection terminated unexpectedly",
   "Query read timeout",
   "Hosted AI database connection was lost.",
@@ -30,10 +30,10 @@ const transientSettlementMessages = new Set([
   "Connection terminated due to connection timeout",
 ]);
 
-function retryableSettlementFailure(error: unknown) {
+function retryableTransactionFailure(error: unknown) {
   if (!(error instanceof Error)) return false;
-  if ("code" in error && typeof error.code === "string") return transientSettlementCodes.has(error.code);
-  return transientSettlementMessages.has(error.message);
+  if ("code" in error && typeof error.code === "string") return transientTransactionCodes.has(error.code);
+  return transientTransactionMessages.has(error.message);
 }
 
 /** Bind billing to a server-authenticated owner. No input/response text is stored in the ledger. */
@@ -55,19 +55,31 @@ export function hostedAiTaskAccounting(input: {
       const escalationBudget = input.escalationApprovalReference?.trim() && attempt.attempt === 1
         ? maximumAiRequestCost(AI_PROFILES["sol-high"].model, attempt.startedAt,
           AI_TASKS["complex-reconciliation"].maxInputTokens, AI_TASKS["complex-reconciliation"].maxOutputTokens).retailChargeCents : 0;
-      const result = await db.reserve({ ...identity, cycleKey: input.cycleKey, includedBudgetCents: input.includedBudgetCents,
+      const admission = { ...identity, cycleKey: input.cycleKey, includedBudgetCents: input.includedBudgetCents,
+        attempt: attempt.attempt, task: attempt.task, profileId: attempt.profileId, startedAt: attempt.startedAt,
+        admissionId: randomUUID(),
         payloadDigest: createHash("sha256").update(JSON.stringify(input.requestPayload)).digest("hex"),
-        maximumChargeCents: new Decimal(attempt.maximumChargeCents).plus(escalationBudget).toNumber() });
-      if (!result.accepted) throw new Error("AI credits are exhausted.");
-      if (!result.created && attempt.attempt === 1) throw new HostedAiRequestReplayError();
+        maximumChargeCents: new Decimal(attempt.maximumChargeCents).plus(escalationBudget).toNumber() };
+      let result: Awaited<ReturnType<typeof db.admit>>;
       try {
-        const started = await db.start({ ...identity, ...attempt });
-        if (started === "insufficient-hold") return "use-fallback";
-        if (!started) throw new Error("AI attempt already started.");
+        result = await db.admit(admission);
       } catch (error) {
-        if (result.created) await db.cancel(identity);
-        throw error;
+        if (!retryableTransactionFailure(error)) throw error;
+        try {
+          result = await db.admit(admission);
+        } catch (retryError) {
+          // No provider call has run. Release only the exact attempt this invocation committed.
+          try {
+            await db.cancelUndispatched({ ...identity, attempt: attempt.attempt, admissionId: admission.admissionId });
+          } catch {
+            // A failed cleanup leaves the hold for reconciliation.
+          }
+          throw retryError;
+        }
       }
+      if (result === "insufficient-credits") throw new Error("AI credits are exhausted.");
+      if (result === "replay") throw new HostedAiRequestReplayError();
+      if (result === "insufficient-hold") return "use-fallback";
     },
     async recordAttempt(attempt, outcome) {
       const settlement = { ...identity, attempt: attempt.attempt, ...outcome, usage: { ...outcome.usage },
@@ -76,7 +88,7 @@ export function hostedAiTaskAccounting(input: {
       try {
         await db.settle(settlement);
       } catch (error) {
-        if (!retryableSettlementFailure(error)) throw error;
+        if (!retryableTransactionFailure(error)) throw error;
         // The ledger verifies the same receipt and usage even if the first commit succeeded.
         await db.settle(settlement);
       }

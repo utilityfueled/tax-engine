@@ -375,6 +375,165 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     expect(settlementTransactions).toBe(checkoutError ? 1 : 2);
     expect(stateBeforeReplay).toBe(replyLost ? "accepted" : "running");
   });
+
+  function runHostedAdmission(fetchFn: typeof fetch) {
+    return executeAiTask({ task: "workspace-summary", redactedText: "Synthetic workflow state.",
+      instructions: "Summarize the workflow state.", schema: z.object({ answer: z.string() }), validateGrounding() {} }, {
+      mode: "evaluation", syntheticFixtureId: "exact-admission-retry", apiKey: "synthetic",
+      fetchFn, now: () => "2026-11-17T12:00:00Z",
+      ...hostedAiTaskAccounting({ ...first, cycleKey: base.cycleKey, includedBudgetCents: 1,
+        requestPayload: { synthetic: true } }, {}),
+    });
+  }
+
+  function admissionReply() {
+    return Response.json({ id: "resp_AdmissionRetry", status: "completed", model: "gpt-6-luna",
+      usage: { input_tokens: 120, output_tokens: 48 }, output_text: JSON.stringify({ answer: "Synthetic answer." }),
+    }, { headers: { "x-request-id": "req_AdmissionRetry" } });
+  }
+
+  async function readAdmission() {
+    return (await pool.query(`SELECT a.attempt, a.state AS attempt_state, r.state AS reservation_state,
+      a.undispatched_at IS NOT NULL AS undispatched, a.provider_request_id, a.provider_response_id,
+      a.usage, a.provider_cost_usd::text AS cost, r.included_charge_cents::text AS included_charge,
+      r.purchased_charge_cents::text AS purchased_charge, r.included_reserved_cents::text AS included_hold,
+      r.purchased_reserved_cents::text AS purchased_hold
+      FROM hosted_ai_reservations r LEFT JOIN hosted_ai_attempts a USING (owner_id, request_id)
+      WHERE r.owner_id=$1 AND r.request_id=$2 ORDER BY a.attempt`, [first.ownerId, first.requestId])).rows;
+  }
+
+  const runningAdmission = { attempt: 1, attempt_state: "running", reservation_state: "running", undispatched: false,
+    provider_request_id: null, provider_response_id: null, usage: null, cost: null,
+    included_charge: "0", purchased_charge: "0", included_hold: "1", purchased_hold: "0" };
+  const settledAdmission = { ...runningAdmission, attempt_state: "accepted", reservation_state: "settled",
+    provider_request_id: "req_AdmissionRetry", provider_response_id: "resp_AdmissionRetry",
+    usage: { inputTokens: 120, outputTokens: 48, cachedInputTokens: 0 }, cost: "0.000036", included_charge: "1", included_hold: "0" };
+
+  function interruptAdmissionCommits(interruptions: ("rollback" | "lost-reply")[], beforeDispatch: () => boolean) {
+    const observations: Awaited<ReturnType<typeof readAdmission>>[] = [];
+    let interrupted = 0;
+    getHostedServerDatabase.mockResolvedValue({ pool: {
+      async connect() {
+        const client = await pool.connect();
+        return new Proxy(client, {
+          get(target, key) {
+            if (key === "query") return async (sql: string, values?: unknown[]) => {
+              const interruption = interruptions[interrupted];
+              if (sql !== "COMMIT" || !interruption || !beforeDispatch()) return target.query(sql, values);
+              interrupted++;
+              if (interruption === "rollback") {
+                try {
+                  // A real SQLSTATE aborts the transaction before it can commit.
+                  return await target.query(`DO $$ BEGIN RAISE EXCEPTION 'synthetic rollback' USING ERRCODE='40001'; END $$`);
+                } finally {
+                  observations.push(await readAdmission());
+                }
+              }
+              await target.query(sql);
+              observations.push(await readAdmission());
+              throw Object.assign(new Error("Lost synthetic admission commit acknowledgement"), { code: "ECONNRESET" });
+            };
+            const value = Reflect.get(target, key);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+      },
+    } });
+    return observations;
+  }
+
+  // Spec: federal/ai-provider-refresh.yaml, hosted-admission-retry.
+  it.each([
+    { interruption: "a transient SQL rollback", fault: "rollback" as const, visible: [] },
+    { interruption: "an already committed write whose reply was lost", fault: "lost-reply" as const, visible: [runningAdmission] },
+  ])("resumes one hosted admission after $interruption", async ({ fault, visible }) => {
+    let beforeReply: Awaited<ReturnType<typeof readAdmission>> | undefined;
+    const fetchFn = vi.fn(async () => {
+      beforeReply = await readAdmission();
+      return admissionReply();
+    });
+    const observations = interruptAdmissionCommits([fault], () => !fetchFn.mock.calls.length);
+    await expect(runHostedAdmission(fetchFn)).resolves.toMatchObject({ accepted: true, accounting: { providerCostUsd: "0.000036" } });
+    expect(observations).toEqual([visible]);
+    expect(beforeReply).toEqual([runningAdmission]);
+    expect(fetchFn).toHaveBeenCalledOnce();
+    expect(await readAdmission()).toEqual([settledAdmission]);
+  });
+
+  it("releases only its undispatched admission after two lost commit replies", async () => {
+    const fetchFn = vi.fn(async () => admissionReply());
+    const observations = interruptAdmissionCommits(["lost-reply", "lost-reply"], () => !fetchFn.mock.calls.length);
+    await expect(runHostedAdmission(fetchFn)).rejects.toMatchObject({ code: "ECONNRESET" });
+    expect(observations).toEqual([[runningAdmission], [runningAdmission]]);
+    const cancelled = { ...runningAdmission, attempt_state: "rejected", reservation_state: "cancelled", undispatched: true,
+      cost: "0", included_hold: "0" };
+    expect(await readAdmission()).toEqual([cancelled]);
+    await expect(runHostedAdmission(fetchFn)).rejects.toMatchObject({ code: "ai_request_replay" });
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(await readAdmission()).toEqual([cancelled]);
+    await expect(ledger.reserve({ ...base, requestId: "use-released-hold", includedBudgetCents: 1, maximumChargeCents: 1 }))
+      .resolves.toMatchObject({ accepted: true, created: true });
+  });
+
+  it("preserves the known first charge when escalation admission replies are lost", async () => {
+    const requestPayload = { synthetic: true };
+    const payloadDigest = createHash("sha256").update(JSON.stringify(requestPayload)).digest("hex");
+    const includedBudgetCents = 33;
+    await ledger.reserve({ ...base, payloadDigest, includedBudgetCents, maximumChargeCents: includedBudgetCents });
+    await start();
+    await ledger.settle({ ...first, usage, accepted: false, final: false, providerRequestId: "req_FirstAdmission" });
+
+    const fetchFn = vi.fn(async () => admissionReply());
+    const observations = interruptAdmissionCommits(["lost-reply", "lost-reply"], () => !fetchFn.mock.calls.length);
+    const taxContext = { taxYear: 2025, ruleVersion: "synthetic", excerpts: [{ id: "s", taxYear: 2025, text: "Synthetic excerpt" }],
+      auditEntries: [{ id: "a", taxYear: 2025, value: "0", explanation: "Synthetic audit" }] };
+    const pending = executeAiTask({ task: "complex-reconciliation", redactedText: "Synthetic tax record.",
+      instructions: "Reconcile the tax record.", schema: z.object({ summary: z.string() }), validateGrounding() {}, taxContext,
+      signal: new AbortController().signal }, {
+      mode: "evaluation", syntheticFixtureId: "lost-escalation-admission", apiKey: "synthetic", escalationCount: 1,
+      fetchFn, now: () => "2026-10-25T02:00:00Z",
+      ...hostedAiTaskAccounting({ ...first, cycleKey: base.cycleKey, includedBudgetCents, requestPayload,
+        escalationApprovalReference: "synthetic approval" }, {}),
+    });
+    await expect(pending).rejects.toMatchObject({ code: "ECONNRESET" });
+    expect(fetchFn).not.toHaveBeenCalled();
+
+    const firstRejected = { ...runningAdmission, attempt_state: "rejected", provider_request_id: "req_FirstAdmission",
+      usage, cost: "0.000582", included_hold: "33" };
+    const secondRunning = { ...runningAdmission, attempt: 2, included_hold: "33" };
+    expect(observations).toEqual([[firstRejected, secondRunning], [firstRejected, secondRunning]]);
+    const finalizedHold = { reservation_state: "settled", included_charge: "1", included_hold: "0" };
+    expect(await readAdmission()).toEqual([
+      { ...firstRejected, ...finalizedHold },
+      { ...secondRunning, ...finalizedHold, attempt_state: "rejected", undispatched: true, cost: "0" },
+    ]);
+  });
+
+  it("preserves a running admission when another invocation loses both replay commit replies", async () => {
+    getHostedServerDatabase.mockResolvedValue({ pool });
+    const duplicateFetch = vi.fn(async () => admissionReply());
+    let observations: Awaited<ReturnType<typeof readAdmission>>[] | undefined;
+    let duplicateError: unknown;
+    let duringDispatch: Awaited<ReturnType<typeof readAdmission>> | undefined;
+    const fetchFn = vi.fn(async () => {
+      try {
+        observations = interruptAdmissionCommits(["lost-reply", "lost-reply"], () => !duplicateFetch.mock.calls.length);
+        duplicateError = await runHostedAdmission(duplicateFetch).catch((error: unknown) => error);
+        duringDispatch = await readAdmission();
+      } finally {
+        getHostedServerDatabase.mockResolvedValue({ pool });
+      }
+      return admissionReply();
+    });
+    await expect(runHostedAdmission(fetchFn)).resolves.toMatchObject({ accepted: true, accounting: { providerCostUsd: "0.000036" } });
+    expect(duplicateError).toMatchObject({ code: "ECONNRESET" });
+    expect(observations).toEqual([[runningAdmission], [runningAdmission]]);
+    expect(duringDispatch).toEqual([runningAdmission]);
+    expect(duplicateFetch).not.toHaveBeenCalled();
+    expect(fetchFn).toHaveBeenCalledOnce();
+    expect(await readAdmission()).toEqual([settledAdmission]);
+  });
+
   // Specs: federal/ai-evaluation-application.yaml, workspace-summary-numeric-grounding;
   // ops/hosted-ai-credit-checkout-reconciliation.yaml, workspace-reservation-replay.
   it.each([

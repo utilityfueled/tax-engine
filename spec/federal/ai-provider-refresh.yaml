@@ -250,6 +250,24 @@ lines:
     testRef: "tests/apps/web/hosted-ai-ledger.test.ts::replays verified hosted settlement once after $interruption"
     testRefs:
       - "tests/apps/web/hosted-ai-task-accounting.test.ts::does not replay a final settlement failure"
+  - line: "hosted-admission-retry"
+    description: "Recover an uncertain hosted credit admission before provider dispatch"
+    formula: >-
+      Reserve credit and register the attempt together under the owner lock.
+      Store a distinct server-generated admission identifier for the attempt.
+      After a recognized transient database interruption, retry once with
+      the same identifier. Resume only that invocation's still-running
+      admission. A competing or repeated caller with the same request key
+      must not dispatch. If admission still fails, release only a committed
+      attempt proven to belong to the failed invocation and never sent.
+      Finalize any known first cost before releasing an undispatched
+      escalation. When the database cannot confirm cleanup, retain the hold.
+    testRef: "tests/apps/web/hosted-ai-ledger.test.ts::resumes one hosted admission after $interruption"
+    testRefs:
+      - "tests/apps/web/hosted-ai-ledger.test.ts::releases only its undispatched admission after two lost commit replies"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::preserves a running admission when another invocation loses both replay commit replies"
+      - "tests/apps/web/hosted-ai-ledger.test.ts::preserves the known first charge when escalation admission replies are lost"
+      - "tests/apps/web/hosted-ai-task-accounting.test.ts::rejects a different invocation of an admitted request before dispatch"
   - line: "hosted-reconciliation-receipt"
     description: "Use each authoritative usage record for one dispatched attempt"
     formula: "Use an attempt-specific provider usage record reference. Ignore surrounding whitespace and serialize new claims on that reference across owners. Reject reuse by another attempt without adding a debit or releasing its hold. Permit idempotent replay of the original settlement and retain all historical charges."

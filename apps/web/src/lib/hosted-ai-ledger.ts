@@ -20,11 +20,13 @@ interface AttemptRow {
   model_id: string; started_at: Date; usage: AiTokenUsage | null; provider_cost_usd: string | null;
   provider_request_id: string | null; provider_response_id: string | null; reconciliation_reference: string | null;
   reconciliation_reason: "provider-receipt-conflict" | null; undispatched_at: Date | null;
+  admission_id: string | null;
 }
 export interface AiReservationIdentity { ownerId: string; requestId: string }
 export interface ReserveAiCreditsInput extends AiReservationIdentity {
   payloadDigest: string; cycleKey: string; includedBudgetCents: number; maximumChargeCents: number;
 }
+type StartAiAttemptInput = AiReservationIdentity & { attempt: 1 | 2; task: AiTask; profileId: AiProfileId; startedAt: string };
 
 function cents(value: Decimal.Value): number {
   const amount = new Money(value);
@@ -35,6 +37,17 @@ function cents(value: Decimal.Value): number {
 }
 function identity(input: AiReservationIdentity) {
   if (!input.ownerId.trim() || !input.requestId.trim() || input.requestId.length > 256) throw new Error("Invalid AI ledger identity.");
+}
+function validateReservation(input: ReserveAiCreditsInput) {
+  identity(input); cents(input.includedBudgetCents); cents(input.maximumChargeCents);
+  if (input.maximumChargeCents === 0 || !/^[a-f0-9]{64}$/.test(input.payloadDigest) || !input.cycleKey.trim()) throw new Error("Invalid AI reservation.");
+}
+function attemptTerms(input: StartAiAttemptInput) {
+  identity(input);
+  const profile = AI_PROFILES[input.profileId];
+  const policy = AI_TASKS[input.task];
+  if (!profile || !policy || !Number.isFinite(Date.parse(input.startedAt))) throw new Error("Invalid AI attempt.");
+  return { profile, policy };
 }
 function reservedCreditCents(row: ReservationRow) {
   return new Money(row.included_reserved_cents).plus(row.purchased_reserved_cents);
@@ -75,11 +88,15 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
       return operation(client);
     });
   }
-  async function row(client: PoolClient, input: AiReservationIdentity) {
+  async function findLockedReservation(client: PoolClient, input: AiReservationIdentity) {
     const result = await client.query<ReservationRow>(
       "SELECT * FROM hosted_ai_reservations WHERE owner_id = $1 AND request_id = $2 FOR UPDATE", [input.ownerId, input.requestId]);
-    if (!result.rows[0]) throw new Error("AI reservation not found for this owner.");
     return result.rows[0];
+  }
+  async function row(client: PoolClient, input: AiReservationIdentity) {
+    const reservation = await findLockedReservation(client, input);
+    if (!reservation) throw new Error("AI reservation not found for this owner.");
+    return reservation;
   }
   async function attemptsFor(client: PoolClient, input: AiReservationIdentity) {
     const result = await client.query<AttemptRow>(
@@ -139,60 +156,90 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
       purchased: Money.max(0, new Money(values.purchased).minus(values.purchased_used)),
     };
   }
+  async function reserveForOwner(client: PoolClient, input: ReserveAiCreditsInput) {
+    const existing = await findLockedReservation(client, input);
+    if (existing) {
+      if (existing.payload_digest !== input.payloadDigest) throw new Error("AI idempotency key was reused for different content.");
+      return { created: false, row: existing };
+    }
+    const available = await balance(client, input.ownerId, input.cycleKey, input.includedBudgetCents);
+    if (available.included.plus(available.purchased).lt(input.maximumChargeCents)) return null;
+    const included = Money.min(available.included, input.maximumChargeCents);
+    const purchased = new Money(input.maximumChargeCents).minus(included);
+    const result = await client.query<ReservationRow>(`INSERT INTO hosted_ai_reservations
+      (owner_id, request_id, payload_digest, cycle_key, included_budget_cents, included_reserved_cents, purchased_reserved_cents, state)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,'reserved') RETURNING *`,
+    [input.ownerId, input.requestId, input.payloadDigest, input.cycleKey, input.includedBudgetCents, included.toFixed(), purchased.toFixed()]);
+    return { created: true, row: result.rows[0] };
+  }
+  async function startForOwner(
+    client: PoolClient,
+    reservation: ReservationRow,
+    input: StartAiAttemptInput,
+    { profile, policy }: ReturnType<typeof attemptTerms>,
+    admission?: { id: string; created: boolean },
+  ): Promise<"started" | "replay" | "insufficient-hold"> {
+    const previous = await attemptsFor(client, input);
+    const existing = previous.find(entry => entry.attempt === input.attempt);
+    if (existing) {
+      // Only a retry by the original, still-undispatched invocation may resume.
+      if (admission && existing.admission_id === admission.id && existing.state === "running" && reservation.state === "running") return "started";
+      return "replay";
+    }
+    if (admission && !admission.created && input.attempt === 1) return "replay";
+
+    const ready = reservation.state === "reserved" && previous.length === input.attempt - 1;
+    if (input.attempt === 2 && previous.length === 1) {
+      const first = previous[0];
+      if (input.profileId !== "sol-high" || first?.state !== "rejected" || first.provider_cost_usd === null
+        || first.usage === null || first.undispatched_at) throw new Error("Only one explicit Sol High escalation after known rejection is allowed.");
+      const heldCents = reservedCreditCents(reservation);
+      if (heldCents.isZero() && (reservation.state === "settled" || reservation.state === "reconciliation-required")) {
+        return "insufficient-hold";
+      }
+      if (ready) {
+        const firstCost = new Money(first.provider_cost_usd);
+        const secondBound = maximumAiRequestCost(profile.model, input.startedAt, policy.maxInputTokens, policy.maxOutputTokens);
+        if (firstCost.plus(secondBound.providerCostUsd).times(100).ceil().gt(heldCents)) {
+          await finalize(client, reservation, firstCost);
+          return "insufficient-hold";
+        }
+      }
+    }
+    if (!ready) throw new Error("AI reservation is not ready for this attempt.");
+    await client.query(`INSERT INTO hosted_ai_attempts
+      (owner_id, request_id, attempt, task, profile_id, model_id, state, started_at, admission_id)
+      VALUES ($1,$2,$3,$4,$5,$6,'running',$7::timestamptz,$8)`,
+    [input.ownerId, input.requestId, input.attempt, input.task, input.profileId, profile.model, input.startedAt, admission?.id ?? null]);
+    await client.query("UPDATE hosted_ai_reservations SET state='running',updated_at=NOW() WHERE owner_id=$1 AND request_id=$2", [input.ownerId, input.requestId]);
+    return "started";
+  }
+
   return {
     async reserve(input: ReserveAiCreditsInput) {
-      identity(input); cents(input.includedBudgetCents); cents(input.maximumChargeCents);
-      if (input.maximumChargeCents === 0 || !/^[a-f0-9]{64}$/.test(input.payloadDigest) || !input.cycleKey.trim()) throw new Error("Invalid AI reservation.");
+      validateReservation(input);
       return transaction(input.ownerId, async client => {
-        const existing = await client.query<ReservationRow>("SELECT * FROM hosted_ai_reservations WHERE owner_id=$1 AND request_id=$2", [input.ownerId, input.requestId]);
-        if (existing.rows[0]) {
-          if (existing.rows[0].payload_digest !== input.payloadDigest) throw new Error("AI idempotency key was reused for different content.");
-          return { accepted: true as const, created: false, reservation: view(existing.rows[0]) };
-        }
-        const available = await balance(client, input.ownerId, input.cycleKey, input.includedBudgetCents);
-        if (available.included.plus(available.purchased).lt(input.maximumChargeCents)) return { accepted: false as const, created: false, reservation: null };
-        const included = Money.min(available.included, input.maximumChargeCents);
-        const purchased = new Money(input.maximumChargeCents).minus(included);
-        const result = await client.query<ReservationRow>(`INSERT INTO hosted_ai_reservations
-          (owner_id, request_id, payload_digest, cycle_key, included_budget_cents, included_reserved_cents, purchased_reserved_cents, state)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,'reserved') RETURNING *`,
-        [input.ownerId, input.requestId, input.payloadDigest, input.cycleKey, input.includedBudgetCents, included.toFixed(), purchased.toFixed()]);
-        return { accepted: true as const, created: true, reservation: view(result.rows[0]) };
+        const result = await reserveForOwner(client, input);
+        if (!result) return { accepted: false as const, created: false, reservation: null };
+        return { accepted: true as const, created: result.created, reservation: view(result.row) };
       }, true);
     },
-    async start(input: AiReservationIdentity & { attempt: 1 | 2; task: AiTask; profileId: AiProfileId; startedAt: string }) {
-      identity(input);
-      const profile = AI_PROFILES[input.profileId];
-      const policy = AI_TASKS[input.task];
-      if (!profile || !policy || !Number.isFinite(Date.parse(input.startedAt))) throw new Error("Invalid AI attempt.");
+    async start(input: StartAiAttemptInput) {
+      const terms = attemptTerms(input);
       return transaction(input.ownerId, async client => {
-        const reservation = await row(client, input);
-        const previous = await attemptsFor(client, input);
-        if (previous.some(entry => entry.attempt === input.attempt)) return false;
-        const ready = reservation.state === "reserved" && previous.length === input.attempt - 1;
-        if (input.attempt === 2 && previous.length === 1) {
-          const first = previous[0];
-          if (input.profileId !== "sol-high" || first?.state !== "rejected" || first.provider_cost_usd === null
-            || first.usage === null || first.undispatched_at) throw new Error("Only one explicit Sol High escalation after known rejection is allowed.");
-          const heldCents = reservedCreditCents(reservation);
-          if (heldCents.isZero() && (reservation.state === "settled" || reservation.state === "reconciliation-required")) {
-            return "insufficient-hold" as const;
-          }
-          if (ready) {
-            const firstCost = new Money(first.provider_cost_usd);
-            const secondBound = maximumAiRequestCost(profile.model, input.startedAt, policy.maxInputTokens, policy.maxOutputTokens);
-            if (firstCost.plus(secondBound.providerCostUsd).times(100).ceil().gt(heldCents)) {
-              await finalize(client, reservation, firstCost);
-              return "insufficient-hold" as const;
-            }
-          }
-        }
-        if (!ready) throw new Error("AI reservation is not ready for this attempt.");
-        await client.query(`INSERT INTO hosted_ai_attempts (owner_id, request_id, attempt, task, profile_id, model_id, state, started_at)
-          VALUES ($1,$2,$3,$4,$5,$6,'running',$7::timestamptz)`, [input.ownerId, input.requestId, input.attempt, input.task, input.profileId, profile.model, input.startedAt]);
-        await client.query("UPDATE hosted_ai_reservations SET state='running',updated_at=NOW() WHERE owner_id=$1 AND request_id=$2", [input.ownerId, input.requestId]);
-        return true;
+        const result = await startForOwner(client, await row(client, input), input, terms);
+        return result === "insufficient-hold" ? result : result === "started";
       });
+    },
+    async admit(input: ReserveAiCreditsInput & StartAiAttemptInput & { admissionId: string }) {
+      validateReservation(input);
+      const terms = attemptTerms(input);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(input.admissionId)) throw new Error("Invalid AI admission identifier.");
+      return transaction(input.ownerId, async client => {
+        const reservation = await reserveForOwner(client, input);
+        if (!reservation) return "insufficient-credits" as const;
+        return startForOwner(client, reservation.row, input, terms, { id: input.admissionId, created: reservation.created });
+      }, true);
     },
     /** Unknown transport/provider failures retain the hold until authoritative usage is reconciled. */
     async unknown(input: AiReservationIdentity & AiProviderUsageIdentifiers & { attempt: 1 | 2 }) {
@@ -286,12 +333,17 @@ export function createHostedAiLedger(pool: Pick<Pool, "connect">, mode: StripeBi
       return settlement;
     },
     /** Only the live dispatch call site can attest that the provider transport was never invoked. */
-    async cancelUndispatched(input: AiReservationIdentity & { attempt: 1 | 2 }) {
+    async cancelUndispatched(input: AiReservationIdentity & { attempt: 1 | 2; admissionId?: string }) {
       identity(input);
       return transaction(input.ownerId, async client => {
-        const reservation = await row(client, input);
+        const reservation = await findLockedReservation(client, input);
+        if (!reservation) {
+          if (input.admissionId !== undefined) return;
+          throw new Error("AI reservation not found for this owner.");
+        }
         const attempts = await attemptsFor(client, input);
         const attempt = attempts.find(entry => entry.attempt === input.attempt);
+        if (input.admissionId !== undefined && attempt?.admission_id !== input.admissionId) return;
         if (attempt?.undispatched_at) return view(reservation);
         if (reservation.state !== "running" || attempt?.state !== "running" || attempt.provider_request_id || attempt.provider_response_id
           || attempt.provider_cost_usd !== null || attempts.length !== input.attempt) {
