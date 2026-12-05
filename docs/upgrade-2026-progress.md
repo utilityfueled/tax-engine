@@ -22,10 +22,17 @@ failures. The Ohio school-district batch passed with two workers and the
 original deadlines. Python isolated mode ignored the local setup's dependency
 path. Installing the checksum-verified library inside the isolated interpreter's
 environment let both railroad-retirement cases pass with their original
-assertions. The corrected complete local run is in progress. GitHub's ARM64
-job passed 667 with five expected skips and nine Ohio timeouts across business,
-reciprocal, resident-credit and school-district cases. Its railroad-retirement
-cases passed. [Browser receipts](upgrade-2026-checkpoint.json).
+assertions. The corrected complete local run passed 676 with five expected
+skips. GitHub's ARM64 job for the same source passed 667 with five expected
+skips and nine Ohio timeouts across business, reciprocal, resident-credit and
+school-district cases. Its railroad-retirement cases passed.
+[Browser receipts](upgrade-2026-checkpoint.json).
+
+Ohio workspace downloads now merge review components in memory. A paired
+local timing measured 56 ms less for the reciprocal-workspace PDF test, and
+124 focused tests passed. The exact code revision has a new GitHub ARM64 run.
+[Ohio performance receipts](upgrade-2026-checkpoint.json),
+[GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47515480142).
 
 On December 5, the stock self-host and protected hosted Preview uploaded and
 confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The

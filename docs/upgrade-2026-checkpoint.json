@@ -23,7 +23,8 @@
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
-        "nativeArm64BrowserEvidence": "activeContinuation.dec05NativeArm64BrowserIsolation"
+        "nativeArm64BrowserEvidence": "activeContinuation.dec05NativeArm64BrowserIsolation",
+        "ohReviewPerformanceEvidence": "activeContinuation.dec05OhioReviewMergePerformance"
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
       "singleCoveredStockSaleEstimate": "activeContinuation.dec05SingleCoveredStockSaleEstimate",
@@ -34,7 +35,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Record the corrected local ARM64 browser run and resolve the nine GitHub ARM64 Ohio timeouts from run 47505429857. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan already passed. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Recheck the Ohio timeouts on eeb347afee778d30831edc0de742c7eaf7061595 in GitHub run 47515480142. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -926,7 +927,15 @@
         "receiptSha256": "50ed521edb37ac3746297c54c0064f1f4e5186aa140805018e056c76e6dc0b5f",
         "result": "Both registered desktop and mobile cases passed using the exact same image, default 30-second deadline and zero retries. Playwright assigned one worker to the selected file. The checksum-verified pypdf 6.10.0 wheel was installed into the isolated interpreter's virtual environment and imported with -I -B before running. No application or test source changed."
       },
-      "correctedFullRun": "Started with the corrected isolated interpreter and all 681 original registrations. Full-run verdict pending.",
+      "correctedFullRun": {
+        "receipt": "corrected-results/summary.json",
+        "receiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+        "sourceBuildReceiptSha256": "209a16e5de6e7b0b6d186c84ca44c74c63293a6d068de6bd2fdc8047b6422b06",
+        "passed": 676,
+        "expectedSkips": 5,
+        "failed": 0,
+        "result": "All nine batches completed on the pinned Linux ARM64 image with original assertions, default deadlines and zero retries. The Ohio school 19-case batch and both railroad-retirement cases passed. After receipts, traces and 15 original IRS PDFs were retained, the owned 2.2 GiB guest stage was pruned with a clear reader check."
+      },
       "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47505429857",
       "gitHubResult": {
         "timingReceipt": "github-timing/arm64-browser-observation.json",
@@ -937,6 +946,18 @@
         "failed": 9,
         "result": "All nine failures exceeded the original 30-second case deadline. One was Ohio part-year business, one was Ohio reciprocal, three were Ohio resident credit and four were Ohio part-year school district. All 203 cases in the final batch, including the railroad-retirement browser cases, passed."
       }
+    },
+    "dec05OhioReviewMergePerformance": {
+      "source": "eeb347afee778d30831edc0de742c7eaf7061595",
+      "scope": "Merge marked Ohio ordinary, reciprocal and qualified resident-credit PDF companions in the request's existing document map. Standalone component exports still use the ordered disk path.",
+      "focusedLog": ".local/upgrade-evidence/dec05-oh-review-memory.XzvgZWZq/focused.log",
+      "focusedLogSha256": "3dcbdff1127faf9ac7f954ef565f5f98154d3794155852ec7a04eafca8020dac",
+      "timingReceipt": ".local/upgrade-evidence/dec05-oh-review-memory.XzvgZWZq/timing.json",
+      "timingReceiptSha256": "8634f5aa52fec94a563e3970a0d5800f083f11fa8823a98ddc74cf847b0bc414",
+      "result": "Passed 124 focused tests with pinned Node 26.13.1, root and web TypeScript checks, scoped ESLint and independent code review. The local reciprocal-workspace PDF test median was 1,072.7 ms before and 1,016.7 ms after in four alternating measured runs per variant. This local result measures one PDF workflow and leaves the end-to-end native deadline open.",
+      "schoolDiagnostic": "All four remote school cases reached the 30-second overall deadline. Desktop cases expired before PDF review; mobile cases reviewed the PDF before the filing-rejection step expired. An isolated W-2 validation shortcut saved about 4 microseconds per call with an additional guard; the guarded path and the smaller read-preserving variant were left out.",
+      "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47515480142",
+      "focusedNativeEvidence": ".local/upgrade-evidence/dec05-oh-reciprocal-native.a5coEz37"
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",
