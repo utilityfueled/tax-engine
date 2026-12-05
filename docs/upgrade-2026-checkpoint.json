@@ -619,9 +619,16 @@
       "source": "da96aa34cadc3b39673c6066dfb35d17726eea38",
       "officialSources": [
         "https://uscode.house.gov/us/usc/119-120/t26/s86/",
+        "https://www.irs.gov/publications/p505",
+        "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
         "https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers",
         "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4"
       ],
+      "decimalWorksheet": {
+        "receipt": ".local/upgrade-evidence/dec05-verified-retiree-worksheet.kCwhPDc3/decimal-worksheet.json",
+        "receiptSha256": "ef2f042b4fe52f7b6eb91c1f983cdce35d03bcef15686c6209e1a224d2ea56bc",
+        "qualifiedHumanReview": "pending"
+      },
       "amounts": {
         "pension": "31000",
         "netSocialSecurity": "18000",

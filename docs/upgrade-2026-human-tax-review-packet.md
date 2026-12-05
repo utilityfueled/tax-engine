@@ -8,9 +8,10 @@ serve as test evidence for the amounts and their placement on the forms.
 
 ## December 5 experimental cases ready for review
 
-Both cases use fictional records. The stock self-hosted app and protected
-Preview produced the same estimates after saving, reopening and recovering
-the exact W-2 from an encrypted backup. Independent tax signoff is pending.
+These cases use fictional records. The stock self-hosted app and protected
+Preview produced the same estimates after saving and reopening each case.
+Each W-2 case also recovered its exact original from an encrypted backup.
+Independent tax signoff is pending.
 [Evidence and exact source](upgrade-2026-checkpoint.json)
 
 **Ohio resident working in Pennsylvania.** The full-year Ohio resident is
@@ -46,6 +47,26 @@ estimated overpayment is $2,099. Please confirm the expense and income
 limits, percentage and credit ordering for this 2026 case.
 [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-120/t26/s21/) ·
 [IRS 2026 draft Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+
+**Single retiree with an employer pension and Social Security.** The taxpayer
+is single, age 65 or older, sighted and ineligible to be claimed as a dependent.
+The pension is a fully taxable $31,000 employer distribution with Code 7 and
+$1,500 withheld. Social Security reports $18,000 of net benefits and $300
+withheld. The case assumes a timely valid SSN and no wages, tax-exempt
+interest, lump-sum election, additional income, adjustments, or credits.
+
+The proposed Social Security calculation uses $40,000 of provisional income.
+It adds $4,500 from the lower band and $5,100 from the upper band, yielding
+$9,600 in taxable benefits and $40,600 of AGI. The $16,100 standard deduction,
+$2,050 age addition and $6,000 Schedule 1-A deduction leave $16,450 of taxable
+income. The IRS table gives $1,729 of tax. With $1,800 withheld, the estimated
+refund is $71. Please confirm the taxable-benefits calculation, the two
+age-based deductions and the table lookup. Self-host also verified reopening
+the recovered estimate in a fresh browser.
+[26 U.S.C. § 86](https://uscode.house.gov/us/usc/119-120/t26/s86/) ·
+[IRS Publication 505](https://www.irs.gov/publications/p505) ·
+[IRS 2026 Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf) ·
+[IRS 2026 tax table, page 4](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4)
 
 The project owner is being asked to engage the appropriate reviewer, not to choose
 tax formulas. The questions below belong with that reviewer. Passing tests, an
