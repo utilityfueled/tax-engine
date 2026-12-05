@@ -7,7 +7,8 @@ import { currentLocalCivilDate } from "@/utils/civil-date";
 import { d } from "@/utils/decimal";
 import { parseGuidedCurrency } from "./guided-currency";
 import type { GuidedPreviewMetrics } from "./guided-interview-bridge";
-import type { GuidedFlowState } from "./guided-interview-flow";
+import type { GuidedFlowState, SocialSecurityData } from "./guided-interview-flow";
+import { provisionalRetirementDocumentHold } from "./guided-2026-senior-retiree-preview";
 import { hasEnteredAmount } from "./guided-required-facts";
 import { isStartedSocialSecurity, socialSecurityEntries } from "./guided-social-security-facts";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
@@ -16,6 +17,7 @@ const allowedSources = new Set(["taxpayer", "deductionElection", "standardDeduct
 const owners = ["primary", "spouse"] as const;
 const normalize = (value: string) => value.trim().replace(/\s+/gu, " ").toLowerCase();
 const actualMoney = (amount: string | undefined) => hasEnteredAmount(amount) ? parseGuidedCurrency(amount).toFixed() : undefined;
+const currentOriginalHold = "Confirm the uploaded SSA-1099 in Social Security Benefits, or restore the confirmed file in this browser.";
 
 export function hasGuided2026SocialSecurityOnlyIncome(state: GuidedFlowState): boolean {
   const { filingStatus, incomeTypes, lifeEvents } = state.segmentation;
@@ -23,18 +25,55 @@ export function hasGuided2026SocialSecurityOnlyIncome(state: GuidedFlowState): b
     incomeTypes.length === 1 && incomeTypes[0] === "social-security" && lifeEvents.every(event => event === "additional-deductions");
 }
 
+function isActualDocument(document: WorkspaceDocumentRecord): boolean {
+  return !isGuidedSyntheticDocument(document) && document.matchedFixtureId == null && document.kind !== "training-scenario";
+}
+
+export function socialSecurityOnlyOriginalDocuments(documents: readonly WorkspaceDocumentRecord[]) {
+  return documents.filter(document => isActualDocument(document) && document.kind === "ssa-1099" && document.taxYear === 2026);
+}
+
 export function hasConflictingSocialSecurityOnlyDocuments(state: GuidedFlowState, documents: readonly WorkspaceDocumentRecord[]): boolean {
+  const single = state.segmentation.filingStatus === "single";
   const expected = new Set(socialSecurityEntries(state.sectionData["income-social-security"]).filter(isStartedSocialSecurity)
     .map(entry => normalize(entry.accountReference ?? "")).filter(Boolean));
   const seen = new Set<string>();
   for (const document of documents) {
-    if (isGuidedSyntheticDocument(document) || document.matchedFixtureId != null || document.kind === "training-scenario" ||
-        (document.taxYear != null && document.taxYear !== 2026)) continue;
+    if (!isActualDocument(document) || (document.taxYear != null && document.taxYear !== 2026)) continue;
     const filename = normalize(document.name);
-    if (document.kind !== "ssa-1099" || document.taxYear !== 2026 || !expected.has(filename) || seen.has(filename)) return true;
+    if (document.kind !== "ssa-1099" || document.taxYear !== 2026 ||
+        (single ? seen.size > 0 : !expected.has(filename) || seen.has(filename))) return true;
     seen.add(filename);
   }
   return false;
+}
+
+export function socialSecurityOnlyDocumentHold(state: GuidedFlowState, documents: readonly WorkspaceDocumentRecord[], originalVerified: boolean) {
+  if (hasConflictingSocialSecurityOnlyDocuments(state, documents)) return provisionalRetirementDocumentHold;
+  if (state.segmentation.filingStatus !== "single") return null;
+  const [upload] = socialSecurityOnlyOriginalDocuments(documents);
+  const original = state.sectionData["income-social-security"]?.ssaOnly2026?.original;
+  if (!upload && !original) return null;
+  return upload && original?.documentId === upload.id && originalVerified ? null : currentOriginalHold;
+}
+
+export async function confirmSocialSecurityOnlyOriginal(data: SocialSecurityData, ssn: string | undefined,
+  documents: readonly WorkspaceDocumentRecord[], cacheWorkspaceId: string | null, documentId: string) {
+  const [upload, duplicate] = socialSecurityOnlyOriginalDocuments(documents);
+  if (!upload || duplicate || upload.id !== documentId) throw new Error("Select the one uploaded 2026 SSA-1099.");
+  const [entry, additional] = socialSecurityEntries(data).filter(isStartedSocialSecurity);
+  const [benefitsPaid, benefitsRepaid, netBenefits, federalWithheld] = [entry?.benefitsPaid, entry?.benefitsRepaid,
+    entry?.netBenefits, entry?.federalWithheld].map(actualMoney);
+  if (!entry || additional || entry.sourceType !== "ssa-1099" || entry.sourceTaxYear !== "2026" ||
+      entry.beneficiaryRole !== "primary" || entry.sourceFactsConfirmed !== true || entry.priorYearBenefits !== false || !entry.recipient?.trim() ||
+      !ssn || !/^\d{9}$/u.test(ssn.replaceAll("-", "")) || entry.beneficiaryTaxIdLast4 !== ssn.slice(-4) ||
+      benefitsPaid === undefined || benefitsRepaid === undefined || netBenefits === undefined || federalWithheld === undefined) {
+    throw new Error("Check your beneficiary details and confirm all four SSA-1099 amounts before checking the uploaded original.");
+  }
+  const { readSsaOriginal } = await import("./ordinary-ssa-original");
+  const { attachment } = await readSsaOriginal(cacheWorkspaceId, documentId, { taxYear: 2026, recipient: entry.recipient, ssn,
+    benefitsPaid, benefitsRepaid, netBenefits, federalWithheld });
+  return attachment;
 }
 
 export function tryGuided2026SocialSecurityOnlyPreview(state: GuidedFlowState, input: TaxYearInput): GuidedPreviewMetrics | null {

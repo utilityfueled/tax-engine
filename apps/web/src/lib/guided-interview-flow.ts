@@ -1985,8 +1985,12 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
       ...(state.sectionData.review?.ordinary2026JointWageDividend ? {
         review: { ...state.sectionData.review, ordinary2026JointWageDividend: undefined },
       } : {}),
-      ...(socialSecurity?.noOtherPriorYearRepaymentsConfirmed != null ? {
-        "income-social-security": { ...socialSecurity, noOtherPriorYearRepaymentsConfirmed: null },
+      ...(socialSecurity && (socialSecurity.ssaOnly2026 || socialSecurity.noOtherPriorYearRepaymentsConfirmed != null) ? {
+        "income-social-security": {
+          ...socialSecurity,
+          ...(socialSecurity.ssaOnly2026 && { ssaOnly2026: undefined }),
+          ...(socialSecurity.noOtherPriorYearRepaymentsConfirmed != null && { noOtherPriorYearRepaymentsConfirmed: null }),
+        },
       } : {}),
       ...(stateReturn && (stateReturn.ohioRetirementCredit || stateReturn.ohio2026OrdinaryEmployment?.confirmation || stateReturn.ohio2026Retirement?.confirmation || paHouseholdNeedsReview) ? { "state-return": { ...stateReturn,
         ...(stateReturn.ohioRetirementCredit ? { ohioRetirementCredit: { ...stateReturn.ohioRetirementCredit, sourceFactsConfirmed: null } } : {}),
@@ -3691,6 +3695,7 @@ export interface SocialSecurityData extends SocialSecuritySourceData {
     observedThrough?: string;
     onlySocialSecurityConfirmed?: boolean | null;
     noBenefits?: Partial<Record<"primary" | "spouse", boolean | null>>;
+    original?: { documentId: string; sha256: string };
   };
   netBenefits: string;
   federalWithheld: string;

@@ -1075,6 +1075,11 @@ export function guidedFlowForReviewPdfRequest(state: GuidedFlowState | null): Gu
   if (!state) return null;
   const { federalOrdinaryPaperDraft: _privatePaper, ...review } = state;
   const sections = { ...review.sectionData, "personal-info": withoutPrivateShortAccountingPeriod(review.sectionData["personal-info"]) };
+  const socialSecurity = sections["income-social-security"];
+  if (socialSecurity?.ssaOnly2026?.original) {
+    const { original: _privateOriginal, ...coverage } = socialSecurity.ssaOnly2026;
+    sections["income-social-security"] = { ...socialSecurity, ssaOnly2026: coverage };
+  }
   const stateReturn = sections["state-return"];
   if (stateReturn?.ohio2026SchoolSources) {
     // The federal review PDF has no use for the private school sources or prior confirmation snapshots.

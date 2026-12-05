@@ -1,13 +1,71 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
+import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { RetroShell } from "@/components/retro-shell";
+import { confirmSocialSecurityOnlyOriginal, socialSecurityOnlyOriginalDocuments } from "@/lib/guided-2026-social-security-only-preview";
 import { type FilingStatus, type SocialSecurityData, emptySocialSecurityData } from "@/lib/guided-interview-flow";
 import { emptySocialSecurityEntry, emptySocialSecurityEarlierYear, isSmall2026SocialSecurityRepayment, isStartedSocialSecurity, socialSecurityEntries, withSocialSecurityEntries, type SocialSecurityEntryData, type SocialSecurityEarlierYearData } from "@/lib/guided-social-security-facts";
 import { CurrencyField } from "./currency-field";
 import { BenefitFact, SocialSecuritySourceFields, SocialSecurityEarlierYearFields } from "./social-security-source-fields";
 
-export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionIncome = false, socialSecurityOnly = false, onDataChange }: { data: SocialSecurityData | undefined; taxYear: number | null; filingStatus: FilingStatus | null; hasPensionIncome?: boolean; socialSecurityOnly?: boolean; onDataChange: (data: SocialSecurityData) => void }) {
+type Original = NonNullable<SocialSecurityData["ssaOnly2026"]>["original"];
+
+function SocialSecurityOnlyOriginal({ data, documents, cacheWorkspaceId, taxpayerSsn, onConfirm }: {
+  data: SocialSecurityData; documents: readonly WorkspaceDocumentRecord[]; cacheWorkspaceId: string | null;
+  taxpayerSsn?: string; onConfirm: (original: Original) => void;
+}) {
+  const saved = data.ssaOnly2026?.original;
+  const originals = socialSecurityOnlyOriginalDocuments(documents);
+  const [selection, setSelection] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const attemptNumber = useRef(0);
+  useLayoutEffect(() => () => { attemptNumber.current += 1; }, [data, documents, cacheWorkspaceId, taxpayerSsn]);
+  if (!saved && !originals.length) return null;
+  const selected = selection ?? saved?.documentId ?? "";
+
+  async function confirm() {
+    const attempt = ++attemptNumber.current;
+    setChecking(true);
+    setError(null);
+    try {
+      const original = await confirmSocialSecurityOnlyOriginal(data, taxpayerSsn, documents, cacheWorkspaceId, selected);
+      if (attempt === attemptNumber.current) onConfirm(original);
+    } catch (failure) {
+      if (attempt === attemptNumber.current) setError(failure instanceof Error ? failure.message : "Review the original SSA-1099 and try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return <>
+    <label className="guided-field">
+      <span className="guided-field-label">Original 2026 SSA-1099 PDF</span>
+      <select className="guided-input" value={selected} disabled={checking} onChange={event => {
+        setSelection(event.target.value);
+        setError(null);
+        if (saved) onConfirm(undefined);
+      }}>
+        <option value="">My original is outside this workspace</option>
+        {saved && !originals.some(document => document.id === saved.documentId) && <option value={saved.documentId}>Previously confirmed file is missing</option>}
+        {originals.map(document => <option key={document.id} value={document.id}>{document.name}</option>)}
+      </select>
+    </label>
+    <button type="button" className="utility-button" disabled={checking || !selected} onClick={() => { void confirm(); }}>
+      {checking ? "Checking the original…" : "Confirm uploaded SSA-1099"}
+    </button>
+    {error && <p role="alert">{error}</p>}
+  </>;
+}
+
+export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionIncome = false, socialSecurityOnly = false,
+  workspaceDocuments = [], documentCacheWorkspaceId = null, taxpayerSsn, onDataChange }: {
+  data: SocialSecurityData | undefined; taxYear: number | null; filingStatus: FilingStatus | null;
+  hasPensionIncome?: boolean; socialSecurityOnly?: boolean; workspaceDocuments?: readonly WorkspaceDocumentRecord[];
+  documentCacheWorkspaceId?: string | null; taxpayerSsn?: string; onDataChange: (data: SocialSecurityData) => void;
+}) {
   const current = data ?? emptySocialSecurityData;
   const today = currentLocalCivilDate();
   const coverage = current.ssaOnly2026 ?? {};
@@ -52,7 +110,7 @@ export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionI
     </label>}
     {socialSecurityOnly && <fieldset className="guided-fieldset">
       <legend>2026 Social Security-only estimate</legend>
-      <p className="guided-hint">If you uploaded a 2026 SSA-1099, use its displayed file name as that statement’s reference.</p>
+      {filingStatus === "mfj" && <p className="guided-hint">If you uploaded a 2026 SSA-1099, use its displayed file name as that statement’s reference.</p>}
       <label className="guided-field">
         <span className="guided-field-label">Period covered by your Social Security records</span>
         <select className="guided-input" value={coverage.scope ?? ""}
@@ -74,6 +132,8 @@ export function SectionSocialSecurity({ data, taxYear, filingStatus, hasPensionI
           value={coverage.noBenefits?.[owner]} onChange={answer => updateCoverage({ noBenefits: { ...coverage.noBenefits, [owner]: answer } })} />)}
       <BenefitFact label="Can you confirm Social Security was your household’s only income for this period, with the standard deduction and no other federal tax, credits or payments besides reported withholding?"
         value={coverage.onlySocialSecurityConfirmed} onChange={onlySocialSecurityConfirmed => updateCoverage({ onlySocialSecurityConfirmed })} />
+      {filingStatus === "single" && <SocialSecurityOnlyOriginal data={current} documents={workspaceDocuments}
+        cacheWorkspaceId={documentCacheWorkspaceId} taxpayerSsn={taxpayerSsn} onConfirm={original => updateCoverage({ original })} />}
     </fieldset>}
     <p className="guided-hint">Enter zero withholding only if your statement shows zero. Nonresident or foreign statements, other excess repayments, and unresolved IRA and benefit interactions stay saved for separate review.</p>
   </div></RetroShell>;

@@ -12,13 +12,13 @@ type Expected = {
   benefitsRepaid: string;
   netBenefits: string;
   federalWithheld: string;
-  medicarePremiums: string;
+  medicarePremiums?: string;
 };
 type Text = { str: string; width: number; height: number; transform: number[] };
 type Rect = [number, number, number, number];
 const hold = (): never => {
   throw new Error(
-    "Match the readable year, beneficiary, Boxes 3–6 and premiums on your original SSA-1099. Use the separately held original for a different layout.",
+    "Match the readable year, beneficiary, Boxes 3–6 and any requested premiums on your original SSA-1099. Use the separately held original for a different layout.",
   );
 };
 const words = (value: string) => value.trim().replace(/\s+/gu, " ").toUpperCase();
@@ -119,7 +119,7 @@ function expectedCells(items: Text[], expected: Expected) {
   ];
   for (const [rect, amount] of amounts) if (!matchesMoney(read(rect), amount)) hold();
   // A prior-year payment changes the benefits worksheet. Keep this original path
-  // bounded to a current-year statement and at most one stated Medicare premium.
+  // bounded to a current-year statement. Check a stated Medicare premium where requested.
   const description = items.filter(
     (i) => i.transform[4] < x2 && i.transform[5] < y3 - row && i.transform[5] > coord(8)[5],
   );
@@ -132,7 +132,7 @@ function expectedCells(items: Text[], expected: Expected) {
   )
     hold();
   const premiums = description.filter((i) => /medicare.*premium/iu.test(i.str));
-  if (premiums.length || !d(expected.medicarePremiums).isZero()) {
+  if (expected.medicarePremiums !== undefined && (premiums.length || !d(expected.medicarePremiums).isZero())) {
     if (premiums.length !== 1) hold();
     const label = premiums[0],
       baseline = label.transform[5];

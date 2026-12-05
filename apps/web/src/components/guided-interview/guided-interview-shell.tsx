@@ -1,7 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { hasConflictingProvisionalRetirementDocuments, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
-import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
+import { hasGuided2026SocialSecurityOnlyIncome, socialSecurityOnlyDocumentHold } from "@/lib/guided-2026-social-security-only-preview";
+import { useSocialSecurityOnlyOriginalVerified } from "@/lib/use-social-security-only-original";
 import {isSeparateStatePreview} from '@/lib/guided-interview-bridge';
 import {PASeparateReturnPreview} from '@/components/pa-separate-return-preview';
 import {PAMinimumRefundNotice} from '@/components/pa-minimum-refund-notice';
@@ -701,6 +702,9 @@ function SectionContent({
           filingStatus={state.segmentation.filingStatus}
           hasPensionIncome={state.segmentation.incomeTypes.length === 2 && state.segmentation.incomeTypes.includes("retirement")}
           socialSecurityOnly={hasGuided2026SocialSecurityOnlyIncome(state)}
+          workspaceDocuments={workspace.documents}
+          documentCacheWorkspaceId={documentCacheWorkspaceId ?? null}
+          taxpayerSsn={state.sectionData["personal-info"]?.ssn}
           onDataChange={(data: SocialSecurityData) =>
             onStateChange(updateSectionData(state, "income-social-security", data))
           }
@@ -1459,13 +1463,14 @@ export function GuidedInterviewShell({
   const jointDividendOriginalReady = useJointWageDividendOriginalReady(
     flowState.sectionData.review?.ordinary2026JointWageDividend, documentCacheWorkspaceId ?? null,
   );
-  const documentConflict = provisional && (provisional.jointWageDividend
-    ? !jointDividendOriginalReady || hasConflicting2026JointWageDividendDocuments(flowState, workspace.documents)
+  const socialSecurityOriginalVerified = useSocialSecurityOnlyOriginalVerified(flowState, documentCacheWorkspaceId ?? null);
+  const documentHold = provisional && (provisional.jointWageDividend
+    ? (!jointDividendOriginalReady || hasConflicting2026JointWageDividendDocuments(flowState, workspace.documents)) && provisionalJointDividendDocumentHold
     : provisional.socialSecurityOnly
-      ? hasConflictingSocialSecurityOnlyDocuments(flowState, workspace.documents)
-      : hasConflictingProvisionalRetirementDocuments(workspace.documents));
-  const { metrics: guidedPreview, blockedBy: guidedPreviewBlockedBy } = documentConflict
-    ? { metrics: null, blockedBy: provisional?.jointWageDividend ? provisionalJointDividendDocumentHold : provisionalRetirementDocumentHold }
+      ? socialSecurityOnlyDocumentHold(flowState, workspace.documents, socialSecurityOriginalVerified)
+      : hasConflictingProvisionalRetirementDocuments(workspace.documents) && provisionalRetirementDocumentHold);
+  const { metrics: guidedPreview, blockedBy: guidedPreviewBlockedBy } = documentHold
+    ? { metrics: null, blockedBy: documentHold }
     : preview;
   const renderAnalysis = flowState.phase === "segmentation" ? null : currentEvaluation.analysis;
   const currentSection = flowState.phase === "interview"

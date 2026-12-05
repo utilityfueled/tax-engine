@@ -38,3 +38,10 @@ lines:
       - "tests/apps/web/guided-2026-social-security-only-preview.test.ts::holds a joint estimate until both taxpayers are accounted for"
       - "tests/apps/web/guided-2026-social-security-only-preview.test.ts::requires new household coverage after a source or observation date changes"
     formula: "Save the covered period, date and all-income attestation with the actual sources. Reconfirm household coverage after a source, taxpayer, coverage date, or period changes. Hold a current or unresolved actual upload unless it is a uniquely associated current SSA-1099. Ignore known prior-year uploads and training fixtures. Display the exact source withholding and provisional filing-review reason in Guided and Advanced. Leave the 2026 filing and official output gates closed."
+  - line: "Original SSA-1099 for a single filer's 2026 estimate"
+    testRef: "tests/apps/web/guided-2026-social-security-only-preview.test.ts::requires the current confirmed SSA-1099 bytes in Guided and Advanced"
+    testRefs:
+      - "apps/web/tests/social-security-only-2026.spec.ts::confirms the uploaded 2026 SSA-1099 before showing the estimate after reopen and recovery"
+      - "tests/apps/web/guided-2026-social-security-only-preview.test.ts::clears 2026 coverage and proof after a tax-year round trip with a source edit"
+      - "tests/apps/web/guided-2026-social-security-only-preview.test.ts::excludes uploaded SSA proof from the PDF review projection while keeping saved facts"
+    formula: "A single filer may confirm the one uploaded current-year SSA-1099 against the legal beneficiary, Social Security number and exact entered Boxes 3 through 6. Save the selected document ID and verified digest with the local draft for encrypted recovery. Both Guided and Advanced hold an upload without this confirmation, and recheck the saved digest on reopen. Require new coverage and original confirmation after changing the return year. Omit the original proof from the PDF review request. Keep the manual estimate when the filer retains the original separately. The experimental estimate leaves filing and official output unavailable."

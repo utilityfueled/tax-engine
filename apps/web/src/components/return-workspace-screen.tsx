@@ -53,7 +53,8 @@ import { buildTaxInputFromGuidedData, mapFilingStatus } from "@/lib/guided-inter
 import { guidedFlowForReviewPdfRequest } from "@/lib/guided-federal-ordinary-paper-sources";
 import { createLocalWorkspaceDraftRead, reconcileWorkspaceGuidedState } from "@/lib/workspace-guided-state";
 import { hasConflictingProvisionalRetirementDocuments, hasGuided2026SeniorRetireeIncome, provisionalRetirementDocumentHold } from "@/lib/guided-2026-senior-retiree-preview";
-import { hasConflictingSocialSecurityOnlyDocuments, hasGuided2026SocialSecurityOnlyIncome } from "@/lib/guided-2026-social-security-only-preview";
+import { hasGuided2026SocialSecurityOnlyIncome, socialSecurityOnlyDocumentHold } from "@/lib/guided-2026-social-security-only-preview";
+import { useSocialSecurityOnlyOriginalVerified } from "@/lib/use-social-security-only-original";
 import { useJointWageDividendOriginalReady } from "@/lib/use-joint-wage-dividend-original";
 import { hasConflicting2026JointWageDividendDocuments, hasGuided2026JointWageDividendIncome, provisionalJointDividendDocumentHold } from "@/lib/guided-2026-joint-wage-dividend-preview";
 import { computeGuidedPreview } from "@/lib/guided-preview-compute";
@@ -494,6 +495,7 @@ export function ReturnWorkspaceScreen({
   const jointDividendOriginalReady = useJointWageDividendOriginalReady(
     nextGuidedFlowState?.sectionData.review?.ordinary2026JointWageDividend, documentCacheWorkspaceId,
   );
+  const socialSecurityOriginalVerified = useSocialSecurityOnlyOriginalVerified(nextGuidedFlowState, documentCacheWorkspaceId);
 
   const advancedGuidedReview = useMemo(() => {
     if (!workspace || !nextGuidedFlowState) return null;
@@ -516,9 +518,9 @@ export function ReturnWorkspaceScreen({
         if (!jointDividendOriginalReady || hasConflicting2026JointWageDividendDocuments(nextGuidedFlowState, workspace.documents)) {
           provisionalDocumentConflict = provisionalJointDividendDocumentHold;
         }
-      } else if (provisional && (provisional.socialSecurityOnly
-        ? hasConflictingSocialSecurityOnlyDocuments(nextGuidedFlowState, workspace.documents)
-        : hasConflictingProvisionalRetirementDocuments(workspace.documents))) {
+      } else if (provisional?.socialSecurityOnly) {
+        provisionalDocumentConflict = socialSecurityOnlyDocumentHold(nextGuidedFlowState, workspace.documents, socialSecurityOriginalVerified);
+      } else if (provisional && hasConflictingProvisionalRetirementDocuments(workspace.documents)) {
         provisionalDocumentConflict = provisionalRetirementDocumentHold;
       }
       if (guidedPreview && !provisionalDocumentConflict && (allowsGuidedFallback || guidedPreview.provisionalFederal)) fallbackPreview = {
@@ -549,7 +551,7 @@ export function ReturnWorkspaceScreen({
       };
     }
     return { state: nextGuidedFlowState, issues, fallbackPreview, provisionalDocumentConflict };
-  }, [jointDividendOriginalReady, nextGuidedFlowState, workspace]);
+  }, [jointDividendOriginalReady, nextGuidedFlowState, socialSecurityOriginalVerified, workspace]);
   const persistedGuidedFlowState = advancedGuidedReview?.state ?? null;
   const guidedFallbackPreview = advancedGuidedReview?.fallbackPreview ?? null;
   const guidedReviewIssues = advancedGuidedReview?.issues ?? [];
