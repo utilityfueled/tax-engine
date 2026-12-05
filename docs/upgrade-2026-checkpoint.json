@@ -19,6 +19,7 @@
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
         "passedManagedBrowserEvidence": "activeContinuation.dec05ReleaseCompanionRefresh.managedChromium",
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
+        "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis"
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
@@ -30,7 +31,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Obtain the strict native browser result from run 47505429857 and the final image SBOMs, scans and advisory dispositions. The exact local ARM64 Compose upgrade, restore and rollback already passed.",
+        "Obtain the strict native browser result from run 47505429857, native AMD64 SBOM and scan evidence, and complete the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan already passed. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -712,6 +713,24 @@
       "result": "Optimized stock self-host with a simulated March 2027 filing-season date. Fictional single worker entered a real uploaded W-2 and one 1099-DIV with $600 qualified and $1,000 ordinary dividends. The estimate showed $35,000 wages, $16,100 standard deduction, $19,900 taxable, $2,071 tax, $2,000 withholding and $71 due. Removing the dividend original held the reopened estimate while its confirmation and the original W-2 hashes stayed equal. Both public filing endpoints returned 404, no external requests or page errors occurred, and the standalone clone was removed after exit.",
       "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
       "open": "Final general instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec05Arm64ImageAdvisoryReview": {
+      "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+      "imageId": "sha256:9d759edbdf6aabfe0f0d66d47ef9b182fa65c2de94ad17c02653f599813dba27",
+      "platform": "linux/arm64",
+      "receipts": ".local/upgrade-evidence/dec05-final-arm64-scan.DsI3KFs4",
+      "sourceBindingSha256": "6bdf1a8c4e05bb6c4ab1f7d89c28730cddc8c3110c03c6663173b1c5c67ed39c",
+      "archiveVerificationSha256": "34cbcc4f7d65541f9db35b214ad4a760cae587efd5597addc0af6e7771fc44c3",
+      "scanSha256": "11b8f72f043d51705b25ff4021d629cdc3907505c9351e48a2ca49d125144482",
+      "worksheetSha256": "e192812c4ff4b406c447a188bcab48d6ec763b8344a16ea1c55c9af8190d5499",
+      "advisoryCheckSha256": "d87a8b37905b8aa74441407e0fd5c280493e82aeb7c11ec6d53819f19192b40e",
+      "sameDatabaseComparisonSha256": "32183060faabe887aa40f9a834f512650688dcb690c399529742b8fc2a9fda0b",
+      "advisoryDatabaseStatusSha256": "d52e9086dac87ed84a8d32c7e0d5686c697418512d44f420d2ced83d278ddbb7",
+      "critical": 0,
+      "high": 52,
+      "total": 173,
+      "missingReviews": 173,
+      "result": "Pinned Syft 1.57.1 and Grype 0.121.3 produced both SBOM formats and the exact local ARM64 scan. The stock source-binding verifier confirmed the image config and rootfs before and after scanning. Raw Podman export contained compatibility links and the first archive check rejected it. The retry serialized manifest, identical config and identical layers as a regular-file Docker archive, checking each uncompressed layer against the existing image. The unchanged repository verifier imported it into a new native Podman vfs store, matched the image and confirmed scratch cleanup. Using the same advisory database on the prior 84acc6480 SBOM and this image reduced 199 findings to 173 and 70 High findings to 52. All 26 removals were split evenly between libssl3t64 and openssl-provider-legacy. The advisory check remains closed pending dispositions for all 173 findings. The two owned guest stages, image tag and inactive database cache were removed. The VM-held source build context was retained."
     },
     "dec05LocalArm64Recovery": {
       "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",

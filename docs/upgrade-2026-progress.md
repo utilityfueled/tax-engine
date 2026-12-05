@@ -63,8 +63,15 @@ passed 31 Python checks. Statements reached 91.80%, branches 88.85%, functions
 dependency audit returned zero advisories across 457 dependencies. The rebuilt
 ARM64 self-host image at `ec708b0e3` passed its standard runtime smoke,
 including read-only operation, sign-in and all 60 templates, and reported both
-OpenSSL packages at the fixed Debian version. Final image inventories, scans
-and advisory dispositions remain open. [Debian advisory](https://security-tracker.debian.org/tracker/DSA-6682-1).
+OpenSSL packages at the fixed Debian version. [Debian advisory](https://security-tracker.debian.org/tracker/DSA-6682-1).
+
+The local native ARM64 build from `ec708b0e3` also passed immutable image
+binding and an independent archive import. Pinned Syft and Grype produced
+both SBOM formats and the scan. A same-database comparison with `84acc6480`
+reduced 199 findings to 173 and 70 High findings to 52. All 26 removed findings
+were split evenly between the two fixed OpenSSL packages. There were zero
+Critical findings. The exact-image advisory worksheet has 173 pending
+dispositions. Native AMD64 evidence remains open. [Image evidence](upgrade-2026-checkpoint.json).
 
 Managed Chromium on `c496dfe00` passed all nine batches with 676 active
 cases, five documented skips, zero failures and successful cleanup.
