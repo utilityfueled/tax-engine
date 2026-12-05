@@ -7,8 +7,10 @@ current review covers experimental estimates, saved drafts, review downloads
 and recovery. The final 2026 tax and earned income credit tables support the
 verified estimates. The IRS’s general Form 1040 and Form 8962 instruction PDFs
 still display 2025, Pennsylvania lists its 2025 PA-40 instructions, and Ohio
-lists its 2026 individual instructions as a draft. Independently review the
-applicable rules and expected amounts before qualifying annual review exports.
+lists its 2026 individual instructions as a draft. The December 4 readback
+checked 25 official URLs and inspected eight PDF covers. Independently review
+the applicable rules and expected amounts before qualifying annual review exports.
+[Source ledger](upgrade-2026-form-source-refresh.json) ·
 [IRS tables](https://www.irs.gov/publications/p1040) ·
 [Form 1040 instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf) ·
 [Form 8962 instructions](https://www.irs.gov/pub/irs-pdf/i8962.pdf) ·

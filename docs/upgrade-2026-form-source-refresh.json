@@ -120,6 +120,35 @@
     "evidenceSha256": "fbe77e92128352a0204cc9e6e6a2497fc783ee10b0e173cd36d2195d6c4caa8a",
     "scope": "The current final form URLs returned 2025 PDFs. Four private draft copies preserve native fields and original page streams and marks. Draft Form 8839 Part II and Schedule 3 line 6c were reopened and visually checked for full and partial use. Final form maps, Part I, the remaining parent transfer and filing qualification remain open."
   },
+  "december4StateAnnualReadback": {
+    "observedAt": "2026-12-04T19:15:24.742394-05:00",
+    "directReadback": {
+      "requests": 25,
+      "http200": 11,
+      "http404": 14,
+      "verifiedPdfCovers": 8,
+      "receipt": ".local/upgrade-evidence/dec04-state-final-source-refresh/receipt.json",
+      "receiptSha256": "bf9749d24bb899e2fe0dbaefb44a77c9369815a4440062f72ddfdf862676e25f"
+    },
+    "pennsylvania": {
+      "publishedAnnualControl": 2025,
+      "final2026AnnualReturnVerified": false,
+      "source": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax",
+      "observation": "The 2025 PA-40 and instructions still read as 2025. The tested 2026 annual URLs returned 404. The 2026 REV-413(I) is an estimated-payment worksheet."
+    },
+    "ohio": {
+      "publishedAnnualControl": 2025,
+      "final2026AnnualReturnVerified": false,
+      "source": "https://tax.ohio.gov/individual/resources/individualincome",
+      "observation": "The 2025 IT 1040, IT NRC, IT RC and instruction controls were PDFs. The 2026 booklet cover still says draft. The latest indexed agency alerts list draft releases, and the tested annual 2026 addresses returned 404."
+    },
+    "federalCoverChecks": {
+      "general1040InstructionsPublishedYear": 2025,
+      "form8962PublishedYear": 2025,
+      "form8962InstructionsPublishedYear": 2025
+    },
+    "effect": "Keep review downloads limited to qualified annual forms. The status applies to the checked publication surfaces and URLs."
+  },
   "latestStateMainReturnDiscovery": {
     "checkedOn": "2026-12-01 America/New_York",
     "pennsylvania": {
