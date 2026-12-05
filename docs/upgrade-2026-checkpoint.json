@@ -16,6 +16,7 @@
         "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
         "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
       },
+      "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "next": [
         "Verify strict native distribution browser results and finish supported Ohio and Pennsylvania estimate journeys with original statements and save/reopen receipts.",
         "Use final agency sources for applicable review downloads. Keep independent human tax and AI evaluation, runtime advisory disposition and any unverified hosted release checks open."
@@ -652,6 +653,15 @@
         "result": "The same protected Preview exported one encrypted backup and deleted the synthetic source return. A fresh browser on the same self-host build rejected a wrong password without creating a draft, then restored and reopened the original W-2 and separately attached pension Copy B. Both links and all nine amounts matched. Both filing blank routes stayed closed and the restored draft was deleted."
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
+    },
+    "dec05PaPartYearRecovery": {
+      "source": "5880ba6b39b6cb18200b16faddf28268856b0e62",
+      "receipt": ".local/upgrade-evidence/dec05-pa-part-year-recovery.mTVhMUaH/receipt.json",
+      "receiptSha256": "a45aece5e0aa48aba9414b48b8b627ee02269fb66acde307864aca5b732e1d05",
+      "backupSha256": "5be18efdc81d12790d06e2cbb6289d20090170b3a77038c372c2b380b00c4665",
+      "sourceAuthority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents",
+      "result": "Stock optimized self-host Chromium uploaded the original W-2, completed the guided part-year estimate, and restored one byte-identical W-2 into a fresh browser context from an encrypted backup. Both visits after restore showed $39,000 of Pennsylvania income, $1,197 of tax and withholding, and zero due or overpaid. The browser date was simulated after year end. A wrong password created no draft, editing confirmed sources held the estimate, and both filing routes returned 404. Zero outside requests or page errors. Both synthetic drafts and the owned build checkout were removed.",
+      "open": "Protected Preview has separate part-year save and reopen evidence. This recovery result is for self-hosting. The published PA-40 remains for 2025. Independent qualified review remains open."
     },
     "dec05OneChildEstimateSupport": {
       "stockEstimateEvidence": [

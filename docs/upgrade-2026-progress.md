@@ -117,6 +117,14 @@ worldwide Schedule SP income, $1,197 tax and withholding, and $0 due or
 overpaid. Editing a confirmed source withdrew the estimate. Both filing routes
 stayed closed. Pennsylvania still lists the 2025 PA-40. [Part-year sourcing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) · [Pennsylvania form listing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax)
 
+Exact `5880ba6b3` also restored the Pennsylvania part-year estimate from an
+encrypted backup in a fresh self-host browser. The one original W-2 matched
+byte for byte. Both visits after restore showed $39,000 in Pennsylvania wages,
+$1,197 in tax and withholding, and zero due or overpaid. A wrong password
+created no draft. Editing a confirmed source withdrew the estimate and both
+filing routes returned 404. The synthetic drafts and owned checkout were
+removed. [Receipt and hashes](upgrade-2026-checkpoint.json).
+
 A single full-year Ohio resident outside a taxing school district reopened
 the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
 optimized self-host run. The test prefilled fictional identity and unconfirmed
