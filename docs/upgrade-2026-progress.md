@@ -28228,3 +28228,20 @@ existing skips. The existing bounded subprocess inspection of the
 saved RRTA paper-review PDF timed out at both desktop and mobile
 viewport sizes.
 [Managed Linux browser run](https://github.com/utilityfueled/tax-engine/actions/runs/45263934728/job/138005716564).
+
+### December 5 exact experimental release checks
+
+Application revision `b0156acf1` passed 34,572 tests in each of the unit
+and coverage runs, with 107 existing skips across 2,551 test files.
+Branch coverage was 88.91% against the 85% gate. All three typechecks,
+lint, spec checks, both builds and the production dependency audit passed.
+
+The managed browser suite at `1ada75f76` passed 679 tests across nine
+windows, with five existing skips and verified cleanup. That revision
+changes the tuition test and its audit fingerprints. The test now supplies
+the Box 5 aid breakdown before it checks the separate original-PDF mismatch
+and recovery. The application and release assets match `b0156acf1`.
+
+The current release checklist records the exact source revisions and
+receipt hashes. Pinned previous-schema recovery, complete native browser
+qualification, AMD64 image evidence and advisory dispositions remain open.
