@@ -12,8 +12,9 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingCoverageSource": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.coverage",
+        "latestPassingCoverageSource": "ef2887988aff581bbc88a8d32eb877be4404e6fb",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05Form5695ReleaseChecks.coverage",
+        "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
@@ -37,7 +38,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the 0345bb9ad Docker run 47519503085 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -970,6 +971,32 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05Form5695ReleaseChecks": {
+      "source": "ef2887988aff581bbc88a8d32eb877be4404e6fb",
+      "applicationSource": "886fc1e8031e53ee57a1c6c4f5d9f1c92400d929",
+      "sourceDifference": "One generated inventory entry updates the Form 5695 authority from the draft URL to the final URL.",
+      "coverage": {
+        "passed": 34536,
+        "existingSkips": 101,
+        "branchesPercent": 88.85,
+        "branchThresholdPercent": 85,
+        "log": ".local/upgrade-evidence/dec05-form5695-release.z2j7qz5s/corrected-coverage.log",
+        "logSha256": "d08474fafa6ff3c0b3c75b20672457a9da5ca987209cb158991d24e31e10452b",
+        "summary": ".local/upgrade-evidence/dec05-form5695-release.z2j7qz5s/coverage-summary.json",
+        "summarySha256": "db4a31bd1091eda3abf13506dff3258ac8e724e3a606f3221eceb90e5490e818"
+      },
+      "initialCoverageHold": "The first PATH omitted /sbin and 25 of the 33 archive-diagnostics cases failed. Restoring the system utility directory passed those 33 cases in isolation and in the complete rerun.",
+      "inventory": ".local/upgrade-evidence/dec05-form5695-release.z2j7qz5s/inventory-corrected.log",
+      "inventorySha256": "ead193d5dba3c3d48757e9dacb7319d582962bae94208eb25201abf952c7acf1",
+      "stockSelfHost": {
+        "receipt": ".local/upgrade-evidence/dec05-form5695-release.z2j7qz5s/local-blank-gates.txt",
+        "receiptSha256": "faabd540930d1c2e0b5acdc837d1f624a0951a92d863fbd02c85897f04fa111c",
+        "result": "The optimized local app was healthy. Form 1040 and final and draft Form 5695 blank requests each returned an empty 404 with private, no-store."
+      },
+      "companions": "Standalone and web builds, lint, web and contract type checks, the exact corrected inventory check and the offline model catalog check passed.",
+      "github": { "ci": 47521760191, "web": 47521760133, "docker": 47521760152, "observed": "queued" },
+      "vercel": "The Git integration's production-targeted attempt was canceled. The connector listed no successful production deployment for the revision."
     },
     "dec05FinalForm5695": {
       "sourceRefresh": "docs/upgrade-2026-form-source-refresh.json#december5FinalForm5695Readback",

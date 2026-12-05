@@ -11,10 +11,15 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
-The latest December 5 revision passed 34,536 coverage tests and measured
+On `ef2887988`, the December 5 release passed 34,536 coverage tests and measured
 88.85% branch coverage against the 85% release threshold. The run recorded 101
-existing skips. The same revision passed all nine type, spec, build, lint and
-offline model checks. [Check receipts](upgrade-2026-checkpoint.json).
+existing skips. The first attempt omitted the system archive utilities from
+its PATH. The full rerun passed with the existing assertions and thresholds.
+The optimized web build passed. The stock app returned empty HTTP 404
+responses with private, no-store headers for Form 1040 and the final and
+draft Form 5695.
+[Check receipts](upgrade-2026-checkpoint.json),
+[Exact-revision CI](https://github.com/utilityfueled/tax-engine/actions/runs/47521760191).
 
 The December 5 local native ARM64 browser run completed all nine batches with
 674 passes, five expected hosted-only skips and two railroad-retirement PDF
