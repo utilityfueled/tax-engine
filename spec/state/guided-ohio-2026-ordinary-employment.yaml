@@ -74,20 +74,25 @@ lines:
       other entries. Preserve the regular part-year, nonresident and 2025 paths.
     testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::reconciles retained allocations after correcting a part-year declaration"
   - line: "completed-resident-wage-estimate"
-    description: "Review a completed single Ohio full-year resident wage estimate"
+    description: "Review a completed Ohio full-year resident wage estimate"
     formula: |
       In the ordinary 2026 Ohio employment section, make the existing completed
-      estimate available to a single full-year resident with one W-2 once the current wage,
-      domicile, non-taxing school district and actual Ohio account records
+      estimate available to a single full-year resident with one W-2, and to
+      a joint return without dependents when both spouses are full-year
+      Ohio residents and each has exactly one W-2. Require the current wage,
+      domicile, non-taxing school district and actual Ohio account records to
       qualify under the ordinary employee source and timing checks. Keep the
       existing post-year as-of and filing chronology, including the actual
       timely small-balance payment and exact receipt requirements. Recompute
       from current confirmed saved facts on reopening. Show the Ohio tax and
       withholding, estimated overpayment or the estimated return balance and
-      separate actual payment and outstanding balance. Keep the nonresident
+      separate actual payment and outstanding balance. Show the existing
+      joint filing credit from R.C. 5747.05(E) when it reduces tax. Keep the nonresident
       credit for the separate part-year and nonresident paths. Stale, incomplete
       or out-of-scope facts, the in-year mover estimate, federal calculation and
       filing qualification retain their existing gates.
     testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows and reopens a single full-year Ohio wage overpayment after the year ends"
     testRefs:
       - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows the full-year Ohio return balance separately from its recorded payment"
+      - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows and reopens a full-year Ohio joint wage estimate with both source owners"
+      - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::requires two full-year Ohio owners with separate W-2s for the joint estimate"

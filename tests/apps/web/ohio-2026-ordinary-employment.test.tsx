@@ -5,7 +5,7 @@ import { GuidedInterviewShell } from '@/components/guided-interview/guided-inter
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
 import { buildSectionRoute, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, validateSection } from '@/lib/guided-interview-flow';
-import { buildGuidedOhio2026OrdinaryEmployment } from '@/lib/guided-ohio-2026-ordinary-employment';
+import { buildGuidedOhio2026OrdinaryEmployment, supportsCompletedOhio2026WageEstimate } from '@/lib/guided-ohio-2026-ordinary-employment';
 import { confirmGuidedOhioPaymentFacts, emptyOhioPaymentDraft } from '@/lib/guided-ohio-payment-facts';
 import { confirmGuidedOhioResidencyFacts, emptyOhioResidencyOwner } from '@/lib/guided-ohio-residency-facts';
 import { confirmGuidedW2StateLocalSources } from '@/lib/guided-w2-state-local-facts';
@@ -331,6 +331,62 @@ it('reconciles both actual owners on an ordinary joint return', async () => {
   } finally {
     await dom.dispose();
   }
+});
+
+it('shows and reopens a full-year Ohio joint wage estimate with both source owners', async () => {
+  const { state, workspace, employments } = fixture('full_year_resident', true, '50000');
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  const dom = await open(workspace);
+  try {
+    await enter(dom, required(employments[0]));
+    await addEmployer(dom, required(employments[1]));
+    await dom.change('Ohio employer 2 owner', 'primary');
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(dom.container.querySelector(completedEstimateRegion)).toBeNull();
+
+    await dom.change('Ohio employer 2 owner', 'spouse');
+    await dom.click('Confirm ordinary Ohio employment originals');
+    await dom.click(completedEstimateButton);
+    const output = dom.container.querySelector(completedEstimateRegion)?.textContent;
+    // RC 5747.02 and 5747.05(E): tax $2,261, 5% joint credit $113, withholding $2,500.
+    expect(output).toContain('Ohio income tax before credits$2,261');
+    expect(output).toContain('Ohio joint filing credit$113');
+    expect(output).toContain('Estimated Ohio income tax$2,148');
+    expect(output).toContain('Ohio withholding$2,500');
+    expect(output).toContain('Estimated overpayment$352');
+    expect(output).toContain('The 2026 Ohio return requires final state forms.');
+  } finally {
+    await dom.dispose();
+  }
+
+  const current = saved(workspace);
+  expect(calculateOhio2026ReturnDraftFromSources(replay(current)).filingQualified).toBe(false);
+  expect(computeGuidedPreviewOutcome(current).metrics).toBeNull();
+  const reopened = await open(workspace);
+  try {
+    await reopened.click(completedEstimateButton);
+    expect(reopened.container.querySelector(completedEstimateRegion)?.textContent).toContain('Estimated overpayment$352');
+    await reopened.change('Ohio employer 2 reference', 'Edited spouse employer original');
+    expect(reopened.container.querySelector(completedEstimateRegion)).toBeNull();
+    expect(() => replay(saved(workspace))).toThrow('Explicitly confirm');
+  } finally {
+    await reopened.dispose();
+  }
+});
+
+it('requires two full-year Ohio owners with separate W-2s for the joint estimate', () => {
+  const { input: fixtureInput } = ohio2026OrdinaryFixture('full_year_resident', '50000', '50000', true);
+  const input = TaxYearInputSchema.parse(fixtureInput);
+  const owners = required(input.ohioResidency).owners;
+  const [primary, spouse] = owners;
+  expect(supportsCompletedOhio2026WageEstimate(input, owners)).toBe(true);
+  expect(supportsCompletedOhio2026WageEstimate(input, [required(primary)])).toBe(false);
+  expect(supportsCompletedOhio2026WageEstimate(input, [required(primary), {
+    ...required(spouse), status: 'part_year_resident',
+  }])).toBe(false);
+  expect(supportsCompletedOhio2026WageEstimate({
+    ...input, w2s: input.w2s.map(w2 => ({ ...w2, accountHolder: 'primary' })),
+  }, owners)).toBe(false);
 });
 
 it('holds retained balance-payment evidence through reconfirmation and reopening', async () => {

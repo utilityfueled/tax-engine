@@ -65,6 +65,7 @@ export function OhioCompletedWageEstimateDetails({ input, data }: { input: TaxYe
     {message && <p role="status">{message}</p>}
     {result && <><dl>
       <dt>Ohio income tax before credits</dt><dd>{formatGuidedCurrency(result.taxBeforeCredits)}</dd>
+      {result.jointFilingCredit.gt(0) && <><dt>Ohio joint filing credit</dt><dd>{formatGuidedCurrency(result.jointFilingCredit)}</dd></>}
       {!fullYearResident && <><dt>Ohio nonresident credit</dt><dd>{formatGuidedCurrency(result.nonresidentCredit)}</dd></>}
       <dt>Estimated Ohio income tax</dt><dd>{formatGuidedCurrency(result.incomeTax)}</dd>
       <dt>Ohio withholding</dt><dd>{formatGuidedCurrency(result.withholding)}</dd>

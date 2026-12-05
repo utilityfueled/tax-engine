@@ -63,6 +63,7 @@
     "stockJointWageDividendEvidence": "activeContinuation.dec04StockJointWageDividendActualIntake",
     "stockJointChildcareEvidence": "activeContinuation.dec04StockJointChildcareEstimate",
     "stockEmployeeChildcareEvidence": "activeContinuation.dec04StockEmployeeChildcareEstimate",
+    "stockOhioCompletedJointWagesEvidence": "activeContinuation.dec04OhioJointCompletedWageEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -541,6 +542,36 @@
     ]
   },
   "activeContinuation": {
+    "dec04OhioJointCompletedWageEstimate": {
+      "scope": "Ordinary 2026 full-year Ohio joint residents with no dependents, one W-2 per spouse and confirmed exemption from Ohio school district income tax. The current source confirmation and actual post-year observation are required.",
+      "selfHost": {
+        "archiveBase": "709d776704052014863f289ab61aaabafda67565",
+        "buildId": "YQrzyZI4ZJ4dSwPuIErbt",
+        "receipt": ".local/upgrade-evidence/dec04-oh-joint-completed-estimate/local.NSQTXtDn/receipt.json",
+        "receiptSha256": "7cce5a820d61bb478d5f151141cf57f073546af2529ad3d868affafa966c6528",
+        "prerequisitesSha256": "cd7ded15360b144eebefbc3bacf07190af4bbbf89ca7570ce9a81d2398351fdb",
+        "prerequisitesLoaded": "Fictional household, wages, residency and account fixture; both employer and payroll records entered in the browser.",
+        "currentDateHoldVerified": true,
+        "browserOnlySimulatedDate": "2027-03-02",
+        "fictionalAccountObservation": "2027-03-01",
+        "reopenedAndMatched": true,
+        "editedSpouseOriginalHeld": true,
+        "syntheticDraftDeleted": true
+      },
+      "decimalReceipt": {
+        "path": ".local/upgrade-evidence/dec04-oh-joint-completed-estimate/independent-expected.json",
+        "sha256": "bdfb32ed3cf517ff9825bb05ca54ad2f2670f0fad7b200ea4df9e8d71199c089"
+      },
+      "results": {
+        "taxBeforeCredits": "2261",
+        "jointFilingCredit": "113",
+        "ohioIncomeTax": "2148",
+        "withholding": "2500",
+        "estimatedOverpayment": "352"
+      },
+      "checks": "123 scoped tests, web types, lint, validation of all 11525 spec references, clean archive inventory and full browser source audit passed.",
+      "open": "Protected Preview rehearsal for the joint estimate, final annual state forms and independent tax review."
+    },
     "dec04StockEmployeeChildcareEstimate": {
       "scope": "Stock federal estimate for one head of household, one W-2 and one qualifying child with documented employer-reimbursed daycare. No seeded tax data.",
       "expectedDollarAmounts": {

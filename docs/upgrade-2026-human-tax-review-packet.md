@@ -128,6 +128,24 @@ and rehearsal receipt under `dec04StockJointChildcareEstimate`.
 [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) ·
 [2026 Schedule 8812](https://www.irs.gov/pub/irs-prior/f1040s8--2026.pdf).
 
+### Two full-year Ohio residents with separate wage originals
+
+Check the Ohio joint estimate for two spouses with $50,000 of qualifying
+wages each, $2,500 of combined Ohio withholding, no dependents or
+adjustments, and no Ohio school district income tax. Confirm two
+$1,900 exemptions, $96,200 of taxable nonbusiness income, $2,261 of
+Ohio tax before credits, and the $113 joint filing credit under R.C.
+5747.05(E). The result is $2,148 state tax and a $352 estimated
+overpayment. Verify how the final Ohio instructions apply the
+inflation adjustment suspension in enacted H.B. 96 and confirm
+the separate wage-source and completed-year account requirements.
+The [checkpoint](upgrade-2026-checkpoint.json) records the synthetic
+browser and Decimal receipts under `dec04OhioJointCompletedWageEstimate`.
+[Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02) ·
+[Ohio exemptions](https://codes.ohio.gov/ohio-revised-code/section-5747.025) ·
+[Ohio joint filing credit](https://codes.ohio.gov/ohio-revised-code/section-5747.05) ·
+[Enacted Ohio budget comparison](https://www.lsc.ohio.gov/assets/legislation/136/hb96/en0/files/hb96-tax-comparison-document-as-enacted-136th-general-assembly.pdf).
+
 ### Head of household with employer-reimbursed daycare
 
 Review the $1,200 W-2 Box 10 benefit and matching reimbursement for one

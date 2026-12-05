@@ -284,18 +284,31 @@ export function buildGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null
   return { taxInput, sources };
 }
 
-/** The completed estimate is only shown for supported single ordinary wage returns. */
-export function supportsCompletedOhio2026WageEstimate(input: TaxYearInput, residency: string | undefined) {
-  return input.taxpayer.taxYear === 2026 && input.taxpayer.filingStatus === 'single'
-    && (residency === 'part_year_resident' || residency === 'nonresident'
-      || (residency === 'full_year_resident' && input.w2s.length === 1));
+export function supportsCompletedOhio2026WageEstimate(
+  input: TaxYearInput,
+  owners: readonly Pick<OhioResidencyDraft['owners'][number], 'accountHolder' | 'status'>[] | undefined,
+) {
+  const { taxpayer, w2s } = input;
+  if (taxpayer.taxYear !== 2026) return false;
+
+  if (taxpayer.filingStatus === 'single') {
+    const residency = owners?.[0]?.status;
+    return residency === 'part_year_resident' || residency === 'nonresident'
+      || (residency === 'full_year_resident' && w2s.length === 1);
+  }
+
+  return taxpayer.filingStatus === 'married_filing_jointly' && !!taxpayer.spouse
+    && taxpayer.dependents.length === 0 && owners?.length === 2 && w2s.length === 2
+    && (['primary', 'spouse'] as const).every(holder =>
+      owners.some(owner => owner.accountHolder === holder && owner.status === 'full_year_resident')
+      && w2s.some(w2 => w2.accountHolder === holder));
 }
 
 export function reviewCompletedOhio2026WageEstimate(input: TaxYearInput | null, data: StateReturnData) {
   const { taxInput, sources, context } = replayEmployment(input, data);
   if (context.methodId !== 'oh-2026-ordinary-employee-draft-v1'
-    || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners[0]?.status)) {
-    throw new Error('Complete the supported single Ohio ordinary wage method.');
+    || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners)) {
+    throw new Error('Complete a supported Ohio ordinary wage method.');
   }
   return {
     ...calculateOhio2026ReturnDraft(taxInput, sources, context),

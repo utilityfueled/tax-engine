@@ -450,6 +450,34 @@ scenario.
 [26 U.S.C. § 129](https://uscode.house.gov/us/usc/119-120/t26/s129/) ·
 [2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf).
 
+## December 4 full-year Ohio joint wage estimate
+
+The guided Ohio employment section now displays the completed-year estimate
+for eligible joint full-year Ohio residents with no dependents and one
+W-2 per spouse. Current employer, residency, no-school-district-tax and
+Ohio account records still have to qualify through the existing ordinary
+method. The displayed breakdown includes the joint filing credit.
+
+A standalone Chromium rehearsal started from fictional household,
+W-2, residency and account prerequisites and entered both employers and
+their payroll records in the app. The actual December date held the
+estimate. With the browser clock set to March 2, 2027 and a fictional
+March 1 account observation, it reopened $2,261 tax before credits,
+a $113 joint credit, $2,148 state tax, $2,500 withholding and a
+$352 estimated overpayment. Editing the spouse employer original held
+the estimate again. The federal and Ohio filing-form requests returned
+404 and the disposable return was removed. This candidate has
+self-hosted evidence. Protected Preview and final annual qualification
+remain open for the joint estimate.
+
+All 123 focused tests, web types, lint, all 11,525 spec references,
+inventory in a clean source archive and the complete browser source
+audit passed. The browser request limits and case deadlines are
+unchanged.
+[Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02) ·
+[Ohio joint filing credit](https://codes.ohio.gov/ohio-revised-code/section-5747.05) ·
+[Enacted Ohio budget comparison](https://www.lsc.ohio.gov/assets/legislation/136/hb96/en0/files/hb96-tax-comparison-document-as-enacted-136th-general-assembly.pdf).
+
 ## December 4 combined experimental estimate checks
 
 `db1cf8758` updates Help and Support to describe the verified experimental
