@@ -569,6 +569,35 @@
     ]
   },
   "activeContinuation": {
+    "dec05PaOhNonresidentRecovery": {
+      "localSource": "84acc6480920cdfc8344740626110e8221b1f06a",
+      "pennsylvania": {
+        "authority": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents",
+        "localReceipt": ".local/upgrade-evidence/dec05-pa-nonresident-recovery.H6Ji0WD0/optimized-local.9Odv3r61/receipt.json",
+        "localReceiptSha256": "b0fef6bde66941cb810cfe8e97816c3e66390e6d830bbc1ea1cf12e595c330f3",
+        "localBackupSha256": "e68d3e8f22d1fbc63482bd0e5de83c1b79b61fa45d8ff66cfb43e014079a417a",
+        "hostedSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+        "hostedDeployment": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+        "hostedReceipt": ".local/upgrade-evidence/dec05-pa-nonresident-hosted-recovery.gvpbp924/hosted.xKBUR9iq/receipt.json",
+        "hostedReceiptSha256": "4021dc08ea098087e61376b840b43a8b707a8f48a3fd03897a4e140ba062ac5d",
+        "hostedBackupSha256": "a3bd8e53f1fcbf9f6d84e9475b54005ed766873f9650338c3837faced4c98ca5",
+        "result": "The New York resident recovered the same $9,000 of PA taxable income, $75,000 of worldwide income for Schedule SP, $276 tax and withholding, and zero balance."
+      },
+      "ohio": {
+        "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
+        "localReceipt": ".local/upgrade-evidence/dec05-oh-nonresident-recovery.JmpTggyz/receipt.json",
+        "localReceiptSha256": "9c027d1fbf5b3af0d5aa268a92e8c13b13394d541f6952e833ea6fa0bb111ca0",
+        "localBackupSha256": "db40be224ca06f3caf0b25852aa6e784cc438c939b685dfc0678de01b1308e7c",
+        "hostedSource": "f7466c967c16849de91019cc6911b62451018a77",
+        "hostedDeployment": "dpl_CNQ3aPEuUaN2v3DtxZWscBq3wtg4",
+        "hostedReceipt": ".local/upgrade-evidence/dec05-oh-nonresident-hosted-recovery.vrt4l1zn/hosted.cvwVNeJm/receipt.json",
+        "hostedReceiptSha256": "3a523d45f12cdf95452cbdbaedfe8b4ba62d3724f11761cc57e45243d082200a",
+        "hostedBackupSha256": "444725e6aad77aa0f72209154043d42e8ce29837734c1d571f2c85b112cc6b02",
+        "result": "The New York resident recovered the same $1,487 tax before credits, $1,190 nonresident credit, $297 tax, $350 withheld and $53 overpaid."
+      },
+      "result": "Both stock distributions restored the two fictional nonresident returns into fresh browsers with the original W-2 bytes and identical amounts after another reopen. Wrong passwords created no drafts. Filing routes stayed closed and hosted restores made no server writes. Owned drafts were removed, hosted sessions signed out and owned build caches were removed. The Ohio hosted first attempt stopped before app sign-in because of a harness receipt path.",
+      "open": "Final state 2026 annual forms and independent qualified review remain open. Official filing is deferred."
+    },
     "dec05StockCashGift": {
       "sourceAuthority": "https://www.irs.gov/taxtopics/tc506",
       "taxTable": "https://www.irs.gov/publications/p1040",

@@ -168,6 +168,15 @@ wrong password was rejected. The restore stayed on the device with zero
 hosted writes. All three filing routes stayed closed, the synthetic drafts
 were removed and the account signed out. [Rehearsal receipt](upgrade-2026-checkpoint.json).
 
+Two single New York residents with one two-state W-2 also restored their
+2026 wage drafts on optimized self-host and protected Preview. The
+Pennsylvania worker reopened $9,000 in PA taxable wages, $276 tax and
+withholding, and zero balance. The Ohio worker reopened $297 tax, $350
+withheld and $53 overpaid. All four fresh browser restores reopened the
+original W-2 bytes. Wrong passwords created no drafts, the filing routes
+stayed closed and the hosted restores issued zero server writes.
+[PA nonresident rules](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/nonresidents-and-part-year-residents) · [Ohio nonresident credit](https://codes.ohio.gov/ohio-revised-code/section-5747.05) · [Recovery receipts](upgrade-2026-checkpoint.json).
+
 A single full-year Ohio resident outside a taxing school district reopened
 the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
 optimized self-host run. The test prefilled fictional identity and unconfirmed

@@ -15,11 +15,11 @@ Automatic production builds from `main` are disabled.
   acknowledgment held the estimate. A separate worker with an HSA reopened
   a $97 overpayment after encrypted recovery on protected Preview.
   [Federal journey receipts](upgrade-2026-checkpoint.json).
-- Pennsylvania and Ohio part-year workers have reopened their 2026 wage
+- Pennsylvania and Ohio part-year and nonresident workers have reopened 2026 wage
   estimates on both distributions. Protected Preview and optimized self-host
-  each verified encrypted recovery with the original W-2. The Pennsylvania
-  case reopened with a zero balance and the Ohio case reopened with $60
-  overpaid. The filing download routes stayed closed.
+  each verified encrypted recovery with the original W-2. Both Pennsylvania
+  cases reopened with a zero balance. Ohio's part-year and nonresident cases
+  reopened with $60 and $53 overpaid. The filing routes stayed closed.
   [Recovery receipts](upgrade-2026-checkpoint.json).
 - Unit and coverage both passed 34,508 tests with 101 documented skips on
   `8f063426e`, with 88.85% branch coverage against the 85% gate. The Help FAQ
