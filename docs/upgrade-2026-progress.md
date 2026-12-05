@@ -11,6 +11,15 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+The December 5 local native ARM64 browser run completed all nine batches with
+674 passes, five expected hosted-only skips and two railroad-retirement PDF
+failures. The Ohio school-district batch passed with two workers and the
+original deadlines. Python isolated mode ignored the local setup's dependency
+path. Installing the checksum-verified library inside the isolated interpreter's
+environment let both railroad-retirement cases pass with their original
+assertions. The corrected complete run and the GitHub ARM64 job are pending.
+[Browser receipts](upgrade-2026-checkpoint.json).
+
 On December 5, the stock self-host and protected hosted Preview uploaded and
 confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The
 2026 estimate reopened with $19,900 taxable income, $2,071 tax, $2,000
