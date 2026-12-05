@@ -127,6 +127,8 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain("domestic bank interest, unemployment, Social Security, a cash side business");
       expect(html).toContain("mortgage interest and property tax, HSA contributions, or qualified overtime");
       expect(html).toContain("Some couples with two W-2s can include the American Opportunity Tax Credit.");
+      expect(html).toContain("Some joint filers with two W-2s and one qualifying child can include the child and dependent care credit");
+      expect(html).toContain("when they received no employer care benefits.");
     }
     expect(renderToStaticMarkup(<SupportPage />))
       .toContain("An eligible single full-year Pennsylvania resident with one Ohio W-2 can estimate an Ohio refund for tax withheld in error");

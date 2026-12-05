@@ -420,6 +420,14 @@ and both original PDF digests matched after reopening. The local run
 verified removal of the synthetic draft and 404s from the four
 filing-form routes. The example and the separate Decimal calculation
 are available for qualified human review.
+
+The same empty interview on protected Preview `d270eacd2` reopened
+at $143 due with both original W-2 digests and the care credit intact.
+The browser verified the redacted hosted workspace, the anonymous
+Preview gate and 404s from the four filing-form routes before and
+after the interview. It removed the disposable draft and signed out.
+The rehearsed childcare scenario is listed in Help and Support. All
+11 focused support tests and lint for both changed source files passed.
 [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-124/t26/s21/) ·
 [2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) ·
 [Review case](upgrade-2026-human-tax-review-packet.md#two-working-spouses-and-one-qualifying-child-with-paid-daycare).

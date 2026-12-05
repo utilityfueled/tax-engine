@@ -573,6 +573,18 @@
         "settlementBeforeAndAfterReopen": true,
         "syntheticDraftDeleted": true
       },
+      "protectedPreview": {
+        "applicationCommit": "d270eacd2ebc2794f04bf0fa5f28b21722edd0a0",
+        "deploymentId": "dpl_5wJtBTg5X8c7JbYzYHf83XzTp9UG",
+        "receipt": ".local/upgrade-evidence/dec04-stock-dependent-care/hosted.MZAzbuKu/receipt.json",
+        "sha256": "28b3811627b56c1f0563ad428983aaa8f1cd6992b0d5059ad225e6f44c6fea3d",
+        "emptyProtectedDraft": true,
+        "bothOriginalsVerifiedOnReopen": true,
+        "redactedWorkspaceShell": true,
+        "anonymousBlocked": true,
+        "filingRoutesClosedBeforeAndAfter": true,
+        "syntheticDraftDeletedAndSignedOut": true
+      },
       "independentTaxReview": "Pending qualified human review, including assessment against final 2026 Form 2441 instructions."
     },
     "dec04ExactNativeArm64": {
