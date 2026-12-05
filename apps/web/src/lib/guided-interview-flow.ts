@@ -3381,11 +3381,18 @@ export function updateSectionData(
   const nextOhioResidency = incomingStateReturn?.ohioResidency;
   const ohioResidencyChanged = incomingStateReturn && ohioDraftSourceValuesChanged(previousOhioResidency, nextOhioResidency);
   const ohioPaymentsChanged = incomingStateReturn && ohioDraftSourceValuesChanged(ohioStateReturn?.ohioPayments, incomingStateReturn.ohioPayments);
-  const ohioSchoolDistrictChanged = incomingStateReturn && ohioDraftSourceValuesChanged(ohioStateReturn?.ohioSchoolDistrict, incomingStateReturn.ohioSchoolDistrict);
+  const currentOhioSchoolDistrict = incomingStateReturn?.ohioSchoolDistrict;
+  const currentOhioBusiness = nextOhioResidency?.businessSources;
+  const currentOhioResidentCredit = nextOhioResidency?.residentCreditSources;
+  const currentOhioHeader = incomingStateReturn?.ohioReturnHeaderSources;
+  // Spec: state/oh-sd-100-guided.yaml#pending-edit-comparison.
+  const needsOhioSchoolComparison = currentOhioSchoolDistrict?.sourceFactsConfirmed !== null
+    || currentOhioHeader || incomingStateReturn?.ohioReciprocalWages || currentOhioBusiness || currentOhioResidentCredit;
+  const ohioSchoolDistrictChanged = incomingStateReturn && needsOhioSchoolComparison
+    && ohioDraftSourceValuesChanged(ohioStateReturn?.ohioSchoolDistrict, currentOhioSchoolDistrict);
   const ohioReciprocalChanged = incomingStateReturn && ohioDraftSourceValuesChanged(
     ohioStateReturn?.ohioReciprocalWages, incomingStateReturn.ohioReciprocalWages, ohioReciprocalActualSourceValues,
   );
-  const currentOhioBusiness = nextOhioResidency?.businessSources;
   const ohioBusinessDependenciesChanged = currentOhioBusiness && (
     ohioDraftSourceValuesChanged(previousOhioResidency, nextOhioResidency, value =>
       ohioActualSourceValues(value ? { ...value, businessSources: undefined } : undefined),
@@ -3395,7 +3402,6 @@ export function updateSectionData(
     previousOhioResidency?.businessSources, currentOhioBusiness, ohioBusinessActualValues,
   );
   const invalidateBusiness = Boolean(currentOhioBusiness && (ohioBusinessChanged || ohioBusinessDependenciesChanged));
-  const currentOhioResidentCredit = nextOhioResidency?.residentCreditSources;
   const residentCreditDependenciesChanged = currentOhioResidentCredit && (
     ohioDraftSourceValuesChanged(previousOhioResidency, nextOhioResidency, value =>
       ohioActualSourceValues(value ? { ...value, residentCreditSources: undefined } : undefined),
@@ -3405,7 +3411,6 @@ export function updateSectionData(
     previousOhioResidency?.residentCreditSources, currentOhioResidentCredit, ohioResidentCreditActualValues,
   );
   const invalidateResidentCredit = Boolean(currentOhioResidentCredit && (residentCreditChanged || residentCreditDependenciesChanged));
-  const currentOhioHeader=incomingStateReturn?.ohioReturnHeaderSources;
   const ohioHeaderChanged = incomingStateReturn && ohioDraftSourceValuesChanged(
     ohioStateReturn?.ohioReturnHeaderSources, currentOhioHeader, ohioHeaderActualSourceValues,
   );

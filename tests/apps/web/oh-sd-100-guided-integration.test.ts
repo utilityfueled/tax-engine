@@ -39,6 +39,30 @@ it.each(editKinds)('SD native flow invalidates district confirmation for actual 
 it.each(['withholding','estimates','election']as const)('SD native preview retains separate district tax payment and refund %s',mode=>{const f=guidedSchoolDistrictFixture(mode),before=structuredClone(f.state),preview=required(computeGuidedPreview(f.state)),state=required(preview.state),district=Reflect.get(state,'schoolDistrict');expect(district).toMatchObject({districtCode:'0302',districtName:'Hillsdale LSD',taxYear:2025,taxType:'earned_income',earnedIncome:'80000',tax:'1000',withholding:mode==='estimates'?'600':'1100',estimatedPayments:mode==='estimates'?'400':'0',priorCredit:'0',totalPayments:mode==='estimates'?'1000':'1100',overpayment:mode==='estimates'?'0':'100',outgoingCarryforward:mode==='election'?'25':'0',refund:mode==='estimates'?'0':mode==='election'?'75':'100',amountOwed:'0'});expect(state.stateWithholding).toBe('3000');const publicText=JSON.stringify(district);for(const secret of [f.original.taxpayer.primary.ssn,f.original.taxpayer.address.street,f.facts.sourceReference,f.facts.payments.account.sourceReference])expect(publicText).not.toContain(secret);expect(f.state).toEqual(before);});
 it('SD native missing district preview preserves federal without completed Ohio',()=>{const f=guidedSchoolDistrictFixture();attachSchoolDraft(f.data,undefined);const preview=required(computeGuidedPreview(f.state));expect(preview.totalIncome).toBe('80000');expect(preview.state).toBeNull();});
 it('SD native no-op and confirmation-only transition retain confirmed records',()=>{const f=guidedSchoolDistrictFixture(),same=updateSectionData(f.state,'state-return',structuredClone(f.data));expect(readSchoolDraft(required(same.sectionData['state-return'])).sourceFactsConfirmed).toBe(true);const unconfirmed=structuredClone(f.state),data=required(unconfirmed.sectionData['state-return']);readSchoolDraft(data).sourceFactsConfirmed=null;const next=updateSectionData(unconfirmed,'state-return',structuredClone(f.data));expect(readSchoolDraft(required(next.sectionData['state-return'])).sourceFactsConfirmed).toBe(true);});
+it('SD native avoids repeating the source comparison for a pending district edit', () => {
+  const fixture = guidedSchoolDistrictFixture();
+  const previous = required(fixture.state.sectionData['state-return']);
+  const data = structuredClone(previous);
+  const draft = readSchoolDraft(data);
+  draft.sourceFactsConfirmed = null;
+  draft.sourceReference = 'Edited actual district reference';
+
+  const previousDraft = readSchoolDraft(previous);
+  const originalReference = previousDraft.sourceReference;
+  let previousReads = 0;
+  Object.defineProperty(previousDraft, 'sourceReference', {
+    enumerable: true,
+    get: () => {
+      previousReads += 1;
+      return originalReference;
+    },
+  });
+
+  const next = updateSectionData(fixture.state, 'state-return', data);
+  // The whole-section comparison still reads the field once.
+  expect(previousReads).toBe(1);
+  expect(next.sectionData['state-return']).toEqual(data);
+});
 it('SD native JSON saved source replay never refreshes retained originals',()=>{const f=guidedSchoolDistrictFixture(),saved=JSON.parse(JSON.stringify(f.state)),before=structuredClone(saved);expect(buildGuidedStateOriginals(f.original,saved).ohioSchoolDistrict).toEqual(f.facts);expect(saved).toEqual(before);});
 
 // Separately authored fictional filed original and current credited-account proof.
