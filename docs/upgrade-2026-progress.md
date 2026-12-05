@@ -11,6 +11,47 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 reopened wage-and-pension and Ohio job-change estimates
+
+On optimized self-host revision `10dd2c4b0`, a single worker with a W-2 and
+taxable employer pension reopened at $23 due. Before the fix, removing only
+the stored W-2 left the figures visible. The corrected build held the
+estimate while the pension PDF and the saved confirmation remained intact.
+Focused tests also checked a same-size replacement W-2 and loss of the
+pension original. The fictional return was deleted after the browser run.
+Follow-up `f6591e112` withdraws confirmation as soon as the taxpayer selects
+a replacement pension PDF. The optimized browser verified the in-progress
+hold, explicit confirmation of the replacement, and the same $23 due after
+reopening. Removing the W-2 afterward still held the estimate.
+The same scenario passed on the exact protected Preview. It verified
+sign-in, redacted hosted metadata, the replacement and both original
+digests, and sign-out after deleting the synthetic workspace. Three earlier
+attempts stopped on test-driver errors. Each signed out and removed its
+test workspace. All four used the same protected build.
+
+Revision `19f518407` lets an eligible full-year Ohio resident who changed
+employers review and reopen the completed ordinary wage estimate. The guided
+regression and optimized browser reopened an estimate with $937 tax, $950
+withholding and $13 overpaid. Changing the second W-2's Box 17 withdrew
+confirmation and held the estimate after another reopen. Chromium used a
+simulated post-year date. Both uploaded fixture PDFs survived byte for byte.
+The browser used prefilled W-2 records because those PDFs were unclassified.
+The user confirmed both records and entered both payroll originals in the UI.
+The annual-return download still awaits Ohio's final form.
+
+The corresponding Pennsylvania scenario already works in the guided review.
+The focused probe reopened at $19 due on $57,420 taxable income from two
+jobs. Changing the second W-2 Box 17 held the estimate until reconfirmation.
+The separate four-period payment method retains its narrower eligibility.
+
+The first two changes passed 108 focused tests, web and contract typechecking,
+the engine build, spec validation and inventory checks. Lint reported zero
+errors and 17 existing warnings. Full coverage on `10dd2c4b0` passed 34,588
+tests, with 112 existing skips and 88.90% branch coverage against the 85%
+gate. The replacement fix passed 35 focused tests and built as an optimized
+self-host application. The commits were pushed after verifying the
+production-build guard.
+
 ### December 5 AI credit admission after a lost database reply
 
 Hosted AI now reserves credit and registers the attempt in the same
