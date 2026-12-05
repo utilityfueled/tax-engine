@@ -1,4 +1,19 @@
 {
+  "december5Form8949SourceReadback": {
+    "observedAt": "2026-12-05T10:33:23.508427+00:00",
+    "receipt": ".local/upgrade-evidence/dec05-8949-readback.6HZ7jcZO/readback.json",
+    "receiptSha256": "ecd8a59ae2e8ef91d3d20e9cccc3b1a72a22d4b747c24724d843dafcc40ec199",
+    "printed2025AtCurrentEndpoints": [
+      "https://www.irs.gov/pub/irs-pdf/f8949.pdf",
+      "https://www.irs.gov/pub/irs-pdf/i8949.pdf"
+    ],
+    "yearSpecificEndpointsReturning404": [
+      "https://www.irs.gov/pub/irs-prior/f8949--2026.pdf",
+      "https://www.irs.gov/pub/irs-prior/i8949--2026.pdf"
+    ],
+    "printed2026BrokerInstructions": "https://www.irs.gov/pub/irs-prior/i1099b--2026.pdf",
+    "qualification": "The verified broker instructions support review of the uploaded source. The form and instructions for 2026 Form 8949 remain unverified at the checked IRS endpoints. Official filing is deferred."
+  },
   "december5BusinessAndInvestmentReadback": {
     "observedOn": "2026-12-05 America/New_York",
     "receipt": ".local/upgrade-evidence/dec05-business-investment-sources.hj2rb6xD/readback.json",
