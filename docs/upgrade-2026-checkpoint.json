@@ -558,6 +558,26 @@
         "editedSpouseOriginalHeld": true,
         "syntheticDraftDeleted": true
       },
+      "hosted": {
+        "source": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+        "archiveSha256": "be69ba8a344f57c998442406a944dbcbcc5e58d4365fad55d9234f4a181743d2",
+        "preview": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+        "receipt": ".local/upgrade-evidence/dec04-oh-joint-completed-estimate/hosted.9BDtK7rV/receipt.json",
+        "receiptSha256": "2a651c07f038446c715ebef39827683032b20bf31102683dc5c3483bdfd78ebf",
+        "targetSha256": "da701e73ca10f0aa68198eca8ab454c69d556de7a0eae7a929d52be43835f8e0",
+        "anonymousGateSha256": "de21fd678ae9f15407aae06c00079a8645a438ffd0b2fda18cd34c8fe6442d18",
+        "prerequisitesLoaded": "The same fictional household, W-2, residency and account prerequisites were loaded into the private browser draft. Both employer and payroll records were entered in the browser.",
+        "actualDateHoldVerified": true,
+        "browserOnlySimulatedDate": "2027-03-02",
+        "fictionalAccountObservation": "2027-03-01",
+        "reopenedAndMatched": true,
+        "hostedShellRedacted": true,
+        "browserOnlyDraft": true,
+        "editedSpouseOriginalHeld": true,
+        "federalAndOhioFilingDownloadStatuses": [404, 404],
+        "syntheticDraftDeleted": true,
+        "signedOut": true
+      },
       "decimalReceipt": {
         "path": ".local/upgrade-evidence/dec04-oh-joint-completed-estimate/independent-expected.json",
         "sha256": "bdfb32ed3cf517ff9825bb05ca54ad2f2670f0fad7b200ea4df9e8d71199c089"
@@ -570,7 +590,7 @@
         "estimatedOverpayment": "352"
       },
       "checks": "123 scoped tests, web types, lint, validation of all 11525 spec references, clean archive inventory and full browser source audit passed.",
-      "open": "Protected Preview rehearsal for the joint estimate, final annual state forms and independent tax review."
+      "open": "Final annual state forms and independent tax review. The browser rehearsal simulated post-year records and cannot verify a real 2027 account observation."
     },
     "dec04StockEmployeeChildcareEstimate": {
       "scope": "Stock federal estimate for one head of household, one W-2 and one qualifying child with documented employer-reimbursed daycare. No seeded tax data.",

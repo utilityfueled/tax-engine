@@ -18,8 +18,9 @@ Preview rehearsals use synthetic returns. Automatic production builds from
 - The selected Pennsylvania and Ohio full-year, part-year and nonresident
   wage drafts reopened. A Pennsylvania resident's Ohio reciprocal estimate
   also reopened with $1,000 in erroneous withholding. An Ohio couple
-  with one W-2 each and no dependents can now review a completed-year
-  joint estimate on self-hosted. Final annual state packets and
+  with one W-2 each and no dependents can now reopen a completed-year
+  joint estimate on self-hosted and protected Preview. Both rehearsals
+  used simulated post-year records. Final annual state packets and
   independent tax review remain open.
 - The December 4 candidate passed all 11 required local checks, including
   34,501 unit tests, 88.85% branch coverage and 676 active Chromium cases.

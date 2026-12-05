@@ -466,9 +466,18 @@ March 1 account observation, it reopened $2,261 tax before credits,
 a $113 joint credit, $2,148 state tax, $2,500 withholding and a
 $352 estimated overpayment. Editing the spouse employer original held
 the estimate again. The federal and Ohio filing-form requests returned
-404 and the disposable return was removed. This candidate has
-self-hosted evidence. Protected Preview and final annual qualification
-remain open for the joint estimate.
+404 and the disposable return was removed.
+
+Protected Preview of `83a3f4e50` reopened the same estimate using the
+synthetic prerequisites in a private browser draft. An anonymous account
+request reached Vercel Authentication before sign-in. Both employers
+and their payroll records were entered in the signed-in app. The actual
+date held the estimate, and the simulated March date produced the same
+$113 credit and $352 overpayment before and after reopening. The hosted
+workspace shell stayed redacted. Editing the spouse employer record
+held the estimate again. Federal and Ohio filing downloads returned
+404, and the rehearsal removed the synthetic draft and signed out.
+Final annual sources and independent tax review remain open.
 
 All 123 focused tests, web types, lint, all 11,525 spec references,
 inventory in a clean source archive and the complete browser source
