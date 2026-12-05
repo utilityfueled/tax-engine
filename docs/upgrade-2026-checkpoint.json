@@ -40,7 +40,7 @@
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "next": [
         "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
-        "Run the combined W-2, bank interest and dividend upload and reopen case on the current protected hosted candidate. Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
+        "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
     "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
@@ -1001,7 +1001,19 @@
         "log": ".local/upgrade-evidence/dec05-combined-investment-originals.GMYTD7NC/coverage.log",
         "logSha256": "682fd74c8b61e843c067fc55a3f59978ce9da6c7051fdb448437723bea4fadce"
       },
-      "remaining": "Run the uploaded combined return on a current protected hosted candidate. Independent human tax review remains open."
+      "hosted": {
+        "source": "136ae788ae5a19e30353370f556b34e4895154bf",
+        "deployment": "dpl_5p2JLS4Z6ZxwsXqxutCCPziah39C",
+        "result": "One protected Preview Chromium case passed in 17.4 seconds. It used an ordinary signed-in synthetic account, uploaded and confirmed both fictional statements, reopened still bound to the two original files, and showed $2,353 federal tax, $2,000 withholding and $353 due. Preliminary interview answers were seeded. The 2026 filing copy was unavailable. The synthetic return was removed, and a subsequent session request confirmed sign-out.",
+        "binding": "The source was a tracked-only archive with SHA-256 6843a6ea61d444e853b209af35a7b9a3defbe9af12d0022066d89a0d90dc56ad. The deployment was READY and STAGED with no alias. An anonymous account request returned 302 to Vercel Authentication.",
+        "verificationNotes": "Initial attempts exposed a Playwright fixture revision mismatch and an in-flight teardown request. The successful run used the same protected deployment with the validated quoted workspace revision from its JSON response and closed request handlers before sign-out.",
+        "receiptDirectory": ".local/upgrade-evidence/dec05-combined-investments-protected.gtd9196y",
+        "targetSha256": "4e9617131bbbcc433b3342b3033b27461a1240e0ee24da2b6168ff820ef33ea5",
+        "anonymousSha256": "c87e17b1ea361c2800374ccccb90ff7ba20dc02ea7c47ac33dfda14195d0537a",
+        "lifecycleSha256": "c565489d49e36c279b4b0e86866288149f902431bb3104b69d02f60a052cdf7b",
+        "journeySha256": "462964531fcd134b5839ad65e453582934f5bb01b581c753196a118f560d6b76"
+      },
+      "remaining": "Independent human tax review remains open."
     },
     "dec05SignedSubscriptionRetry": {
       "applicationSource": "d9d1face7d1552eb476a807faa5ad292e6e2f22f",
