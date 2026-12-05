@@ -591,6 +591,21 @@
       },
       "open": "Independent tax review and final general 2026 Form 1040 instructions. Official filing is deferred."
     },
+    "dec04StockWagePensionEstimate": {
+      "scope": "Single 2026 filer with one W-2, one fully taxable periodic Code 7 employer pension, the standard deduction and no other income. Both fictional originals were uploaded and confirmed.",
+      "selfHostSource": "61474aaadb7605996715a64ad94f5cce2bd6fa05",
+      "selfHostBuildId": "qyX7xOSUM_2uvdaG2jNaz",
+      "selfHostReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension/optimized-local.UnCJWM9e/receipt.json",
+      "selfHostReceiptSha256": "e7883517ffc41226640b0ceed8f3387b5b07e1b94ffb5e88b31ef613a1d972d1",
+      "hostedSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+      "hostedPreview": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension/hosted.AEGj8S6r/receipt.json",
+      "hostedReceiptSha256": "36ed788843c354895d22932676529953fd2af198f030599e0abf5a624507b037",
+      "decimalReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension/independent-table-expected.json",
+      "decimalReceiptSha256": "a7ede2a58b0b0efb2afc8edfba1c337b378166a518db4fcd712f73a15233fe7d",
+      "result": "The two stock estimates reopened identical amounts and both original files. The hosted workspace stayed redacted. Both filing blank routes returned 404. The two synthetic returns were deleted and the hosted test account signed out. The initial self-host driver stopped on a private rehearsal label and its isolated browser was closed before the stock run.",
+      "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
+    },
     "dec04OhioResidentCreditFieldEdits": {
       "scope": "Virginia resident-credit field edits copy the edited branch and clear its confirmation while retaining unrelated original records.",
       "sourceBase": "b67fd4a552d01148ef6abc1e5c74da5c95339de9",

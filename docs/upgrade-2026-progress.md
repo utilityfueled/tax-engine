@@ -246,6 +246,18 @@ due. A wrong password left the browser without a draft. The filing
 download stayed closed, both synthetic returns were removed, and the
 hosted test account signed out.
 
+## December 4 single W-2 and employer pension
+
+A single filer uploaded and confirmed a W-2 and a fully taxable periodic
+employer pension Copy B. The stock estimates on optimized self-host and
+protected Preview reopened $35,000 wages, $10,000 pension, $28,900 taxable
+income, $3,223 tax, $3,200 withholding and $23 due. Both original files
+matched their upload hashes and remained attached to the correct sources.
+The hosted workspace response stayed redacted. Both federal filing blank
+routes stayed closed. The synthetic returns were deleted and the hosted
+test account signed out.
+[2026 IRS tax table, page 5](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=5).
+
 ## December 4 single W-2 and cash side business
 
 On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the

@@ -12,7 +12,8 @@ Preview rehearsals use synthetic returns. Automatic production builds from
   on hosted and self-hosted rehearsals. Recent stock checks also reopened
   the side business, joint education, HSA, Social Security, unemployment,
   homeowner, overtime, domestic bank interest and joint qualified
-  dividend estimates.
+  dividend estimates. A single filer with a W-2 and a fully taxable
+  employer pension also reopened the estimate and both original documents.
   A married couple with two W-2s and paid daycare and a head of household
   with employer-reimbursed daycare reopened their childcare estimates on
   protected Preview and self-hosted.

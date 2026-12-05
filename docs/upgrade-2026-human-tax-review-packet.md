@@ -46,6 +46,18 @@ flag any review that depends on a newer annual instruction.
 [Schedule A instructions](https://www.irs.gov/instructions/i1040sca),
 [2026 Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf).
 
+### Single worker with wages and a fully taxable employer pension
+
+The single filer has $35,000 W-2 wages, $2,200 W-2 withholding and a
+$10,000 periodic Code 7 employer pension with $1,000 withheld. Review the
+recipient and payer records, the absence of after-tax basis and the
+separate withholding entries. The $16,100 standard deduction produces
+$28,900 taxable income, $3,223 tax, $3,200 withholding and $23 due. Both
+distributions reopened those amounts and both original Copy Bs. The
+[checkpoint](upgrade-2026-checkpoint.json) records the evidence under
+`dec04StockWagePensionEstimate`.
+[2026 IRS tax table, page 5](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=5).
+
 ### Full-year Pennsylvania resident with Ohio wages and withholding
 
 Review a single full-year Pennsylvania resident with $50,000 wages,
