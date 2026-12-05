@@ -21,12 +21,25 @@ when the original bytes were restored. Both filing routes stayed closed and the
 synthetic account signed out after the browser run. All 108 focused checks passed.
 [Source commit](https://github.com/utilityfueled/tax-engine/commit/28f550a4b).
 
+A second signed-in browser on protected Preview reopened the same hosted W-2
+draft with its redacted metadata and no private tax facts or PDF. The encrypted
+backup restored the exact original and the $23 estimated balance due on that
+device. A wrong password created no draft. The second browser made zero hosted
+saves. Both sessions signed out after synthetic cleanup.
+[Same-account recovery receipt](upgrade-2026-checkpoint.json).
+
 A single homeowner with one W-2 can now match an original Form 1098 in the
 ordinary estimate. Both stock distributions held an incorrect Box 1 amount,
 then saved and reopened the fictional $291 balance due. Their encrypted backups
 restored both original PDFs and the same amount in fresh browsers. The app
 requires separately confirmed property-tax payment and annual highest mortgage
 balance. [Homeowner source commit](https://github.com/utilityfueled/tax-engine/commit/fafb22247).
+
+Help and Support now explain the checked Form 1098 and covered stock-sale PDF
+options. The married student-spouse estimate now holds if any uploaded Form 1098-T
+Box 5 aid remains unexplained or is taxable. Sixty integrated checks passed,
+including a physical Copy B fixture and a changed-record test. The exact change
+still needs a protected Preview check. [Tuition change](https://github.com/utilityfueled/tax-engine/commit/1fb0e8447).
 
 The married one-earner return with a qualifying child restored the original
 W-2 on both distributions and reopened with $2,200 in child tax credit, $613

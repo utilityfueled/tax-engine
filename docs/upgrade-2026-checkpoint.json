@@ -46,7 +46,10 @@
       "coveredSaleRecovery": "activeContinuation.dec05CoveredSaleEncryptedRecovery",
       "ohioJointWageRecovery": "activeContinuation.dec05OhJointWageEncryptedRecovery",
       "jointStudentTuitionOriginal": "activeContinuation.dec05JointStudentTuitionOriginal",
+      "jointStudentTuitionAidDisposition": "activeContinuation.dec05JointStudentTuitionAidDisposition",
       "singleW2OriginalRecheck": "activeContinuation.dec05OrdinarySingleW2OriginalRecheck",
+      "singleW2SameAccountRecovery": "activeContinuation.dec05SingleW2SameAccountRecovery",
+      "commonReturnSupportDisclosure": "activeContinuation.dec05CommonReturnSupportDisclosure",
       "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
@@ -984,6 +987,28 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05SingleW2SameAccountRecovery": {
+      "source": "fafb222477909dc779c2fa7962768b1d5cac987e",
+      "deploymentId": "dpl_4bnUN34aCrXRL8qPMm9R9UbGhwXG",
+      "result": "A first browser saved a fictional $23 estimate and encrypted backup. A new browser signed in as the same staging account and reopened the same redacted workspace and its exact application revision. It found no private return facts or PDF. Correct recovery restored the identical W-2 and estimate on that device. A wrong password left no local draft. The second browser made zero hosted saves. Both sessions signed out and only the exercise's hosted and local returns were removed.",
+      "receipt": ".local/upgrade-evidence/dec05-w2-two-profiles.0D5l9W0x/run.izWBa2/receipt.json",
+      "receiptSha256": "548a0745d781f7e68339cadcad910d534009aa6521f1627b9b6066888244b1fa",
+      "encryptedBackupSha256": "89c1b2bf5f49653740c337b06e9d7f1a80a8c710e318cfe375e7c31c91aee2a0",
+      "priorRuns": "Both earlier runs were cleaned up and retained. As0NAk compared the wire ETag with the strong application revision before accounting for ordinary HTTP compression. dYg8Ka expected an Advanced-only heading in a fresh Guided profile. The successful driver kept both the exact application-revision comparison and the fresh-profile privacy and recovery checks."
+    },
+    "dec05CommonReturnSupportDisclosure": {
+      "source": "cbeb4fbe5dfe177b446d71476a28d07ac1d94169",
+      "result": "Help and Support now explain how to use an uploaded Form 1098 or one supported Form 1099-B Copy B in the already-rehearsed estimates, including the homeowner's independent payment and balance facts. All 48 focused support and browser audit checks passed.",
+      "receipt": ".local/upgrade-evidence/dec05-public-common-return-support.I5s5kLEV/focused.log",
+      "receiptSha256": "f7fc0922124229642a0cec7f002c1df40925708bc4bcc809da5f80b172bef518"
+    },
+    "dec05JointStudentTuitionAidDisposition": {
+      "source": "1fb0e8447cdc385570bd39071791a55c38dd95b4",
+      "result": "The joint W-2-only estimate requires a documented tax-free remainder when gross Box 5 exceeds the tuition allocation. Exact amounts must reconcile and a new reference or amount requires new answers. A positive unknown or taxable remainder holds after reopening. Equal and zero amounts keep their established behavior. The physical Copy B regression, independent code review and 60 integrated checks passed, along with web typecheck, spec validation and scope lint. Live Preview evidence on this specific patch is pending.",
+      "authority": "https://www.irs.gov/publications/p970",
+      "receipt": ".local/upgrade-evidence/dec05-joint-tuition-integrated.VyrCnv66/test.log",
+      "receiptSha256": "86344565f17d54031479c7485cba413c9baa41cc6d6930d67f89f57775254d4b"
     },
     "dec05IntegratedHomeownerAiArm64Checks": {
       "source": "b1795ad84efcd7c6a61393919ea7368710ed59be",
