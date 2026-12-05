@@ -46,6 +46,11 @@ Use the confirmed spouse and child records and the original W-2 from
 `dec04StockJointDualRefundableEstimate` in the [checkpoint](upgrade-2026-checkpoint.json).
 Check the separate benefit election and any 2026 companion instructions when
 published. Both stock distributions reproduced the estimate after reopening.
+For the two-earner variant, independently reconcile $20,000.24 and $14,999.76
+of wages and $999.75 and $1,000.25 of withholding to the two verified Copy Bs.
+Confirm the same line 16, Schedule 8812, EIC and settlement amounts, and verify
+that each original belongs to the correct spouse. The [checkpoint](upgrade-2026-checkpoint.json)
+identifies the specimens under `dec04StockJointTwoEarnerEstimate`.
 [IRS tax and EIC tables](https://www.irs.gov/publications/p1040) ·
 [2026 Schedule 8812](https://www.irs.gov/pub/irs-pdf/f1040s8.pdf) ·
 [Schedule 8812 instructions](https://www.irs.gov/pub/irs-pdf/i1040s8.pdf)

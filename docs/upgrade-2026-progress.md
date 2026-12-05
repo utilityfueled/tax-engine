@@ -169,6 +169,23 @@ filing blanks returned 404, and both runs removed their disposable drafts.
 [Final tax and EIC tables](https://www.irs.gov/publications/p1040) ·
 [2026 Schedule 8812](https://www.irs.gov/pub/irs-pdf/f1040s8.pdf)
 
+The 2026 joint estimate now also accepts one original W-2 from each spouse.
+The synthetic couple had $20,000.24 and $14,999.76 in wages and $2,000 combined
+withholding. Protected Preview and optimized self-hosting reopened the same
+$7,509 overpayment and retained both original W-2s byte for byte. Preview
+recovered from one revision conflict and signed out after deleting the test
+return. Focused tests reject mismatched or reused originals, invalidate a
+changed statement and retain the annual and filing gates. Full unit and coverage
+each passed 34,481 tests with 101 documented skips and 88.83% branch coverage.
+All eight static checks passed. Both distributions also reopened the same
+result at 390 × 844 after keyboard confirmation of both W-2s. The first hosted
+keyboard run recorded one transport error and still removed the test return and
+signed out. The repeat waited for pending requests to settle before teardown
+and reported zero transport or page errors. Managed Chromium passed 676 tests
+across nine batches, with five documented skips. Its listener closed and its
+owned scratch checkout was removed.
+[Final tax and EIC tables](https://www.irs.gov/publications/p1040)
+
 Unit and coverage on `39bf931b4` each passed 34,479 tests, with 101 documented
 skips and 88.82% branch coverage. All eight static checks and the optimized
 web build passed. Managed Chromium passed 676 tests across nine batches, with
@@ -181,7 +198,7 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
 | Protected hosted paper rehearsal | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Preserve the receipts for a future filing evaluation. Public filing copies remain unavailable. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. The three selected Ohio wage residency drafts reopened on self-host. The full-year Ohio single worker also reopened on protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
-| Release and AI | Current `39bf931b4` passed unit, coverage, static, build and managed Chromium checks. Both current npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
+| Release and AI | `f117226b3` passed unit, coverage, static and optimized build checks. `f7466c967` passed managed Chromium. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
 
 The combined release run retained 101 documented unit skips and five documented
 Chromium skips. All nine browser batches passed. The branch coverage threshold
