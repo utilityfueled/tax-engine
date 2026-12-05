@@ -49,9 +49,10 @@ Automatic production builds from `main` are disabled.
   `da96aa34c` source passed all 11 local release checks. Its two-worker unit
   run passed 34,576 tests with 107 existing skips. Coverage reached 88.91%
   of branches and its managed browser run passed 679 tests with five existing
-  skips across all nine windows. The test-only `eb66ca7e8` revision passed
-  the default `pnpm test` run with 34,578 tests and 107 existing skips while
-  keeping the five-second deadlines.
+  skips across all nine windows. On the test-only `eb66ca7e8` revision,
+  `pnpm test` and `pnpm test:coverage` each passed 34,578 tests with 107
+  existing skips. The default run kept the five-second deadlines and branch
+  coverage held at 88.91% against the 85% requirement.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery,
   previous-schema migration and six-phase rollback on the same PostgreSQL

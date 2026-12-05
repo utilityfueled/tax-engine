@@ -12,8 +12,8 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "b0156acf1bf335dd52896baeefa625268dc49074",
-        "latestPassingCoverageSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05OriginalDocumentEpochTimestamp.fullCoverage",
+        "latestPassingCoverageSource": "eb66ca7e8381d3bab82f95466b88604bc43e43f2",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05DefaultSourceEntryTests.coverage",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
@@ -628,6 +628,17 @@
         "node": "26.13.1",
         "receipt": ".local/upgrade-evidence/dec05-default-source-tests.KSoipaJE/default-loopback-test.log",
         "receiptSha256": "688eac49a0bce9592a95e58bc21e09e09151e3e9c4f3a27bec9f3e927a22c84e"
+      },
+      "coverage": {
+        "command": "pnpm test:coverage",
+        "passed": 34578,
+        "existingSkips": 107,
+        "coveredBranches": 120196,
+        "totalBranches": 135183,
+        "branchPercent": 88.91,
+        "requiredBranchPercent": 85,
+        "receipt": ".local/upgrade-evidence/dec05-default-source-tests.KSoipaJE/coverage.log",
+        "receiptSha256": "6532da3a43374b3bcc95db062f60c2a595265d995c8f040d90a38a80a5b0be2b"
       },
       "specValidation": {
         "specLinesWithTestReferences": 11546,

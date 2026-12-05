@@ -13,12 +13,13 @@ recovery. Public filing-copy gates stay closed.
 
 ### December 5 default test run and mobile retiree recovery
 
-The test-only `eb66ca7e8` revision passed plain `pnpm test` with 34,578 tests
-and 107 existing skips. The Ohio split still renders eight official W-2 PDF
-variants. The passenger test still drives each native control. All 11,546
-spec lines had valid test references. The first run failed because the sandbox
-blocked the loopback port. The passing run used the default runner with
-loopback available.
+The test-only `eb66ca7e8` revision passed plain `pnpm test` and
+`pnpm test:coverage` with 34,578 tests and 107 existing skips in each run.
+Branch coverage reached 88.91% against the 85% requirement. The Ohio split
+still renders eight official W-2 PDF variants. The passenger test drives each
+native control. All 11,546 spec lines had valid test references. The first run
+failed because the sandbox blocked the loopback port. The passing run used
+the default runner with loopback available.
 
 A fresh signed-in mobile profile in protected Preview recovered a single
 senior's pension and Social Security facts from an encrypted backup. An
