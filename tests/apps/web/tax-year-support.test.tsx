@@ -108,12 +108,13 @@ describe("public scenario and output capability disclosure", () => {
     expect(help).toContain("Filing exports are unavailable for all years.");
   });
 
-  it("describes manual entry for the covered stock-sale estimate on both public pages", () => {
+  it("describes how to use the original statement for the covered stock-sale estimate", () => {
     const help = renderToStaticMarkup(<HelpPage />);
     const support = renderToStaticMarkup(<SupportPage />);
     for (const page of [help, support]) {
       expect(page).toContain("one long-term sale of domestic stock with cost basis reported to the IRS");
-      expect(page).toContain("Enter the Form 1099-B amounts manually");
+      expect(page).toContain("Enter and review the Form 1099-B amounts.");
+      expect(page).toContain("You can upload one supported original Form 1099-B Copy B PDF or retain the statement with your own records.");
     }
   });
 
@@ -138,6 +139,8 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain("Selected single filers with one W-2 can also estimate federal tax");
       expect(html).toContain("domestic bank interest, unemployment, Social Security, a cash side business");
       expect(html).toContain("mortgage interest and property tax, HSA contributions, or qualified overtime");
+      expect(html).toContain("For the mortgage estimate, you can upload the original Form 1098 and match it to your entries.");
+      expect(html).toContain("Confirm the property tax you paid and the highest mortgage balance during the year from your records.");
       expect(html).toContain("Some single filers with one W-2 and the standard deduction can include one qualifying cash gift. Keep the payment record and a written acknowledgment from the charity for a gift of $250 or more.");
       expect(html).toContain("Eligible single filers with no dependents whose only income is from two different employers can confirm both W-2s and estimate federal tax using the standard deduction.");
       expect(html).toContain("Some single filers can include a fully taxable employer pension with one W-2, the standard deduction and no other income.");

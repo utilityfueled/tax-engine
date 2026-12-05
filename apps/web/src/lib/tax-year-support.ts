@@ -2,6 +2,7 @@ const draftCapabilities2026 = "Save facts and encrypted local backups; full retu
 export const ordinaryW2Estimate2026Description = "Eligible single filers with one W-2 and the standard deduction can review a 2026 federal estimate.";
 export const commonW2Estimate2026Description =
   "Selected single filers with one W-2 can also estimate federal tax with domestic bank interest, unemployment, Social Security, a cash side business, mortgage interest and property tax, HSA contributions, or qualified overtime. " +
+  "For the mortgage estimate, you can upload the original Form 1098 and match it to your entries. Confirm the property tax you paid and the highest mortgage balance during the year from your records. " +
   "Some single filers with one W-2 and the standard deduction can include one qualifying cash gift. Keep the payment record and a written acknowledgment from the charity for a gift of $250 or more. " +
   "Eligible single filers with no dependents whose only income is from two different employers can confirm both W-2s and estimate federal tax using the standard deduction. " +
   "Some single filers can include a fully taxable employer pension with one W-2, the standard deduction and no other income. " +
@@ -18,7 +19,7 @@ export const qualifiedDividendEstimate2026Description =
   "Choose the standard deduction and confirm the original records and the date they cover. Joint filers must confirm both spouses’ records.";
 export const coveredStockSaleEstimate2026Description =
   "Eligible single filers with one W-2 and one long-term sale of domestic stock with cost basis reported to the IRS can review a 2026 estimate using the standard deduction. " +
-  "Enter the Form 1099-B amounts manually and retain the statement.";
+  "Enter and review the Form 1099-B amounts. You can upload one supported original Form 1099-B Copy B PDF or retain the statement with your own records.";
 
 const guidedSourceDescriptions2026 = [
   [
