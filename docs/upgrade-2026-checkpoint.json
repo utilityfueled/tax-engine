@@ -36,11 +36,12 @@
       "uploadedCoveredStockSale": "activeContinuation.dec05UploadedCoveredStockSale",
       "unemploymentRecovery": "activeContinuation.dec05StockUnemploymentEncryptedRecovery",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
+      "pennsylvaniaFullYearRecovery": "activeContinuation.dec05PaFullYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "next": [
         "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
-        "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
+        "Run the full-year Pennsylvania W-2 recovery on a current protected Preview. Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
     "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
@@ -972,6 +973,19 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05PaFullYearRecovery": {
+      "source": "37a3e97c477fe8236102b90cf9c55956c8b9bef7",
+      "buildId": "CjYryosDtX6gcAQ5ctgqf",
+      "cohort": "2026 single full-year Pennsylvania resident with one fictional W-2",
+      "result": "An optimized self-host browser entered the return from blank Guided intake and downloaded an encrypted backup. A wrong password created no draft or file cache. A fresh browser restored and reopened the exact W-2 with $75,000 Pennsylvania taxable income and Schedule SP income, $2,303 tax and withholding, and $0 due or overpayment. Editing the wage source held the result after reload. Federal and Pennsylvania filing blanks returned 404.",
+      "verificationNotes": "Independent decryption matched the uploaded W-2 byte for byte. The browser passed before a shell wrapper cleanup error. A subsequent check confirmed the owned port had closed and the scratch directory had been removed.",
+      "receiptDirectory": ".local/upgrade-evidence/dec05-pa-full-year-recovery-dbSJVvJP",
+      "receiptSha256": "2c758391241f2d8373f79e8dc4bc3fb7639cfaa95498e88bed29fc7a745822d9",
+      "verificationSha256": "a50e12f3f2fbfcfa73ac9e77744440bb24ee872d1ac028e82b757408ed9f0a6e",
+      "backupSha256": "8574fa0880aa7aa6a882cd8deaa982380eb8a465781378ae229553e0546dd83a",
+      "sourceW2Sha256": "cc86ac237ec9617082f87600789b6b17789c16d38c8bceabaf29fd3c530f7700",
+      "remaining": "Run fresh-browser recovery in a protected Preview. Independent human review and final annual agency forms remain outstanding for review-output qualification."
     },
     "dec05CombinedInvestmentOriginals": {
       "baseSource": "ce86d057c",
