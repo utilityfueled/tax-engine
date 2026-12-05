@@ -21,6 +21,7 @@
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
       "singleCoveredStockSaleEstimate": "activeContinuation.dec05SingleCoveredStockSaleEstimate",
+      "sideBusinessRecovery": "activeContinuation.dec05StockSideBusinessRecovery",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
@@ -713,6 +714,15 @@
       "result": "Single taxpayer, one uploaded synthetic W-2 and one manually entered fictional brokerage statement retained outside the workspace. Both stock distributions saved and reopened the $35,000 wages, $40,000 long-term gain, $58,900 taxable income, $3,441 tax, $3,000 withholding and $441 due. Exact W-2 bytes and entered brokerage facts survived reopen. Four filing endpoints returned 404 and each driver removed its own synthetic return. The hosted shell was redacted and the driver signed out.",
       "authority": ["https://www.irs.gov/publications/p1040", "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"],
       "open": "Filing is deferred. Current final Schedule D and its instructions are printed for 2025. Uploaded brokerage statements are outside this verified manual-entry lane."
+    },
+    "dec05StockSideBusinessRecovery": {
+      "selfHostSource": "a643775bec09288b939d83cd68e9ba9d3abbc0aa",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-side-business-recovery.eELIObDT/optimized-local.KdkQovQg/receipt.json",
+      "selfHostReceiptSha256": "a8b5f70b0837fbd6fc9dfbe94a16678d9704c0659df50f13d29fb47d10695451",
+      "selfHostBackupSha256": "6a5e9a7f898e4db2d3d9e2f2504c6d3d28f334477593b9b7b55b330529e61c2c",
+      "initialHarnessFailure": ".local/upgrade-evidence/dec05-stock-side-business-recovery.eELIObDT/optimized-local.msrTZflk/failure.json",
+      "result": "The stock optimized self-host browser entered a fictional $6,000 Form 1099-NEC, reconciled a $1,000 paid supplies expense and uploaded a synthetic W-2. A fresh browser rejected a wrong backup password without creating a draft, then restored and reopened eleven exact figures including $5,000 profit, $707 self-employment tax, $929 qualified business income deduction, $3,174 total tax and $174 due. The original W-2 bytes matched. Four filing endpoints returned 404 before and after, both test drafts were removed, and the restored context recorded no outside request, blocked mutations, page errors or unexpected transport failures. The first attempt stopped on five unclassified Chromium events after deleting its own draft. The isolated retry recorded expected same-origin Chromium cancellations separately and kept all privacy and filing assertions.",
+      "open": "The ordinary hosted estimate and reopen passed earlier. Hosted encrypted recovery for this scenario is pending. Official filing is deferred."
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",

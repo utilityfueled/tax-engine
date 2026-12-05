@@ -26,6 +26,13 @@ tax and $441 due. The uploaded W-2 bytes survived reopen. The four filing
 endpoints returned 404. Both drivers removed their own synthetic drafts.
 [Browser receipt index](upgrade-2026-checkpoint.json).
 
+Optimized self-host recovered the single W-2 and one cash side-business
+estimate into a fresh browser. A wrong password created no draft. The
+successful restore reopened eleven figures, including $5,000 profit, $707
+self-employment tax, $929 qualified business income deduction and $174 due,
+with the exact original W-2. The four filing endpoints returned 404, and the
+driver removed its test drafts. [Recovery receipt index](upgrade-2026-checkpoint.json).
+
 Exclusive unit and coverage runs on `dac857796` each passed 34,526 cases,
 with 101 existing skips. Statements reached 91.80%, branches 88.85%, functions
 90.13% and lines 94.65%, above the unchanged thresholds. Earlier managed

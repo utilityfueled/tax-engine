@@ -20,6 +20,7 @@
       "https://www.irs.gov/publications/p1040",
       "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     ],
+    "repository2026BlankBytesMatched": ["f1040sc.pdf", "f1040sse.pdf"],
     "filingQualified": false
   },
   "december4CommonReturnSourceReadback": {
