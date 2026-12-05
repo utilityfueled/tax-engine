@@ -12,9 +12,9 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingCoverageSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05ExactCandidateCoverage",
-        "latestCompanionEvidence": "activeContinuation.dec05ExactCandidateCompanions",
+        "latestPassingCoverageSource": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.coverage",
+        "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
         "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
@@ -947,9 +947,32 @@
         "result": "All nine failures exceeded the original 30-second case deadline. One was Ohio part-year business, one was Ohio reciprocal, three were Ohio resident credit and four were Ohio part-year school district. All 203 cases in the final batch, including the railroad-retirement browser cases, passed."
       }
     },
+    "dec05AuditBoundReleaseChecks": {
+      "source": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
+      "coverage": {
+        "source": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
+        "passed": 34536,
+        "existingSkips": 101,
+        "branchesPercent": 88.85,
+        "branchThresholdPercent": 85,
+        "log": ".local/upgrade-evidence/dec04-current-exact-release/coverage.LhFMkBbc/coverage.log",
+        "logSha256": "7420d4f6de9dbea46d31937549c112cb26a22afaf79fece1d23cca2f0bd2dc67",
+        "summary": ".local/upgrade-evidence/dec04-current-exact-release/coverage.LhFMkBbc/coverage-summary.json",
+        "summarySha256": "e4fa5315a20bdb09989e59040ac947a6d8da7712f4dbef2599e4b4d6c5ac582d"
+      },
+      "companions": {
+        "source": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
+        "receipt": ".local/upgrade-evidence/dec05-oh-latest-static.x2dZs1he/checks.txt",
+        "receiptSha256": "886abf95b7f804de2d85b8aba7a921c8dc0abf2799e2ced0d1805181f853e898",
+        "result": "All nine type, spec, build, lint and offline model checks returned zero. The optional diagnostic manifest test and the strict source audit also passed directly."
+      },
+      "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
+      "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
     "dec05OhioReviewMergePerformance": {
       "source": "eeb347afee778d30831edc0de742c7eaf7061595",
       "auditSource": "791e041fa66ca0a4d7517ee3dcd34650d3d590de",
+      "diagnosticAuditSource": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
       "scope": "Merge marked Ohio ordinary, reciprocal and qualified resident-credit PDF companions in the request's existing document map. Standalone component exports still use the ordered disk path.",
       "focusedLog": ".local/upgrade-evidence/dec05-oh-review-memory.XzvgZWZq/focused.log",
       "focusedLogSha256": "3dcbdff1127faf9ac7f954ef565f5f98154d3794155852ec7a04eafca8020dac",
@@ -960,7 +983,18 @@
       "browserAudit": "The original source failed closed before cases ran because two renderer hashes were stale. A closure check proved the old manifest rejected both changes and the repaired manifest passed. Only those two hash entries changed; requests, assertions, cases and deadlines are identical. The superseded GitHub run 47515480142 was canceled.",
       "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47516017313",
       "focusedNativeEvidence": ".local/upgrade-evidence/dec05-oh-audit-native.2eab6Ymu",
-      "coveragePendingEvidence": ".local/upgrade-evidence/dec04-current-exact-release/coverage.CNazJS5S"
+      "focusedNativeBaseline": {
+        "receipt": "focused-results/summary.json",
+        "receiptSha256": "d30beabdc9616086a13faa559cf0609c5c10692c225715306bdaa30b66813313",
+        "sourceBuildReceiptSha256": "4a3ab8e5f407309d13e5f1c6e8c46d0d27db30ef2dd53c122ca019e4c41766f3",
+        "result": "Twelve passed. Both desktop school-district cases reached 30 seconds. The business, reciprocal and resident-credit cases passed. Both focused runs used OCI for the local tests. A separate Docker-format build stopped on temporary VM disk capacity."
+      },
+      "focusedNativeAfterCoverage": {
+        "receipt": "focused-after-coverage-results/summary.json",
+        "receiptSha256": "ec5e1363990a1271c757d2b02bab10298241ec50caae74778eb771c01c35802d",
+        "sourceBuildReceiptSha256": "12599ee0ee2431048c3c9531fa4ba14c63eaa3999a53b13ea2cda744289e66cb",
+        "result": "All fourteen passed with the same immutable image, byte-identical case plan, two workers, default deadline and zero retries once parallel coverage had finished. The paired observation shows sensitivity to run conditions, without isolating the sole cause or qualifying the GitHub runner. Both receipts and the failure traces were retained before pruning the 2.0 GiB owned guest stage."
+      }
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",

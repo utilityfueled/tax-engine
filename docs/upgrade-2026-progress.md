@@ -11,10 +11,10 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
-The exact December 5 application revision passed 34,535 coverage tests and
-measured 88.85% branch coverage against the 85% release threshold. The run
-recorded 101 existing skips. The same revision passed all nine type, spec,
-build, lint and offline model checks. [Check receipts](upgrade-2026-checkpoint.json).
+The latest December 5 revision passed 34,536 coverage tests and measured
+88.85% branch coverage against the 85% release threshold. The run recorded 101
+existing skips. The same revision passed all nine type, spec, build, lint and
+offline model checks. [Check receipts](upgrade-2026-checkpoint.json).
 
 The December 5 local native ARM64 browser run completed all nine batches with
 674 passes, five expected hosted-only skips and two railroad-retirement PDF
@@ -31,7 +31,10 @@ school-district cases. Its railroad-retirement cases passed.
 Ohio workspace downloads now merge review components in memory. A paired
 local timing measured 56 ms less for the reciprocal-workspace PDF test, and
 124 focused tests passed. The refreshed browser audit binds both renderers to
-the original case and request limits. A new GitHub ARM64 run uses that revision.
+the original case and request limits. The current focused native run passed
+12 cases with two desktop school-district timeouts. All 14 passed on the same
+image and case plan after parallel coverage finished. The matching GitHub
+ARM64 run remains queued.
 [Ohio performance receipts](upgrade-2026-checkpoint.json),
 [GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47516017313).
 
