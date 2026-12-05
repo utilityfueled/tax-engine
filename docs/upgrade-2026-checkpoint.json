@@ -46,6 +46,7 @@
     "paPartYear2026RerunEvidence": "activeContinuation.dec04PaPartYearStockRehearsal",
     "ohFullYearW2ProtectedEvidence": "activeContinuation.dec04OhioFullYearW2ProtectedEstimate",
     "experimentalCoverageAndAdvisoryEvidence": "activeContinuation.dec04ExperimentalCoverageAndAdvisory",
+    "boundRuntimeAdvisoryReviewEvidence": "activeContinuation.dec04BoundRuntimeAdvisoryReview",
     "stockHeadOfHouseholdEicEstimateEvidence": "activeContinuation.dec04StockHeadOfHouseholdEicEstimate",
     "stockJointOneEarnerEicEstimateEvidence": "activeContinuation.dec04StockJointOneEarnerEicEstimate",
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
@@ -543,6 +544,20 @@
     ]
   },
   "activeContinuation": {
+    "dec04BoundRuntimeAdvisoryReview": {
+      "scope": "Offline completeness check for advisory review records tied to the native application image scan and archive import receipt. No scanner, release or production settings were changed.",
+      "source": "db1cf87586fbfe711087ed3847c631a3234f839e",
+      "artifactRun": "47464707753",
+      "imageId": "sha256:4bc947376b9a72c3f0e243a13ea8e5bf802a7e514e08e7f1fe1df46ed63f9732",
+      "platform": "linux/arm64",
+      "worksheet": ".local/upgrade-evidence/dec04-runtime-advisory-review/worksheet.json",
+      "worksheetSha256": "13c7f264c7299283177aad29ea2c9bf39d02b79651148ca82173b036a795314c",
+      "result": ".local/upgrade-evidence/dec04-runtime-advisory-review/check.json",
+      "resultSha256": "6c4b41e0e8b46e28f7081656aaeabe7dca946e2d9b299e38e3a8523699454281",
+      "outcome": "Advisory check correctly failed with 199 missing review records, including 70 High and zero Critical findings. No reviewer decisions were recorded.",
+      "checks": "31 focused review and existing scanner binding tests.",
+      "open": "Actual owner and independent reviewer decisions for the retained findings, final-image review for both native platforms, and all separate release gates."
+    },
     "dec04StockTwoEmployerEstimate": {
       "scope": "Unseeded 2026 single taxpayer with no dependents, two ordinary W-2s from different employers as sole income, and the standard deduction. Both fictional employee Copy Bs uploaded and confirmed.",
       "applicationSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",

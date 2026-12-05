@@ -10,6 +10,31 @@ tax-law completeness, or filing readiness. CI builds the runtime image, smoke
 tests it without AI credentials, exercises browser/recovery flows, and produces
 a CycloneDX SBOM and vulnerability report for that image. A passing CI check does
 not replace the separate advisory disposition or release qualification.
+
+Use the verified native CI archive for each application image and platform.
+Extract its `container-source-binding.json` and `container-vulnerabilities.json`,
+then generate an advisory worksheet for the exact scan.
+
+```bash
+python3 scripts/review-runtime-advisories.py container-source-binding.json \
+  container-vulnerabilities.json > advisory-review.json
+```
+
+For each finding, fill its `review` with `owner`, `reviewedBy`,
+`exposureEvidence` and `expiresOn` (YYYY-MM-DD). The record expires
+at the start of that date. When upgrading a package resolves a finding,
+use the new verified scan and review its remaining findings.
+
+```bash
+python3 scripts/review-runtime-advisories.py container-source-binding.json \
+  container-vulnerabilities.json --check advisory-review.json
+```
+
+The check fails on missing, incomplete or expired records and preserves
+the critical-finding release hold. It verifies evidence binding and
+record completeness. Independent reviewers still decide whether each
+exposure rationale is adequate.
+
 Local container checks require Docker or Podman. For Docker, run
 `docker build -t tax-engine:ci .` then
 `node scripts/smoke-container.mjs tax-engine:ci`. For Podman, build the same

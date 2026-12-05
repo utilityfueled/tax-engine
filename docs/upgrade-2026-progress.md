@@ -551,6 +551,14 @@ The archive, browser run, SBOMs and final scan bind to the same image.
 The runtime scan reported zero Critical and 70 High findings. Advisory
 dispositions remain open.
 
+The offline advisory worksheet now binds each review record to the
+verified image, platform, source and exact Grype report. A check
+against this ARM64 artifact found 199 installed package/advisory pairs
+with 199 missing review records, including 70 High findings. The
+checkout has the verifier and instructions for reviewers. The
+worksheet has no owner decisions yet. [Self-hosted advisory review
+instructions](self-hosting.md).
+
 The strict Chromium step failed. Of 681 selected cases, 665 passed,
 five retained their documented skips and 11 reached the existing
 30-second deadline. All nine batches ran and cleanup passed. The
