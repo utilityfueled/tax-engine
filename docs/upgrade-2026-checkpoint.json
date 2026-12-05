@@ -39,6 +39,7 @@
       "pennsylvaniaFullYearRecovery": "activeContinuation.dec05PaFullYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
+      "socialSecurityOnlyOriginal": "activeContinuation.dec05SocialSecurityOnlyOriginal",
       "next": [
         "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
@@ -973,6 +974,30 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05SocialSecurityOnlyOriginal": {
+      "source": "c429940301d39de567062fb8cd2943eb2c34bc88",
+      "spec": "spec/federal/ordinary-social-security-only-2026-preview.yaml",
+      "cohort": "One 2026 single filer whose only income source is a current SSA-1099",
+      "result": "The optimized self-host browser tested an uploaded original with a one-cent Box 6 mismatch, corrected the amount, reopened Guided and Advanced with $300.49 in exact federal withholding and a $300 provisional refund, then restored the original and same result in a fresh browser from an encrypted backup. The filing-copy gate remained closed. Preliminary interview facts were seeded.",
+      "review": "A red-first regression verifies that an actual tax-year change clears the original confirmation and the associated coverage while keeping entered amounts. A red-first projection regression verifies that older or restored proof stays out of the filled-review request. Both issues passed independent code re-review. Qualified human tax review is still open.",
+      "checks": "56 focused tests passed. The integrated optimized Chromium run passed both the SSA and combined investment cases with zero failures or skips. Full spec and inventory validation, lint, standalone and web builds and three typechecks passed.",
+      "receiptDirectory": ".local/upgrade-evidence/dec05-ssa-integrated-release.sjnTGUMa",
+      "browserSummarySha256": "50ed521edb37ac3746297c54c0064f1f4e5186aa140805018e056c76e6dc0b5f",
+      "originalSha256": "279848796f67cd74e88ccbdd1c3241c94827b357235c8b0b6df78bc39e0367d3",
+      "backupSha256": "4c6d7c6d85aa2055967ffb643478572197ddc8693ed41f1d9b20170bc927c935",
+      "hosted": {
+        "deployment": "dpl_AfeLJHaMt1Zhix6V7BedCgPLg8Xt",
+        "archiveSha256": "15ef67053cbe2f6a564129749c6f593a5175d23114eb294bf8a9713f6776ba25",
+        "result": "The same stock case passed in an alias-free protected Preview: the one-cent mismatch held the estimate and the confirmed SSA-1099 reopened with the $300 provisional refund. Fresh-browser recovery started empty, had no app session and attempted zero hosted writes. The synthetic hosted source was deleted and sign-out verified. Filing output stayed closed.",
+        "receiptDirectory": ".local/upgrade-evidence/dec05-ssa-only-hosted-prepared-bWXaRxMq/run.nW9sJW",
+        "targetSha256": "47d679a1d72092846b08e32b90cbd161280af438cc279817753aef836a8c2348",
+        "anonymousSha256": "484ab86b30da7176f26f16e42eb5fe0569b3cc96f01e2bf560ba1b38669426b4",
+        "lifecycleSha256": "da3e7b6cb82713abfe142b4c920cae641e70ce724f8675903c6490fc56183d4b",
+        "statusSha256": "423b0a945a73ecb5ab748c7c796af9328a4639bf6921af982e71ad00924f46e9",
+        "backupSha256": "688a67e69aa2853c0e79f4523da2550a76fd0df7392de7e47e21d933df248465"
+      },
+      "remaining": "The exact-source coverage result and independent human tax review."
     },
     "dec05PaFullYearRecovery": {
       "source": "37a3e97c477fe8236102b90cf9c55956c8b9bef7",
