@@ -35,7 +35,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Recheck the Ohio timeouts on eeb347afee778d30831edc0de742c7eaf7061595 in GitHub run 47515480142. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -949,6 +949,7 @@
     },
     "dec05OhioReviewMergePerformance": {
       "source": "eeb347afee778d30831edc0de742c7eaf7061595",
+      "auditSource": "791e041fa66ca0a4d7517ee3dcd34650d3d590de",
       "scope": "Merge marked Ohio ordinary, reciprocal and qualified resident-credit PDF companions in the request's existing document map. Standalone component exports still use the ordered disk path.",
       "focusedLog": ".local/upgrade-evidence/dec05-oh-review-memory.XzvgZWZq/focused.log",
       "focusedLogSha256": "3dcbdff1127faf9ac7f954ef565f5f98154d3794155852ec7a04eafca8020dac",
@@ -956,8 +957,10 @@
       "timingReceiptSha256": "8634f5aa52fec94a563e3970a0d5800f083f11fa8823a98ddc74cf847b0bc414",
       "result": "Passed 124 focused tests with pinned Node 26.13.1, root and web TypeScript checks, scoped ESLint and independent code review. The local reciprocal-workspace PDF test median was 1,072.7 ms before and 1,016.7 ms after in four alternating measured runs per variant. This local result measures one PDF workflow and leaves the end-to-end native deadline open.",
       "schoolDiagnostic": "All four remote school cases reached the 30-second overall deadline. Desktop cases expired before PDF review; mobile cases reviewed the PDF before the filing-rejection step expired. An isolated W-2 validation shortcut saved about 4 microseconds per call with an additional guard; the guarded path and the smaller read-preserving variant were left out.",
-      "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47515480142",
-      "focusedNativeEvidence": ".local/upgrade-evidence/dec05-oh-reciprocal-native.a5coEz37"
+      "browserAudit": "The original source failed closed before cases ran because two renderer hashes were stale. A closure check proved the old manifest rejected both changes and the repaired manifest passed. Only those two hash entries changed; requests, assertions, cases and deadlines are identical. The superseded GitHub run 47515480142 was canceled.",
+      "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47516017313",
+      "focusedNativeEvidence": ".local/upgrade-evidence/dec05-oh-audit-native.2eab6Ymu",
+      "coveragePendingEvidence": ".local/upgrade-evidence/dec04-current-exact-release/coverage.CNazJS5S"
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",

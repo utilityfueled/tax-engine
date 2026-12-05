@@ -30,9 +30,10 @@ school-district cases. Its railroad-retirement cases passed.
 
 Ohio workspace downloads now merge review components in memory. A paired
 local timing measured 56 ms less for the reciprocal-workspace PDF test, and
-124 focused tests passed. The exact code revision has a new GitHub ARM64 run.
+124 focused tests passed. The refreshed browser audit binds both renderers to
+the original case and request limits. A new GitHub ARM64 run uses that revision.
 [Ohio performance receipts](upgrade-2026-checkpoint.json),
-[GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47515480142).
+[GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47516017313).
 
 On December 5, the stock self-host and protected hosted Preview uploaded and
 confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The
