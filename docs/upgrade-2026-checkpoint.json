@@ -60,6 +60,7 @@
     "stockW2HomeownerEstimateEvidence": "activeContinuation.dec04StockW2HomeownerEstimate",
     "stockW2OvertimeEstimateEvidence": "activeContinuation.dec04StockW2OvertimeEstimate",
     "stockW2BankOriginalEvidence": "activeContinuation.dec04StockW2BankOriginalEstimate",
+    "stockJointWageDividendEvidence": "activeContinuation.dec04StockJointWageDividendActualIntake",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -538,6 +539,43 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockJointWageDividendActualIntake": {
+      "scope": "New unseeded married joint return through the stock interview with one W-2, the spouse's continuous-use Form 1099-DIV recipient copy, one documented qualified stock lot and the standard deduction. The protected driver created an empty owned return through the workspace API before using the interview.",
+      "observedThrough": "2026-12-03",
+      "expectedDollarAmounts": {
+        "wages": "129800",
+        "ordinaryDividends": "1600",
+        "qualifiedDividends": "600",
+        "taxableIncome": "99200",
+        "federalTax": "11384",
+        "federalWithholding": "12121",
+        "estimatedOverpayment": "737"
+      },
+      "local": {
+        "source": "db1cf87586fbfe711087ed3847c631a3234f839e",
+        "file": ".local/upgrade-evidence/dec04-stock-joint-dividend/local.WLM9Jott/receipt.json",
+        "sha256": "7b9e1f525c13894b0da0c1323c438b281a69e7fce7c71d4f14b3571831c95994",
+        "result": "Displayed the whole tax breakdown after reopen. Browser preserved both exact originals. Removing only the dividend original through Your Documents held the estimate through a second reopen. The owned synthetic return was removed."
+      },
+      "preview": {
+        "source": "d270eacd2ebc2794f04bf0fa5f28b21722edd0a0",
+        "deployment": "dpl_5wJtBTg5X8c7JbYzYHf83XzTp9UG",
+        "file": ".local/upgrade-evidence/dec04-stock-joint-dividend/hosted.dnmwosr4/receipt.json",
+        "sha256": "3c5462830489d65e7d09c713c956d8477e15a6ec226bcac4dc7d0bf15a2676e8",
+        "result": "Anonymous access redirected to Vercel Authentication. The signed-in estimate reopened at $737 with both originals matching. Hosted shell stayed redacted, both tested filing routes returned 404, and the owned synthetic return was removed before sign-out. The calculation and interview implementation match the local revision."
+      },
+      "firstPreviewFailure": {
+        "file": ".local/upgrade-evidence/dec04-stock-joint-dividend/hosted.z4jDKAB3/receipt.json",
+        "sha256": "0377a6f75db59cda3377a394aaaaa74505f80bd1aacb8c7ea1aa48b9980fd41a",
+        "result": "The workspace creation request returned HTTP 503. The receipt records sign-out and the absence of the owned new return."
+      },
+      "secondPreviewFailure": {
+        "file": ".local/upgrade-evidence/dec04-stock-joint-dividend/hosted.Jf5z3Jgo/receipt.json",
+        "sha256": "3e89e20cce32753f920ce3e7c939e045559db1e54c153dab3184c2311488cceb",
+        "result": "The estimate, original hashes, redaction, deletion and sign-out passed. The driver exited 1 after a late page transport error. The third run closed the page before cleanup and passed on the same deployment."
+      },
+      "review": "A qualified independent tax reviewer still needs to verify the holding period, whole-dollar withholding and tax worksheet. Official filing is deferred."
+    },
     "dec04CombinedExperimentalReleaseChecks": {
       "source": "db1cf87586fbfe711087ed3847c631a3234f839e",
       "scope": "Exact experimental candidate. Ordinary official filing and the IRS publisher source code are deferred.",

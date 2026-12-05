@@ -60,6 +60,21 @@ still needs comparison after publication. The [checkpoint](upgrade-2026-checkpoi
 records the two distribution receipts under `dec04StockOhioReciprocalEstimate`.
 [Ohio employer withholding guidance](https://tax.ohio.gov/help-center/faqs/employer-withholding-filing-requirements/).
 
+### One W-2 and the spouse's direct qualified dividends
+
+Review the couple's $129,800 in wages, $12,000 W-2 withholding and spouse's
+original 1099-DIV with $1,600 ordinary dividends, $600 reported as qualified
+and $120.50 federal withholding. Independently check the stock lot's holding
+period and the couple's complete records through December 3, 2026. Compare the
+$32,200 joint standard deduction, $99,200 taxable income, $11,384 tax,
+$12,121 withholding and $737 estimated overpayment against the reopened result.
+The qualified-dividend worksheet crosses the $98,900 joint zero-rate threshold.
+The [checkpoint](upgrade-2026-checkpoint.json) records the two distribution
+receipts under `dec04StockJointWageDividendActualIntake`.
+[Form 1099-DIV](https://www.irs.gov/pub/irs-pdf/f1099div.pdf),
+[2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf),
+[2026 capital-gain thresholds](https://www.irs.gov/irb/2025-45_IRB).
+
 ### Two wage earners and one spouse student
 
 Check the two W-2s with $50,000 and $20,000 wages and $3,000 and $1,000

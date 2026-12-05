@@ -9,8 +9,8 @@ Preview rehearsals use synthetic returns. Automatic production builds from
 
 - The simple 2026 single W-2 return reopened on hosted and self-hosted
   rehearsals. Recent stock checks also reopened the side business, joint
-  education, HSA, Social Security, unemployment, homeowner, overtime
-  and domestic bank interest estimates.
+  education, HSA, Social Security, unemployment, homeowner, overtime,
+  domestic bank interest and joint qualified dividend estimates.
   [Common return results](upgrade-2026-progress.md).
 - The selected Pennsylvania and Ohio full-year, part-year and nonresident
   wage drafts reopened. A Pennsylvania resident's Ohio reciprocal estimate

@@ -370,6 +370,26 @@ references passed, including joint and two-employer estimates.
 [December 2026 instructions](https://www.irs.gov/instructions/i1099int),
 [2026 IRS tax table](https://www.irs.gov/publications/p1040).
 
+## December 4 reopened joint wages and qualified dividends
+
+The stock interview accepted one W-2 and a spouse's Form 1099-DIV on
+a new synthetic joint return, with trade and payment records for one
+domestic stock lot. Optimized self-host on `db1cf8758` and protected
+Preview on `d270eacd2` both reopened a $737 estimated overpayment through
+December 3 with both PDFs matching their uploads. The interview and
+calculation code were the same on both revisions. The local Advanced
+view showed $99,200 taxable income, $11,384 tax and $12,121 withholding.
+Removing the dividend original through Your Documents held the estimate
+through a second local reopen. Both runs removed the disposable returns.
+The Preview retained a redacted hosted shell, verified both filing routes
+returned 404 and signed out. The checkpoint includes the first Preview
+workspace 503 and the second run's late transport error. The corrected
+driver closed the browser page before cleanup and passed on the same
+deployment. Independent tax review remains pending.
+[Form 1099-DIV](https://www.irs.gov/pub/irs-pdf/f1099div.pdf),
+[2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf),
+[2026 capital-gain thresholds](https://www.irs.gov/irb/2025-45_IRB).
+
 ## December 4 offline evaluator catalog
 
 `489d4c4a4` adds explicit Terra Low selection to a versioned evaluation
