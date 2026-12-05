@@ -28,6 +28,10 @@ device. A wrong password created no draft. The second browser made zero hosted
 saves. Both sessions signed out after synthetic cleanup.
 [Same-account recovery receipt](upgrade-2026-checkpoint.json).
 
+Saved hosted returns now offer encrypted restore in the return itself when
+the browser cannot load its private copy. The restored return stays on that
+device. All 79 recovery checks passed. [Recovery control](https://github.com/utilityfueled/tax-engine/commit/66cf04c8c).
+
 A single homeowner with one W-2 can now match an original Form 1098 in the
 ordinary estimate. Both stock distributions held an incorrect Box 1 amount,
 then saved and reopened the fictional $291 balance due. Their encrypted backups
@@ -40,6 +44,14 @@ options. The married student-spouse estimate now holds if any uploaded Form 1098
 Box 5 aid remains unexplained or is taxable. Sixty integrated checks passed,
 including a physical Copy B fixture and a changed-record test. The exact change
 still needs a protected Preview check. [Tuition change](https://github.com/utilityfueled/tax-engine/commit/1fb0e8447).
+
+The completed-year Ohio reciprocal estimate now matches a Pennsylvania
+resident's printed Ohio W-2 wages and withholding, including a printed zero.
+The self-hosted test held a missing or replaced PDF and reopened at $1,000
+estimated overpayment after recovering the original. A fresh signed-in profile
+on Preview restored the exact W-2 through the direct control and reopened at the
+same amount. The Preview check for a missing original after recovery remains
+open. [Ohio source change](https://github.com/utilityfueled/tax-engine/commit/9642f6117).
 
 The married one-earner return with a qualifying child restored the original
 W-2 on both distributions and reopened with $2,200 in child tax credit, $613

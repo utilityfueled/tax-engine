@@ -49,6 +49,8 @@
       "jointStudentTuitionAidDisposition": "activeContinuation.dec05JointStudentTuitionAidDisposition",
       "singleW2OriginalRecheck": "activeContinuation.dec05OrdinarySingleW2OriginalRecheck",
       "singleW2SameAccountRecovery": "activeContinuation.dec05SingleW2SameAccountRecovery",
+      "directHostedRecovery": "activeContinuation.dec05DirectHostedRecovery",
+      "ohioReciprocalOriginal": "activeContinuation.dec05OhioReciprocalPrintedW2",
       "commonReturnSupportDisclosure": "activeContinuation.dec05CommonReturnSupportDisclosure",
       "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
@@ -996,6 +998,33 @@
       "receiptSha256": "548a0745d781f7e68339cadcad910d534009aa6521f1627b9b6066888244b1fa",
       "encryptedBackupSha256": "89c1b2bf5f49653740c337b06e9d7f1a80a8c710e318cfe375e7c31c91aee2a0",
       "priorRuns": "Both earlier runs were cleaned up and retained. As0NAk compared the wire ETag with the strong application revision before accounting for ordinary HTTP compression. dYg8Ka expected an Advanced-only heading in a fresh Guided profile. The successful driver kept both the exact application-revision comparison and the fresh-profile privacy and recovery checks."
+    },
+    "dec05DirectHostedRecovery": {
+      "source": "66cf04c8cc49e96c2f9d880afb09a08b29ee1666",
+      "result": "A reopened hosted return without a matching private browser copy now offers the existing encrypted restore control within the return. It imports as a separate local return. The control is omitted from new hosted returns. The regression first failed for the missing control. All 79 recovery tests passed, and both entry tests passed again after refining the notice. Independent static review confirmed the owned read and device-only import. The combined Ohio Preview recorded successful direct restoration and zero hosted writes from the second profile. Its subsequent missing-original test is still open.",
+      "receipt": ".local/upgrade-evidence/dec05-hosted-workspace-direct-recovery.blucBYyT/green.log",
+      "receiptSha256": "7c3d334edeb0ac756a981a7ea28b1d0af22085ecd0aba3f0cff5cb0f2259387d",
+      "finalEntryReceiptSha256": "b8a7f5bd6e5dd5c24f935f01592a63ca2758dd2594e2b840add3b11c9931699c"
+    },
+    "dec05OhioReciprocalPrintedW2": {
+      "source": "9642f611799f7c3fe7cc440e947136952af5f505",
+      "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
+      "result": "For an eligible full-year Pennsylvania resident with reciprocal Ohio wages, the completed-year estimate matches the printed 2026 W-2 employee identity, employer EIN and wages and withholding, including both printed state rows when present. A blank Box 17 is unknown and a printed zero is accepted. The optimized self-hosted fictional estimate returned $50,000 reciprocal wages, $0 Ohio tax, $1,000 Ohio withholding and $1,000 overpayment. It held a missing or replaced PDF, then matched the retained exact original again. Filing routes returned 404. The simulated completed-year date does not change customer eligibility. The protected rehearsal recorded successful recovery, with the later missing-original check still open.",
+      "reviewedPatchSha256": "0022c493b9c676fa3d8470699d36ecefdbcc0d6dc4ee2c54c09c05ebfed347db",
+      "selfHostBrowserReceipt": ".local/upgrade-evidence/dec05-oh-reciprocal-original-8d1678dcf/browser/optimized-local.Mbk9zDaV/receipt.json",
+      "selfHostBrowserReceiptSha256": "06ceb645c1f80ece458e9d83485d77bd522a5ed022047afc7394c1f834b2d03d",
+      "integratedReceipt": ".local/upgrade-evidence/dec05-oh-reciprocal-integrated.TzPLV0oS/test.log",
+      "integratedReceiptSha256": "d20042ed9c9456d319663917d96d2fb7ea1fa31b055e32e6788b5d8119cc0b9e",
+      "checks": "162 isolated and 24 integrated tests passed. Web typecheck, isolated optimized build, 45 scoped spec lines, full spec, lint and clean archived inventory passed. The dirty-checkout inventory differed because of an existing unrelated 2025 inventory edit. That edit was preserved.",
+      "protectedPreview": {
+        "id": "dpl_5jijEDMbTtahjK2CBCx4EWMFQKvR",
+        "sourceArchiveSha256": "dbd959df57d17ff2f063de5b08096466b50a3a05b8c8d5d15b3c10dd0c4cd84e",
+        "targetReceipt": ".local/upgrade-evidence/dec05-combined-protected-oh-tuition.zHAAqm4M/deploy.2SaYgATa/target.json",
+        "targetReceiptSha256": "8e5d0d9f1aa30f0f2df5420b2e700dfc90788e62d09da16a353d0407ca2bc43b",
+        "initialReceipt": ".local/upgrade-evidence/dec05-oh-reciprocal-protected.6rIr7WRn/run.Q4p7J7/receipt.json",
+        "initialReceiptSha256": "817ca9978d7b7ebb2a80cf989495261ed9c32006a320db3cb5080a47919376ed",
+        "result": "This exact Preview was Ready and Staged with no aliases and returned an anonymous 302. The original and reopened signed-in estimate matched $1,000 overpayment. A fresh signed-in profile restored the same original and all four amounts twice through the new direct device-only recovery control with zero hosted writes. Wrong password and filing closure passed. The driver stopped waiting for the expected message after evicting the restored original, so the complete rehearsal remains open. Both sessions signed out and the exercise removed its own local and hosted drafts."
+      }
     },
     "dec05CommonReturnSupportDisclosure": {
       "source": "cbeb4fbe5dfe177b446d71476a28d07ac1d94169",
