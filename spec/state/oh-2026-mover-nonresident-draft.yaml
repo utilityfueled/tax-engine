@@ -71,3 +71,14 @@ lines:
       Ohio) for July-December; same result as the one-W-2 mover ($740 tax, $60
       refund). The existing method already admitted these; this records verification.
     testRef: "tests/engine/state/oh-2026-mover-nonresident-draft.test.ts::drafts 2026 returns with two employers for a full-year resident and a mover"
+  - line: "guided-two-employer-resident-2026"
+    description: "Review the completed wage estimate for a single full-year Ohio resident who changed jobs"
+    formula: |
+      Use the ordinary completed-year method after both current W-2s, dated
+      payroll originals, full-year Ohio domicile and Ohio payment records are
+      confirmed. Show $937 tax, $950 withholding and $13 estimated overpayment
+      for the two-employer example before and after reopening the saved return.
+      An edit to either W-2 invalidates the associated source confirmation and
+      holds the estimate until the current originals are confirmed again.
+      Preserve the other residency and filing-status methods and filing gate.
+    testRef: "tests/apps/web/ohio-2026-mover-employment.test.tsx::reopens the completed Ohio estimate after a full-year resident changes jobs"

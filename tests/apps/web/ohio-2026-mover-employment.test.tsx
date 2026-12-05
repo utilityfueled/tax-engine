@@ -11,7 +11,7 @@ import { confirmGuidedOhioResidencyFacts } from '@/lib/guided-ohio-residency-fac
 import { confirmGuidedW2StateLocalSources } from '@/lib/guided-w2-state-local-facts';
 import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
 import { TaxYearInputSchema } from '@/models/inputs';
-import { mover2026Into, mover2026IntoTwoEmployers, mover2026OutOf, newYork2026Nonresident, ohio2026MoverFixture, type Ohio2026MoverShape } from '../../fixtures/oh-2026-mover-draft';
+import { mover2026Into, mover2026IntoTwoEmployers, mover2026OutOf, newYork2026Nonresident, ohio2026MoverFixture, resident2026TwoEmployers, type Ohio2026MoverShape } from '../../fixtures/oh-2026-mover-draft';
 import { stateOriginalsReviewWorkspace } from '../../fixtures/guided-state-originals';
 import { completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
 import { required } from '../../fixtures/guided-pa-ordinary-panels';
@@ -38,7 +38,7 @@ function fixture(shape: Ohio2026MoverShape, id: string, includeAccount = true, p
   const state = startCompleteInterview({ filingStatus: 'single', stateCode: 'OH', incomeTypes: ['w2-wages'], lifeEvents: [] }, 2026);
   const person = packet.input.taxpayer.primary;
   Object.assign(required(state.sectionData['personal-info']), { firstName: person.firstName, lastName: person.lastName, ssn: person.ssn,
-    dateOfBirth: person.dateOfBirth, stateResidency: shape.status === 'part_year_resident' ? 'part-year' : 'nonresident' });
+    dateOfBirth: person.dateOfBirth, stateResidency: packet.input.taxpayer.stateResidency });
   const entries = packet.input.w2s.map(w2 => {
     const original = required(w2.stateLocalSources), first = required(original.stateRows[0]);
     return { ...completeW2Entry, sourceTaxYear: '2026', accountHolder: w2.accountHolder, employerName: w2.employer.name, employerEin: w2.employer.ein,
@@ -67,7 +67,31 @@ function fixture(shape: Ohio2026MoverShape, id: string, includeAccount = true, p
   workspace.id = id;
   workspace.seededReturn.taxYearHints = [2026];
   workspace.returnSummary.targetTaxYear = 2026;
-  return { state, workspace, employers: packet.sources.employmentOriginals, employment: required(packet.sources.employmentOriginals[0]) };
+  return { state, workspace, employers: packet.sources.employmentOriginals };
+}
+
+async function enterEmployment(dom: Awaited<ReturnType<typeof mountGuidedPanel>>, employers: ReturnType<typeof fixture>['employers']) {
+  await dom.click('Add ordinary Ohio employment originals');
+  await dom.change('Ohio employment source reference', 'Fictional complete Ohio employment file');
+  for (const label of ['All actual income and adjustment originals included', 'No other income or federal adjustments', 'No Ohio additions or deductions',
+    'No qualifying children for the earned income credit', 'No other Ohio nonrefundable credit sources',
+    'No other state tax on Ohio resident income', 'No other payments or refundable credits']) await dom.change(label, 'true');
+  for (const [index, employment] of employers.entries()) {
+    const employer = `Ohio employer ${index + 1}`;
+    await dom.click('Add Ohio employer original');
+    for (const [label, value] of [['current W-2', String(employment.w2Index)], ['reference', employment.sourceReference], ['source year', '2026'], ['owner', 'primary'],
+      ['name', employment.employerName], ['EIN', employment.employerTin], ['entity type', 'c_corporation'],
+      ['regular employee compensation', 'true'], ['all service and payment periods included', 'true']]) await dom.change(`${employer} ${label}`, value);
+    for (const [rowIndex, row] of employment.serviceRows.entries()) {
+      await dom.click(`Add ${employer} payroll original`);
+      for (const [label, value] of Object.entries({ ID: row.sourceId, reference: row.sourceReference, 'work state code': row.serviceState,
+        'service start': row.from, 'service end': row.to, 'paid date': row.paymentDate, wages: row.wages })) {
+        await dom.change(`Ohio payroll ${index + 1}.${rowIndex + 1} ${label}`, value);
+      }
+    }
+  }
+  await dom.click('Confirm ordinary Ohio employment originals');
+  expect(dom.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
 }
 
 it.each([
@@ -77,26 +101,11 @@ it.each([
 ] as const)('enters and reopens the 2026 %s payroll originals through the guided state section', async (_label, shape, expected) => {
   const paid = shape === mover2026OutOf ? '60' : undefined;
   if (paid) vi.setSystemTime(new Date(2027, 3, 16, 12));
-  const { state, workspace, employment } = fixture(shape, `fictional-ohio-2026-${shape.status}`, true, paid);
+  const { state, workspace, employers } = fixture(shape, `fictional-ohio-2026-${shape.status}`, true, paid);
   expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
   const dom = await mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId="state-return" />);
   try {
-    await dom.click('Add ordinary Ohio employment originals');
-    await dom.change('Ohio employment source reference', 'Fictional complete Ohio employment file');
-    for (const label of ['All actual income and adjustment originals included', 'No other income or federal adjustments', 'No Ohio additions or deductions',
-      'No qualifying children for the earned income credit', 'No other Ohio nonrefundable credit sources',
-      'No other state tax on Ohio resident income', 'No other payments or refundable credits']) await dom.change(label, 'true');
-    await dom.click('Add Ohio employer original');
-    for (const [label, value] of [['current W-2', '0'], ['reference', employment.sourceReference], ['source year', '2026'], ['owner', 'primary'],
-      ['name', employment.employerName], ['EIN', employment.employerTin], ['entity type', 'c_corporation'],
-      ['regular employee compensation', 'true'], ['all service and payment periods included', 'true']]) await dom.change(`Ohio employer 1 ${label}`, value);
-    for (const [index, row] of employment.serviceRows.entries()) {
-      await dom.click('Add Ohio employer 1 payroll original');
-      for (const [label, value] of Object.entries({ ID: row.sourceId, reference: row.sourceReference, 'work state code': row.serviceState,
-        'service start': row.from, 'service end': row.to, 'paid date': row.paymentDate, wages: row.wages })) await dom.change(`Ohio payroll 1.${index + 1} ${label}`, value);
-    }
-    await dom.click('Confirm ordinary Ohio employment originals');
-    expect(dom.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
+    await enterEmployment(dom, employers);
     expect(dom.container.querySelector(region)?.textContent).not.toMatch(/tax liability|refund amount|filing ready/i);
   } finally { await dom.dispose(); }
   const reopened = required(loadGuidedFlowState(window.localStorage, workspace.id));
@@ -119,6 +128,49 @@ it.each([
       expect(result).toContain('Outstanding balance$0');
     } else expect(result).toContain('Estimated overpayment$' + expected.refund);
   } finally { await reopenedDom.dispose(); }
+}, 30_000);
+
+it('reopens the completed Ohio estimate after a full-year resident changes jobs', async () => {
+  const shape = structuredClone(resident2026TwoEmployers);
+  const [first, second] = required(shape.employers);
+  required(required(first).service[0]).to = '2026-06-30';
+  required(required(second).service[0]).from = '2026-07-01';
+  const { state, workspace, employers } = fixture(shape, 'fictional-ohio-2026-changed-jobs');
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  const open = (resumeSectionId: 'state-return' | 'income-w2' = 'state-return') =>
+    mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId={resumeSectionId} />);
+  const estimate = '[aria-label="2026 Ohio completed wage estimate"]';
+  async function checkEstimate(dom: Awaited<ReturnType<typeof open>>) {
+    await dom.click('Review completed Ohio wage estimate');
+    const output = dom.container.querySelector(estimate)?.textContent;
+    expect(output).toContain('Estimated Ohio income tax$937');
+    expect(output).toContain('Ohio withholding$950');
+    expect(output).toContain('Estimated overpayment$13');
+    expect(output).toContain('The 2026 Ohio return requires final state forms.');
+  }
+
+  const entered = await open();
+  try {
+    await enterEmployment(entered, employers);
+    await checkEstimate(entered);
+  } finally { await entered.dispose(); }
+
+  const reopened = await open();
+  try { await checkEstimate(reopened); }
+  finally { await reopened.dispose(); }
+
+  const income = await open('income-w2');
+  try { await income.change('State 1 actual Box 17 withholding', '451', 1); }
+  finally { await income.dispose(); }
+
+  const edited = required(loadGuidedFlowState(window.localStorage, workspace.id));
+  expect(edited.sectionData['income-w2']?.entries.map(w2 => w2.stateLocalSources?.sourceFactsConfirmed)).toEqual([true, null]);
+  const held = await open();
+  try {
+    expect(held.container.querySelector(estimate)).toBeNull();
+    await held.click('Confirm ordinary Ohio employment originals');
+    expect(held.container.querySelector(estimate)).toBeNull();
+  } finally { await held.dispose(); }
 }, 30_000);
 
 function planningFixture() {

@@ -39,7 +39,7 @@ const guidedSourceDescriptions2026 = [
   [
     "Ohio",
     "Eligible full-year residents, part-year residents and nonresidents can enter and confirm actual employer and payroll records in the guided return. This covers ordinary wage-only single or joint returns for adults under 65 outside Ohio taxing school districts. Save the records in your private draft. " +
-      "Eligible single full-year residents with one W-2 can review an Ohio income tax estimate after year end once they confirm their residency and Ohio tax account records. " +
+      "Eligible single full-year residents can review an Ohio income tax estimate after year end if they had one W-2 or changed jobs. They must confirm each employer’s payroll records, their residency and their Ohio tax account records. " +
       "Eligible couples without dependents can also review a joint estimate after year end if both spouses lived in Ohio all year and each has one W-2. Confirm the Ohio tax account records and that no school district income tax applies. " +
       "Eligible single part-year residents and nonresidents can also review a completed-year estimate with confirmed original wage, payroll allocation and Ohio tax account records. " +
       "An eligible single full-year Pennsylvania resident with one Ohio W-2 can estimate an Ohio refund for tax withheld in error after confirming the employer and Ohio tax account records. " +

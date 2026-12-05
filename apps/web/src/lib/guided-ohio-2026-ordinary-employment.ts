@@ -287,6 +287,7 @@ export function buildGuidedOhio2026OrdinaryEmployment(input: TaxYearInput | null
 export function supportsCompletedOhio2026WageEstimate(
   input: TaxYearInput,
   owners: readonly Pick<OhioResidencyDraft['owners'][number], 'accountHolder' | 'status'>[] | undefined,
+  hasPaWithholdingRefund = false,
 ) {
   const { taxpayer, w2s } = input;
   if (taxpayer.taxYear !== 2026) return false;
@@ -294,7 +295,7 @@ export function supportsCompletedOhio2026WageEstimate(
   if (taxpayer.filingStatus === 'single') {
     const residency = owners?.[0]?.status;
     return residency === 'part_year_resident' || residency === 'nonresident'
-      || (residency === 'full_year_resident' && w2s.length === 1);
+      || (residency === 'full_year_resident' && w2s.length > 0 && (!hasPaWithholdingRefund || w2s.length === 1));
   }
 
   return taxpayer.filingStatus === 'married_filing_jointly' && !!taxpayer.spouse
@@ -306,9 +307,9 @@ export function supportsCompletedOhio2026WageEstimate(
 
 export function reviewCompletedOhio2026WageEstimate(input: TaxYearInput | null, data: StateReturnData) {
   const { taxInput, sources, context } = replayEmployment(input, data);
-  const supportedMethod = context.methodId === 'oh-2026-ordinary-employee-draft-v1'
-    || context.methodId === OHIO_2026_PA_WITHHOLDING_REFUND_METHOD;
-  if (!supportedMethod || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners)) {
+  const hasPaWithholdingRefund = context.methodId === OHIO_2026_PA_WITHHOLDING_REFUND_METHOD;
+  const supportedMethod = context.methodId === 'oh-2026-ordinary-employee-draft-v1' || hasPaWithholdingRefund;
+  if (!supportedMethod || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners, hasPaWithholdingRefund)) {
     throw new Error('Complete a supported Ohio ordinary wage method.');
   }
   return {

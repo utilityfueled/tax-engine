@@ -199,7 +199,7 @@ export function Ohio2026OrdinaryEmploymentDetails({ originalInput, data, onChang
       <button type="button" className="utility-button" disabled={!originalInput} onClick={confirm}>Confirm ordinary Ohio employment originals</button>
       <button type="button" className="utility-button" onClick={() => { setError(null); onChange(undefined); }}>Remove ordinary Ohio employment originals</button>
       {confirmed && data.ohioPayments && originalInput
-        && supportsCompletedOhio2026WageEstimate(originalInput, data.ohioResidency?.owners)
+        && supportsCompletedOhio2026WageEstimate(originalInput, data.ohioResidency?.owners, Boolean(refund))
         && <OhioCompletedWageEstimateDetails input={originalInput} data={data} />}
       <p role="status">{confirmed ? 'Ohio employment originals confirmed.' : 'Ohio employment originals need current confirmation.'}</p>
       {error && <p role="alert">{error}</p>}
