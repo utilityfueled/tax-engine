@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
 import { createHash } from "node:crypto";
-import React, { act } from "react";
+import React, { act, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { FederalOrdinaryPaperSourceDetails } from "@/components/guided-interview/federal-ordinary-paper-source-details";
@@ -10,10 +10,11 @@ import { ohioPrivateTwoW2Guided } from "../../fixtures/oh-private-two-w2-guided"
 import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
 import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { ensureWorkspace } from "@/lib/workspace-storage";
-import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import * as ordinarySources from "@/lib/guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
-import { getCachedWorkspaceDocumentFile, pensionCopyBDocumentId } from "@/lib/workspace-document-file-cache";
+import { getCachedWorkspaceDocumentFile, pensionCopyBDocumentId, storePensionCopyB } from "@/lib/workspace-document-file-cache";
+import * as pensionOriginal from "@/lib/ordinary-pension-copy-b";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { completeInterestSource, completeRetirementSource } from "../../guided-interview/complete-facts";
 import { unemploymentSource } from "../../fixtures/guided-government-uc-original";
@@ -32,7 +33,10 @@ import { homeowner, homeownerOriginalDocument } from "./ordinary-w2-homeowner-fi
 vi.mock("@/lib/workspace-document-file-cache", async load => ({
   ...await load<typeof import("@/lib/workspace-document-file-cache")>(),
   getCachedWorkspaceDocumentFile: vi.fn(),
+  storePensionCopyB: vi.fn(),
 }));
+
+const { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } = ordinarySources;
 
 const original: WorkspaceDocumentRecord = {
   id: "uploaded-original", taxYear: 2025, name: "employee.pdf", size: 1, uploadedAt: "2025-01-01",
@@ -359,7 +363,7 @@ function savedWagePensionReturn(key: string, year: 2025 | 2026 = 2026) {
   };
   const cache = vi.mocked(getCachedWorkspaceDocumentFile);
   cache.mockImplementation(async (cacheId, documentId) => cacheId === cacheWorkspaceId ? files.get(documentId) ?? null : null);
-  return { cache, cacheWorkspaceId, changedPensionFile, changedWageFile, draft, files, pension, pensionDocumentId, reopen, save, wage, wageFile };
+  return { cache, cacheWorkspaceId, changedPensionFile, changedWageFile, draft, files, pension, pensionDocumentId, reopen, save, wage, wageFile, workspace };
 }
 
 /** Spec: spec/federal/ordinary-w2-employer-pension.yaml#uploaded-form-1099-r-copy-b-in-the-2026-stock-estimate. */
@@ -474,6 +478,93 @@ it("rechecks the uploaded W-2 and each required pension original after reopening
     expect(await reopen()).toContain("Pension withholding · line 25b$0");
   } finally {
     cache.mockReset();
+  }
+});
+
+/** Spec: spec/federal/ordinary-w2-employer-pension.yaml#replacement-pension-copy-b-in-federal-review. */
+it("requires a fresh confirmation after a pending pension Copy B replacement", async () => {
+  const fixture = savedWagePensionReturn("saved-2026-pension-replacement");
+  const { cacheWorkspaceId, changedPensionFile: replacement, workspace } = fixture;
+  fixture.save();
+  const initial = loadGuidedFlowState(localStorage, workspace.id);
+  if (!initial?.federalOrdinaryPaperDraft?.attachment) throw new Error("Expected original confirmations in the saved return.");
+  const wageProof = initial.federalOrdinaryPaperDraft.attachment;
+  let current = initial;
+  const oldConfirmation = Promise.withResolvers<Uint8Array>();
+  const inspection = Promise.withResolvers<string>();
+  const storage = Promise.withResolvers<void>();
+  const replacementDigest = createHash("sha256").update(new Uint8Array(await replacement.arrayBuffer())).digest("hex");
+  const readPension = vi.spyOn(pensionOriginal, "readConfirmedPensionCopyB")
+    .mockReturnValueOnce(oldConfirmation.promise).mockResolvedValue(Uint8Array.of(1));
+  const inspectPension = vi.spyOn(pensionOriginal, "inspectEmployerPensionCopyB").mockReturnValue(inspection.promise);
+  const inspectWage = vi.spyOn(ordinarySources, "inspectGuidedFederalOrdinaryW2Attachment").mockResolvedValue(wageProof);
+  const store = vi.mocked(storePensionCopyB).mockImplementation(async (_cache, digest, file) => {
+    await storage.promise;
+    fixture.files.set(pensionCopyBDocumentId(digest), file);
+  });
+  function Review() {
+    const [state, setState] = useState(initial!);
+    return <FederalOrdinaryPaperSourceDetails state={state} workspace={workspace} documentCacheWorkspaceId={cacheWorkspaceId}
+      onStateChange={next => { current = next; setState(next); }} />;
+  }
+  const panel = await mountGuidedPanel(<Review />);
+  const confirmed = "Federal estimate details confirmed.";
+  const action = "Confirm federal estimate details";
+  async function selectPensionFile(file: File) {
+    const input = panel.container.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("Expected the pension PDF picker.");
+    await act(async () => {
+      Object.defineProperty(input, "files", { configurable: true, value: [file] });
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  try {
+    expect(panel.container.textContent).toContain(confirmed);
+    await panel.click(action);
+    await vi.waitFor(() => expect(readPension).toHaveBeenCalledOnce());
+
+    // A file selection can already be queued when the earlier confirmation disables its fieldset.
+    await selectPensionFile(replacement);
+    await vi.waitFor(() => expect(inspectPension).toHaveBeenCalledOnce());
+    expect.soft(current.federalOrdinaryPaperDraft?.pension?.copyBSha256).toBeUndefined();
+    expect.soft(current.federalOrdinaryPaperDraft?.confirmation).toBeUndefined();
+    expect.soft(panel.container.textContent).not.toContain(confirmed);
+
+    await act(async () => { oldConfirmation.resolve(Uint8Array.of(1)); });
+    expect.soft(inspectWage).not.toHaveBeenCalled();
+    expect.soft(current.federalOrdinaryPaperDraft?.confirmation).toBeUndefined();
+    await panel.click(action);
+    expect.soft(readPension).toHaveBeenCalledOnce();
+
+    await act(async () => { inspection.resolve(replacementDigest); });
+    await vi.waitFor(() => expect(store).toHaveBeenCalledExactlyOnceWith(cacheWorkspaceId, replacementDigest, replacement));
+    await panel.click(action);
+    expect.soft(readPension).toHaveBeenCalledOnce();
+    expect.soft(current.federalOrdinaryPaperDraft?.pension?.copyBSha256).toBeUndefined();
+
+    await act(async () => { storage.resolve(); });
+    expect(current.federalOrdinaryPaperDraft?.pension?.copyBSha256).toBe(replacementDigest);
+    expect(current.federalOrdinaryPaperDraft?.confirmation).toBeUndefined();
+    await panel.click(action);
+    expect(readPension).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ copyBSha256: replacementDigest }), cacheWorkspaceId);
+    expect(panel.container.textContent).toContain(confirmed);
+
+    inspectPension.mockRejectedValueOnce(new Error("The replacement does not match the pension statement."));
+    await selectPensionFile(replacement);
+    await vi.waitFor(() => expect(panel.container.querySelector('[role="alert"]')?.textContent)
+      .toContain("The replacement does not match the pension statement."));
+    expect(current.federalOrdinaryPaperDraft?.pension?.copyBSha256).toBeUndefined();
+    expect(current.federalOrdinaryPaperDraft?.confirmation).toBeUndefined();
+  } finally {
+    oldConfirmation.resolve(Uint8Array.of(1));
+    inspection.resolve(replacementDigest);
+    storage.resolve();
+    await panel.dispose();
+    fixture.cache.mockReset();
+    store.mockReset();
+    readPension.mockRestore();
+    inspectPension.mockRestore();
+    inspectWage.mockRestore();
   }
 });
 

@@ -77,23 +77,35 @@ const questions = [
   ["selfPrepared", "Are you preparing this return yourself?"],
 ] as const;
 
+type PensionUpload = { state: GuidedFlowState; workspaceId: string; cache: string };
+
 export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCacheWorkspaceId, onStateChange, privatePaperRehearsal = false }: {
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
   documentCacheWorkspaceId?: string | null;
-  onStateChange: (state: GuidedFlowState) => void;
+  onStateChange: (state: GuidedFlowState) => void | boolean;
   privatePaperRehearsal?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<{ state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cache: string | null } | null>(null);
+  const [pensionUpload, setPensionUpload] = useState<PensionUpload | null>(null);
+  const activePensionUpload = useRef<PensionUpload | null>(null);
   const cache = documentCacheWorkspaceId === undefined && workspace.storageMode === "local-browser"
     ? workspace.id : documentCacheWorkspaceId ?? null;
   const pending = request?.state === state && request.workspace === workspace && request.cache === cache;
+  const pensionUploadPending = pensionUpload?.state === state && pensionUpload.workspaceId === workspace.id && pensionUpload.cache === cache;
   const currentProbe = useRef(0);
   useLayoutEffect(() => {
     // Invalidate before browser work resumes after the old Review panel leaves the page.
     return () => { currentProbe.current += 1; };
   }, [state, workspace, cache]);
+  useLayoutEffect(() => {
+    const upload = activePensionUpload.current;
+    if (upload && (upload.state !== state || upload.workspaceId !== workspace.id || upload.cache !== cache)) {
+      activePensionUpload.current = null;
+    }
+  }, [state, workspace.id, cache]);
+  useLayoutEffect(() => () => { activePensionUpload.current = null; }, []);
 
   const draft = state.federalOrdinaryPaperDraft;
   const marketplaceProof = state.taxYear === 2026 && draft?.confirmation ? draft.marketplaceAttachment : undefined;
@@ -210,7 +222,37 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       studentLoanAttachment: undefined, tuitionAttachment: undefined, homeownerAttachment: undefined });
   };
 
+  async function replacePensionCopyB(file: File) {
+    if (!cache || !draft?.pension) return;
+    const pension = { ...draft.pension, copyBDelivery: "local-copy-b" as const, copyBSha256: undefined };
+    const unconfirmed = { ...draft, confirmation: undefined, pension };
+    const nextState = { ...state, federalOrdinaryPaperDraft: unconfirmed };
+    const upload = { state: nextState, workspaceId: workspace.id, cache };
+    // An earlier confirmation may still be reading the previous file.
+    currentProbe.current += 1;
+    setRequest(null);
+    setError(null);
+    activePensionUpload.current = upload;
+    setPensionUpload(upload);
+    try {
+      if (onStateChange(nextState) === false) return;
+      const { inspectEmployerPensionCopyB } = await import("@/lib/ordinary-pension-copy-b");
+      const { storePensionCopyB } = await import("@/lib/workspace-document-file-cache");
+      const copyBSha256 = await inspectEmployerPensionCopyB(file, nextState, pension);
+      if (activePensionUpload.current !== upload) return;
+      await storePensionCopyB(cache, copyBSha256, file);
+      if (activePensionUpload.current !== upload) return;
+      onStateChange({ ...nextState, federalOrdinaryPaperDraft: { ...unconfirmed, pension: { ...pension, copyBSha256 } } });
+    } catch (failure) {
+      if (activePensionUpload.current === upload) setError(failure instanceof Error ? failure.message : "Review the original pension Copy B.");
+    } finally {
+      if (activePensionUpload.current === upload) activePensionUpload.current = null;
+      setPensionUpload(current => current === upload ? null : current);
+    }
+  }
+
   async function confirm(paper: GuidedFederalOrdinaryPaperDraft) {
+    if (activePensionUpload.current) return;
     const probe = ++currentProbe.current;
     const attempt = { state, workspace, cache };
     setError(null);
@@ -236,7 +278,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       }
       if (paper.pension?.copyBDelivery === "local-copy-b") {
         const { readConfirmedPensionCopyB } = await import("@/lib/ordinary-pension-copy-b");
+        if (currentProbe.current !== probe) return;
         await readConfirmedPensionCopyB(state, paper.pension, cache);
+        if (currentProbe.current !== probe) return;
       }
       const attachment = paper.copyBDelivery === "uploaded-original"
         ? await inspectGuidedFederalOrdinaryW2Attachment(state, workspace, cache, paper.copyBDocumentId) : undefined;
@@ -386,7 +430,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       {!supported ? <p role="status">{experimentalEstimate
         ? "Review your filing status and income sources before confirming the saved federal estimate details."
         : "The saved paper details are for the single W-2 return path. Review your filing status and income sources to use them."}</p> : (
-        <fieldset disabled={pending}>
+        <fieldset disabled={pending || pensionUploadPending}>
           <legend>{experimentalEstimate ? "Review the original W-2 and your tax answers" : "Review the original W-2 and your filing answers"}</legend>
           <PaperW2OriginalFields draft={draft} documents={documents} entry={payroll[0]} number={1} edit={edit} experimentalEstimate={experimentalEstimate} />
           {multiple && <PaperW2OriginalFields draft={draft.secondW2 ?? blankW2Original} documents={documents} entry={payroll[1]} number={2} experimentalEstimate={experimentalEstimate}
@@ -468,7 +512,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             </> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
               : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension}
-                localCopyVerified={pensionProof ? estimateOriginalReady === true : undefined} onChange={pension => edit({pension})} />
+                localCopyVerified={pensionProof ? estimateOriginalReady === true : undefined}
+                onLocalCopySelected={file => void replacePensionCopyB(file)} onChange={pension => edit({pension})} />
               : hasGuidedHomeowner(state) ? <>
                 {canSelectHomeowner && <>
                   <p>Use the Form 1098 you keep separately, or upload it in Your Documents and confirm the year printed on it.</p>
@@ -685,6 +730,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       )}
       {confirmed && <p role="status">{experimentalEstimate ? "Federal estimate details confirmed."
         : "Federal paper sources confirmed. Sign and date the printed return when the paper filing path is available."}</p>}
+      {pensionUploadPending && <p role="status">Checking the selected pension Copy B…</p>}
       {!confirmed && draft.confirmation && <p role="status">{!estimateOriginalReady ? estimateOriginalStatus
         : investmentVerification?.missingForm
         ? `Restore the confirmed original ${investmentVerification.missingForm} in this browser or confirm the current statement again.`
@@ -692,7 +738,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
           : experimentalEstimate ? "Review the saved documents against your current answers before confirming the estimate details."
             : "Review the saved paper sources against the current return before using them."}</p>}
       {error && <p role="alert">{error}</p>}
-      <button className="utility-button" type="button" disabled={pending} onClick={() => save(undefined)}>
+      <button className="utility-button" type="button" disabled={pending || pensionUploadPending} onClick={() => save(undefined)}>
         {experimentalEstimate ? "Remove federal estimate details" : "Remove federal paper details"}
       </button>
     </section>

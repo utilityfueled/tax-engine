@@ -3,9 +3,10 @@ import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { hasPARetireePensionStateBoxes, type GuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requireRetireeOriginal = false, localCopyVerified, onChange}: {
+export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requireRetireeOriginal = false, localCopyVerified, onLocalCopySelected, onChange}: {
   requireRetireeOriginal?: boolean;
   localCopyVerified?: boolean;
+  onLocalCopySelected?: (file: File) => void;
   state: GuidedFlowState; cacheId: string | null; value?: GuidedEmployerPension; onChange: (value: GuidedEmployerPension) => void;
 }) {
   const ira = state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;
@@ -29,6 +30,10 @@ export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requi
   };
   async function attach(file?:File) {
     if (!file || !cacheId) return;
+    if (onLocalCopySelected) {
+      onLocalCopySelected(file);
+      return;
+    }
     const attempt = ++request.current;
     try {
       const { inspectEmployerPensionCopyB } = await import("@/lib/ordinary-pension-copy-b");
