@@ -51,6 +51,7 @@
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
+    "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
@@ -526,6 +527,27 @@
     ]
   },
   "activeContinuation": {
+    "dec04OhioPartYearW2ProtectedEstimate": {
+      "source": "f7466c967c16849de91019cc6911b62451018a77",
+      "hostedDeploymentId": "dpl_CNQ3aPEuUaN2v3DtxZWscBq3wtg4",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-oh-part-year-w2-protected/oh-part-year-result-20261205001112219.json",
+      "hostedReceiptSha256": "c78513b463de1f77050880e3bfba44c31473ae9cc9fd19fa1eb27def50dd5bd7",
+      "selfHostReceipt": ".local/upgrade-evidence/dec04-oh-part-year-w2-protected/optimized-local.tbCxb5hg/receipt.json",
+      "selfHostReceiptSha256": "9fb65ccbff17f1d89e35ca6572f81be36693b0e2c4afb071fdd81b44802bc8f4",
+      "selfHostBuildLog": ".local/upgrade-evidence/dec04-oh-part-year-w2-protected/optimized-local.tbCxb5hg/build.log",
+      "selfHostBuildLogSha256": "5bdf0726f45b27b7581a0cc65be1e2b90b6a2d2d9107fbe7873a2368ff2fe1e4",
+      "originalW2Sha256": "b26ae72e0c242ca88090fedf67b76c1afbcb3e964748c5c0e0de211d48921f7c",
+      "sourceMath": ".local/upgrade-evidence/dec04-oh-part-year-w2-protected/source-math.json",
+      "sourceMathSha256": "068a4c63d78c3adfabe5d86db3066dcf2e9cadfea922d39182066e57b3af8655",
+      "authorities": {
+        "tax rate": "https://codes.ohio.gov/ohio-revised-code/section-5747.02",
+        "annual exemption table, draft booklet": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=20",
+        "credit": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
+        "allocation": "https://codes.ohio.gov/ohio-revised-code/section-5747.20"
+      },
+      "result": "A fictional single worker who moved from Ohio to New York July 1 started a blank Guided Ohio return on each distribution. The two-state PDF reconciled $36,600 while domiciled in Ohio and $24,400 earned in New York after the move. Using a simulated March 2, 2027 browser date, the original and the five expected amounts persisted after reopening. The hosted shell stayed redacted and its estimate remained held after employer proof was removed and the draft reopened. Both filing blanks returned 404. Each disposable draft was removed. Preview signed out and self-host stopped and removed its owned standalone build.",
+      "open": "Ohio annual forms and instructions are still listed as drafts. Independent human review needs to confirm the expected amounts and annual line mapping."
+    },
     "dec04OhioNonresidentW2ProtectedEstimate": {
       "hostedSource": "f7466c967c16849de91019cc6911b62451018a77",
       "hostedDeploymentId": "dpl_CNQ3aPEuUaN2v3DtxZWscBq3wtg4",

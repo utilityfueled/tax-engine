@@ -142,6 +142,17 @@ before displaying the estimate. Compare with the reopened hosted and self-host
 drafts. [Enacted Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025) ·
 [Draft 2026 Ohio instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
 
+For the Ohio part-year worker, use `dec04OhioPartYearW2ProtectedEstimate` in
+the [checkpoint](upgrade-2026-checkpoint.json). Reconcile one W-2 showing
+$36,600 earned while domiciled in Ohio through June 30 and $24,400 earned in
+New York after the July 1 move, with $800 withheld for Ohio. Independently
+verify the $2,150 exemption, the $1,234 Ohio tax before credits, the $494
+nonresident credit and the resulting $60 estimated overpayment. Check the
+annual IT 1040 and IT NRC mapping after the final forms and instructions are
+published. [Ohio wage allocation](https://codes.ohio.gov/ohio-revised-code/section-5747.20) ·
+[Ohio nonresident credit](https://codes.ohio.gov/ohio-revised-code/section-5747.05).
+
+
 For the single senior with a fully taxable employer pension and Social
 Security, independently reconcile both original statements, the whole-dollar
 benefits worksheet, combined withholding, the age and enhanced deductions and
