@@ -13521,7 +13521,7 @@
       "key": "federal/ordinary-joint-student-aotc",
       "jurisdiction": "federal",
       "taxYear": 2026,
-      "sourceAuthority": "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 1040 and 8863 instructions and Schedule 3-A pending.",
+      "sourceAuthority": "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 8863 instructions and Schedule 3-A pending.",
       "specPath": "spec/federal/ordinary-joint-student-aotc.yaml",
       "enginePath": "src/engine/forms/form-1040-ordinary-w2-candidate.ts",
       "packetPath": "src/pdf/ordinary-llc-paper.ts",
