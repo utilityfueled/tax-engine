@@ -54,6 +54,7 @@
     "providerPublicCatalogEvidence": "activeContinuation.dec04ProviderPublicCatalog",
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "stockHsaEstimateEvidence": "activeContinuation.dec04StockHsaEstimate",
+    "stockW2SocialSecurityOriginalEvidence": "activeContinuation.dec04StockW2SocialSecurityOriginal",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -562,6 +563,38 @@
         "sha256": "a1d6ef070e308aae3b9befce910ac6da19f29bc0ce9d1e7a5f18b3fd27b09b6c"
       },
       "open": "Account availability, exact live comparison and independent human review. Use versioned evaluation catalogs to preserve approved plan digests and archived usage verification before adding Terra."
+    },
+    "dec04StockW2SocialSecurityOriginal": {
+      "source": "dd0f90ddd5dcdd67748955ce1d4b959e54252554",
+      "scope": "2026 single senior with one W-2, one uploaded SSA-1099, standard deduction and the enhanced senior deduction. Stock reopening validates unchanged local SSA bytes against the saved confirmation.",
+      "result": "Both distributions reopened $35,000 wages, $20,000 benefits, $13,850 taxable benefits, $18,150 standard deduction, $6,000 enhanced senior deduction, $24,700 taxable income, $2,719 tax and $219 due after $2,500 withholding. Both original files matched byte for byte. Removing only the synthetic SSA cache record held all estimate amounts while the saved source metadata and W-2 stayed intact. Both stock blank routes returned 404. The hosted shell stayed redacted, both synthetic returns were removed and the protected session signed out.",
+      "w2Sha256": "72cd1b5e94ce4e54a07246ba2b800ccedb3dff53eac009fadeee52344fdccaab",
+      "ssaSha256": "01264e37dca96e089785b9152f5af0cb3f5a0babebbcf57eb39c6a9b30ef2ce8",
+      "focusedTests": 22,
+      "scopedSpecReferences": 4,
+      "hostedDeployment": "dpl_5MkkFKQca7g2yVcpXGbPdtX826nn",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/optimized-local.q6wi5n12/receipt.json",
+        "sha256": "b98db94a8262254e2c8db2ca2b63804a59de8d1ce382e7f0da53d235f87a9677"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/hosted.ZOe2f4nx/receipt.json",
+        "sha256": "994aeae4b7167bb25689c893e6016f306234ac2b6c277d58a521e76b6ecb36cd"
+      },
+      "anonymousGate": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/hosted.ZOe2f4nx/anonymous-gate.json",
+        "sha256": "92c325e0b5a50961d149014e6812236fa0d7ebf7d1ff4913ba5ee690c080f496"
+      },
+      "firstLocalAttempt": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/optimized-local.0vtzsGIH/receipt.json",
+        "sha256": "8302cf3431355a3c9ef5312b346b3828db5f4cd69634615647548d6adaab8846",
+        "reason": "The driver nested an estimate region selector inside a single amount row. The same frozen application passed after correcting the row locator."
+      },
+      "releaseCompanions": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/companions.URQO5CWh/checks.txt",
+        "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
+      },
+      "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
     },
     "dec04StockHsaEstimate": {
       "source": "b82929a3d16152d22ea418f9501906d5970b51a4",

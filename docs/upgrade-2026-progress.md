@@ -200,6 +200,7 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | Single W-2 worker with one cash side business | Optimized self-host and protected Preview reopened $5,000 profit, $2,467 income tax, $707 self-employment tax and $174 due after $3,000 withheld. | Final 2026 Form 8995 and independent review. Official filing is deferred. |
 | Two working spouses, one claiming AOTC | Optimized self-host and protected Preview reopened wages of $70,000, $2,543 total tax and a $2,457 overpayment. Each W-2 matched its original upload. | Final 2026 Form 8863 instructions and Schedule 3-A, and independent tax review. |
 | Single W-2 worker with employer and personal HSA deposits | Both distributions reopened the $1,000 HSA deduction, $1,903 total tax and $97 overpayment. The estimate held before the personal deposit was confirmed. | Final 2026 Form 8889 annual instructions and independent tax review. |
+| Single senior with wages and Social Security | Both distributions reopened $13,850 taxable benefits, $2,719 tax and $219 due. The estimate held when only the cached SSA-1099 was lost. | Final general Form 1040 instructions and independent tax review. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected Ohio full-year, part-year and nonresident 2026 wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
 | Full-year PA resident with an Ohio W-2 and erroneous Ohio withholding | Both distributions reopened a $50,000 reciprocal exclusion, $0 Ohio tax and $1,000 overpayment. Clearing withholding held the estimate. | The final 2026 Ohio packet and independent tax review. |
 | Release and AI | `ef8122fa5` passed unit, branch coverage, optimized build and managed Chromium checks. The generated inventory passed after `07ecaff2e`. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. The December 4 offline AI check passed 232 tests. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
@@ -280,6 +281,20 @@ receipts for both cases. Final Ohio forms and annual Form 8889 instructions,
 plus independent qualified review, remain open.
 [Final 2026 Form 8889](https://www.irs.gov/pub/irs-prior/f8889--2026.pdf) ·
 [2026 IRS tax table](https://www.irs.gov/publications/p1040).
+
+## December 4 reopened wages and Social Security estimate
+
+On `dd0f90ddd`, a single senior's stock estimate verified the confirmed SSA-1099
+file again when reopening. Optimized self-host and protected Preview reopened
+$35,000 wages, $20,000 Social Security benefits, $13,850 taxable benefits,
+$6,000 enhanced senior deduction, $2,719 tax and $219 due after $2,500
+withholding. The original W-2 and SSA-1099 matched their uploaded bytes. Losing
+only the synthetic SSA file held the estimate while preserving the saved
+confirmation and W-2. Both runs removed their synthetic returns. The protected
+session signed out and both filing blank routes returned 404. All 22 focused
+tests and four scoped spec references passed. The checkpoint links both
+receipts, the first local locator failure and the eight successful companion
+release checks. [IRS Publication 915](https://www.irs.gov/publications/p915).
 
 ## December 4 ARM64 release rehearsal
 
