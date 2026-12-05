@@ -9,6 +9,7 @@ export const ordinaryW2Interview = (year: 2025 | 2026) => {
   state.sectionData["income-w2"] = { entries: [{
     ...completeW2Entry, sourceTaxYear: String(year), wages: "35000.22", federalWithheld: "2000.19",
     socialSecurityWages: "35000.22", socialSecurityWithheld: "2170.01", medicareWages: "35000.22", medicareWithheld: "507.50",
+    ...(year === 2026 ? { allocatedTips: "0" } : {}),
   }] };
   return state;
 };

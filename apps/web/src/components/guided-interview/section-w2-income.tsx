@@ -641,7 +641,7 @@ function W2Card({
             footer={<SuggestedFieldNotice suggestion={entry.aiSuggestedFields?.socialSecurityTips} availableSuggestions={availableSuggestions} onConfirm={() => onConfirmField("socialSecurityTips")} />}
           />
       <CompensationReportingFields data={entry} kind="w2" showOriginalYear={false} onChange={patch => { for (const [field, value] of Object.entries(patch)) onUpdate(field as keyof W2EntryData, value); }} />
-          <CurrencyField label="Box 8 — Allocated tips" hint="Enter the actual reported amount. Unknown stays blank; checked zero remains zero." value={entry.allocatedTips ?? ""} onChange={value => onUpdate("allocatedTips", value)} />
+          <CurrencyField label="Box 8 — Allocated tips" hint="Enter the amount from your W-2. If you checked the original and Box 8 was blank, enter 0. Leave this input empty if you do not know the amount." value={entry.allocatedTips ?? ""} onChange={value => onUpdate("allocatedTips", value)} />
           <CurrencyField label="Box 10 — Dependent-care benefits"
             placeholder="Amount shown"
             hint={entry.box10DependentCareBenefits?.trim()

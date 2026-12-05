@@ -475,6 +475,15 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Complete the retirement savings credit questions, including your student status and distribution records.");
   }
   if (!eligibleCredit && draft.saverCredit) throw new Error("Review the saved retirement savings credit details against the current wages and contributions.");
+  // Spec: federal/guided-ordinary-w2-paper-sources.yaml#copy-b-separate-box-8.
+  if (taxYear === 2026 && draft.copyBDelivery === "separate-paper") {
+    if (record.allocatedTips === undefined) {
+      throw new Error("Check Box 8 on your original W-2 Copy B. Enter 0 if the box is blank.");
+    }
+    if (!new Decimal(record.allocatedTips).isZero()) {
+      throw new Error("Review the allocated tips in Box 8 with your tip records to determine what to report on Form 4137.");
+    }
+  }
   if (record.treasuryTippedOccupationCodes?.length || specialBoxes.some(key => !(employeeDaycare && key === "box10DependentCareBenefits") && !(employerHsa && key === "box12CodeW") && !(overtime && key === "box12CodeTT") && !(traditional401k && ordinaryPlanPayrollFields.some(field => field === key)) && !(twoPlans && key === "box12CodeD") && meaningful(record[key]))) {
     throw new Error("Use a separate return path for W-2 tips, benefits or other reportable payroll adjustments.");
   }

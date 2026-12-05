@@ -22,6 +22,7 @@
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
       "singleCoveredStockSaleEstimate": "activeContinuation.dec05SingleCoveredStockSaleEstimate",
       "sideBusinessRecovery": "activeContinuation.dec05StockSideBusinessRecovery",
+      "separateW2AllocatedTips": "activeContinuation.dec05SeparateW2AllocatedTips",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
@@ -734,6 +735,15 @@
       "result": "The stock optimized self-host browser entered a fictional $6,000 Form 1099-NEC, reconciled a $1,000 paid supplies expense and uploaded a synthetic W-2. A fresh browser rejected a wrong backup password without creating a draft, then restored and reopened eleven exact figures including $5,000 profit, $707 self-employment tax, $929 qualified business income deduction, $3,174 total tax and $174 due. The original W-2 bytes matched. Four filing endpoints returned 404 before and after, both test drafts were removed, and the restored context recorded no outside request, blocked mutations, page errors or unexpected transport failures. The first attempt stopped on five unclassified Chromium events after deleting its own draft. The isolated retry recorded expected same-origin Chromium cancellations separately and kept all privacy and filing assertions.",
       "open": "Final 2026 Form 8995 and independent qualified review. Official filing is deferred."
     },
+    "dec05SeparateW2AllocatedTips": {
+      "spec": "spec/federal/guided-ordinary-w2-paper-sources.yaml#copy-b-separate-box-8",
+      "authority": ["https://www.irs.gov/instructions/iw2w3", "https://www.irs.gov/forms-pubs/about-form-4137"],
+      "beforeLog": ".local/upgrade-evidence/dec05-w2-paper-box8-red.log",
+      "beforeLogSha256": "c249891a3ad127d54a9140127ef31d1f15f14ecbdabfad7d0aad748e6d834a0e",
+      "afterLog": ".local/upgrade-evidence/dec05-w2-paper-box8-broad-pdf.log",
+      "afterLogSha256": "8631d52a8b93ef6dcf1a327ceabec48cae50fe078c9318861c554fe9b344c280",
+      "result": "The new regression first reproduced an accepted annual estimate despite unanswered Box 8 on a separately held 2026 Copy B. The fix requires an entered amount at confirmation and at replay, allows checked zero, and directs reported allocated tips to Form 4137 review. Both focused suites passed 63 tests. The broader 48-file guided and paper regression set passed 387 tests with the PDF test environment. Web typecheck, scoped lint, all spec references, and an exact two-pin audit source update passed. Stock browser confirmation is pending."
+    },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",
       "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47490148302",
@@ -750,6 +760,7 @@
       "strictRerun": "https://github.com/utilityfueled/tax-engine/actions/runs/47497604695",
       "supersededStrictRerun": "Canceled while queued after offline verification proved its exact tracked source would fail before browser collection. One audited source fingerprint was stale in b8241f8e7.",
       "strictBrowserSourceAuditRebind": "Validated all 2,488 audited inputs on the subsequent published source. Rebound only three changed source hashes. The audit's source membership, all request limits, fixture inputs, browser assertions, worker count and deadlines were retained.",
+      "correctedStrictRerun": "https://github.com/utilityfueled/tax-engine/actions/runs/47501103788",
       "result": "The strict gate returned 674 active passes, two Ohio school-district timeouts, five documented skips and verified cleanup. Runtime archive import passed. The nonqualifying diagnostic reproduced both failures at two workers and passed all 19 registered cases at one worker. Both diagnostic legs used zero retries and identical 30-second deadlines. The fixed two-then-one order does not isolate warmup. The strict result remains in force."
     },
     "dec05Arm64StrictBrowser": {

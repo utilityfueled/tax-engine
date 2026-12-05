@@ -94,6 +94,16 @@ lines:
       The amount reportable can differ when adequate tip records support it.
     irsRef: "https://www.irs.gov/faqs/interest-dividends-other-types-of-income/tips"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::checks printed Box 8 before accepting or reopening a wage-only return"
+  - line: "copy-b-separate-box-8"
+    description: "Confirm allocated tips on a separately held 2026 W-2"
+    formula: |
+      For a separately held 2026 Copy B, use the worker's entered Box 8 amount
+      during confirmation and replay. If that box is blank on the checked
+      original, an entered zero records the observation. An unanswered field
+      is unknown and holds the wage-only estimate. An amount greater than zero
+      requires the worker's tip records and Form 4137 review.
+    irsRef: "https://www.irs.gov/instructions/iw2w3; https://www.irs.gov/forms-pubs/about-form-4137"
+    testRef: "tests/apps/web/guided-ordinary-w2-paper-sources.test.tsx::requires checked Box 8 on a separately held 2026 Copy B"
   - line: "hosted-copy-b-selection"
     description: "Select the browser-held W-2 when the saved return has a private document label"
     formula: |

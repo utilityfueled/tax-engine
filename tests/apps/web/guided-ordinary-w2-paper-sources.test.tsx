@@ -36,6 +36,27 @@ it("checks the statutory employee box on the separate paper original before conf
   }
 });
 
+it("requires checked Box 8 on a separately held 2026 Copy B", () => {
+  const state = fixture(2026);
+  const draft = paperFacts(2026);
+  const original = needed(state.sectionData["income-w2"]?.entries[0]);
+  for (const allocatedTips of [undefined, ""]) {
+    original.allocatedTips = allocatedTips;
+    expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/check.*Box 8/i);
+  }
+
+  original.allocatedTips = "0";
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)).not.toBeNull();
+
+  original.allocatedTips = undefined;
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+
+  original.allocatedTips = "75.25";
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, draft)).toThrow(/Form 4137/i);
+  expect(prepareGuidedFederalOrdinaryPaperReturn(state)).toBeNull();
+});
+
 vi.mock("next/link", () => ({ default: (props: ComponentProps<"a">) => <a {...props} /> }));
 
 function needed<T>(value: T | null | undefined): T {
