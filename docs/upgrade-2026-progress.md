@@ -31,12 +31,15 @@ test workspace. All four used the same protected build.
 
 Revision `19f518407` lets an eligible full-year Ohio resident who changed
 employers review and reopen the completed ordinary wage estimate. The guided
-regression and optimized browser reopened an estimate with $937 tax, $950
+regression and browsers on optimized self-host and protected Preview
+reopened an estimate with $937 tax, $950
 withholding and $13 overpaid. Changing the second W-2's Box 17 withdrew
 confirmation and held the estimate after another reopen. Chromium used a
 simulated post-year date. Both uploaded fixture PDFs survived byte for byte.
 The browser used prefilled W-2 records because those PDFs were unclassified.
-The user confirmed both records and entered both payroll originals in the UI.
+The self-host rehearsal confirmed both records and entered both payroll
+originals in the UI. The Preview rehearsal confirmed the seeded records,
+saved and reopened them, then deleted its synthetic workspace and signed out.
 The annual-return download still awaits Ohio's final form.
 
 The corresponding Pennsylvania scenario already works in the guided review.
@@ -45,12 +48,43 @@ jobs. Changing the second W-2 Box 17 held the estimate until reconfirmation.
 The separate four-period payment method retains its narrower eligibility.
 
 The first two changes passed 108 focused tests, web and contract typechecking,
-the engine build, spec validation and inventory checks. Lint reported zero
-errors and 17 existing warnings. Full coverage on `10dd2c4b0` passed 34,588
+the engine build, spec validation and inventory checks. Scoped lint reported
+zero errors and 17 warnings. Full coverage on `10dd2c4b0` passed 34,588
 tests, with 112 existing skips and 88.90% branch coverage against the 85%
 gate. The replacement fix passed 35 focused tests and built as an optimized
-self-host application. The commits were pushed after verifying the
+self-host application. Its full unit run passed 34,589 tests, with 112 existing
+skips. The commits were pushed after verifying the
 production-build guard.
+
+### December 5 Pennsylvania joint wage estimate before elections
+
+Two full-year Pennsylvania residents filing jointly can review a 2026 wage
+estimate after confirming one W-2 and the dated payroll records for each
+spouse. The estimate reopens before the couple chooses what to do with an
+overpayment or how to pay a balance. It still checks the current tax-account
+records. An actual remaining payment requires the separate account method.
+
+The guided test reopened at $3,070 tax and $3,200 withholding, with a $130
+overpayment before the Working Pennsylvanians Tax Credit. Changing the
+spouse's withholding held the estimate. Reconfirming the sources with no
+elections saved showed $131. A separate fixture showed $35 due. Complete
+drafts still validate the elections against the current amounts.
+
+Optimized self-host and protected Preview repeated the $130 and $131 path.
+Both used prefilled fictional wage and payroll facts and a simulated
+post-year date. The browser confirmed the original records, reopened the
+return, edited the spouse's Box 17, then reopened the held and reconfirmed
+estimates. The saved election list was empty at every step. The Preview
+verified redacted hosted metadata and cleaned up its test workspace.
+Two earlier Preview attempts stopped on driver errors involving a collapsed
+W-2 panel and comma formatting. Both removed their workspaces and signed out.
+
+The independent engineering review caught the original requirement to enter
+the exact answer before showing it. The corrected source `0a53d707d` passed
+126 focused tests, web typechecking, lint and Pennsylvania spec validation.
+The tax credit still depends on the federal earned income credit, and the
+annual return still requires final Pennsylvania forms.
+[Pennsylvania's 2026 tax estimate instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3).
 
 ### December 5 AI credit admission after a lost database reply
 

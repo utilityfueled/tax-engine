@@ -27,10 +27,16 @@ Automatic production builds from `main` are disabled.
 - The wage-and-pension estimate reopened at $23 due on optimized self-host
   and protected Preview after a replacement PDF was explicitly confirmed.
   Both distributions held when the W-2 was missing and the pension PDF
-  remained. In Chromium, an Ohio full-year resident who changed employers
-  reopened a $13 overpayment estimate. Editing withholding on the second W-2
-  withdrew confirmation after reopening.
+  remained. On both distributions, an Ohio full-year resident who changed
+  employers reopened a $13 overpayment estimate. Editing withholding on the
+  second W-2 withdrew confirmation after reopening.
   [Original-document regressions](upgrade-2026-checkpoint.json).
+- A joint Pennsylvania wage draft supports two full-year residents with
+  one W-2 each. Both distributions reopened a $130 overpayment estimate
+  with no refund or payment elections. Editing a W-2 held the estimate until
+  fresh confirmation, when it reopened at $131.
+  The Working Pennsylvanians Tax Credit and final state forms remain pending.
+  [Joint Pennsylvania evidence](upgrade-2026-progress.md#december-5-pennsylvania-joint-wage-estimate-before-elections).
 - Pennsylvania and Ohio part-year and nonresident workers have reopened 2026 wage
   estimates on both distributions. Protected Preview and optimized self-host
   each verified encrypted recovery with the original W-2. Both Pennsylvania

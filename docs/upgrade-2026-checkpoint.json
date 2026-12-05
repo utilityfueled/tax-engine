@@ -70,6 +70,7 @@
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "aiAdmissionRecovery": "activeContinuation.dec05AiAdmissionRecovery",
       "pensionOriginalAndOhioJobChange": "activeContinuation.dec05PensionOriginalAndOhioJobChange",
+      "pennsylvaniaJointWageBeforeElections": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections",
       "next": [
         "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. The c23314d07 managed suite and ARM64 image import and scan passed. Its supplemental native browser run exposed a file timestamp defect. Fix da96aa34c passed the five unchanged browser regressions with the same public fixture timestamps. Finish the repaired source's native browser and AMD64 image verification and obtain reviewed advisory dispositions.",
         "The exact protected Preview passed ordinary sign-in, draft privacy checks, reopen and sign-out on one synthetic account. Qualify two-account hosted isolation and scheduled Stripe Sandbox retry after an app-origin 503. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
@@ -619,12 +620,36 @@
     ]
   },
   "activeContinuation": {
+    "dec05PennsylvaniaJointWageBeforeElections": {
+      "applicationSource": "0a53d707d495a628e43354fb0129387d32561a2f",
+      "browserAuditSource": "6a8123027dd6bd494093eacba7c11903f6ed60e1",
+      "result": "Guided confirmation and reopen show $3,070 tax, $3,200 withheld and $130 overpaid with no elections. A spouse W-2 edit holds the result. Reconfirmation with no elections shows $131. A separate synthetic guided case shows $35 due. The full draft retains strict election validation.",
+      "engineeringReview": "The original change required the final amount before exposing an estimate. Independent review verified that the successor calculates only the source-bound wage estimate before elections. Actual remaining payments and other unsupported payment records still hold.",
+      "redLog": ".local/upgrade-evidence/dec05-pa-joint-stock-CFDuCMYM/no-election-red.log",
+      "redLogSha256": "ff7422b8d8bd5a01675889a07b1851491dd501dd13c90e2f0cae8f9879a262e9",
+      "greenLog": ".local/upgrade-evidence/dec05-pa-joint-stock-CFDuCMYM/no-election-green.log",
+      "greenLogSha256": "b192b5c9d5b4876f1fe1c3e03b2af95ea54b7d395f997cc6ccd30387c77085a2",
+      "focusedChecks": "126 tests in six suites. Web typecheck, scoped lint and 1,499 Pennsylvania spec test references passed.",
+      "optimizedReceipt": ".local/upgrade-evidence/dec05-pa-joint-stock-CFDuCMYM/receipt.json",
+      "optimizedReceiptSha256": "8247d9f55d5aa7ecebd9b2fd3d109dfdb5e8c21cf3746d6e6f093530eeab64d8",
+      "optimizedResult": "Optimized Chromium at a simulated March 2, 2027 date confirmed the seeded fictional household and W-2/payroll records. It reopened at $130 overpaid, held after a spouse Box 17 edit, then reopened at $131 after reconfirmation. Elections stayed empty. No page errors or off-origin requests. PDF extraction was outside this run.",
+      "protectedPreviewDeployment": "dpl_12967QcNPB52BCwE5FULxk9VH9Ni",
+      "protectedPreviewReceipt": ".local/upgrade-evidence/dec05-pa-joint-protected.h_acj4j2/final/receipt.json",
+      "protectedPreviewReceiptSha256": "7ce762afa47e0c6f2a72f42a1cac774fcc39fc10a599ab80f26ab75d2f7ac13a",
+      "protectedPreviewPriorAttempts": [".local/upgrade-evidence/dec05-pa-joint-protected.h_acj4j2/result/receipt.json", ".local/upgrade-evidence/dec05-pa-joint-protected.h_acj4j2/retry/receipt.json"],
+      "protectedPreviewResult": "Exact guarded Preview 6a8123027 reopened $130, held after the spouse's Box 17 edit and reopened $131 after reconfirmation. Elections stayed empty. Redacted hosted metadata, filing gates, sign-out and synthetic workspace deletion passed. Prefilled fictional source records were confirmed through the browser. PDF extraction was outside this run.",
+      "productionGuardReceipt": ".local/upgrade-evidence/dec05-main-production-guard.DA3uj0f2/receipt.json",
+      "open": "Full unit, coverage and managed browser verification are in progress. Pennsylvania's final annual forms and independent human tax review remain pending."
+    },
     "dec05PensionOriginalAndOhioJobChange": {
       "applicationSource": "10dd2c4b00bb1a08983b1454855ad0809085e2be",
       "ohioCommit": "19f518407",
       "ohioGuidedResult": "The full-year single resident saved and reopened $937 in tax, $950 withheld and $13 overpaid across two employers. Changing the second W-2 Box 17 held the estimate. Both the guided component and optimized self-host Chromium passed. The browser confirmed prefilled W-2 fields and entered payroll in the UI at a simulated date after the year ended. The two synthetic uploads were unclassified but persisted byte for byte.",
       "ohioOptimizedReceipt": ".local/upgrade-evidence/dec05-oh-changed-jobs-PyYhQZsI/receipt.json",
       "ohioOptimizedReceiptSha256": "40182d867dc95ee2926d266b0b77c59a854553efca8aa5547b6d7b2723cd8fae",
+      "ohioProtectedPreviewReceipt": ".local/upgrade-evidence/dec05-oh-two-employer-protected.d53whl50/result/receipt.json",
+      "ohioProtectedPreviewReceiptSha256": "39ae3e4f6935e353b5849751da5f5b612a52d67602eb6d68ebb2d5b9baf897aa",
+      "ohioProtectedPreviewResult": "Exact protected Preview f6591e112 reopened at $937 tax, $950 withheld and $13 overpaid from two individually confirmed source records. Changing only the second W-2's Box 17 held the estimate after reopening. Both uploaded bytes remained private and unclassified. Background facts and W-2 fields were prefilled. The synthetic hosted workspace was removed and sign-out passed.",
       "pennsylvaniaFocusedCheck": "The existing ordinary guided full-year single path reopened with $57,420 taxable income, $1,763 tax, $1,744 withheld and $19 due. Editing the second W-2 Box 17 held the estimate. The four-period payment method is separate. The probe required no product change.",
       "pennsylvaniaFocusedCheckLog": ".local/upgrade-evidence/dec05-pa-changed-jobs-AMVftU91/probe.log",
       "pennsylvaniaFocusedCheckLogSha256": "3f7c5da029514d72b42df971ae474e66cd0932d9f2f668f4a447cc87f78ea4f5",
@@ -633,7 +658,7 @@
       "federalBaselineReceiptSha256": "59ec2c45a0b2de204b572d8d85327b1c8c17821229e5aa1a9fe56d3d00654cd5",
       "federalFixedReceipt": ".local/upgrade-evidence/dec05-pension-wage-original.IqRNRscO/optimized-local.17LBfUlz/receipt.json",
       "federalFixedReceiptSha256": "2bc73967d4dc68d688d13fec4b0cc77f89f4c8861de5a42bc4157d4d290e6c8a",
-      "focusedChecks": "108 tests across 11 suites passed. Engine, web and contract types, the engine build, spec validation, inventory and lint passed with 17 pre-existing lint warnings.",
+      "focusedChecks": "108 tests across 11 suites passed. Engine, web and contract types, the engine build, spec validation, inventory and scoped lint passed. Scoped lint reported 17 warnings and zero errors.",
       "focusedChecksLog": ".local/upgrade-evidence/dec05-pension-wage-original.IqRNRscO/combined-unit.log",
       "focusedChecksLogSha256": "ae1f94b95307ce81ffe3eb7b7d8eb3b4b04b6e9c2d16b411dc8be3f910ed9d18",
       "coverage": {
@@ -656,9 +681,15 @@
         "protectedPreviewReceiptSha256": "ee9d06ea2949d7d26398f3c1d5d03a4215236ab97662f6e4d6931f268a702915",
         "protectedPreviewPriorAttempts": ["hosted.QXysIp99", "hosted.5i5r72Xn", "hosted.y0jSk0xY"],
         "protectedPreviewResult": "The exact protected Preview confirmed the replacement pension PDF and reopened at $23 due with both originals. Removing only the cached W-2 held the estimate. Hosted metadata remained redacted, both filing probes stayed at 404, the synthetic workspace was deleted and sign-out passed. Each earlier test-driver failure also cleaned up.",
+        "fullUnit": {
+          "passed": 34589,
+          "skipped": 112,
+          "log": ".local/upgrade-evidence/dec05-pension-replacement.aoq2blai/full-unit.log",
+          "logSha256": "01a84f35c1d4d5ede7b7750647bd87ff8f27b3ad7b28a7ffbdaab5348f55f7de"
+        },
         "productionGuardReceipt": ".local/upgrade-evidence/dec05-main-production-guard.62NcXoNf/receipt.json"
       },
-      "open": "The Ohio two-employer rehearsal has verified optimized self-host only. Annual Ohio forms and independent human tax review remain pending."
+      "open": "Annual Ohio forms and independent human tax review remain pending. The Ohio rehearsals confirm guided tax facts and local PDF custody. Automatic extraction remains unverified for the unclassified fixtures."
     },
     "dec05AiAdmissionRecovery": {
       "applicationSource": "3c24516524dcda81d68f0b946b80e072fafca466",
