@@ -69,7 +69,9 @@ lines:
       - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::keeps missing withholding and conflicting or future evidence on hold"
       - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::holds a restored reciprocal estimate with an extra actual current W-2"
       - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::rechecks the exact device W-2 before showing or leaving the reciprocal estimate"
-      - "tests/apps/web/oh-2026-reciprocal-original.test.ts::requires printed identity and complete annual Ohio and optional Pennsylvania wage rows"
+      - "tests/apps/web/oh-2026-reciprocal-original.test.ts::requires printed Ohio wages and distinguishes blank from explicit zero withholding"
+      - "tests/apps/web/oh-2026-reciprocal-original.test.ts::requires matching printed employee and employer identities"
+      - "tests/apps/web/oh-2026-reciprocal-original.test.ts::reconciles the optional printed Pennsylvania wage row alongside Ohio"
   - line: "actual-w2-original-identity"
     description: "Count each documented W-2 original once"
     formula: >-

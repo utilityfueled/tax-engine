@@ -19,7 +19,30 @@ it('real native passenger entry captures all actual originals and revokes a chan
  await panel.change('Depreciation source method','passenger');expect(current.sectionData['income-self-employment']?.businessFacts?.passengerSources).toBeUndefined();expect(buildTaxInputFromGuidedData(current)).toBeNull();
  for(let i=0;i<6;i++)await panel.click('Add actual expense classification (all six required)');await panel.click('Record reviewed empty NEC inventory');
  const leaves:Array<[string,unknown]>=[];function walk(v:unknown,path:string[]=[]){if(v!==null&&typeof v==='object'){for(const[k,x]of Object.entries(v))walk(x,[...path,k]);}else leaves.push([path.join('.'),v]);}walk(target);
- for(const[path,value]of leaves){if(path==='sourceFactsConfirmed'||value===undefined||value===null)continue;const wrapper=[...panel.container.querySelectorAll<HTMLElement>('[data-passenger-path]')].find(n=>n.dataset.passengerPath===path);if(!wrapper)throw new Error('Actual native control missing for '+path);const field=wrapper.querySelector<HTMLInputElement|HTMLSelectElement>('input,select');if(!field)throw new Error('Actual native control input missing for '+path);const proto=field instanceof HTMLSelectElement?HTMLSelectElement.prototype:HTMLInputElement.prototype;const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;if(!setter)throw new Error('Actual setter missing');await act(async()=>{setter.call(field,String(value));field.dispatchEvent(new Event(field instanceof HTMLSelectElement?'change':'input',{bubbles:true}));});}
+ const indexWrappers = () => new Map(Array.from(
+   panel.container.querySelectorAll<HTMLElement>('[data-passenger-path]'),
+   wrapper => [wrapper.dataset.passengerPath, wrapper] as const,
+ ));
+ let wrappers = indexWrappers();
+ for (const [path, value] of leaves) {
+   if (path === 'sourceFactsConfirmed' || value === undefined || value === null) continue;
+   let wrapper = wrappers.get(path);
+   if (!wrapper || !panel.container.contains(wrapper)) {
+     wrappers = indexWrappers();
+     wrapper = wrappers.get(path);
+   }
+   if (!wrapper) throw new Error('Actual native control missing for ' + path);
+   const field = wrapper.querySelector<HTMLInputElement | HTMLSelectElement>('input,select');
+   if (!field?.isConnected) throw new Error('Actual native control input missing for ' + path);
+   const isSelect = field instanceof HTMLSelectElement;
+   const prototype = isSelect ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+   const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+   if (!setter) throw new Error('Actual setter missing');
+   await act(async () => {
+     setter.call(field, String(value));
+     field.dispatchEvent(new Event(isSelect ? 'change' : 'input', { bubbles: true }));
+   });
+ }
  expect(current.sectionData['income-self-employment']?.businessFacts?.passengerSources?.originalInput).toBeUndefined();
  await panel.click('Capture and confirm complete passenger sources after the last edit');expect(buildTaxInputFromGuidedData(current)).toBeNull();
  await panel.change('Have you reconciled every actual source, owner, year and eligibility fact in this Schedule C packet?','true');await panel.change('Have you reconciled receipts with all source forms and excluded duplicate income from the manual total?','true');await panel.change('Have you checked every expense amount, business use and deduction qualification against the records?','true');

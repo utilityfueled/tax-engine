@@ -1,13 +1,17 @@
 /** Spec: state/oh-2026-return-draft.yaml#guided-completed-pa-reciprocal-estimate */
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { WorkspaceDocumentRecord } from '@tax-engine/contracts';
 import { confirmGuidedOhio2026ReciprocalWages, ohioReciprocal2026Questions } from '@/lib/guided-oh-reciprocal-wages';
 import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from '@/lib/workspace-document-file-cache';
 import { ohioReciprocalUpload, setupOhioReciprocalEstimate } from '../../fixtures/guided-oh-2026-reciprocal';
 import { reciprocalRequired as required } from '../../fixtures/guided-oh-reciprocal-wages-complete';
 
+let officialW2Template: Uint8Array;
+beforeAll(async () => {
+  officialW2Template = await readFile('sample-documents/downloads/irs-w2-2026.pdf');
+});
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2027, 2, 2, 12));
@@ -22,7 +26,7 @@ async function printedReciprocalW2(fixture: ReturnType<typeof setupOhioReciproca
    paWithholding?: string; bottomPanel?: boolean } = {}) {
   const person = fixture.input.taxpayer.primary;
   const w2 = required(fixture.input.w2s[0]);
-  const pdf = await PDFDocument.load(Uint8Array.from(await readFile('sample-documents/downloads/irs-w2-2026.pdf')));
+  const pdf = await PDFDocument.load(Uint8Array.from(officialW2Template));
   for (let index = pdf.getPageCount() - 1; index >= 0; index--) if (index !== 3) pdf.removePage(index);
   const form = pdf.getForm();
   const prefix = `topmostSubform[0].CopyB[0].CopyB_${changes.bottomPanel ? 'Bottom' : 'Top'}[0].`;
@@ -56,24 +60,31 @@ async function printedReciprocalW2(fixture: ReturnType<typeof setupOhioReciproca
   return new File([Uint8Array.from(await pdf.save())], document.name, { type: 'application/pdf' });
 }
 
-it('requires printed identity and complete annual Ohio and optional Pennsylvania wage rows', async () => {
-  async function tryOriginal(fixture: ReturnType<typeof setupOhioReciprocalEstimate>, changes?: Parameters<typeof printedReciprocalW2>[2]) {
-    const document = ohioReciprocalUpload(fixture)('actual-2026-ohio-w2', 2026);
-    const file = await printedReciprocalW2(fixture, document, changes);
-    await cacheWorkspaceDocumentFiles(fixture.workspace.id, [{ documentId: document.id, file }]);
-    // The existing metadata still agrees with the typed W-2, including Box 17.
-    return confirmGuidedOhio2026ReciprocalWages(fixture.input, required(fixture.state.sectionData['state-return']), {
-      ...fixture.draft, completed2026: Object.fromEntries(Object.keys(ohioReciprocal2026Questions).map(key => [key, true])),
-    }, [document], fixture.workspace.id);
-  }
+async function tryOriginal(fixture: ReturnType<typeof setupOhioReciprocalEstimate>, changes?: Parameters<typeof printedReciprocalW2>[2]) {
+  const document = ohioReciprocalUpload(fixture)('actual-2026-ohio-w2', 2026);
+  const file = await printedReciprocalW2(fixture, document, changes);
+  await cacheWorkspaceDocumentFiles(fixture.workspace.id, [{ documentId: document.id, file }]);
+  // The existing metadata still agrees with the typed W-2, including Box 17.
+  return confirmGuidedOhio2026ReciprocalWages(fixture.input, required(fixture.state.sectionData['state-return']), {
+    ...fixture.draft, completed2026: Object.fromEntries(Object.keys(ohioReciprocal2026Questions).map(key => [key, true])),
+  }, [document], fixture.workspace.id);
+}
 
+it('requires printed Ohio wages and distinguishes blank from explicit zero withholding', async () => {
   const zero = setupOhioReciprocalEstimate('0');
   await expect(tryOriginal(setupOhioReciprocalEstimate(), { omitState: true })).rejects.toThrow(/Boxes 15.*17|printed Ohio/i);
   await expect(tryOriginal(zero, { omitWithholding: true })).rejects.toThrow(/Boxes 15.*17|printed Ohio/i);
   await expect(tryOriginal(zero)).resolves.toHaveProperty('completed2026Original.sha256');
+});
+
+it('requires matching printed employee and employer identities', async () => {
+  const zero = setupOhioReciprocalEstimate('0');
   await expect(tryOriginal(zero, { name: 'Different taxpayer' })).rejects.toThrow(/employee identity/i);
   await expect(tryOriginal(zero, { ssn: '900-70-0997' })).rejects.toThrow(/employee identity/i);
   await expect(tryOriginal(zero, { ein: '90-7000997' })).rejects.toThrow(/employer EIN/i);
+});
+
+it('reconciles the optional printed Pennsylvania wage row alongside Ohio', async () => {
   const twoRows = setupOhioReciprocalEstimate('1000', true);
   await expect(tryOriginal(twoRows, { bottomPanel: true })).resolves.toHaveProperty('completed2026Original.sha256');
   await expect(tryOriginal(twoRows, { paWithholding: '74.52' })).rejects.toThrow(/Boxes 15.*17|printed Ohio/i);
