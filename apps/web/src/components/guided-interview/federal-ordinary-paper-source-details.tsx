@@ -19,7 +19,7 @@ import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-cove
 import { OrdinaryWithholdingReview } from "./ordinary-withholding-review";
 import { OrdinaryHsaDepositFields } from "./ordinary-hsa-deposit-fields";
 import { hasGuidedEmployerHsa } from "@/lib/guided-federal-ordinary-paper-sources";
-import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
+import { confirmedPensionEstimateOriginal, hasGuidedEmployerPension, pensionCopyBOriginalHold } from "@/lib/guided-employer-pension";
 import { OrdinaryEmployerPensionFields } from "./ordinary-employer-pension-fields";
 import { canSelectHomeownerOriginal, hasGuidedHomeowner, homeownerOriginalDocuments, homeownerOriginalHold,
   inspectGuidedHomeownerOriginal } from "@/lib/guided-homeowner-paper";
@@ -102,6 +102,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const canSelectTuition = experimentalEstimate && canSelectJointTuitionOriginal(state);
   const tuitionProof = canSelectTuition && draft?.confirmation ? draft.tuitionAttachment : undefined;
   const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
+  const pensionProof = useMemo(() => experimentalEstimate ? confirmedPensionEstimateOriginal(state) : undefined,
+    [experimentalEstimate, state]);
   const wageProofs = useMemo(() => experimentalEstimate
     ? [...confirmedTwoEmployerW2EstimateOriginals(state), ...confirmedJointFamilyW2EstimateOriginals(state)] : [],
     [experimentalEstimate, state]);
@@ -112,9 +114,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       available: workspace.documents.some(doc => doc.id === tuitionProof.documentId && isJointTuitionOriginalDocument(doc)) },
     ...[wageProof, ...wageProofs].flatMap(proof => proof ? [{ proof, hold: ordinaryW2OriginalHold,
       available: federalOrdinaryW2CopyBDocuments(workspace, 2026).some(doc => doc.id === proof.documentId) }] : []),
+    pensionProof && { proof: pensionProof, hold: pensionCopyBOriginalHold, available: true },
     homeownerProof && { proof: homeownerProof, hold: homeownerOriginalHold,
       available: homeownerOriginalDocuments(workspace).some(doc => doc.id === homeownerProof.documentId) },
-  ].filter(check => check !== undefined), [homeownerProof, tuitionProof, wageProof, wageProofs, workspace]);
+  ].filter(check => check !== undefined), [homeownerProof, pensionProof, tuitionProof, wageProof, wageProofs, workspace]);
   const [checkedEstimateOriginals, setCheckedEstimateOriginals] = useState<{
     checks: typeof estimateOriginalChecks; cache: string; hold?: string;
   } | null>(null);
@@ -140,7 +143,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const unavailableOriginal = estimateOriginalChecks.find(check => !cache || !check.available);
   const estimateOriginalReady = !estimateOriginalChecks.length || (estimateOriginalResult && !estimateOriginalResult.hold);
   const estimateOriginalStatus = unavailableOriginal?.hold ?? estimateOriginalResult?.hold ??
-    (homeownerProof ? "Checking the saved homeowner originals…" : tuitionProof ? "Checking the saved Form 1098-T…" : "Checking the saved W-2 Copy B…");
+    (pensionProof ? "Checking the saved wage and pension originals…" : homeownerProof ? "Checking the saved homeowner originals…" :
+      tuitionProof ? "Checking the saved Form 1098-T…" : "Checking the saved W-2 Copy B…");
   const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
@@ -463,7 +467,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 value={draft.noScheduleBTriggersConfirmed} onChange={noScheduleBTriggersConfirmed => edit({ noScheduleBTriggersConfirmed })} />
             </> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
-              : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension} onChange={pension => edit({pension})} />
+              : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension}
+                localCopyVerified={pensionProof ? estimateOriginalReady === true : undefined} onChange={pension => edit({pension})} />
               : hasGuidedHomeowner(state) ? <>
                 {canSelectHomeowner && <>
                   <p>Use the Form 1098 you keep separately, or upload it in Your Documents and confirm the year printed on it.</p>

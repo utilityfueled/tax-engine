@@ -3,8 +3,9 @@ import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import { hasPARetireePensionStateBoxes, type GuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requireRetireeOriginal = false, onChange}: {
+export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requireRetireeOriginal = false, localCopyVerified, onChange}: {
   requireRetireeOriginal?: boolean;
+  localCopyVerified?: boolean;
   state: GuidedFlowState; cacheId: string | null; value?: GuidedEmployerPension; onChange: (value: GuidedEmployerPension) => void;
 }) {
   const ira = state.sectionData["income-retirement"]?.entries[0]?.isIraSepSimple === true;
@@ -67,7 +68,7 @@ export function OrdinaryEmployerPensionFields({state, cacheId, value = {}, requi
       value={value.paStatePayerId ?? ""} onChange={paStatePayerId => edit({paStatePayerId, copyBSha256: undefined})} />}
     {(value.copyBDelivery === "local-copy-b" || requireRetireeOriginal && cacheId) && <label>Original Form 1099-R Copy B PDF
       <input type="file" accept="application/pdf" onChange={event => void attach(event.target.files?.[0])} />
-      {value.copyBSha256 && <span>Original {ira ? "IRA" : "pension"} Copy B matched in this browser.</span>}
+      {value.copyBSha256 && localCopyVerified !== false && <span>Original {ira ? "IRA" : "pension"} Copy B matched in this browser.</span>}
     </label>}
     {error && <p role="alert">{error}</p>}
   </>;

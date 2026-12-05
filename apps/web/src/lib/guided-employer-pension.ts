@@ -1,6 +1,7 @@
 import { PensionEvidence, PensionStatement } from "@/engine/forms/ordinary-employer-pension";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { parseGuidedCurrency } from "./guided-currency";
+import { pensionCopyBDocumentId } from "./workspace-document-file-cache";
 export interface GuidedEmployerPension {
   recipientName?: string; recipientTinLast4?: string; sourceReference?: string; firstPaymentDate?: string; lastPaymentDate?: string;
   ownPeriodicEmployerPensionConfirmed?: boolean | null; noAfterTaxInvestmentOrRolloverConfirmed?: boolean | null;
@@ -12,6 +13,16 @@ export interface GuidedEmployerPension {
 export function hasGuidedEmployerPension(state:GuidedFlowState) {
   const types=state.segmentation.incomeTypes;
   return state.segmentation.filingStatus==="single" && types.length===2 && types.includes("w2-wages") && types.includes("retirement") && !state.segmentation.lifeEvents.length;
+}
+
+export const pensionCopyBOriginalHold = "Restore the confirmed original Form 1099-R Copy B in this browser or confirm the current statement again.";
+
+export function confirmedPensionEstimateOriginal(state: GuidedFlowState) {
+  const draft = state.federalOrdinaryPaperDraft;
+  const pension = draft?.pension;
+  if (state.taxYear !== 2026 || !draft?.confirmation || !hasGuidedEmployerPension(state) ||
+      pension?.copyBDelivery !== "local-copy-b" || !pension.copyBSha256) return undefined;
+  return { documentId: pensionCopyBDocumentId(pension.copyBSha256), sha256: pension.copyBSha256 };
 }
 
 export function hasPARetireePensionStateBoxes(state: GuidedFlowState) {

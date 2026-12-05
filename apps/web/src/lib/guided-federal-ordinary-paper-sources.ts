@@ -755,7 +755,8 @@ export const ordinaryW2OriginalHold = "Restore the confirmed original W-2 Copy B
 export function confirmedOrdinaryW2EstimateOriginal(state: GuidedFlowState) {
   const draft = state.federalOrdinaryPaperDraft;
   return state.taxYear === 2026 && draft?.confirmation && draft.copyBDelivery === "uploaded-original" &&
-    (hasSingleOrdinaryW2PaperFacts(state) || canSelectHomeownerOriginal(state)) ? draft.attachment : undefined;
+    (hasSingleOrdinaryW2PaperFacts(state) || canSelectHomeownerOriginal(state) || hasGuidedEmployerPension(state))
+    ? draft.attachment : undefined;
 }
 
 export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined, privateFederalFilingCopy = false) {
