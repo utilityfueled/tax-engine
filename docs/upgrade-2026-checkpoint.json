@@ -17,6 +17,7 @@
         "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
       },
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
+      "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
         "Verify strict native distribution browser results and finish supported Ohio and Pennsylvania estimate journeys with original statements and save/reopen receipts.",
         "Use final agency sources for applicable review downloads. Keep independent human tax and AI evaluation, runtime advisory disposition and any unverified hosted release checks open."
@@ -653,6 +654,15 @@
         "result": "The same protected Preview exported one encrypted backup and deleted the synthetic source return. A fresh browser on the same self-host build rejected a wrong password without creating a draft, then restored and reopened the original W-2 and separately attached pension Copy B. Both links and all nine amounts matched. Both filing blank routes stayed closed and the restored draft was deleted."
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
+    },
+    "dec05OhPartYearRecovery": {
+      "source": "90ef9e0a328556bac93a21d103e5f616fc5a5f74",
+      "receipt": ".local/upgrade-evidence/dec05-oh-part-year-recovery.s2XvEIbr/receipt.json",
+      "receiptSha256": "c7c7d8ee2393c059637de6b5a1b1526a57b07ed53c50a1aff65159c39a716797",
+      "backupSha256": "aa1dc373429c5bdd550af11bc9f4200cb7db31253683ee3cda5f68b0d682cf6c",
+      "sourceAuthority": "https://tax.ohio.gov/individual/who-must-file/whats-new",
+      "result": "Stock optimized self-host Chromium uploaded the original two-state W-2, confirmed payroll and tax account records, and reopened $1,234 of tax before credits, a $494 nonresident credit, $740 of estimated tax, $800 withheld and $60 overpaid. With the simulated completed-year date, an encrypted backup restored the same figures and original W-2 bytes in a fresh browser context. A wrong password created no draft, a payroll edit held the estimate, and both filing routes returned 404. Zero outside requests or page errors. The test drafts and owned build checkout were removed.",
+      "open": "Protected Preview has separate part-year save and reopen evidence. This recovery result is for self-hosting. Ohio's annual 2026 booklet is marked draft. Independent qualified review remains open."
     },
     "dec05PaPartYearRecovery": {
       "source": "5880ba6b39b6cb18200b16faddf28268856b0e62",

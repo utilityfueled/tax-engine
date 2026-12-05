@@ -125,6 +125,14 @@ created no draft. Editing a confirmed source withdrew the estimate and both
 filing routes returned 404. The synthetic drafts and owned checkout were
 removed. [Receipt and hashes](upgrade-2026-checkpoint.json).
 
+On `90ef9e0a3`, self-host also restored a 2026 Ohio part-year worker's
+draft in a fresh browser from an encrypted backup. The restored original
+two-state W-2 matched byte for byte. The reopened estimate retained a $494
+nonresident credit, $740 tax, $800 withholding and $60 overpaid. A wrong
+password created no draft. Editing a payroll source held the estimate, both
+filing routes returned 404 and the synthetic drafts and build checkout were
+removed. [Receipt and hashes](upgrade-2026-checkpoint.json).
+
 A single full-year Ohio resident outside a taxing school district reopened
 the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
 optimized self-host run. The test prefilled fictional identity and unconfirmed
