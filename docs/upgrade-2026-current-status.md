@@ -43,9 +43,10 @@ Automatic production builds from `main` are disabled.
   Ohio application revision `b5545b247` passed full coverage with the same
   counts and branch percentage. The `c23314d07` managed rerun also passed
   679 tests with five existing skips and verified cleanup. The repaired
-  `da96aa34c` source passed 34,576 tests with 107 existing skips and 88.91%
-  branch coverage. Its managed browser run also passed 679 tests with five
-  existing skips across all nine windows.
+  `da96aa34c` source passed all 11 local release checks. Its two-worker unit
+  run passed 34,576 tests with 107 existing skips at the same five-second
+  limit. Coverage reached 88.91% of branches. Its managed browser run passed
+  679 tests with five existing skips across all nine windows.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery,
   previous-schema migration and six-phase rollback on the same PostgreSQL

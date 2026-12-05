@@ -18,7 +18,8 @@
         "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
-        "latestPassingUnitSource": "b0156acf1bf335dd52896baeefa625268dc49074",
+        "latestPassingUnitSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+        "latestPassingUnitEvidence": "activeContinuation.dec05OriginalDocumentEpochTimestamp.exactLocalReleaseChecks",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
@@ -67,7 +68,7 @@
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
         "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. The c23314d07 managed suite and ARM64 image import and scan passed. Its supplemental native browser run exposed a file timestamp defect. Fix da96aa34c passed the five unchanged browser regressions with the same public fixture timestamps. Finish the repaired source's native browser and AMD64 image verification and obtain reviewed advisory dispositions.",
-        "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
+        "The exact protected Preview passed ordinary sign-in, draft privacy checks, reopen and sign-out on one synthetic account. Qualify two-account hosted isolation and scheduled Stripe Sandbox retry after an app-origin 503. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
     "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
@@ -716,6 +717,22 @@
         "logSha256": "f317419411fb3cc09ff52d22615b92bf7cfa4ec925eac874ac0dfde7595ecb8f",
         "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
         "cleanupSha256": "23356b59b3d6ed87005e6775e516bc8d7a287e5bff3abea23d7eb353d5248728"
+      },
+      "exactLocalReleaseChecks": {
+        "source": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+        "plainUnitCommand": "pnpm test --maxWorkers=2",
+        "plainDeadlineMilliseconds": 5000,
+        "testFilesPassed": 2551,
+        "unitPassed": 34576,
+        "existingUnitSkips": 107,
+        "all11LocalChecksPassed": true,
+        "unitLog": ".local/upgrade-evidence/dec05-epoch-rerun-release.eqpJ4CH8/two-worker-test.log",
+        "unitLogSha256": "c72ffdef8c45820633b56538678987839b88689bd067520f7cf160f1d935e199",
+        "staticChecks": ".local/upgrade-evidence/dec05-epoch-rerun-release.eqpJ4CH8/static-checks.json",
+        "staticChecksSha256": "e1acf4025abccd10efcccd5078d7d7cadb8616b3825471b04520d87088dfc3d7",
+        "previousUnitAttempts": ".local/upgrade-evidence/dec05-epoch-rerun-release.eqpJ4CH8/previous-test-attempts.json",
+        "previousUnitAttemptsSha256": "31cd77d6f5e705a743b6dbf51cddef9204e7e694d9d6de60405919ee8645d4e1",
+        "priorAttemptResults": "The uncapped run overlapped with a managed browser suite and four cases hit the five-second deadline. The uncapped sequential run had two cases hit the same deadline. All 26 focused tests passed at the existing limit. The complete two-worker suite passed with the same tests, deadlines and gates."
       },
       "arm64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557962350",
       "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363",
