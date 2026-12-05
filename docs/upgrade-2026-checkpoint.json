@@ -569,6 +569,13 @@
     ]
   },
   "activeContinuation": {
+    "dec05AccentedW2Regression": {
+      "earlierExactSource": "84acc6480920cdfc8344740626110e8221b1f06a",
+      "earlierUnit": ".local/upgrade-evidence/dec04-current-exact-release/unit.0zu1By8G/unit.log",
+      "earlierCoverage": ".local/upgrade-evidence/dec04-current-exact-release/coverage.QlHF9DGo/coverage.log",
+      "focusedResult": ".local/upgrade-evidence/dec05-w2-identity-year-split/focused-independent.log",
+      "result": "The earlier parallel unit and coverage runs recorded a timeout in the single test that exercised both tax years. The regression now exercises each tax year and each independent incorrect-initial case separately. It retains rejection of the two wrong initials, original W-2 byte equality and verification of the printed accented initial after reopening. All six focused tests and the full spec validation passed. Existing timeouts, coverage thresholds and application behavior stayed in force."
+    },
     "dec05OhioObservedAccountDate": {
       "base": "962a81b3c",
       "spec": "spec/state/oh-2026-return-draft.yaml",

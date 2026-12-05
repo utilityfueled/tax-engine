@@ -44,6 +44,7 @@ lines:
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-original-identity.test.ts::prints the confirmed accented middle initial after reopening"
     testRefs:
+      - "tests/apps/web/ordinary-w2-original-identity.test.ts::rejects incorrect middle initial %s on a W-2 with an accented initial"
       - "tests/apps/web/ordinary-w2-original-identity.test.ts::holds a return when the printed W-2 omits an accent from the taxpayer's initial"
       - "tests/apps/web/joint-ordinary-wage-paper.test.ts::reconciles the spouse's original initial with the printed joint return"
   - line: "uploaded-payroll-contribution-codes"

@@ -168,17 +168,28 @@ describe.each(["P", "Q", "TP"])("Box 12 compensation code %s", code => {
   });
 });
 
-it("prints the confirmed accented middle initial after reopening", async () => {
-  for (const year of [2025, 2026] as const) {
+describe.each([2025, 2026] as const)("accented middle initial on a %i return", (year) => {
+  async function withAccentedOriginal() {
     const original = await withOriginal(year, { firstNameAndInitial: "Jordan É" });
+    const person = original.state.sectionData["personal-info"];
+    assert.ok(person);
+    person.middleName = year === 2025 ? "Élodie" : "E\u0301lodie";
+    return original;
+  }
+
+  it.each(["E", "L"])("rejects incorrect middle initial %s on a W-2 with an accented initial", async (incorrect) => {
+    const original = await withAccentedOriginal();
     try {
-      const person = original.state.sectionData["personal-info"];
-      assert.ok(person);
-      person.middleName = year === 2025 ? "Élodie" : "E\u0301lodie";
-      for (const incorrect of ["E", "L"]) {
-        original.answers.employeeMiddleInitial = incorrect;
-        await expect(original.firstConfirmation()).rejects.toThrow();
-      }
+      original.answers.employeeMiddleInitial = incorrect;
+      await expect(original.firstConfirmation()).rejects.toThrow();
+    } finally {
+      await deleteCachedWorkspaceDocumentFiles(original.workspace.id);
+    }
+  });
+
+  it("prints the confirmed accented middle initial after reopening", async () => {
+    const original = await withAccentedOriginal();
+    try {
       original.answers.employeeMiddleInitial = year === 2025 ? "E\u0301" : "É";
       const packet = await original.reopen(await original.firstConfirmation());
       expect(Buffer.from(packet.employeeCopyB).equals(original.bytes)).toBe(true);
@@ -187,7 +198,7 @@ it("prints the confirmed accented middle initial after reopening", async () => {
     } finally {
       await deleteCachedWorkspaceDocumentFiles(original.workspace.id);
     }
-  }
+  });
 });
 
 it("holds a return when the printed W-2 omits an accent from the taxpayer's initial", async () => {
