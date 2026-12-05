@@ -28243,5 +28243,33 @@ the Box 5 aid breakdown before it checks the separate original-PDF mismatch
 and recovery. The application and release assets match `b0156acf1`.
 
 The current release checklist records the exact source revisions and
-receipt hashes. Pinned previous-schema recovery, complete native browser
-qualification, AMD64 image evidence and advisory dispositions remain open.
+receipt hashes. Complete native browser qualification, application-image
+rollback, AMD64 image evidence and advisory dispositions remain open.
+
+### December 5 ARM64 previous-schema recovery
+
+The isolated native Linux rehearsal ran the exact `d32cb8cf3` historical
+schema and the `b0156acf1` candidate. It preserved all three existing rows
+across the seven prior tables, added two workspace revisions and verified
+the resulting column inventory. A fresh process repeated the migration
+without changes, and PostgreSQL 16 restored the same data from a dump.
+The controller detached its RAM device and verified identical host socket
+state before and after the run. The receipt binds both source trees and
+the exact candidate image. Application-image rollback is in a separate run.
+
+### December 5 Ohio resident with Pennsylvania withholding
+
+`b5545b247` exposes the experimental Ohio wage estimate for a full-year
+Ohio resident whose Pennsylvania employer withheld Pennsylvania tax in
+error. The fixture shows $1,619 Ohio income tax, $1,700 Ohio withholding
+and $81 Ohio estimated overpayment. The separate $2,303 Pennsylvania
+refund request stays outside the Ohio totals.
+[Ohio draft instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=47) ·
+[Pennsylvania compensation guidance](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation)
+
+The stock self-host browser uploaded the fictional W-2, confirmed the
+refund records, saved and reopened the estimate, and recovered the exact
+original PDF on a new browser profile. A $1 discrepancy invalidated the
+estimate through reopening. Correcting and confirming the claim restored
+the estimate. Federal, Ohio and Pennsylvania filing routes returned 404
+before and after. The exact protected Preview browser check is pending.

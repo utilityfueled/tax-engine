@@ -51,15 +51,17 @@
       "singleW2SameAccountRecovery": "activeContinuation.dec05SingleW2SameAccountRecovery",
       "directHostedRecovery": "activeContinuation.dec05DirectHostedRecovery",
       "ohioReciprocalOriginal": "activeContinuation.dec05OhioReciprocalPrintedW2",
+      "ohioResidentWithPennsylvaniaWithholding": "activeContinuation.dec05OhioResidentPaWithholding",
       "commonReturnSupportDisclosure": "activeContinuation.dec05CommonReturnSupportDisclosure",
       "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
       "jointTwoEarnerChildCreditsRecovery": "activeContinuation.dec05JointTwoEarnerChildCreditsRecovery",
       "multipleW2CurrentByteCustody": "activeContinuation.dec05MultipleW2CurrentByteCustody",
       "exactArm64StockRecovery": "activeContinuation.dec05ExactArm64StockRecovery",
+      "exactArm64PreviousSchemaRecovery": "activeContinuation.dec05ExactArm64PreviousSchemaRecovery",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Exact application unit and coverage and the full managed browser rerun passed. Exact ARM64 stock estimate, encrypted workspace recovery, image import and scan passed. Finish pinned previous-schema recovery and full native suites. Native ARM64 CI 47543883174 targets 1ada75f76. Obtain native AMD64 SBOM and scan evidence and reviewed dispositions for the exact image advisories.",
+        "Exact application unit and coverage and the full managed browser rerun passed. Exact ARM64 stock estimate, encrypted workspace recovery, image import, scan and pinned previous-schema migration passed. Finish the full native suites and application-level rollback. Native ARM64 CI 47543883174 targets 1ada75f76. Obtain native AMD64 SBOM and scan evidence and reviewed dispositions for the exact image advisories.",
         "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -1185,7 +1187,33 @@
       "jointProtectedReceipt": ".local/upgrade-evidence/dec05-mfj-two-earner-cache-protected.u1C6fivA/run.bndIla/receipt.json",
       "jointProtectedSha256": "d41755dab904c41f63038b8e13492d278b55bd039bec614dc68a936ab45b5c91",
       "nativeArm64ExactRun": 47543883174,
-      "nativeArm64Fallback": "Exact stock outcome and image receipts are in activeContinuation.dec05ExactArm64StockRecovery. Local full native browser qualification and exact previous-schema recovery remain separate."
+      "nativeArm64Fallback": "Exact stock image, recovery and pinned previous-schema migration passed. Full native browser and old application image rollback are separate."
+    },
+    "dec05OhioResidentPaWithholding": {
+      "source": "b5545b24732874a7fc87586733efab40eb75f8c8",
+      "scope": "Full-year Ohio resident with one Pennsylvania employer W-2 and Pennsylvania tax withheld in error. Ohio experimental estimate only.",
+      "officialSources": [
+        "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=47",
+        "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation"
+      ],
+      "ohioAgi": "75000",
+      "ohioTax": "1619",
+      "ohioWithholding": "1700",
+      "ohioEstimatedOverpayment": "81",
+      "pennsylvaniaRefundRequestedSeparately": "2303",
+      "checks": "Spec-first regression reproduced the missing Ohio estimate. Forty focused tests, spec references, scoped lint, web typecheck under Node 26.13.1 and eighteen independent repeat tests passed.",
+      "repeatLog": ".local/upgrade-evidence/dec05-oh-pa-withholding-estimate.4GCZtt8H/verification.log",
+      "repeatLogSha256": "39fd1489b4100a509232e1612ed28d36d895fa026c78b2df48b235393c53ab8b",
+      "selfHost": {
+        "result": "PASS",
+        "behavior": "Blank Guided interview, fictional physical W-2, confirmed Pennsylvania refund records, saved estimate, reopen, wrong-password hold and cold encrypted restore. The changed $2,302 claim held after reopening. Correcting it to $2,303 restored the estimate. The original PDF matched byte for byte. Synthetic records and cached originals removed.",
+        "officialFilingRoutes": { "federal": 404, "ohio": 404, "pennsylvania": 404 },
+        "receipt": ".local/upgrade-evidence/dec05-oh-resident-pa-refund-stock.icZic6Xv/optimized-local.VDnTPjo1/receipt.json",
+        "receiptSha256": "9fa7fb77167bc31702db0ac580e37136f2c2a8842f1f83aae9af78583d69dc91",
+        "fictionalOriginalSha256": "d8bea207ad8d335650d28cc0cb53999611e9d1190208ba1487a195f7b330ab5f",
+        "encryptedBackupSha256": "aed58b62364a8c15bb887e7bbff5d80bd344937ac0eb79ad43b88188a81ef29a"
+      },
+      "hostedPending": "Protected Preview dpl_5mR8HVfswi33uJRWbtorh85XHVGw is bound to this source. Browser session and result are pending."
     },
     "dec05LatestExperimentalReleaseChecks": {
       "applicationSource": "b0156acf1bf335dd52896baeefa625268dc49074",
@@ -1215,6 +1243,25 @@
         "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
         "cleanupSha256": "4386b5d1d1e8e81dbbcad13df6836f25c4ebe40e255e9d7edef373c147593683"
       }
+    },
+    "dec05ExactArm64PreviousSchemaRecovery": {
+      "result": "PASS",
+      "platform": "linux/arm64",
+      "applicationSource": "b0156acf1bf335dd52896baeefa625268dc49074",
+      "candidateImage": "sha256:d3a52ff35a0b24aae2096d0a6ce9a6ee96e3d22bc1451fd4b5a60775b5692d6f",
+      "previousSchemaSource": "d32cb8cf3d607c643c4c7f7e1b845fcace61563f",
+      "previousTablesPreserved": 7,
+      "previousRowsPreserved": 3,
+      "workspaceRevisionsAdded": 2,
+      "verified": "Exact column inventory and original rows, fresh-process idempotence, native PostgreSQL 16 dump/restore and schema cleanup. Loopback SCRAM rejected missing and wrong passwords.",
+      "scope": "Pinned historical schema replay in the candidate stock PostgreSQL image. The browser and historical application image rollback were outside this run.",
+      "cleanup": "Guest and controller exit 0, no rehearsal containers or volumes remaining, isolated RAM device detached and identical before/after host socket snapshots.",
+      "launchAttempts": "Three isolated bootstrap failures preceded the pass. All stopped before schema migration and retained cleanup receipts.",
+      "controllerBindingSha256": "ae4b7a5c294cdc3c3687e3591f35d1e9a337f0eea922783f31af3d53902c8202",
+      "receipt": ".local/upgrade-evidence/dec05-arm64-vfkit-b0156-preflight.PFarBvEY/previous-schema/native-b0156acf1-ofL9pFZ3/guest-receipts/previous-schema.json",
+      "receiptSha256": "f83e48e247517af89e32da88c190c25f855b15c568bf14339cfc7ed378aeb921",
+      "verifiedRuntimeReceipt": ".local/upgrade-evidence/dec05-arm64-vfkit-b0156-preflight.PFarBvEY/previous-schema/runtime-receipt.json",
+      "verifiedRuntimeReceiptSha256": "80f35e74d50af492630ccd868427e62a0fd8016aabe951e3cbba48b5f1101151"
     },
     "dec05ExactArm64StockRecovery": {
       "source": "b0156acf1bf335dd52896baeefa625268dc49074",
