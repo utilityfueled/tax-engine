@@ -37,7 +37,8 @@ Automatic production builds from `main` are disabled.
   skips and 88.91% branch coverage against the 85% gate. The managed browser
   suite passed 679 tests with five existing skips on `1ada75f76`. The newer
   Ohio application revision `b5545b247` passed full coverage with the same
-  counts and branch percentage. The `c23314d07` managed rerun is active.
+  counts and branch percentage. The `c23314d07` managed rerun also passed
+  679 tests with five existing skips and verified cleanup.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery, archive
   import, exact previous-schema migration and six-phase application rollback

@@ -22,7 +22,7 @@
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
-        "passedManagedBrowserEvidence": "activeContinuation.dec05LatestExperimentalReleaseChecks.managedBrowser",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05OhioAuditRevisionBrowser",
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
@@ -63,7 +63,7 @@
       "exactArm64ApplicationRollback": "activeContinuation.dec05ExactArm64ApplicationRollback",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. The browser-audit c23314d07 managed suite is running. Finish full native browser qualification and final ARM64/AMD64 image evidence and reviewed advisory dispositions.",
+        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. Browser-audit c23314d07 managed suite passed. Finish full native browser qualification and final ARM64/AMD64 image evidence and reviewed advisory dispositions.",
         "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -1190,6 +1190,21 @@
       "jointProtectedSha256": "d41755dab904c41f63038b8e13492d278b55bd039bec614dc68a936ab45b5c91",
       "nativeArm64ExactRun": 47543883174,
       "nativeArm64Fallback": "Exact stock image, recovery, pinned schema migration and application-image rollback passed. Full native browser qualification remains separate."
+    },
+    "dec05OhioAuditRevisionBrowser": {
+      "result": "PASS",
+      "source": "c23314d07789e127e9bc31ae9030553984ae28b8",
+      "applicationSource": "b5545b24732874a7fc87586733efab40eb75f8c8",
+      "sourceDelta": "Only browser audit fingerprints and release notes changed. Existing deadlines, skip counts, worker limits and case budgets stayed in force.",
+      "passed": 679,
+      "originalSkips": 5,
+      "failed": 0,
+      "windows": 9,
+      "ownedServerCleanup": true,
+      "receipts": ".local/upgrade-evidence/dec05-oh-pa-withholding-estimate.4GCZtt8H",
+      "fullLogSha256": "95d5e3ca1d309049da33c0100e174a816063300509209aecae24b876c88aac68",
+      "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
+      "cleanupSha256": "8b474dd5ed6bb0d14587057c15c45b2bbb80eabd4169b4b50c9ac902b2541fad"
     },
     "dec05OhioRevisionCoverage": {
       "result": "PASS",
@@ -27414,7 +27429,7 @@
     "Hosted qualification. The exact protected Ohio and daycare journeys passed with one synthetic actor. Current two-account isolation, Stripe Sandbox scheduled retry after a temporary 503, remaining live dependency outage evidence and independent security/privacy review are open. The earlier isolated sandbox database expired.",
     "AI qualification. Independently reviewed held-out labels, qualifying route observations, reconciled usage and owner approval remain open. Development comparisons and exact local accounting checks are recorded. Model promotion is disabled.",
     "Native runtime. ARM64 stock recovery, previous-schema recovery and same-volume application rollback passed on b0156acf1. Exact current native browser qualification and final platform image SBOM and scans remain open. Web CI 47549010916 is the identified native AMD64 route. Accountable dispositions and expiry for retained system advisories, and independent security/privacy review, are still required.",
-    "Integrated experimental release. The updated Ohio application passed all 34,572 executed coverage tests, with 88.91% branch coverage. The prior managed suite passed, and the browser-audit revision rerun remains active. Use resume.currentExperimentalWork for precise source references and receipts. Public hosting or release publication still requires the relevant evidence and operator authorization."
+    "Integrated experimental release. The updated Ohio application passed all 34,572 executed coverage tests with 88.91% branch coverage. The corresponding browser-audit revision passed all 679 executed managed browser tests. Use resume.currentExperimentalWork for precise source references and receipts. Public hosting or release publication still requires the relevant evidence and operator authorization."
   ],
   "ongoingExecution": {
     "historicalSnapshotNotice": "This nested execution snapshot and its dated source-specific subrecords are retained history; current state is in top-level nov14 entries, releaseBlockers and docs/upgrade-2026-current-status.md. Historical credential and provider-availability gaps below are not current blockers.",
