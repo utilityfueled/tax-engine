@@ -632,6 +632,11 @@ passed all six keyboard cases, including opening and closing the answer with
 Enter. The original assertions and deadline stayed in place. The checkpoint
 binds the focused result to the tested patch.
 
+The exact `d80eecc41` full Chromium rerun passed all 676 active tests
+across nine batches with five documented skips and zero failures. The
+managed listener closed and the owned checkout was removed. Later commits
+updated documentation.
+
 On `0d9a5afcc`, a worker under 50 who changed jobs and contributed to a
 regular traditional 401(k) at each employer uploaded both original W-2s
 and confirmed both plans in stock self-hosting. The reopened 2026 estimate

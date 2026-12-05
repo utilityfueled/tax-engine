@@ -15,6 +15,7 @@
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05FaqKeyboardReadiness.fullRerun",
         "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
       },
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
@@ -679,6 +680,12 @@
       "changedSourcePatchSha256": "8d1aa89d6e5cad82a549cfad5e61cbbace7fa42f4d2393bce8119f1a5e70217a",
       "focusedReceipt": ".local/upgrade-evidence/dec05-faq-keyboard.4hwRR0Hq/browser.T4jOzdQw/test-results/rate-window-1796449780410-26117/summary.json",
       "focusedReceiptSha256": "b96db32187206971cf0b8021a945db011e11ec88cd728aa26f37d7b6038e309c",
+      "fullRerun": {
+        "source": "d80eecc41b3a6ec47e25a6a3e5a5ea62b6753e25",
+        "receipt": ".local/upgrade-evidence/dec04-current-exact-release/browser.dbbq2bmF/test-results/rate-window-1796449973875-26848/summary.json",
+        "receiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+        "result": "676 passed across nine batches, five documented skips, zero failures, exit zero and verified listener and owned-checkout cleanup. Later commits changed only documentation."
+      },
       "result": "The prior full Chromium run timed out in the Help FAQ keyboard check. A focused repeat showed the route still rendered Loading while the test tabbed. An isolated trace reached the first real FAQ on Tab six after Help rendered. Waiting for that heading and reading the current active element directly passed all six keyboard cases, including Enter opening and closing the answer, with zero skips and verified cleanup. The existing deadline, Tab bound and assertions were retained."
     },
     "dec05OhPartYearRecovery": {
