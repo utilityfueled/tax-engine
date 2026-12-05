@@ -18,8 +18,8 @@
         "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
-        "latestPassingUnitSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
-        "latestPassingUnitEvidence": "activeContinuation.dec05OriginalDocumentEpochTimestamp.exactLocalReleaseChecks",
+        "latestPassingUnitSource": "eb66ca7e8381d3bab82f95466b88604bc43e43f2",
+        "latestPassingUnitEvidence": "activeContinuation.dec05DefaultSourceEntryTests",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
@@ -615,6 +615,32 @@
     ]
   },
   "activeContinuation": {
+    "dec05DefaultSourceEntryTests": {
+      "testCommit": "eb66ca7e8381d3bab82f95466b88604bc43e43f2",
+      "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+      "scope": "Eight Ohio printed W-2 assertions grouped by behavior and faster native passenger field lookup. Only unit tests and their spec references changed. All physical PDF variants, native input events, assertions and five-second deadlines remain.",
+      "defaultUnitRun": {
+        "command": "pnpm test",
+        "passed": 34578,
+        "existingSkips": 107,
+        "passedFiles": 2551,
+        "durationSeconds": 267.75,
+        "node": "26.13.1",
+        "receipt": ".local/upgrade-evidence/dec05-default-source-tests.KSoipaJE/default-loopback-test.log",
+        "receiptSha256": "688eac49a0bce9592a95e58bc21e09e09151e3e9c4f3a27bec9f3e927a22c84e"
+      },
+      "specValidation": {
+        "specLinesWithTestReferences": 11546,
+        "missingOrBroken": 0,
+        "receipt": ".local/upgrade-evidence/dec05-default-source-tests.KSoipaJE/spec-validation.log",
+        "receiptSha256": "a659b5fd1a6b516ce772ee07041cc29c1ff9d69be8ae6207d448f9b2bfdec807"
+      },
+      "restrictedRun": {
+        "result": "The first run could not bind 127.0.0.1 inside the shell sandbox. The default run passed with local loopback available.",
+        "receipt": ".local/upgrade-evidence/dec05-default-source-tests.KSoipaJE/restricted-test.log",
+        "receiptSha256": "91cad370569ca75106bca312c7dec42c12b17d467432bcba1ea899beb9ef3fc0"
+      }
+    },
     "dec05SingleSeniorPensionAndSocialSecurity": {
       "scope": "2026 experimental federal estimate for a single retiree aged 65 or older, one fully taxable non-IRA Code 7 employer pension and one ordinary Social Security statement, with no wages. Confirmed manual facts.",
       "source": "da96aa34cadc3b39673c6066dfb35d17726eea38",
@@ -654,6 +680,19 @@
         "earlierHeldRuns": [
           ".local/upgrade-evidence/dec05-federal-retiree-protected.Oez6RbJV/run.Ifx5nS",
           ".local/upgrade-evidence/dec05-federal-retiree-protected-da96.nuMDpRWA/run.2ReV39"
+        ]
+      },
+      "protectedMobileColdRecovery": {
+        "deployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33",
+        "result": "A fresh 390 by 844 signed-in profile showed the redacted shell. Wrong-password import created no draft. Correct encrypted import restored the exact senior, pension and Social Security facts and reopened at a $71 provisional refund.",
+        "hostedSavesFromReceivingProfile": 0,
+        "filingPaths": "Form 1040 and Schedule 1-A both returned 404 before and after recovery.",
+        "cleanup": "Both exact synthetic drafts were removed and both sessions signed out. One synthetic actor was used across two profiles.",
+        "receipt": ".local/upgrade-evidence/dec05-retiree-cold-protected-final.qM0Sl9v5/run.oYs4CG/receipt.json",
+        "receiptSha256": "5974c35f6a325d811a9fc5f1fc8926c19c9ad6cb2543cd695c4fab13f46b4df2",
+        "earlierHeldReceipts": [
+          ".local/upgrade-evidence/dec05-retiree-cold-protected.bNYdvYJD/run.60F0Ah/receipt.json",
+          ".local/upgrade-evidence/dec05-retiree-cold-protected-retry.wKcXGzyg/run.AF2ZV5/receipt.json"
         ]
       }
     },

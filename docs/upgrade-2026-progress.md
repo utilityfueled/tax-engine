@@ -11,6 +11,23 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 default test run and mobile retiree recovery
+
+The test-only `eb66ca7e8` revision passed plain `pnpm test` with 34,578 tests
+and 107 existing skips. The Ohio split still renders eight official W-2 PDF
+variants. The passenger test still drives each native control. All 11,546
+spec lines had valid test references. The first run failed because the sandbox
+blocked the loopback port. The passing run used the default runner with
+loopback available.
+
+A fresh signed-in mobile profile in protected Preview recovered a single
+senior's pension and Social Security facts from an encrypted backup. An
+incorrect password created no draft. The recovered return reopened at
+$40,600 adjusted gross income, $1,729 tax, $1,800 withheld and a $71
+estimated refund. The receiving profile made no hosted saves. Both filing
+paths returned 404, both synthetic drafts were removed, and both sessions
+signed out. This rehearsal used one account across two browser profiles.
+
 ### December 5 original-document cleanup and epoch timestamps
 
 The supplemental native ARM64 run at `c23314d07` reported 674 passes, five

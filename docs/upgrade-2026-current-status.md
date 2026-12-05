@@ -35,7 +35,10 @@ Automatic production builds from `main` are disabled.
   [Journey receipts](upgrade-2026-checkpoint.json).
 - A single retiree aged 65 or older with an employer pension and Social
   Security reopened a $71 federal refund estimate on self-host and protected
-  Preview. Self-host also verified recovery in a fresh browser.
+  Preview. Both distributions verified encrypted recovery in a fresh
+  browser. On Preview, a mobile profile opened the redacted draft, rejected
+  an incorrect backup password, then restored and reopened the estimate
+  without saving private facts to the server.
   [Retirement estimate receipts](upgrade-2026-checkpoint.json).
 - Unit and coverage both passed 34,572 tests on `b0156acf1` with 107 existing
   skips and 88.91% branch coverage against the 85% gate. The managed browser
@@ -44,9 +47,11 @@ Automatic production builds from `main` are disabled.
   counts and branch percentage. The `c23314d07` managed rerun also passed
   679 tests with five existing skips and verified cleanup. The repaired
   `da96aa34c` source passed all 11 local release checks. Its two-worker unit
-  run passed 34,576 tests with 107 existing skips at the same five-second
-  limit. Coverage reached 88.91% of branches. Its managed browser run passed
-  679 tests with five existing skips across all nine windows.
+  run passed 34,576 tests with 107 existing skips. Coverage reached 88.91%
+  of branches and its managed browser run passed 679 tests with five existing
+  skips across all nine windows. The test-only `eb66ca7e8` revision passed
+  the default `pnpm test` run with 34,578 tests and 107 existing skips while
+  keeping the five-second deadlines.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery,
   previous-schema migration and six-phase rollback on the same PostgreSQL
