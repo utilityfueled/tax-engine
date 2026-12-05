@@ -78,6 +78,13 @@ then returned to $23 due and $7,509 overpaid, respectively. The joint protected
 test also restored its encrypted backup in a fresh browser. The one-earner
 cases passed focused tests at $1,530 overpaid. [Evidence](upgrade-2026-checkpoint.json).
 
+The same application revision passed a native Linux ARM64 stock rehearsal. The
+single W-2 estimate reopened at $23 due. A separate encrypted workspace rejected
+the wrong password and restored the exact PDF in a fresh browser. The 463 MiB
+image imported into a separate empty store. The scan recorded 173 findings,
+including 52 high and zero critical. Each still needs a reviewed disposition.
+[Native receipts](upgrade-2026-checkpoint.json).
+
 Hosted AI billing now retries settlement once for known transient database
 failures. It reuses the verified provider usage and receipt, including when
 the first commit succeeds and the reply is lost. Tests verify one debit and

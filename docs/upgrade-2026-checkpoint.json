@@ -56,9 +56,10 @@
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
       "jointTwoEarnerChildCreditsRecovery": "activeContinuation.dec05JointTwoEarnerChildCreditsRecovery",
       "multipleW2CurrentByteCustody": "activeContinuation.dec05MultipleW2CurrentByteCustody",
+      "exactArm64StockRecovery": "activeContinuation.dec05ExactArm64StockRecovery",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Finish the exact combined unit and coverage runs and the full managed browser rerun with the corrected tuition fixture. Native ARM64 run 47543883174 targets 1ada75f76. Obtain a native AMD64 SBOM and scan and exact-image advisory dispositions. Local ARM64 recovery, independent archive import and scan passed on predecessor ec708b0e3. The predecessor worksheet still has 173 findings awaiting reviewed decisions.",
+        "Finish exact coverage and the full managed browser rerun with the corrected tuition fixture. Exact ARM64 stock estimate, encrypted workspace recovery, image import and scan passed. Native ARM64 CI 47543883174 targets 1ada75f76 for the full suite and previous-schema rehearsal. Obtain native AMD64 SBOM and scan evidence and reviewed dispositions for the exact image advisories.",
         "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -1184,7 +1185,24 @@
       "jointProtectedReceipt": ".local/upgrade-evidence/dec05-mfj-two-earner-cache-protected.u1C6fivA/run.bndIla/receipt.json",
       "jointProtectedSha256": "d41755dab904c41f63038b8e13492d278b55bd039bec614dc68a936ab45b5c91",
       "nativeArm64ExactRun": 47543883174,
-      "nativeArm64Fallback": "The native fallback verified the tracked application source, all audit pins, the retained IRS samples, pinned Fedora CoreOS boot media and public Node and pnpm archives. Microsoft publishes a matching Linux ARM64 Playwright image. Bounded controller cleanup passed offline refusal tests. An exact guest candidate image and isolated inspection relay are still needed before launch."
+      "nativeArm64Fallback": "Exact stock outcome and image receipts are in activeContinuation.dec05ExactArm64StockRecovery. Local full native browser qualification and exact previous-schema recovery remain separate."
+    },
+    "dec05ExactArm64StockRecovery": {
+      "source": "b0156acf1bf335dd52896baeefa625268dc49074",
+      "platform": "linux/arm64",
+      "receiptDirectory": ".local/upgrade-evidence/dec05-arm64-vfkit-b0156-preflight.PFarBvEY/stock-compose/native-b0156acf1-7XsiHgc4",
+      "result": "Controlled stock Compose installed and reopened the single W-2 estimate with $35,000 wages, $2,000 withheld, $2,023 tax and $23 estimated due with filing routes at 404. A separate ordinary stock workspace recovery rejected a wrong password and restored the exact local original in a fresh browser. The image imported into a separate empty store, scratch was removed, the temporary RAM disk detached and shared socket paths matched before and after. Native previous-schema recovery and the full native browser suite were outside this run.",
+      "singleW2ReceiptSha256": "98c66f5fdb61be18ed84526fdb460f3be6428b2cc90bf3f815ff5e42a80e7feb",
+      "workspaceRecoveryReceiptSha256": "10be5633369ff03917b330e35cadf0d52fb1da3e96deb33d90480aa73cc6f1fd",
+      "nativeArchiveVerificationSha256": "33e1f53b4e3425bbcdbb31124f5d828970e38266265fc57a7137687bfc901385",
+      "archiveSha256": "11af39bc01ed136d42de6ff1a0abf4d3fe6f201d0b7e1e9d14310e7313a39d2f",
+      "imageId": "sha256:d3a52ff35a0b24aae2096d0a6ce9a6ee96e3d22bc1451fd4b5a60775b5692d6f",
+      "scannerBindingSha256": "807f2700086ac54cd6443c1d9f88c90057872cb2e0c1182cc3e2db4fa6bf29a1",
+      "cycloneDxGzipSha256": "4822965ec15b1f526f75e9324bf98920e748f4d890d7ff95de5fccccd0454b63",
+      "syftGzipSha256": "7a3e62709e00f3660b5b58369503eb10287e3cfa22add5dec09263d7d65c3e28",
+      "worksheetSha256": "a7f5478751d94c347d22f1609a9ffda9c8840f6bfbf79a028c835d75399f95a9",
+      "findingComparisonSha256": "93e8a8847287eba765ce6dd0945911547b848dad0967d4b0099276f8ce0b5efe",
+      "advisoryStatus": "All 173 findings have the same worksheet identities as the predecessor, with 52 high and zero critical. Scanner ignored zero. The exact-image worksheet is still awaiting reviewed dispositions."
     },
     "dec05JointTwoEarnerChildCreditsRecovery": {
       "revision": "9642f611799f7c3fe7cc440e947136952af5f505",
