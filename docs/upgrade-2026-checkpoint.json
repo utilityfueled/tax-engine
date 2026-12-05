@@ -14,6 +14,7 @@
         "verifiedUnitCoverageAndBuildSource": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
+        "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
         "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
       },
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
@@ -658,6 +659,10 @@
     "dec05FaqKeyboardReadiness": {
       "sourceBase": "0e23d67ce58942c712ffe16988534656acaffd62",
       "baseline": ".local/upgrade-evidence/dec04-current-exact-release/browser.ilTpshfg/browser.log",
+      "baselineSource": "5880ba6b39b6cb18200b16faddf28268856b0e62",
+      "baselineReceipt": ".local/upgrade-evidence/dec04-current-exact-release/browser.ilTpshfg/test-results/rate-window-1796448975874-21990/summary.json",
+      "baselineReceiptSha256": "fc75f96dd3b9a7d37716ea9b4d85b01ff003c0d91ddc22a207f36b2d78d40fcb",
+      "baselineResult": "675 passed, one FAQ keyboard timeout and five documented skips across all nine batches. Cleanup passed.",
       "changedSourcePatchSha256": "8d1aa89d6e5cad82a549cfad5e61cbbace7fa42f4d2393bce8119f1a5e70217a",
       "focusedReceipt": ".local/upgrade-evidence/dec05-faq-keyboard.4hwRR0Hq/browser.T4jOzdQw/test-results/rate-window-1796449780410-26117/summary.json",
       "focusedReceiptSha256": "b96db32187206971cf0b8021a945db011e11ec88cd728aa26f37d7b6038e309c",

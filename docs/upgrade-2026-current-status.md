@@ -1,43 +1,32 @@
 # Current 2026 upgrade status
 
-## Resume here · December 4
+## Resume here · December 5
 
-`main` is the active development branch. Viva La Tax is experimental.
-Official filing and the IRS software source code are deferred. Protected
-Preview rehearsals use synthetic returns. Automatic production builds from
-`main` are disabled.
+Use `main`. Viva La Tax is experimental. The IRS publisher code and official
+filing are deferred. Protected Preview rehearsals use fictional records.
+Automatic production builds from `main` are disabled.
 
-- The simple 2026 single W-2 return and the standard-deduction estimate
-  for a single worker with two W-2s from different employers reopened
-  on hosted and self-hosted rehearsals. Recent stock checks also reopened
-  the side business, joint education, HSA, Social Security, unemployment,
-  homeowner, overtime, domestic bank interest and joint qualified
-  dividend estimates. A single filer with a W-2 and a fully taxable
-  employer pension also reopened the estimate and both original documents.
-  A married couple with two W-2s and paid daycare and a head of household
-  with employer-reimbursed daycare reopened their childcare estimates on
-  protected Preview and self-hosted.
-  [Common return results](upgrade-2026-progress.md).
-- The selected Pennsylvania and Ohio full-year, part-year and nonresident
-  wage drafts reopened. A Pennsylvania resident's Ohio reciprocal estimate
-  also reopened with $1,000 in erroneous withholding. An Ohio couple
-  with one W-2 each and no dependents can now reopen a completed-year
-  joint estimate on self-hosted and protected Preview. Both rehearsals
-  used simulated post-year records. Final annual state packets and
-  independent tax review remain open.
-- The December 4 candidate passed all 11 required local checks, including
-  34,501 unit tests, 88.85% branch coverage and 676 active Chromium cases.
-  Exact-source GitHub CI, Web and Docker remain queued.
-  [Verification results](upgrade-2026-progress.md#december-4-combined-experimental-estimate-checks).
-- Exact-source native ARM64 passed image import and recovery. Its strict
-  browser run passed 665 cases and retained five documented skips. Eleven
-  Ohio cases reached the 30-second deadline. Native browser qualification
-  remains open. [Native results](upgrade-2026-progress.md#december-4-arm64-release-rehearsal).
-- Use the `resume` keys in the [checkpoint](upgrade-2026-checkpoint.json)
-  for exact release checks and receipts. Review current hosted and native
-  recovery evidence, unresolved image advisory dispositions, independent
-  tax and held-out AI review, and final agency publications before
-  qualification. Public model promotion and production deployment are gated.
+- Eligible single W-2 workers and selected joint and head-of-household
+  households with one child have reopened their federal estimates on both
+  distributions. Help and Support describe the verified scenarios.
+  [Common return evidence](upgrade-2026-progress.md#current-release-checklist).
+- Pennsylvania and Ohio part-year workers have reopened their 2026 wage
+  estimates on both distributions. Optimized self-host separately restored
+  each worker's encrypted backup with the original W-2. The Pennsylvania
+  case reopened with a zero balance and the Ohio case reopened with $60
+  overpaid. The filing download routes stayed closed.
+  [Recovery receipts](upgrade-2026-checkpoint.json).
+- Unit and coverage both passed 34,508 tests with 101 documented skips on
+  `8f063426e`, with 88.85% branch coverage against the 85% gate. The Help FAQ
+  keyboard test now waits for the page to render. Its six focused Chromium
+  cases passed. Follow the combined browser and strict native results in the
+  [release checklist](upgrade-2026-checkpoint.json).
+- The published Pennsylvania PA-40 and IRS general Form 1040 instructions
+  still show 2025. Ohio's 2026 instructions are marked draft. Qualified
+  independent tax and AI review, runtime advisory dispositions and strict
+  native release evidence remain open. The checklist tracks remaining hosted
+  rehearsal criteria. Production deployment and model promotion remain gated.
+  [Agency readback](upgrade-2026-form-source-refresh.json).
 
 ## Resume here · November 27
 
