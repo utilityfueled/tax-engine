@@ -45,9 +45,12 @@ import {
   prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, canCollectGuidedFederalOrdinaryPaperSources,
   prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn, hasGuidedStudentLoanPaperFacts, prepareGuidedFederalStudentLoanReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn,
 } from "@/lib/guided-federal-ordinary-paper-sources";
+
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { calculateOrdinaryW2WithSeniorDeduction, calculateOrdinaryW2WithOvertime, calculateOrdinaryW2WithChildlessEic, calculateOrdinaryW2Form1040WithSaverCredit, calculateOrdinaryW2WithUnemployment, calculateTwoOrdinaryW2Form1040, calculateOrdinaryW2WithQualifiedDividends, calculateOrdinaryW2WithBankInterest, calculateOrdinaryW2Form1040, calculateOrdinaryW2Form1040WithEducatorExpense } from "@/engine/forms/form-1040-ordinary-w2-candidate.js";
 import { currentLocalCivilDate } from "@/utils/civil-date.js";
+
+const bankOriginalHold = "Restore the confirmed original Form 1099-INT in this browser or confirm the current statement again.";
 
 export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = null, privatePaperRehearsal = false }: {
   state: GuidedFlowState; workspace: ReturnWorkspaceRecord; cacheWorkspaceId?: string | null;
@@ -62,7 +65,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     ? state.federalOrdinaryPaperDraft : undefined;
   const loanProof = confirmedEstimateDraft?.studentLoanAttachment;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
-  const statementProof = confirmedEstimateDraft?.governmentAttachment ?? confirmedEstimateDraft?.ssaAttachment;
+  const statementProof = confirmedEstimateDraft?.governmentAttachment ?? confirmedEstimateDraft?.ssaAttachment ?? confirmedEstimateDraft?.bankAttachment;
   const statementDocument = workspace.documents.find(document => document.id === statementProof?.documentId);
   const statementDigest = statementProof?.sha256;
   const statementRequest = useMemo(() => cacheWorkspaceId && statementDocument && statementDigest
@@ -91,6 +94,11 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
           return { message: "Confirm your original W-2 and your household and child details in the guided interview." };
         }
         return { message: hasJointQualifiedDividendPaperFacts(state) ? "Confirm the original W-2 and Form 1099-DIV for both spouses." : hasJointBankInterestPaperFacts(state) ? "Confirm each employee W-2, the named savings interest recipient, and both spouses’ filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : `Confirm both employers’ W-2 originals and the ${reviewDetails} in the guided interview.` };
+      }
+      const bankOriginal = "originalBank" in inputs.paper ? inputs.paper.originalBank : undefined;
+      if (experimentalEstimate && bankOriginal &&
+          (verifiedStatement?.documentId !== bankOriginal.documentId || verifiedStatement.sha256 !== bankOriginal.sha256)) {
+        return { message: bankOriginalHold };
       }
       try {
         const observedThrough = currentLocalCivilDate();
@@ -156,9 +164,10 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (!workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
-    const originalStatement = inputs.paper.originalGovernmentCopy ?? inputs.paper.originalSsa;
+    const originalStatement = inputs.paper.originalGovernmentCopy ?? inputs.paper.originalSsa ?? inputs.paper.originalBank;
     if (experimentalEstimate && originalStatement &&
         (verifiedStatement?.documentId !== originalStatement.documentId || verifiedStatement.sha256 !== originalStatement.sha256)) {
+      if (originalStatement === inputs.paper.originalBank) return { message: bankOriginalHold };
       const form = inputs.paper.originalGovernmentCopy ? "Form 1099-G" : "SSA-1099";
       return { message: `Restore the confirmed original ${form} in this browser or confirm the current statement again.` };
     }

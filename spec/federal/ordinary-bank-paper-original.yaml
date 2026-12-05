@@ -27,3 +27,14 @@ lines:
     testRef: "tests/apps/web/single-bank-upload-paper.test.ts::prints the reopened return with both verified source documents"
     testRefs:
       - "tests/apps/web/single-bank-upload-paper.test.ts::matches uploaded withholding to the cent before printing a saved bank return"
+  - line: "Uploaded Form 1099-INT in the 2026 stock estimate"
+    formula: |
+      Before showing estimated federal amounts from a saved uploaded bank
+      original, match the current browser-local bytes to the digest recorded
+      at confirmation. Hold the estimate when the exact file is missing or
+      replaced, even when saved metadata and income amounts are unchanged.
+      The existing separately retained statement path keeps its own source
+      confirmation and requires no browser file.
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks the confirmed Form 1099-INT bytes before showing a reopened stock 2026 estimate"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks the uploaded bank original on joint and two-employer stock estimates"

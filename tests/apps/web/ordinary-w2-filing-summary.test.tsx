@@ -15,10 +15,14 @@ import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
 import { getCachedWorkspaceDocumentFile } from "@/lib/workspace-document-file-cache";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
+import { completeInterestSource } from "../../guided-interview/complete-facts";
 import { unemploymentSource } from "../../fixtures/guided-government-uc-original";
 import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
 import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundable";
 import { jointWageInterview } from "../../fixtures/ordinary-joint-wages";
+import { jointBankInterestInterview } from "../../fixtures/ordinary-joint-bank-interest";
+import { confirmJointWagePaperDraft } from "@/lib/guided-joint-wage-paper";
+import { confirmTwoEmployerPaperDraft } from "@/lib/guided-two-employer-paper";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
 vi.mock("@/lib/workspace-document-file-cache", async load => ({
@@ -159,6 +163,120 @@ it("rechecks the confirmed Form 1099-G bytes before showing a reopened stock 202
     expect(cached).not.toHaveBeenCalled();
   } finally {
     cached.mockReset();
+  }
+});
+
+/** Spec: spec/federal/ordinary-bank-paper-original.yaml#uploaded-form-1099-int-in-the-2026-stock-estimate. */
+it("rechecks the confirmed Form 1099-INT bytes before showing a reopened stock 2026 estimate", async () => {
+  const workspace = ensureWorkspace(localStorage, "saved-2026-bank-interest");
+  const cacheWorkspaceId = "private-saved-2026-bank-interest";
+  workspace.returnSummary.targetTaxYear = 2026;
+  const wage = { ...original, taxYear: 2026 };
+  const bank = { ...wage, id: "bank-original", kind: "1099-int" as const, name: "bank.pdf" };
+  workspace.documents = [wage, bank];
+  const state = ordinaryW2Interview(2026);
+  state.sectionData.review = { qof2026Disclosure: false };
+  state.segmentation.incomeTypes.push("investments");
+  state.sectionData["income-investments"] = { interestEntries: [{ ...completeInterestSource, sourceTaxYear: "2026",
+    payer: "Fictional Domestic Bank", payerTin: "12-3814267", accountReference: "2187",
+    interestIncome: "250.49", federalWithheld: "0" }], brokerageEntries: [], dividendEntries: [] };
+  const draft = { ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null,
+    copyBDelivery: "uploaded-original" as const, copyBDocumentId: wage.id,
+    sourceReference: `workspace-copy-b:${wage.id}`, bankInterestReturnConfirmed: true,
+    bankStatementReference: "Domestic savings statement", noScheduleBTriggersConfirmed: true };
+  const wageProof = { documentId: wage.id, sha256: "0".repeat(64) };
+  const originalBytes = new TextEncoder().encode("previously verified bank statement bytes");
+  const makeFile = (bytes: Uint8Array<ArrayBuffer>) => Object.assign(new File([bytes], bank.name), {
+    arrayBuffer: async () => bytes.buffer,
+  });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...draft,
+    bankCopyDocumentId: bank.id,
+    bankAttachment: { documentId: bank.id, sha256: createHash("sha256").update(originalBytes).digest("hex") },
+  }, wageProof, workspace);
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const reopen = async (browserCache: string | null = cacheWorkspaceId) => {
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    if (!reopened) throw new Error("Expected saved bank interest return");
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={reopened} workspace={workspace}
+      cacheWorkspaceId={browserCache} />);
+    try { return panel.container.textContent ?? ""; }
+    finally { await panel.dispose(); }
+  };
+  const interest = "Taxable interest · line 2b$250";
+  const hold = "Restore the confirmed original Form 1099-INT in this browser";
+  try {
+    cache.mockResolvedValue(makeFile(originalBytes));
+    const confirmed = await reopen();
+    expect(confirmed).toContain(interest);
+    expect(confirmed).toContain("Tax · line 16$2053");
+    expect(confirmed).toContain("Amount due · line 37$53");
+    expect(confirmed).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+    for (const missing of [null, makeFile(new TextEncoder().encode("changed under the same document ID"))]) {
+      cache.mockResolvedValue(missing);
+      const held = await reopen();
+      expect.soft(held).not.toContain(interest);
+      expect.soft(held).toContain(hold);
+    }
+    expect(await reopen(null)).toContain(hold);
+    expect(cache).toHaveBeenCalledWith(cacheWorkspaceId, bank.id);
+    cache.mockClear();
+    workspace.documents = [wage];
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft, wageProof, workspace);
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    expect(await reopen()).toContain(interest);
+    expect(cache).not.toHaveBeenCalled();
+  } finally {
+    cache.mockReset();
+  }
+});
+
+it("rechecks the uploaded bank original on joint and two-employer stock estimates", async () => {
+  const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const bytes = new TextEncoder().encode("verified Form 1099-INT for an existing two-wage return");
+  const bank = { ...original, id: "bank", kind: "1099-int" as const, taxYear: 2026, name: "bank.pdf" };
+  const bankAttachment = { documentId: bank.id, sha256: createHash("sha256").update(bytes).digest("hex") };
+  try {
+    for (const household of ["joint", "two-employer"] as const) {
+      const { state, draft } = jointBankInterestInterview(2026, { interest: "250.49", owner: "primary" });
+      const workspace = ensureWorkspace(localStorage, `stock-bank-${household}`);
+      workspace.returnSummary.targetTaxYear = 2026;
+      workspace.documents = [bank];
+      const selected = { ...draft, bankCopyDocumentId: bank.id, bankAttachment };
+      if (household === "joint") {
+        state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, selected, workspace, "estimate");
+      } else {
+        state.segmentation.filingStatus = "single";
+        const person = state.sectionData["personal-info"]!;
+        person.spouse = undefined;
+        person.livedWithSpouseAtAnyTimeDuringYear = undefined;
+        state.sectionData["income-w2"]!.entries[1].accountHolder = "primary";
+        state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, { ...selected,
+          jointWages: undefined, ordinaryReturnConfirmed: null, bankInterestReturnConfirmed: true, twoEmployersConfirmed: true,
+          bankStatementReference: "Domestic interest original", noScheduleBTriggersConfirmed: true,
+          secondW2: { ...draft.secondW2, employeeFirstName: draft.employeeFirstName,
+            employeeMiddleInitial: draft.employeeMiddleInitial, employeeLastName: draft.employeeLastName,
+            employeeSsn: draft.employeeSsn },
+        }, workspace);
+      }
+      expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+      const reopen = async () => {
+        const reopened = loadGuidedFlowState(localStorage, workspace.id);
+        if (!reopened) throw new Error("Expected saved multi-wage interest return");
+        const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={reopened} workspace={workspace}
+          cacheWorkspaceId={workspace.id} />);
+        try { return panel.container.textContent ?? ""; }
+        finally { await panel.dispose(); }
+      };
+      cache.mockResolvedValue(Object.assign(new File([bytes], bank.name), { arrayBuffer: async () => bytes.buffer }));
+      expect(await reopen()).toContain("Taxable interest · line 2b$250");
+      cache.mockResolvedValue(null);
+      const held = await reopen();
+      expect(held).toContain("Restore the confirmed original Form 1099-INT in this browser");
+      expect(held).not.toContain("Taxable interest · line 2b");
+    }
+  } finally {
+    cache.mockReset();
   }
 });
 
