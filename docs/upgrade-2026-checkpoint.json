@@ -12,8 +12,8 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingCoverageSource": "c429940301d39de567062fb8cd2943eb2c34bc88",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05SocialSecurityOnlyOriginal.coverage",
+        "latestPassingCoverageSource": "733003ef14d8d434f05dcf4d4478eded520b695f",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05JointStudentTuitionOriginal.coverage",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
@@ -42,6 +42,9 @@
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "socialSecurityOnlyOriginal": "activeContinuation.dec05SocialSecurityOnlyOriginal",
     "stockMarketplaceRecovery": "activeContinuation.dec05StockMarketplaceEncryptedRecovery",
+    "coveredSaleRecovery": "activeContinuation.dec05CoveredSaleEncryptedRecovery",
+    "ohioJointWageRecovery": "activeContinuation.dec05OhJointWageEncryptedRecovery",
+    "jointStudentTuitionOriginal": "activeContinuation.dec05JointStudentTuitionOriginal",
       "next": [
         "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
@@ -976,6 +979,99 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05JointStudentTuitionOriginal": {
+      "source": "733003ef14d8d434f05dcf4d4478eded520b695f",
+      "cohort": "One W-2 per spouse, one student spouse with one original 2026 IRS-layout Form 1098-T Copy B, and a separately confirmed tuition ledger.",
+      "authority": [
+        "https://www.irs.gov/pub/irs-pdf/f1098t.pdf",
+        "https://www.irs.gov/instructions/i1098et",
+        "https://www.irs.gov/pub/irs-pdf/f8863.pdf"
+      ],
+      "result": "The stock browsers held a mismatched gross Box 5 amount, then reopened a $2,457 estimated overpayment. The corrected $500 Box 5 matched the printed original independently of the amount allocated to tuition. A fresh browser rejected the wrong password without a new draft or original cache. The correct password restored both W-2 PDFs and the Form 1098-T byte for byte. Government filing output stayed closed.",
+      "selfHost": {
+        "managedBrowser": {
+          "receipt": ".local/upgrade-evidence/dec05-tuition-final.eZ18bsfE/browser-summary.json",
+          "receiptSha256": "21d126cdd1a4a3c24be34a4a641509f784a4a585631a48638a43f0bdc3ffa49f"
+        },
+        "encryptedBackup": {
+          "receipt": ".local/upgrade-evidence/dec05-tuition-final.eZ18bsfE/fictional-joint-tuition.recovery.json",
+          "receiptSha256": "d8f8ed931f39f0184488bd9fae8c7a01a3cae3731b592a275e9889539b5e68f2"
+        },
+        "threeCasesPassed": true
+      },
+      "protectedPreview": {
+        "deploymentId": "dpl_ZpEAUF7jXAcvmFSXmrWx8yas66aL",
+        "appSourceArchiveSha256": "a1b140b657939bed833fdb484b6240f281e082538d34843a4060463af9e89501",
+        "target": {
+          "receipt": ".local/upgrade-evidence/dec05-tuition-preview-prepared.0JZoeuZO/run.63ISoB/target.json",
+          "receiptSha256": "7f22668757df80f3da1f999c3683b816037224bf1e7fe940f39e4e1c4395d887"
+        },
+        "anonymous": {
+          "receipt": ".local/upgrade-evidence/dec05-tuition-preview-prepared.0JZoeuZO/run.63ISoB/anonymous.json",
+          "receiptSha256": "484ab86b30da7176f26f16e42eb5fe0569b3cc96f01e2bf560ba1b38669426b4"
+        },
+        "lifecycle": {
+          "receipt": ".local/upgrade-evidence/dec05-tuition-preview-prepared.0JZoeuZO/run.63ISoB/lifecycle.json",
+          "receiptSha256": "da3e7b6cb82713abfe142b4c920cae641e70ce724f8675903c6490fc56183d4b"
+        },
+        "encryptedBackup": {
+          "receipt": ".local/upgrade-evidence/dec05-tuition-preview-prepared.0JZoeuZO/run.63ISoB/artifacts/tuition-holds-a-mismatched-24b4e-erican-Opportunity-estimate/fictional-joint-tuition.recovery.json",
+          "receiptSha256": "44d32e9cfaac3f077fefcd313dcd5e517cd053d14a394b6e2ab19d35fe5dfb8b"
+        },
+        "zeroHostedRecoveryWrites": true,
+        "syntheticReturnDeleted": true,
+        "signedOut": true
+      },
+      "coverage": {
+        "source": "733003ef14d8d434f05dcf4d4478eded520b695f",
+        "passed": 34549,
+        "conditionalSkips": 102,
+        "branchPercent": 88.86,
+        "unchangedBranchThreshold": 85,
+        "receipt": ".local/upgrade-evidence/dec05-tuition-final.eZ18bsfE/coverage.log",
+        "receiptSha256": "de47e8c92532423d3b0a2add872a126badb4ca6b82141eaee01f7b4cee76bfe1"
+      },
+      "remaining": "Final applicable Form 1040 and Form 8863 annual instructions, qualified independent tax review and combined native and hosted release qualification remain separate. Official filing is deferred."
+    },
+    "dec05CoveredSaleEncryptedRecovery": {
+      "cohort": "Single worker with one W-2 and one long-term covered stock sale on a Form 1099-B.",
+      "selfHost": {
+        "source": "a2f9ed2efe66eb02a04a3dff4c7c6691a285a995",
+        "standaloneBuildId": "Tb2YMv0Ua2EW54fNZQ-FK",
+        "receipt": ".local/upgrade-evidence/dec05-covered-sale-recovery-standalone.cD4loXc3/receipt.json",
+        "receiptSha256": "a7939cc435d0074d35b61ea7afb721c60f952901b3a479163c0403adebe29330"
+      },
+      "protectedPreview": {
+        "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+        "deploymentId": "dpl_njukw8EQvSjZYCPF2x8QbwtdJBv3",
+        "receipt": ".local/upgrade-evidence/dec05-covered-sale-hosted-retry.1oRhDRGb/hosted.KEVesrnL/receipt.json",
+        "receiptSha256": "11cb40992f0cd1b2d3b1b8db04331e530e3d753a9baaf238cffdd222550a6963"
+      },
+      "result": "The packaged self-host and protected Preview journeys rejected the wrong password without a draft or document cache. Both restored the original W-2 and Form 1099-B byte for byte and reopened with a $441 estimated balance due. The protected restore used no app cookies or hosted writes. All four tested government form endpoints returned 404. The disposable hosted return was deleted and the session signed out."
+    },
+    "dec05OhJointWageEncryptedRecovery": {
+      "cohort": "Joint full-year Ohio residents without dependents or a taxing school district, one W-2 per spouse.",
+      "selfHost": {
+        "source": "a2f9ed2efe66eb02a04a3dff4c7c6691a285a995",
+        "buildId": "AVXb8d_eBtW7Di1Ri9Ldv",
+        "receipt": ".local/upgrade-evidence/dec05-oh-joint-recovery-hz60Bwdt/receipt.json",
+        "receiptSha256": "05290041c20232cef10467ad3ed25c1572388d299080be36e3cf6587ecb93da7",
+        "independentArchiveCheck": {
+          "receipt": ".local/upgrade-evidence/dec05-oh-joint-recovery-hz60Bwdt/independent-verification.json",
+          "receiptSha256": "f130435b1ec91979b411dfd025070f138cdd1be0ffc6a4ce90ebd1b6d597251e"
+        }
+      },
+      "result": "The stock application matched both W-2 copies and reopened with $2,148 Ohio tax, $2,500 withheld and a $352 estimated overpayment. A fresh browser rejected the wrong password without a return or document cache and restored both exact originals. Changing the spouse employment source held the estimate after reload. Federal and Ohio filing download endpoints stayed closed. Both distributions passed the recovery checks. The protected restore used device-only storage with no hosted writes or app cookies, and the synthetic hosted return was removed.",
+      "protectedPreview": {
+        "source": "c429940301d39de567062fb8cd2943eb2c34bc88",
+        "deploymentId": "dpl_AfeLJHaMt1Zhix6V7BedCgPLg8Xt",
+        "receipt": ".local/upgrade-evidence/dec05-oh-joint-protected-tJAIcues/run.sg3qh8gV/receipt.json",
+        "receiptSha256": "5ef55a651e6082af13476d5e9cb08e9cf1938f27635dfdca4aea30f49f97ec0e",
+        "zeroHostedRecoveryWrites": true,
+        "syntheticReturnDeleted": true,
+        "signedOut": true
+      }
     },
     "dec05StockMarketplaceEncryptedRecovery": {
       "cohort": "Single worker with one W-2 and a single full-year Form 1095-A policy covering only that worker.",
