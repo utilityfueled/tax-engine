@@ -591,6 +591,15 @@
       },
       "open": "Independent tax review and final general 2026 Form 1040 instructions. Official filing is deferred."
     },
+    "dec04OhioResidentCreditFieldEdits": {
+      "scope": "Virginia resident-credit field edits copy the edited branch and clear its confirmation while retaining unrelated original records.",
+      "sourceBase": "b67fd4a552d01148ef6abc1e5c74da5c95339de9",
+      "changedSourceHashes": ".local/upgrade-evidence/dec04-oh-resident-credit-edit-path/changed-source.sha256",
+      "browserReceipt": ".local/upgrade-evidence/dec04-oh-resident-credit-edit-path/verified/summary.json",
+      "browserReceiptSha256": "f73c7dc1beb63ed7c52dd7cbbab1e2562cedc3a808ae62e3c3ec04d33b14e677",
+      "checks": "The new regression reproduced the full clone before the fix. Afterward, 71 focused tests, typecheck, scoped lint, spec and inventory checks, the full 2488-file browser source audit and four managed Chromium journeys passed. The browser cases had unchanged 30-second deadlines, zero retries and successful cleanup.",
+      "open": "Strict Linux ARM64 timing and the other Ohio case failures remain unresolved."
+    },
     "dec04OhioJointCompletedWageEstimate": {
       "scope": "Ordinary 2026 full-year Ohio joint residents with no dependents, one W-2 per spouse and confirmed exemption from Ohio school district income tax. The current source confirmation and actual post-year observation are required.",
       "selfHost": {

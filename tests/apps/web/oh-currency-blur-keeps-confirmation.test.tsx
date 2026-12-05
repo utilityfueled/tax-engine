@@ -124,6 +124,32 @@ it("OH resident credit panel keeps the confirmed other-state amounts and its con
     <OhioResidentCreditDetails data={data} residency={f.residency} payments={f.payments} originalInput={f.input} onChange={onChange} />);
 });
 
+it("OH resident credit payment edit updates only the edited path", async () => {
+  const fixture = guidedResidentCreditFixture("distinct");
+  const draft = fixture.draft as unknown as NonNullable<React.ComponentProps<typeof OhioResidentCreditDetails>["data"]>;
+  const previous = structuredClone(draft);
+  const { log, element } = harness(draft, (data, onChange) =>
+    <OhioResidentCreditDetails data={data} residency={fixture.residency} payments={fixture.payments}
+      originalInput={fixture.input} onChange={onChange} />);
+  const panel = await mountGuidedPanel(element);
+  try {
+    await panel.change("Virginia completed account payment 2 source reference", "FICTIONAL-EDITED-PAYMENT");
+    const payments = required(log.latest.completedAccount.payments);
+    const originalPayments = required(draft.completedAccount.payments);
+    expect(log.writes).toBe(1);
+    expect(log.latest.sourceFactsConfirmed).toBeNull();
+    expect(required(payments[1]).sourceReference).toBe("FICTIONAL-EDITED-PAYMENT");
+    expect(required(payments[1]).transactionOriginals).toBe(required(originalPayments[1]).transactionOriginals);
+    expect(payments[0]).toBe(originalPayments[0]);
+    expect(log.latest.completedAccount.refunds).toBe(draft.completedAccount.refunds);
+    expect(log.latest.filedReturn).toBe(draft.filedReturn);
+    expect(log.latest.originalFederalSources).toBe(draft.originalFederalSources);
+    expect(draft).toEqual(previous);
+  } finally {
+    await panel.dispose();
+  }
+});
+
 it("OH 2026 employment panel keeps confirmed payroll and PA refund amounts and its confirmation when tabbed through", async () => {
   // The panel's own edit clears `confirmation`; a stand-in confirmation string is enough to see whether a write happens.
   const employer = { ...emptyOhioEmploymentOriginal(), w2Index: 0, sourceReference: "FICTIONAL-2026-EMPLOYER", sourceTaxYear: "2026", accountHolder: "primary",

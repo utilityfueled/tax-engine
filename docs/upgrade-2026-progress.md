@@ -592,6 +592,13 @@ the overall deadline. The samples come from different environments
 and omit phases interrupted by the deadline. They do not isolate
 one slow operation or justify changing the gate.
 
+Virginia resident-credit field edits now copy only the edited path.
+They still clear confirmation and retain the other original records.
+The regression reproduced the unnecessary copies before the fix. It
+passed afterward with 70 other focused tests. All four resident-credit
+journeys passed in managed Chromium at the same 30-second deadline
+with zero retries. Strict native ARM64 timing remains open.
+
 The separately queued native run on `da54d39fc` passed on Linux ARM64.
 Its artifact matched the GitHub digest. Stock estimates reopened $35,000
 wages, $2,023 tax and $23 due. The private due, refund and zero-balance
