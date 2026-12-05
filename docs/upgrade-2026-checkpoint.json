@@ -576,7 +576,17 @@
         "editedSpouseOriginalHeld": true,
         "federalAndOhioFilingDownloadStatuses": [404, 404],
         "syntheticDraftDeleted": true,
-        "signedOut": true
+        "signedOut": true,
+        "phone": {
+          "receipt": ".local/upgrade-evidence/dec04-oh-joint-completed-estimate/hosted-mobile.bKnpmd9v/receipt.json",
+          "receiptSha256": "cbd77e03321c1267919d0468f38844ee79529ac9d56bcb5c85da12c5aa10d612",
+          "viewportCssPixels": [360, 800],
+          "touchControlsExercised": true,
+          "noHorizontalOverflowBeforeAndAfterReopen": true,
+          "resultAndEditedSourceHoldMatchedDesktop": true,
+          "syntheticDraftDeleted": true,
+          "signedOut": true
+        }
       },
       "decimalReceipt": {
         "path": ".local/upgrade-evidence/dec04-oh-joint-completed-estimate/independent-expected.json",

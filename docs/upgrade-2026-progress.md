@@ -479,6 +479,14 @@ held the estimate again. Federal and Ohio filing downloads returned
 404, and the rehearsal removed the synthetic draft and signed out.
 Final annual sources and independent tax review remain open.
 
+The same protected Preview also passed in touch-enabled Chromium at
+360 by 800 CSS pixels. The employer form and the completed estimate
+fit without horizontal scrolling, including after reopening. Touch
+controls entered both employers' records and opened the result.
+The reopened amounts, edit hold and both 404 filing gates matched
+the desktop run. The disposable draft was removed and the test
+account signed out.
+
 All 123 focused tests, web types, lint, all 11,525 spec references,
 inventory in a clean source archive and the complete browser source
 audit passed. The browser request limits and case deadlines are
