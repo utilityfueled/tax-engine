@@ -638,6 +638,10 @@ and confirmed both plans in stock self-hosting. The reopened 2026 estimate
 showed $55,000 wages, $38,900 taxable income, $4,423 tax, $4,400 withheld and
 $23 due. Both uploaded W-2s matched byte for byte. The filing copy stayed
 closed, the synthetic draft was deleted and the build checkout was removed.
+Protected stock Preview at `83a3f4e50` reopened the same amounts and both
+original W-2s. The hosted shell stayed redacted and the Form 1040 blank route
+returned 404 before and after reopening. The synthetic return was deleted
+and the account signed out.
 [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=6) ·
 [2026 contribution limit](https://www.irs.gov/pub/irs-drop/n-25-67.pdf).
 

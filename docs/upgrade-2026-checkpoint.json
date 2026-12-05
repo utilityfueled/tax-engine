@@ -662,7 +662,12 @@
       "receiptSha256": "8c757be75a9c8b09fde8bfcd18f4543be6d7f612e5faf9ef7a108baed1e935e0",
       "sourceAuthorities": ["https://www.irs.gov/pub/irs-drop/n-25-67.pdf", "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=6"],
       "result": "Stock optimized self-host Chromium uploaded both independent W-2 originals, confirmed regular traditional 401(k) records for $2,345.67 and $3,000.00 of elective deferrals, and reopened $55,000 wages, $16,100 standard deduction, $38,900 taxable income, $4,423 tax, $4,400 withholding and $23 due. Both original hashes matched. No filing copy was offered and the 2026 Form 1040 blank route returned 404. Zero outside requests or page errors. The synthetic draft and owned build checkout were removed.",
-      "open": "The earlier two-plan paper proof used protected test settings in local hosting. This stock estimate receipt is for self-hosting. A deployed stock Preview exercise remains separate."
+      "hostedSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+      "hostedDeployment": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-stock-two-traditional-plans.9x9Wke5e/hosted.5hniUcB9/receipt.json",
+      "hostedReceiptSha256": "9398978fe8d79d5d0f84dd03b0d19c5f1a69c765f231d5d409ec869858245c24",
+      "hostedResult": "The existing protected stock Preview reopened the same six amounts and retained both original W-2s byte for byte. Its stored workspace shell stayed redacted. Vercel Authentication protected signed-out access, and the Form 1040 blank route returned 404 before and after the estimate. No page or transport errors. The synthetic return was deleted and the account signed out.",
+      "open": "Qualified independent tax review remains open. Official filing is deferred."
     },
     "dec05FaqKeyboardReadiness": {
       "sourceBase": "0e23d67ce58942c712ffe16988534656acaffd62",
