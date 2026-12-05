@@ -48,6 +48,8 @@ export async function recoveryBrowserObservation({ directory, sourceSha, candida
             && confirmation.candidateImageId === candidateImageId
             && confirmation.receiptSha256 === createHash('sha256').update(bytes).digest('hex'), 'Mismatched recovery batch identity');
         const rows = receipt.result?.rows;
+        const workers = receipt.workers;
+        need(workers === undefined || workers === 1 || workers === 2, 'Invalid recovery batch concurrency');
         const startedMs = receipt.start?.mono;
         const finishedMs = receipt.close?.mono;
         need(Number.isFinite(startedMs) && Number.isFinite(finishedMs)
@@ -69,7 +71,7 @@ export async function recoveryBrowserObservation({ directory, sourceSha, candida
         need(batchFailures === receipt.result.failed && batchSkips === receipt.result.skipped, 'Inconsistent recovery batch counts');
         observedFailures += batchFailures;
         observedSkips += batchSkips;
-        batches.push({ batch: number, durationMs, cases });
+        batches.push({ batch: number, durationMs, cases, ...(workers === undefined ? {} : { workers }) });
     }
     need(ids.size === caseCount && observedFailures === failed && observedSkips === skipped, 'Inconsistent recovery case counts');
     return {

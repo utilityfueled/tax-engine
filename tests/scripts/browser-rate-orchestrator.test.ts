@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { assertManagedBrowserPortFree, browserTarget, options, rowsFromReport, auditCollection, planBatches, exactUnion, testList, reconcile, runSchedule, snapshot, verifyAudit, containerProof, environment, ohioSchedulerEnvironment, noEnvFiles } from '../../scripts/run-browser-tests.mjs';
+import { arm64RecoveryBatches, arm64RecoveryQualification, assertManagedBrowserPortFree, browserTarget, options, rowsFromReport, auditCollection, planBatches, exactUnion, testList, reconcile, runSchedule, snapshot, verifyAudit, containerProof, environment, ohioSchedulerEnvironment, noEnvFiles } from '../../scripts/run-browser-tests.mjs';
 
 describe('managed browser port', () => {
     it('selects an explicit managed loopback port while preserving the fixed defaults', () => {
@@ -89,6 +89,91 @@ function completed(rows:Rows, failed = false) { const r = report(rows.map(x => x
     sp.tests[0].results = [{ status: rows[i].expectedStatus === 'skipped' ? 'skipped' : failed && i === 0 ? 'failed' : 'passed', retry: 0 }];
 } return r; }
 function fake(rows:Rows, audit:TestAudit) { let clock = 0; const events:unknown[][] = [];const batches = planBatches(rows, audit); const io = { now: () => ({ mono: clock, wall: clock }), sleep: async (ms:number) => { events.push(['wait', ms]); clock += ms; }, identity: async () => { }, alive: () => true, cleanup: async () => { events.push(['cleanup']); return true; }, record: async (x:{batch:number}) => events.push(['receipt', x.batch]), run: async (b:{rows:Rows}, i:number) => { events.push(['run', i]); clock += 10; return { exit: 0, report: completed(b.rows) }; } }; return { io, events, batches }; }
+
+describe('native ARM64 recovery qualification scheduling', () => {
+    const files = ['ordinary.spec.ts', 'oh-business-part-year-native.spec.ts', 'oh-reciprocal-native.spec.ts',
+        'oh-resident-credit-native.spec.ts', 'oh-school-district-part-year-native.spec.ts',
+        'oh-school-district-native.spec.ts'];
+
+    it('admits only the complete native ARM64 recovery workflow profile', () => {
+        const workflow = 'utilityfueled/tax-engine/.github/workflows/arm64-recovery.yml@refs/heads/main';
+        const env = { TAX_BROWSER_ARM64_RECOVERY_QUALIFICATION: '1', GITHUB_ACTIONS: 'true',
+            GITHUB_REPOSITORY: 'utilityfueled/tax-engine', GITHUB_WORKFLOW_REF: workflow, GITHUB_JOB: 'recovery',
+            GITHUB_EVENT_NAME: 'workflow_dispatch', PLAYWRIGHT_BASE_URL: 'http://127.0.0.1:3109' };
+        const host = { platform: 'linux', arch: 'arm64' };
+        const args = options(['--retries=0', '--timeout=30000', '--trace=retain-on-failure']).args;
+        expect(arm64RecoveryQualification(env, true, args, host)).toBe(true);
+        expect(arm64RecoveryQualification({}, true, args, host)).toBe(false);
+        for (const invalid of [{ GITHUB_ACTIONS: 'false' }, { GITHUB_JOB: 'other' },
+            { GITHUB_WORKFLOW_REF: workflow.replace('arm64-recovery', 'web') },
+            { GITHUB_WORKFLOW_REF: workflow.replace('/main', '/other') }, { GITHUB_EVENT_NAME: 'push' },
+            { PLAYWRIGHT_BASE_URL: 'http://127.0.0.1:3099' }, { TAX_BROWSER_ARM64_RECOVERY_QUALIFICATION: '0' }])
+            expect(() => arm64RecoveryQualification({ ...env, ...invalid }, true, args, host)).toThrow();
+        expect(() => arm64RecoveryQualification(env, false, args, host)).toThrow();
+        expect(() => arm64RecoveryQualification(env, true, args, { ...host, arch: 'x64' })).toThrow();
+        expect(() => arm64RecoveryQualification(env, true, args, { ...host, platform: 'darwin' })).toThrow();
+        for (const invalid of [[...args, 'one.spec.ts'], args.map(a => a.replace('30000', '30001')),
+            args.map(a => a.replace('retain-on-failure', 'off'))])
+            expect(() => arm64RecoveryQualification(env, true, invalid, host)).toThrow();
+        expect(environment(env)).not.toHaveProperty('TAX_BROWSER_ARM64_RECOVERY_QUALIFICATION');
+    });
+
+    it('assigns ARM64 workers by audited Ohio file without changing cases or request bounds', () => {
+        const rows = rowsFromReport(report(files, 30000));
+        const audit = auditFor(rows, 11);
+        const stock = planBatches(rows, audit);
+        const candidate = arm64RecoveryBatches(stock, true);
+        expect(arm64RecoveryBatches(stock, false)).toBe(stock);
+        expect(candidate.map(b => b.workers)).toEqual([2, 1, 1, 1, 1, 2]);
+        expect(candidate.map(({ workers: _workers, ...batch }) => batch)).toEqual(stock);
+        exactUnion(candidate.map(batch => batch.rows), rows);
+        const shared = planBatches(rows, auditFor(rows, 5));
+        expect(arm64RecoveryBatches(shared, true).map(b => b.workers)).toEqual([1, 1]);
+    });
+
+    it('enforces planned ARM64 worker count and preserves cooldown and complete case union', async () => {
+        const rows = rowsFromReport(report([files[0], files[1]], 30000));
+        const audit = auditFor(rows, 11);
+        for (const fault of [null, 'workers', 'slot', 'case', 'missing-slot']) {
+            const { io, events, batches } = fake(rows, audit);
+            const planned = arm64RecoveryBatches(batches, true);
+            const result = await runSchedule({ batches: planned, expected: rows, audit, io: {
+                ...io,
+                run: async (batch, index, workers) => {
+                    const response = await io.run(batch, index);
+                    const testResult = response.report.suites[0].specs[0].tests[0].results[0];
+                    response.report.config.workers = index === 1 && fault === 'workers' ? 2 : workers;
+                    if (index !== 1 || fault !== 'missing-slot') Object.assign(testResult, { parallelIndex: index === 1 && fault === 'slot' ? 1 : 0 });
+                    if (index === 1 && fault === 'case') response.report.suites[0].specs[0].id = 'different';
+                    return response;
+                },
+                record: async (receipt) => { events.push(['receipt', receipt.batch, receipt.workers]); },
+            }});
+            if (fault) expect(result).toMatchObject({ status: 'FAIL', caseCount: 1, batchesCompleted: 1, cleanup: true });
+            else expect(result).toMatchObject({ status: 'PASS', caseCount: 2, batchesCompleted: 2, cleanup: true });
+            expect(events).toEqual([['wait', 61000], ['run', 0], ['receipt', 1, 2], ['wait', 61000], ['run', 1],
+                ...(fault ? [] : [['receipt', 2, 1]]), ['cleanup']]);
+        }
+        const { io, batches } = fake(rows, audit);
+        const incomplete = arm64RecoveryBatches(batches.slice(1), true);
+        const result = await runSchedule({ batches: incomplete, expected: rows, audit, io: {
+            ...io, run: async batch => {
+                const response = completed(batch.rows);
+                response.config.workers = 1;
+                Object.assign(response.suites[0].specs[0].tests[0].results[0], { parallelIndex: 0 });
+                return { exit: 0, report: response };
+            },
+        }});
+        expect(result).toMatchObject({ status: 'FAIL', error: 'Case union differs', cleanup: true });
+
+        const ordered = arm64RecoveryBatches(planBatches(rows, auditFor(rows, 1)), true);
+        const reordered = completed([...rows].reverse());
+        reordered.config.workers = 1;
+        for (const suite of reordered.suites) Object.assign(suite.specs[0].tests[0].results[0], { parallelIndex: 0 });
+        expect(() => reconcile(reordered, ordered[0].rows, audit, 0, 1, true)).toThrow('ARM64 case order changed');
+    });
+});
+
 describe('browser-rate-window protocol', () => {
     it('keeps each protection scope at20 with exact dynamic union', () => { const rows = rowsFromReport(report()), a = auditFor(rows), b = planBatches(rows, a); expect(b.map(x => x.rows.length)).toEqual([2, 1]); exactUnion(b.map(x => x.rows), rows); expect(b.map(x => x.bounds['filled-return'])).toEqual([20, 10]); });
     it('keeps zero-weight cases and rejects a file above capacity', () => { const rows = rowsFromReport(report(['one.spec.ts', 'one.spec.ts', 'one.spec.ts'])), a = auditFor(rows, 0); expect(planBatches(rows, a)[0].rows).toHaveLength(3); a.files['one.spec.ts'].bounds = bounds(10); expect(() => planBatches(rows, a)).toThrow(/File exceeds/); });

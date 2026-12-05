@@ -216,11 +216,13 @@ async function main(summary, env = process.env, root = fileURLToPath(new URL('..
                 return { exit: result.exit, report: JSON.parse(await readFile(report, 'utf8')) };
             },
         }, orderedCaseDeadlineDigest);
+        const originalWorkers = originalSchoolWindow(observation).workers;
         return { qualification: 'NONQUALIFYING_DIAGNOSTIC', originalFailureSuperseded: false, sourceSha, candidateImageId,
             summarySha256: observation.summarySha256, originalBatch: windowNumber, caseDeadlineDigest: registration.caseDeadlineDigest,
             ...(orderedCaseDeadlineDigest ? { orderedCaseDeadlineDigest } : {}),
             originalFailed: observation.summary.failed, configuredDeadlineMs: 30_000, retries: 0,
-            limitation: 'The fixed run order and warmed container can affect timing.', legs };
+            ...(originalWorkers === undefined ? {} : { originalWorkers }),
+            limitation: 'The fixed run order, warmed container and original worker count can affect timing comparisons.', legs };
     } finally {
         clearTimeout(timer);
         process.removeListener('SIGINT', stop);

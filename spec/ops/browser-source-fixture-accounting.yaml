@@ -53,3 +53,35 @@ lines:
     testRefs:
       - "tests/scripts/browser-recovery-observation.test.ts::requires the selected school window budget after reading the local proof"
       - "tests/scripts/browser-recovery-observation.test.ts::reports only fixed optional comparison failure reasons"
+  - line: "native-recovery-qualification-workers"
+    description: "Run the affected Ohio request windows serially on native ARM64 qualification"
+    formula: >-
+      Only the exact native Linux ARM64 recovery workflow on main may select this
+      unfiltered first-pass qualification profile. Use one Playwright worker for an
+      original audited request window containing the NEW212 part-year business,
+      Ohio reciprocal-wage, Virginia resident-credit or part-year school-district
+      native case files. Run 47516017313 timed out in the current layout's
+      NEW212 window 6 and resident-credit and part-year school window 8. Earlier
+      run 47505429857 also timed out in reciprocal wages, now in window 7.
+      Choose by audited filename so the policy survives regrouping. Use two
+      workers for every other window. Preserve exact order, case identities,
+      request bounds and the 61-second cooldown. Require the unchanged 30000ms
+      command deadline, audited per-case deadlines, zero retries and failure
+      trace retention. Against each planned worker count, verify the report
+      configuration and every executed Playwright parallel slot. Require the
+      full collection and exact union before qualification.
+    testRef: "tests/scripts/browser-rate-orchestrator.test.ts::admits only the complete native ARM64 recovery workflow profile"
+    testRefs:
+      - "tests/scripts/browser-rate-orchestrator.test.ts::assigns ARM64 workers by audited Ohio file without changing cases or request bounds"
+      - "tests/scripts/browser-rate-orchestrator.test.ts::enforces planned ARM64 worker count and preserves cooldown and complete case union"
+  - line: "native-recovery-qualification-worker-evidence"
+    description: "Record per-window concurrency for comparable native measurements"
+    formula: >-
+      Record each verified worker count in the bound ARM64 window receipt and
+      sanitized timing observation. Carry the original count into the optional
+      comparison metadata. The mixed-concurrency run can qualify on its own
+      complete first pass. Its serialized windows have a different concurrency
+      profile from historical two-worker windows and do not establish a
+      same-worker performance comparison. The optional two-then-one-worker
+      diagnostic retains its own fixed order and never supersedes qualification.
+    testRef: "tests/scripts/browser-recovery-observation.test.ts::projects only valid concurrency from bound ARM64 receipts"

@@ -146,6 +146,7 @@ jobs:
           PLAYWRIGHT_DISABLE_WEBSERVER: "true"
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3109
           TAX_BROWSER_SCHOOL_PHASES: '1'
+          TAX_BROWSER_ARM64_RECOVERY_QUALIFICATION: '1'
         run: pnpm test:web --retries=0 --timeout=30000 --trace=retain-on-failure
       - name: Compare the original Ohio school window with two and one workers
         id: school_worker_pair

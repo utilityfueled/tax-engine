@@ -18,6 +18,12 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const loopbackHost = '127.0.0.1', defaultManagedPort = 3099, externalPort = 3109;
 const externalBaseUrl = `http://${loopbackHost}:${externalPort}`;
+const arm64SerialFiles = new Set([
+    'oh-business-part-year-native.spec.ts',
+    'oh-reciprocal-native.spec.ts',
+    'oh-resident-credit-native.spec.ts',
+    'oh-school-district-part-year-native.spec.ts',
+]);
 export function options(args) {
     const result = [];
     let utility = false, managedPort;
@@ -70,6 +76,20 @@ export function browserTarget(parsed, parentEnv) {
     const baseUrl = `http://${loopbackHost}:${managedPort}`;
     need(!parentEnv.PLAYWRIGHT_BASE_URL || parentEnv.PLAYWRIGHT_BASE_URL === baseUrl, 'Managed browser URL changed');
     return { external, managedPort, baseUrl };
+}
+export function arm64RecoveryQualification(env, external, args, host = process) {
+    if (env.TAX_BROWSER_ARM64_RECOVERY_QUALIFICATION === undefined)
+        return false;
+    need(env.TAX_BROWSER_ARM64_RECOVERY_QUALIFICATION === '1' && external
+        && host.platform === 'linux' && host.arch === 'arm64'
+        && env.PLAYWRIGHT_BASE_URL === externalBaseUrl && env.GITHUB_ACTIONS === 'true'
+        && env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_JOB === 'recovery'
+        && typeof env.GITHUB_REPOSITORY === 'string' && /^[\w.-]+\/[\w.-]+$/u.test(env.GITHUB_REPOSITORY)
+        && env.GITHUB_WORKFLOW_REF === `${env.GITHUB_REPOSITORY}/.github/workflows/arm64-recovery.yml@refs/heads/main`,
+    'Invalid native ARM64 recovery qualification context');
+    const strict = options(['--retries=0', '--timeout=30000', '--trace=retain-on-failure']).args;
+    need(equal(args, strict), 'Native ARM64 recovery requires the complete strict browser suite');
+    return true;
 }
 export function rowsFromReport(report, workers = 2) {
     need(report && Array.isArray(report.suites) && Array.isArray(report.errors) && !report.errors.length, 'Missing/global-error report');
@@ -139,11 +159,21 @@ export function planBatches(rows, audit) {
     exactUnion(result.map(b => b.rows), rows);
     return result;
 }
+export function arm64RecoveryBatches(batches, qualification) {
+    if (!qualification)
+        return batches;
+    return batches.map(batch => ({
+        ...batch,
+        workers: batch.rows.some(row => arm64SerialFiles.has(row.file)) ? 1 : 2,
+    }));
+}
 export const testList = rows => rows.map(r => `[${r.project}] › ${r.file} › ${r.titles.join(' › ')}`).join('\n') + '\n';
-export function reconcile(report, expected, audit, exit, workers = 2) {
+export function reconcile(report, expected, audit, exit, workers = 2, verifySlots = false) {
     need(exit === 0 || exit === 1, 'Unknown child exit');
     const got = rowsFromReport(report, workers);
     exactUnion([got], expected);
+    if (verifySlots)
+        need(equal(got.map(row => row.key), expected.map(row => row.key)), 'ARM64 case order changed');
     const byKey = new Map(expected.map(r => [r.key, r]));
     let failed = 0, skipped = 0;
     for (const r of got) {
@@ -151,6 +181,11 @@ export function reconcile(report, expected, audit, exit, workers = 2) {
         need(r.id === old.id && r.expectedStatus === old.expectedStatus && r.timeout === timeout && r.results.length === 1, 'Case deadline/attempt contract changed');
         const one = r.results[0];
         need((one.retry ?? 0) === 0 && ['passed', 'failed', 'timedOut', 'skipped'].includes(one.status), 'Retry/interrupted outcome');
+        if (verifySlots) {
+            const slot = one.parallelIndex;
+            need(Number.isSafeInteger(slot) && ((slot >= 0 && slot < workers)
+                || (r.expectedStatus === 'skipped' && one.status === 'skipped' && slot === -1)), 'Runner parallel slot exceeded plan');
+        }
         if (old.expectedStatus === 'skipped') {
             need(one.status === 'skipped', 'Original skip changed');
             skipped++;
@@ -199,16 +234,20 @@ export async function runSchedule({ batches, expected, audit, io, workers = 2 })
     try {
         prior = windowClock(io.now());
         for (let i = 0; i < batches.length; i++) {
+            const batch = batches[i];
+            const plannedWorkers = batch.workers ?? workers;
+            need(plannedWorkers === 1 || plannedWorkers === 2, 'Invalid planned worker count');
             await io.identity();
             need(io.alive(), 'Runtime unavailable');
             const start = await naturalWindow(io, prior);
             await io.identity();
             need(io.alive(), 'Runtime unavailable');
-            const child = await io.run(batches[i], i);
+            const child = await io.run(batch, i, plannedWorkers);
             prior = windowClock(io.now(), start);
-            const result = reconcile(child.report, batches[i].rows, audit, child.exit, workers);
+            const result = reconcile(child.report, batch.rows, audit, child.exit, plannedWorkers, batch.workers !== undefined);
             outcomes.push(result);
-            const receipt = { batch: i + 1, start, close: prior, bounds: batches[i].bounds, result };
+            const receipt = { batch: i + 1, start, close: prior, bounds: batch.bounds, result,
+                ...(batch.workers === undefined ? {} : { workers: plannedWorkers }) };
             await io.record(receipt);
             await io.identity();
             need(io.alive(), 'Runtime unavailable');
@@ -384,6 +423,7 @@ export function containerProof(stdout, candidate, revision) {
 }
 export async function main(args, { root = fileURLToPath(new URL('../', import.meta.url)), parentEnv = process.env } = {}) {
     const parsed = options(args), app = path.join(root, 'apps/web'), cli = path.join(app, 'node_modules/@playwright/test/cli.js');
+    const arm64Qualification = arm64RecoveryQualification(parentEnv, parentEnv.PLAYWRIGHT_DISABLE_WEBSERVER === 'true', parsed.args);
     await noEnvFiles(root);
     if (parsed.utility) {
         const run = launch(process.execPath, [cli, 'test', ...parsed.args], { cwd: app, env: environment(parentEnv) });
@@ -410,11 +450,12 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
     await mkdir(path.dirname(out), { recursive: true });
     await mkdir(out);
     const save = (name, value) => writeFile(path.join(out, name), JSON.stringify(value, null, 2) + '\n', { flag: 'wx' });
-    const collect = async (select, name, list) => {
+    const workerArgs = workers => parsed.args.map(arg => arg === '--workers=2' ? `--workers=${workers}` : arg);
+    const collect = async (select, name, list, workers = 2) => {
         const run = launch(process.execPath, [cli, 'test', ...select, '--list', '--reporter=json', ...(list ? ['--test-list', list] : [])], { cwd: app, env, log: path.join(out, name) });
         const r = await run.closed;
         need(!r.ioError && !r.signal && r.exit === 0, 'Collection failed');
-        return rowsFromReport(JSON.parse(r.stdout));
+        return rowsFromReport(JSON.parse(r.stdout), workers);
     };
     const fullArgs = parsed.args.filter(a => a === '--workers=2' || a === '--retries=0' || a.startsWith('--timeout='));
     // Separate --timeout value form is retained for unfiltered audit collection too.
@@ -426,13 +467,16 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
     const selected = await collect(parsed.args, 'selected-list');
     const fullKeys = new Set(full.map(r => r.key));
     need(selected.every(r => fullKeys.has(r.key)), 'Selected case absent from complete collection');
-    const batches = planBatches(selected, audit);
-    await save('plan.json', { selected: selected.map(r => ({ key: r.key, id: r.id, timeout: r.timeout, expectedStatus: r.expectedStatus })), batches: batches.map(b => ({ keys: b.rows.map(r => r.key), bounds: b.bounds })), external, ...(external ? {} : { managedPort }) });
+    const batches = arm64RecoveryBatches(planBatches(selected, audit), arm64Qualification);
+    await save('plan.json', { selected: selected.map(r => ({ key: r.key, id: r.id, timeout: r.timeout, expectedStatus: r.expectedStatus })),
+        batches: batches.map(b => ({ keys: b.rows.map(r => r.key), bounds: b.bounds, ...(b.workers === undefined ? {} : { workers: b.workers }) })),
+        external, ...(external ? {} : { managedPort }) });
     for (let i = 0; i < batches.length; i++) {
         const list = path.join(out, `batch-${i + 1}.txt`);
         await writeFile(list, testList(batches[i].rows), { flag: 'wx' });
         batches[i].list = list;
-        exactUnion([await collect(parsed.args, `batch-${i + 1}-list`, list)], batches[i].rows);
+        const workers = batches[i].workers ?? 2;
+        exactUnion([await collect(workerArgs(workers), `batch-${i + 1}-list`, list, workers)], batches[i].rows);
     }
     const before = await snapshot(root, sourceDirs, sourceFiles);
     let server = null, browser = null, building = null, interrupted = false, cleanupAttempted = false;
@@ -492,9 +536,9 @@ export async function main(args, { root = fileURLToPath(new URL('../', import.me
                         receiptSha256: sha(receipt),
                     });
                 } : undefined,
-                run: async (batch, i) => {
+                run: async (batch, i, workers) => {
                     const report = path.join(out, `batch-${i + 1}.json`);
-                    browser = launch(process.execPath, [cli, 'test', ...parsed.args, '--test-list', batch.list, '--output', path.join(out, `batch-${i + 1}-artifacts`), '--reporter=line,json'], {
+                    browser = launch(process.execPath, [cli, 'test', ...workerArgs(workers), '--test-list', batch.list, '--output', path.join(out, `batch-${i + 1}-artifacts`), '--reporter=line,json'], {
                         cwd: app,
                         env: { ...env, ...schedulerEnvironment, ...schoolPhases, PLAYWRIGHT_JSON_OUTPUT_FILE: report },
                         log: path.join(out, `batch-${i + 1}`),

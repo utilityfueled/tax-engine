@@ -240,6 +240,18 @@ test('projects bound case timing without copying Playwright payloads', async t =
   ]);
 });
 
+test('projects only valid concurrency from bound ARM64 receipts', async t => {
+  const { read, saveBoundReceipt, receipt } = await fixture(t);
+  for (const workers of [1, 2]) {
+    await saveBoundReceipt({ ...receipt, workers });
+    const report = await read();
+    assert.equal(report.batches[0].workers, workers);
+    assert.equal(report.qualification, 'DIAGNOSTIC_ONLY');
+  }
+  await saveBoundReceipt({ ...receipt, workers: 4 });
+  await assert.rejects(read(), /concurrency/);
+});
+
 test('retains fixed school phases in a bound native recovery receipt', async t => {
   const { read, saveBoundReceipt, receipt } = await fixture(t);
   const [ordinary, school] = receipt.result.rows;
