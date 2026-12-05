@@ -53,8 +53,10 @@
     "stockSideBusinessEstimateEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
     "providerPublicCatalogEvidence": "activeContinuation.dec04ProviderPublicCatalog",
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
+    "stockHsaEstimateEvidence": "activeContinuation.dec04StockHsaEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
+    "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
     "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
@@ -560,6 +562,57 @@
         "sha256": "a1d6ef070e308aae3b9befce910ac6da19f29bc0ce9d1e7a5f18b3fd27b09b6c"
       },
       "open": "Account availability, exact live comparison and independent human review. Use versioned evaluation catalogs to preserve approved plan digests and archived usage verification before adding Terra."
+    },
+    "dec04StockHsaEstimate": {
+      "source": "b82929a3d16152d22ea418f9501906d5970b51a4",
+      "scope": "Single 2026 wage earner, twelve months of eligible self-only HDHP coverage, actual $900.35 W-2 Code W and a separate confirmed after-tax HSA deposit of $1,000.25.",
+      "result": "Stock optimized self-host and protected Preview reopened $35,000 wages, $1,000 HSA deduction, $17,900 taxable income, $1,903 tax, $2,000 federal withholding and a $97 overpayment. The unconfirmed deposit kept the estimate on hold. Both runs kept the original W-2 byte for byte and removed their own synthetic returns. The Preview kept HSA and wage facts in browser custody and signed out. Three stock blank routes returned 404.",
+      "w2Sha256": "473ca311142409dc1c326f5278cddc55278392ea7adfdf9674a49b5c347433d4",
+      "custodianSourceSha256": "24db2864293ebb7ad013b7a6d34b3866f75713bca3082bc17a46f0f0ef4e7522",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-stock-w2-hsa/optimized-local.9Du4xtXx/receipt.json",
+        "sha256": "6246796214260afff36297f921e5c3ee2b5356e9072be5e787c56b54a0bb6ceb"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-stock-w2-hsa/hosted.BOI3NFxe/receipt.json",
+        "sha256": "b762d73ab4b307d1b94a5bb7b361723e3f64da77a6e056a829f72c8abddafde2"
+      },
+      "hostedDeployment": "dpl_JgWSLPRKohBnRcKqF6ZKSGFXMN7f",
+      "retainedFirstFailure": {
+        "file": ".local/upgrade-evidence/dec04-stock-w2-hsa/optimized-local.mEOlJ077/receipt.json",
+        "sha256": "b31dcc222772850c3ab63617da349808d0027c1f7ea256902666e283d45620fe",
+        "reason": "The local receipt reader counted a generated Guided row as a second upload. The corrected reader verified one uploaded original and its exact bytes on the same deployed code."
+      },
+      "open": "Final 2026 Form 8889 annual instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec04StockOhioReciprocalEstimate": {
+      "source": "b82929a3d16152d22ea418f9501906d5970b51a4",
+      "scope": "Single full-year Pennsylvania resident, one Ohio W-2, no other income or dependents, reviewed two payroll periods and actual Ohio account records. Browser civil date March 2, 2027.",
+      "authority": "https://tax.ohio.gov/help-center/faqs/employer-withholding-filing-requirements/",
+      "result": "Both stock distributions reopened $50,000 excluded, $0 Ohio income tax, $1,000 Ohio withholding and $1,000 estimated Ohio overpayment. The same original W-2 bytes and source references survived reopening. Clearing withholding held the estimate after reopening. Both blank routes returned 404. Both synthetic returns were removed and the hosted session signed out.",
+      "w2Sha256": "63bf13123ce13ed08f47cb80af22690d5538274b201227a0f54664c4f6f2759b",
+      "focusedTests": 112,
+      "scopedSpecReferences": 44,
+      "uploadInventoryRegression": "An unapplied second current-year W-2 reproduced the stale estimate. The corrected confirmation, render and Continue bind the reviewed document inventory. Known prior-year documents and a manually checked W-2 stay supported.",
+      "hostedDeployment": "dpl_JgWSLPRKohBnRcKqF6ZKSGFXMN7f",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-oh-reciprocal-2026/browser/optimized-local.1E1P3Vf5/receipt.json",
+        "sha256": "d6110be4de61ad8d22d1ca65f46d697a5a4aee6659e56910426f555a8c4b4631"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-oh-reciprocal-2026/browser/oh-reciprocal-result-20261205011142374.json",
+        "sha256": "5b06375320e1e21dcec21335bf61c92043e5656bd9546b59a26524b1541d1c33"
+      },
+      "anonymousGate": {
+        "file": ".local/upgrade-evidence/dec04-oh-reciprocal-2026/browser/hosted.SzzTtMr4/anonymous-gate.json",
+        "sha256": "b9d22d6b7a8069887f1f05505c5958339c1b03a358d2b82eca8fafd25e7e9002"
+      },
+      "retainedFirstAttempts": [
+        ".local/upgrade-evidence/dec04-oh-reciprocal-2026/browser/optimized-local.jiZQiduy/receipt.json",
+        ".local/upgrade-evidence/dec04-oh-reciprocal-2026/browser/oh-reciprocal-result-20261205010935472.json"
+      ],
+      "firstAttemptDisposition": "The local driver lacked fixture bindings. The first Preview driver expected trailing cents on whole-dollar labels. The corrected drivers ran with the same committed app. Preview cleanup and sign-out passed on both attempts.",
+      "open": "Final 2026 Ohio annual packet and independent qualified review. Official filing is deferred."
     },
     "dec04StockJointTwoWageEducationEstimate": {
       "source": "390f6f0f48663aca5496edd5fa8d3abd4c5bd579",

@@ -199,8 +199,10 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | Protected hosted paper rehearsal | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Preserve the receipts for a future filing evaluation. Public filing copies remain unavailable. |
 | Single W-2 worker with one cash side business | Optimized self-host and protected Preview reopened $5,000 profit, $2,467 income tax, $707 self-employment tax and $174 due after $3,000 withheld. | Final 2026 Form 8995 and independent review. Official filing is deferred. |
 | Two working spouses, one claiming AOTC | Optimized self-host and protected Preview reopened wages of $70,000, $2,543 total tax and a $2,457 overpayment. Each W-2 matched its original upload. | Final 2026 Form 8863 instructions and Schedule 3-A, and independent tax review. |
+| Single W-2 worker with employer and personal HSA deposits | Both distributions reopened the $1,000 HSA deduction, $1,903 total tax and $97 overpayment. The estimate held before the personal deposit was confirmed. | Final 2026 Form 8889 annual instructions and independent tax review. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected Ohio full-year, part-year and nonresident 2026 wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
-| Release and AI | `f117226b3` passed unit, coverage, static and optimized build checks. `f7466c967` passed managed Chromium. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
+| Full-year PA resident with an Ohio W-2 and erroneous Ohio withholding | Both distributions reopened a $50,000 reciprocal exclusion, $0 Ohio tax and $1,000 overpayment. Clearing withholding held the estimate. | The final 2026 Ohio packet and independent tax review. |
+| Release and AI | `ef8122fa5` passed unit, branch coverage, optimized build and managed Chromium checks. The generated inventory passed after `07ecaff2e`. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. The December 4 offline AI check passed 232 tests. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
 
 The combined release run retained 101 documented unit skips and five documented
 Chromium skips. All nine browser batches passed. The branch coverage threshold
@@ -252,6 +254,32 @@ one-line refresh at `07ecaff2e`. The [checkpoint](upgrade-2026-checkpoint.json)
 records source hashes, exact receipts and CI links.
 [Form 8863](https://www.irs.gov/pub/irs-prior/f8863--2026.pdf) ·
 [2026 IRS tax table](https://www.irs.gov/publications/p1040)
+
+## December 4 Ohio reciprocal wages and the stock HSA estimate
+
+On `b82929a3d`, the Guided Ohio estimate can confirm one ordinary Ohio W-2
+for a full-year Pennsylvania resident. Optimized self-host and protected
+Preview both reopened a $50,000 exclusion, $0 income tax and $1,000 estimated
+overpayment after $1,000 Ohio withholding. The fixed browser date was March
+2, 2027 so the annual payroll and account review could be entered. Clearing
+the withholding held the estimate after reopening. Focused tests also
+reproduced an ignored second uploaded W-2 and verified that it now holds
+confirmation, reopening and Continue. All 112 focused tests and 44 targeted
+spec references passed.
+[Ohio Department of Taxation](https://tax.ohio.gov/help-center/faqs/employer-withholding-filing-requirements/).
+
+On the same application revision, both distributions reopened the 2026 HSA
+estimate for a single worker with twelve eligible months, $900.35 in W-2 Code
+W and a separately confirmed $1,000.25 after-tax contribution. They showed
+$1,000 on Schedule 1, $17,900 taxable income, $1,903 tax and a $97
+overpayment. Both cases retained the original W-2 bytes and removed their
+synthetic returns. The protected Preview held the originals in the browser,
+kept the hosted shell redacted and signed out. The stock form routes stayed
+closed. The checkpoint retains the first failures and corrected browser
+receipts for both cases. Final Ohio forms and annual Form 8889 instructions,
+plus independent qualified review, remain open.
+[Final 2026 Form 8889](https://www.irs.gov/pub/irs-prior/f8889--2026.pdf) ·
+[2026 IRS tax table](https://www.irs.gov/publications/p1040).
 
 ## December 4 ARM64 release rehearsal
 
