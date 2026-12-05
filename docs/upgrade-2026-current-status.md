@@ -1,5 +1,26 @@
 # Current 2026 upgrade status
 
+## Resume here · December 4
+
+`main` is the active development branch. Viva La Tax is experimental.
+Official filing and the IRS software source code are deferred. Protected
+Preview rehearsals use synthetic returns. Automatic production builds from
+`main` are disabled.
+
+- The simple 2026 single W-2 return reopened on hosted and self-hosted
+  rehearsals. Recent stock checks also reopened the side business, joint
+  education, HSA, Social Security, unemployment and homeowner estimates.
+  [Common return results](upgrade-2026-progress.md).
+- The selected Pennsylvania and Ohio full-year, part-year and nonresident
+  wage drafts reopened. A Pennsylvania resident's Ohio reciprocal estimate
+  also reopened with $1,000 in erroneous withholding. Final annual state
+  packets and independent tax review remain open.
+- Use the `resume` keys in the [checkpoint](upgrade-2026-checkpoint.json)
+  for exact release checks and receipts. Review current hosted and native
+  recovery evidence, unresolved image advisory dispositions, independent
+  tax and held-out AI review, and final agency publications before
+  qualification. Public model promotion and production deployment are gated.
+
 ## Resume here · November 27
 
 Main is the active branch. The hosted cybersecurity rehearsals are

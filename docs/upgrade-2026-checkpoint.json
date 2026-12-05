@@ -56,6 +56,7 @@
     "stockHsaEstimateEvidence": "activeContinuation.dec04StockHsaEstimate",
     "stockW2SocialSecurityOriginalEvidence": "activeContinuation.dec04StockW2SocialSecurityOriginal",
     "stockW2UnemploymentOriginalEvidence": "activeContinuation.dec04StockW2UnemploymentOriginalEstimate",
+    "stockW2HomeownerEstimateEvidence": "activeContinuation.dec04StockW2HomeownerEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -596,6 +597,32 @@
         "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
       },
       "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec04StockW2HomeownerEstimate": {
+      "source": "7668d07d9920f877f153c6b2a9db8b954ca5b512",
+      "scope": "Single wage earner with an uploaded W-2 and manually entered mortgage and property-tax records. No second wage source or other itemized expenses.",
+      "result": "Both stock distributions reopened $35,000 wages, $22,175 itemized deductions, $12,825 taxable income, $1,291 tax and $291 due after $1,000 withholding. The saved W-2 matched the upload. Incomplete sole-owner input prevented confirmation. Changing the property-tax evidence from $6,100 to $6,200 held the estimate through another reopen. Both blank filing routes returned 404. Both disposable returns were removed and the Preview session signed out.",
+      "w2Sha256": "5506fa285b65eaacaf054e0619aa87aed0486753ca9c501a409c59c3decd10b7",
+      "authorities": [
+        "https://www.irs.gov/publications/p1040",
+        "https://www.irs.gov/instructions/i1040sca",
+        "https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf"
+      ],
+      "hostedDeployment": "dpl_GdUu5LGFhLo379uXigzeav2mfBxT",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-stock-homeowner/optimized-local.6y8WMHJU/receipt.json",
+        "sha256": "95d6ff1ba3da6fe7e4879be39b46dc615949a90e0e6a43e5f8bb474f0dab693b"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-stock-homeowner/hosted.L8IdMlup/receipt.json",
+        "sha256": "24c09422af14d6da46168d056996ab53becd1095d38e3148d6f372c7aebcd8a5"
+      },
+      "anonymousGate": {
+        "file": ".local/upgrade-evidence/dec04-stock-homeowner/hosted.L8IdMlup/anonymous-gate.json",
+        "sha256": "8538753b02ade387b0d41327731d38bcf3470a54141e5c6daa6563dabced1a6e"
+      },
+      "cleanup": "Both owned local runtime directories were removed after the test and reader checks.",
+      "open": "Final 2026 Schedule A and instructions and independent qualified review. Official filing is deferred."
     },
     "dec04StockW2UnemploymentOriginalEstimate": {
       "source": "7668d07d9920f877f153c6b2a9db8b954ca5b512",

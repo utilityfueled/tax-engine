@@ -202,6 +202,7 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | Single W-2 worker with employer and personal HSA deposits | Both distributions reopened the $1,000 HSA deduction, $1,903 total tax and $97 overpayment. The estimate held before the personal deposit was confirmed. | Final 2026 Form 8889 annual instructions and independent tax review. |
 | Single senior with wages and Social Security | Both distributions reopened $13,850 taxable benefits, $2,719 tax and $219 due. The estimate held when only the cached SSA-1099 was lost. | Final general Form 1040 instructions and independent tax review. |
 | Single worker with wages and unemployment | Both distributions reopened $2,500 unemployment, $2,323 tax, $2,250 withholding and $73 due. The estimate held when only the cached Form 1099-G was lost. | Final general Form 1040 instructions and independent tax review. |
+| Single homeowner with one W-2 | Both distributions reopened $22,175 itemized deductions, $1,291 tax and $291 due. An edit to the property-tax evidence held the estimate after a second reopen. | Final 2026 Schedule A and instructions, and independent tax review. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected Ohio full-year, part-year and nonresident 2026 wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
 | Full-year PA resident with an Ohio W-2 and erroneous Ohio withholding | Both distributions reopened a $50,000 reciprocal exclusion, $0 Ohio tax and $1,000 overpayment. Clearing withholding held the estimate. | The final 2026 Ohio packet and independent tax review. |
 | Release and AI | `ef8122fa5` passed unit, branch coverage, optimized build and managed Chromium checks. The generated inventory passed after `07ecaff2e`. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. The December 4 offline AI check passed 232 tests. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
@@ -315,6 +316,21 @@ checks passed. The first local driver checked the confirmation control before
 entering the source year. The corrected driver passed on the same application.
 The first Preview wait ended during the build. The same deployment passed once
 ready. The owned local build cache was removed after its reader check.
+
+## December 4 reopened homeowner estimate
+
+Both stock distributions on `7668d07d9` reopened $35,000 wages, $22,175
+itemized deductions, $12,825 taxable income, $1,291 tax and $291 due after
+$1,000 withholding. The taxpayer uploaded the W-2 and entered the mortgage
+and property-tax records in Guided. An incomplete sole-owner entry prevented
+confirmation. After a successful reopen, changing the property-tax evidence
+from $6,100 to $6,200 held the estimate through a second reopen. The W-2
+matched its upload throughout. Both blank filing routes stayed closed.
+Both disposable returns were removed, the protected session signed out, and
+the completed local build scratch was removed after the reader check.
+[2026 IRS tax table](https://www.irs.gov/publications/p1040),
+[current Schedule A instructions](https://www.irs.gov/instructions/i1040sca),
+[2026 draft Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf).
 
 ## December 4 ARM64 release rehearsal
 
