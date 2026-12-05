@@ -197,6 +197,7 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | --- | --- | --- |
 | Single worker, one W-2, standard deduction | The protected hosted draft reopened with $35,000 wages, $2,023 tax and $23 due. Native Linux paper rehearsals also covered a $477 refund and zero balance, and ARM64 restored the $23 return from encrypted backup. | Final IRS general Form 1040 instructions and independent review of the supported calculation. Official filing is deferred. |
 | Protected hosted paper rehearsal | On `ec923b9be`, the signed-in worker downloaded and reopened Form 1040, the W-2 and a $23.00 voucher. Two further single workers reopened a $477 direct deposit and a zero balance with empty settlement fields. All three W-2s matched the uploaded originals. The married savers reopened a $247 balance, both W-2s, Schedule B and their selected vouchers. Each session signed out. | Preserve the receipts for a future filing evaluation. Public filing copies remain unavailable. |
+| Single W-2 worker with one cash side business | Optimized self-host and protected Preview reopened $5,000 profit, $2,467 income tax, $707 self-employment tax and $174 due after $3,000 withheld. | Final 2026 Form 8995 and independent review. Official filing is deferred. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected Ohio full-year, part-year and nonresident 2026 wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
 | Release and AI | `f117226b3` passed unit, coverage, static and optimized build checks. `f7466c967` passed managed Chromium. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
 
@@ -205,6 +206,25 @@ Chromium skips. All nine browser batches passed. The branch coverage threshold
 stayed at 85%. The managed browser server closed and its scratch checkout was
 removed. The source notes added afterward passed their focused calculation and
 print checks, spec validation and the inventory check.
+
+## December 4 single W-2 and cash side business
+
+On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the
+deductible half of self-employment tax, and Form 1040 line 24a total tax.
+A single worker uploaded and confirmed the original W-2 and entered the
+fictional 1099-NEC and paid supplies amount. Optimized self-host and
+protected Preview `b2ff38263` reopened all 11 amounts, including $3,174
+total tax and $174 due. The reopened W-2 matched the upload. Hosted workspace
+metadata remained redacted, the synthetic return was removed, and the account
+signed out. All four filing blank routes returned 404. The initial hosted
+check stopped on an incorrect harness document count and also cleaned up.
+
+Ten focused tests passed, including clearing the estimate when an expense
+changes. All 66 browser audit tests and eight static checks passed.
+The [checkpoint](upgrade-2026-checkpoint.json) records the exact receipts.
+[Final IRS tax table](https://www.irs.gov/publications/p1040) ·
+[2026 Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf) ·
+[2026 Schedule SE](https://www.irs.gov/pub/irs-prior/f1040sse--2026.pdf)
 
 ## December 4 ARM64 release rehearsal
 

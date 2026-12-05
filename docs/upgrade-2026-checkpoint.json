@@ -50,6 +50,7 @@
     "stockJointOneEarnerEicEstimateEvidence": "activeContinuation.dec04StockJointOneEarnerEicEstimate",
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
+    "stockSideBusinessEstimateEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
@@ -527,6 +528,71 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockSideBusinessEstimate": {
+      "source": "b6904a976ad9031e82dcea49b55133a7fa434156",
+      "browserAuditSource": "b2ff38263863ae7d7bb7084317c1d9c0e96ee23a",
+      "result": "Stock single W-2 and cash side-business estimate with one Form 1099-NEC and paid supplies. Both distributions reopened all amounts and the confirmed W-2 bytes.",
+      "expectedDollarAmounts": {
+        "wages": "35000",
+        "profit": "5000",
+        "SE": "707",
+        "SE adjustment": "354",
+        "AGI": "39646",
+        "QBI deduction": "929",
+        "taxable income": "22617",
+        "income tax": "2467",
+        "total tax": "3174",
+        "withheld": "3000",
+        "amount due": "174"
+      },
+      "w2Sha256": "c91ae99f8e7149f44a0d79e1c1bc5ba190e2208e0c5f0e98e007c3cf79dcba7f",
+      "authorities": [
+        "https://www.irs.gov/publications/p1040",
+        "https://www.irs.gov/pub/irs-pdf/f1040.pdf",
+        "https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf",
+        "https://www.irs.gov/pub/irs-prior/f1040sse--2026.pdf"
+      ],
+      "sourceMath": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/source-math.json",
+        "sha256": "7f2260b044cac2b0a74df24754e9608e3b71771d137415e7ce095102a86dda84"
+      },
+      "focusedTests": 10,
+      "focusedReceipt": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/focused.log",
+        "sha256": "bfedab3eb8302ee78dda6321aebe3d1be86b7f2aeec21cb214eb555e3046e23a"
+      },
+      "browserAuditTests": 66,
+      "browserAuditReceipt": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/audit.log",
+        "sha256": "7541a533b9c342d7e750e50c0ab6dc5befb6fed498c95bf53b7914c19944e3ce"
+      },
+      "staticChecks": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/companions.of4W7sn0/checks.txt",
+        "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
+      },
+      "selfHostReceipt": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/optimized-local.T5mQnvlZ/self-host-2026-production-receipt.json",
+        "sha256": "bcd5a47f5e1fda7b4d93847d9e6d7a86e3c9f8364d8bd47c87dcf140b030ed8d"
+      },
+      "hostedDeployment": "dpl_2qCA8trQtPgzaJEKcJ89DD59BeVZ",
+      "hostedTarget": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/hosted.VpOpPdVI/target.json",
+        "sha256": "3b52c7ea8c7f104fde752d99cdea7695edda5b3aa3672e655a2cd501b0a19bfc"
+      },
+      "hostedReceipt": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/hosted-result-20261205002635467.json",
+        "sha256": "f6b07531b84cec206ed4fceeaede46d1655445cae25b70212a92ec41c2359cee"
+      },
+      "hostedFirstAttempt": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/hosted-result-20261205002537421.json",
+        "sha256": "3881db99c386f973e1e10279a80b17764ea813be5d6e078fa2f92a85b225cae1"
+      },
+      "hostedFirstAttemptDisposition": "A harness count failed. The hosted shell correctly held three Guided references and one original. The test returned to a signed-out state after removing its return. The repeat verified all reference types.",
+      "open": [
+        "Final 2026 Form 8995 and instructions for annual-source qualification.",
+        "Independent qualified human review."
+      ]
+    },
     "dec04OhioPartYearW2ProtectedEstimate": {
       "source": "f7466c967c16849de91019cc6911b62451018a77",
       "hostedDeploymentId": "dpl_CNQ3aPEuUaN2v3DtxZWscBq3wtg4",

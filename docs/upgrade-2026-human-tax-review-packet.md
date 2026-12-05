@@ -13,6 +13,22 @@ PDF cannot substitute for the required human work.
 
 ## Cases for independent review
 
+### One W-2 and one cash side business
+
+Check the single taxpayer's $35,000 wages, $3,000 withholding, $6,000 Form
+1099-NEC and $1,000 paid supplies. Verify the $5,000 Schedule C profit and
+$707 Schedule SE tax, including how whole-dollar rounding applies to Social
+Security, Medicare and the deductible half of self-employment tax. Confirm
+the $354 deduction, $39,646 adjusted gross income, $929 qualified business
+income deduction and $22,617 taxable income. Verify the $2,467 Single tax
+row for $22,600 through less than $22,650, $3,174 total tax and $174 due.
+Record the 2026 Form 8995 revision used in the review. The
+[checkpoint](upgrade-2026-checkpoint.json) records the original and both
+stock estimate receipts under `dec04StockSideBusinessEstimate`.
+[2026 tax table](https://www.irs.gov/publications/p1040) ·
+[2026 Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf) ·
+[2026 Schedule SE](https://www.irs.gov/pub/irs-prior/f1040sse--2026.pdf)
+
 ### One qualifying child with earned income credit and a fully used child tax credit
 
 Independently check the 2026 calculations from the confirmed household and
