@@ -94,7 +94,15 @@ export function hostedAiTaskAccounting(input: {
       }
     },
     async recordUndispatchedAttempt(attempt) {
-      await (await ledger()).cancelUndispatched({ ...identity, attempt: attempt.attempt });
+      const db = await ledger();
+      const cancellation = { ...identity, attempt: attempt.attempt };
+      try {
+        await db.cancelUndispatched(cancellation);
+      } catch (error) {
+        if (!retryableTransactionFailure(error)) throw error;
+        // Replaying a committed cancellation verifies the same finalized ledger state.
+        await db.cancelUndispatched(cancellation);
+      }
     },
     async recordUnknownAttempt(attempt, outcome) {
       await (await ledger()).unknown({ ...identity, attempt: attempt.attempt, ...outcome });

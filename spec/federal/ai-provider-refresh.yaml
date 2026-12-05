@@ -232,6 +232,13 @@ lines:
     description: "Release unused credits without inventing provider usage"
     formula: "Under the owner lock, cancel a never-dispatched first attempt with zero exact provider cost and zero retail debit. If the authorized second attempt was never dispatched, retain the first reported cost and settle that charge once. Leave other owners, disputed provider usage and final replay outcomes intact."
     testRef: "tests/apps/web/hosted-ai-ledger.test.ts::releases an undispatched hold while preserving any exact first attempt cost"
+  - line: "undispatched-cancellation-retry"
+    description: "Recover the cancellation of an attempt that was never dispatched"
+    formula: "On a recognized transient database interruption, retry the same undispatched cancellation once for the original owner, request and attempt. A committed cancellation may be replayed without another debit. Surface any domain failure or failed second write without sending a provider request."
+    testRef: "tests/apps/web/hosted-ai-task-accounting.test.ts::replays an undispatched cancellation once after a transient database failure"
+    testRefs:
+      - "tests/apps/web/hosted-ai-task-accounting.test.ts::retains the cancellation error when the one retry also fails"
+      - "tests/apps/web/hosted-ai-task-accounting.test.ts::does not retry a domain cancellation failure"
   - line: "undispatched-migration"
     description: "Record cancellation after an additive schema migration"
     formula: "Keep the historical attempt states and all recorded usage. Add an optional timestamp for confirmed undispatched rejection. Its database check requires zero cost with no usage, pricing or provider reference and forbids marking a known successful attempt."

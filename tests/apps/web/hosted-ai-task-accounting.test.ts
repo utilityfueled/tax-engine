@@ -130,4 +130,25 @@ describe("authenticated provider task accounting", () => {
     expect(mocks.cancelUndispatched).toHaveBeenCalledExactlyOnceWith(admittedAttempt);
     expect(mocks.unknown).not.toHaveBeenCalled();
   });
+  it("replays an undispatched cancellation once after a transient database failure", async () => {
+    mocks.cancelUndispatched.mockRejectedValueOnce(Object.assign(new Error("Commit reply lost"), { code: "ECONNRESET" }));
+    await hostedAiTaskAccounting(input, {}).recordUndispatchedAttempt(attempt);
+    expect(mocks.cancelUndispatched.mock.calls).toEqual([[admittedAttempt], [admittedAttempt]]);
+    expect(mocks.admit).not.toHaveBeenCalled();
+    expect(mocks.unknown).not.toHaveBeenCalled();
+  });
+  it("retains the cancellation error when the one retry also fails", async () => {
+    const retryError = new Error("Query read timeout");
+    mocks.cancelUndispatched.mockRejectedValueOnce(new Error("Connection terminated unexpectedly")).mockRejectedValueOnce(retryError);
+    await expect(hostedAiTaskAccounting(input, {}).recordUndispatchedAttempt(attempt)).rejects.toBe(retryError);
+    expect(mocks.cancelUndispatched.mock.calls).toEqual([[admittedAttempt], [admittedAttempt]]);
+    expect(mocks.unknown).not.toHaveBeenCalled();
+  });
+  it("does not retry a domain cancellation failure", async () => {
+    const error = new Error("Potential provider usage must be settled or reconciled before release.");
+    mocks.cancelUndispatched.mockRejectedValueOnce(error);
+    await expect(hostedAiTaskAccounting(input, {}).recordUndispatchedAttempt(attempt)).rejects.toBe(error);
+    expect(mocks.cancelUndispatched).toHaveBeenCalledExactlyOnceWith(admittedAttempt);
+    expect(mocks.unknown).not.toHaveBeenCalled();
+  });
 });
