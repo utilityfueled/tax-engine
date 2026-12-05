@@ -579,6 +579,19 @@
       "fixedBrowserSha256": "2de6ebbe9e5e40aa6a42b080c8a5ffa2629e32335b0614217b3f29b6220f9062",
       "result": "A stock self-host browser on the baseline still displayed $23 due after the selected uploaded pension Copy B was removed while the W-2 and saved confirmation remained intact. On the fixed optimized build, the estimate showed the same $23 due on reopen with both originals present. After removing only the Copy B, the same browser hid the amounts and showed how to restore the original. Both filing routes returned 404 before and after, the test made zero external requests, and the synthetic return was deleted. Separately retained originals and the 2025 and private rehearsal paths remain covered. Sixteen focused tests, web typecheck and the source audit passed."
     },
+    "dec05DividendOriginalReopen": {
+      "singleCommit": "aa2accbbe",
+      "jointCommit": "9eb493aae",
+      "singleFocused": ".local/upgrade-evidence/dec05-stock-dividend-source.IhJNFi5t/green.log",
+      "jointEvidence": ".local/upgrade-evidence/dec05-joint-dividend-composite.ICiLxBEh",
+      "result": "A saved single-filer estimate displayed amounts even after the browser lost its selected dividend PDF. It now holds for zero and positive Box 4 when the bytes are missing or do not match. The joint estimate now holds current brokerage composites instead of treating their metadata as a verified source. Genuine recipient Copy B and separately held originals retain their verified paths. The single and joint focused suites passed 29 and 15 tests respectively. Web typecheck, scoped lint and the refreshed browser source audit passed. These are targeted regression checks."
+    },
+    "dec05OhioSchoolObservedDates": {
+      "commit": "0250b4d83",
+      "failedSource": "17c0236e84652a9ad12f128cbc184725d948622f",
+      "evidence": ".local/upgrade-evidence/dec05-oh-school-observation.9peKFRTa",
+      "result": "The broad unit rerun found three school tests using an IT 1040 observation after their synthetic current day. Corrected fixtures keep the $479 traditional levy and separately test IT 1040 and SD 100 future-observation holds. The same 55 focused tests passed with the new dates and all 10 school spec references validated."
+    },
     "dec05AccentedW2Regression": {
       "earlierExactSource": "84acc6480920cdfc8344740626110e8221b1f06a",
       "earlierUnit": ".local/upgrade-evidence/dec04-current-exact-release/unit.0zu1By8G/unit.log",

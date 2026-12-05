@@ -15,6 +15,11 @@ Automatic production builds from `main` are disabled.
   acknowledgment held the estimate. A separate worker with an HSA reopened
   a $97 overpayment after encrypted recovery on protected Preview.
   [Federal journey receipts](upgrade-2026-checkpoint.json).
+- The optimized self-host estimate reopened at $23 due with the original W-2
+  and pension Copy B and hid the amounts after only the pension file was lost.
+  Focused checks confirm the same hold for a selected dividend PDF and for
+  unsupported joint brokerage composites.
+  [Original-document regressions](upgrade-2026-checkpoint.json).
 - Pennsylvania and Ohio part-year and nonresident workers have reopened 2026 wage
   estimates on both distributions. Protected Preview and optimized self-host
   each verified encrypted recovery with the original W-2. Both Pennsylvania
