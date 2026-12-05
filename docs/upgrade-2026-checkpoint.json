@@ -604,6 +604,15 @@
       "decimalReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension/independent-table-expected.json",
       "decimalReceiptSha256": "a7ede2a58b0b0efb2afc8edfba1c337b378166a518db4fcd712f73a15233fe7d",
       "result": "The two stock estimates reopened identical amounts and both original files. The hosted workspace stayed redacted. Both filing blank routes returned 404. The two synthetic returns were deleted and the hosted test account signed out. The initial self-host driver stopped on a private rehearsal label and its isolated browser was closed before the stock run.",
+      "portableRecovery": {
+        "hostedReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/hosted.U2fHi7mo/receipt.json",
+        "hostedReceiptSha256": "949045cc76304191d64421b930e3337d3106b490de2ad3029d983257e5ad6608",
+        "encryptedArchive": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/hosted.U2fHi7mo/synthetic-wage-pension.recovery.json",
+        "encryptedArchiveSha256": "063f09e2c4223171c906e2fdced77cec9a9ce757d4a541ab2ca3e20d93a020f2",
+        "selfHostReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/local.8vESK0UZ/restore-receipt.json",
+        "selfHostReceiptSha256": "fbe2e95d4654dbffd86a13ad51fa3a0a03056bb0afae08577910bf7e3d8ea056",
+        "result": "The same protected Preview exported one encrypted backup and deleted the synthetic source return. A fresh browser on the same self-host build rejected a wrong password without creating a draft, then restored and reopened the original W-2 and separately attached pension Copy B. Both links and all nine amounts matched. Both filing blank routes stayed closed and the restored draft was deleted."
+      },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
     },
     "dec04OhioResidentCreditFieldEdits": {

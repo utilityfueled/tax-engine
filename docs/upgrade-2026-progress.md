@@ -258,6 +258,12 @@ routes stayed closed. The synthetic returns were deleted and the hosted
 test account signed out.
 [2026 IRS tax table, page 5](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=5).
 
+The encrypted Preview backup also restored both source documents in a
+fresh self-hosted browser, including the pension Copy B attached separately
+from the W-2. A wrong password created no draft. After a successful restore,
+both source links and all nine amounts survived reopening. The two filing
+blank routes stayed closed, and both disposable returns were deleted.
+
 ## December 4 single W-2 and cash side business
 
 On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the
