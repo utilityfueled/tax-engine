@@ -22,7 +22,7 @@ import {buildGuidedOhioSchoolDistrictFacts,guidedOhioSchoolScheduleAPaymentClaim
 import { ohioSeniorRetireeSettlementNavigationErrors } from "./guided-ohio-senior-retiree-settlement";
 import { hasGuidedSingleSeniorRetiree } from "./guided-single-senior-retiree";
 import type { OhioSeniorRetireeDistrictDraft } from "./guided-ohio-senior-retiree-district";
-import {buildGuidedPAMarriedOrdinarySources,assertMarriedPASavedLedger} from './guided-pa-married-ordinary-sources';
+import {buildGuidedPAMarriedOrdinarySources,assertMarriedPASavedLedger,reviewGuidedPA2026MarriedWageDraft,supportsGuidedPA2026MarriedWageDraft} from './guided-pa-married-ordinary-sources';
 import {PAMarriedPaymentSourcesSchema} from '@/models/pa-married-payment-sources';
 import { buildGuidedW2SourceContext, buildTaxInputFromGuidedData } from "./guided-interview-bridge";
 import { TaxYearInputSchema, type TaxYearInput } from "@/models/inputs";
@@ -3926,7 +3926,18 @@ function guidedPAOrdinaryReturnSourceErrors(state: GuidedFlowState): Record<stri
   const data = state.sectionData["state-return"], current = buildGuidedPAOrdinarySourceInput(state);
   const errors: Record<string, string> = {};
   if(data?.paMarriedOrdinarySources||state.segmentation.filingStatus==='mfj'){
-    try{if(!data?.paMarriedOrdinarySources||!current)throw Error('Complete actual current federal and married PA household sources.');assertMarriedPASavedLedger(data);buildGuidedPAMarriedOrdinarySources(current,data.paMarriedOrdinarySources);}catch(error){errors.paMarriedOrdinarySources=error instanceof Error?error.message:'Reconcile actual married PA household sources.';}return errors;
+    try {
+      if (!data?.paMarriedOrdinarySources || !current) throw Error('Complete actual current federal and married PA household sources.');
+      if (supportsGuidedPA2026MarriedWageDraft(current, data.paMarriedOrdinarySources)) {
+        reviewGuidedPA2026MarriedWageDraft(current, data);
+      } else {
+        assertMarriedPASavedLedger(data);
+        buildGuidedPAMarriedOrdinarySources(current, data.paMarriedOrdinarySources);
+      }
+    } catch (error) {
+      errors.paMarriedOrdinarySources = error instanceof Error ? error.message : 'Reconcile actual married PA household sources.';
+    }
+    return errors;
   }
   if (!current) errors.paResidencySources = "Complete and confirm the actual current federal and Pennsylvania residency sources.";
   let ordinaryFacts: PAOrdinaryReturnFacts | undefined;

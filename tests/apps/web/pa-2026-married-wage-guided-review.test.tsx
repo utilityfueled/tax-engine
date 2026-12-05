@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+// Spec: state/pa-2026-married-ordinary-draft.yaml#guided-joint-wage-draft
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { GuidedInterviewShell } from "@/components/guided-interview/guided-interview-shell";
+import { buildSectionRoute, loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
+import { computeGuidedPreviewOutcome } from "@/lib/guided-preview-compute";
+import { required } from "../../fixtures/guided-pa-ordinary-panels";
+import { stateOriginalsReviewWorkspace } from "../../fixtures/guided-state-originals";
+import { electPA2026MarriedDisposition, pa2026MarriedOrdinaryDraftFixture } from "../../fixtures/pa-2026-married-ordinary-draft";
+import { completeW2Entry, startCompleteInterview } from "../../guided-interview/complete-facts";
+import { mountGuidedPanel } from "./guided-panel-dom";
+
+const scrollTo = HTMLElement.prototype.scrollTo;
+const confirm = "Confirm actual married PA household sources after the last edit";
+const review = "Review 2026 Pennsylvania joint wage draft";
+const region = '[aria-label="2026 Pennsylvania joint wage draft review"]';
+const householdStatus = '[aria-label="Married Pennsylvania household sources"] [role="status"]';
+const reviewedOn = new Date(2027, 2, 2, 12);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(reviewedOn);
+  vi.stubGlobal("scrollTo", () => {});
+  HTMLElement.prototype.scrollTo = () => {};
+});
+afterEach(() => {
+  window.localStorage.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  HTMLElement.prototype.scrollTo = scrollTo;
+});
+
+function savedInterview() {
+  const packet = pa2026MarriedOrdinaryDraftFixture({ wages: ["50000", "50000"], withholding: ["1600", "1600"], children: 0 });
+  electPA2026MarriedDisposition(packet, "130", "0");
+  const { primary, spouse, address } = packet.input.taxpayer;
+  const state = startCompleteInterview({ filingStatus: "mfj", stateCode: "PA", incomeTypes: ["w2-wages"], lifeEvents: [] }, 2026);
+  const personal = required(state.sectionData["personal-info"]);
+  Object.assign(personal, primary, { addressLine1: address.street, city: address.city, state: address.state, zip: address.zip });
+  Object.assign(required(personal.spouse), required(spouse));
+  delete personal.childTaxCredit;
+  state.sectionData["income-w2"] = { entries: packet.input.w2s.map(w2 => ({
+    ...completeW2Entry, accountHolder: w2.accountHolder, sourceTaxYear: "2026", employerName: w2.employer.name, employerEin: w2.employer.ein,
+    wages: w2.wages, federalWithheld: w2.federalWithheld, allocatedTips: w2.allocatedTips, socialSecurityWages: w2.socialSecurityWages,
+    socialSecurityWithheld: w2.socialSecurityWithheld, medicareWages: w2.medicareWages, medicareWithheld: w2.medicareWithheld,
+    stateTaxReporting: "single", state: "PA", stateWages: w2.stateWages, stateWithheld: w2.stateTaxWithheld,
+    localWages: "0", localTaxWithheld: "0", localityName: "",
+  })) };
+  state.sectionData["state-return"] = {
+    stateEstimatedPayments: [], additionalStateWithholding: "",
+    paMarriedOrdinarySources: { ...packet.sources, sourceFactsConfirmed: null },
+  };
+  const route = buildSectionRoute(state.segmentation);
+  state.currentSectionIndex = route.findIndex(section => section.id === "state-return");
+  state.completedSections = route.slice(0, state.currentSectionIndex + 1).map(section => section.id);
+  const workspace = stateOriginalsReviewWorkspace();
+  workspace.id = "fictional-pa-2026-joint-wage-draft";
+  workspace.seededReturn.taxYearHints = [2026];
+  workspace.returnSummary.targetTaxYear = 2026;
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  return {
+    reopen: (resumeSectionId: "state-return" | "income-w2" = "state-return") =>
+      mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId={resumeSectionId} />),
+    saved: () => required(loadGuidedFlowState(window.localStorage, workspace.id)),
+  };
+}
+
+it("confirms and reopens a Pennsylvania joint wage draft, then holds it after a spouse W-2 edit", async () => {
+  const { reopen, saved } = savedInterview();
+  const check = async (dom: Awaited<ReturnType<typeof reopen>>, withholding: string, overpayment: string) => {
+    await dom.click(review);
+    const output = required(dom.container.querySelector(region));
+    expect(output.textContent).toContain("Experimental state-only draft");
+    expect(output.textContent).toContain("Pennsylvania taxable income$100,000");
+    expect(output.textContent).toContain("Pennsylvania income tax$3,070");
+    expect(output.textContent).toContain("Pennsylvania withholding" + withholding);
+    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit" + overpayment);
+    expect(output.textContent).toContain("The Working Pennsylvanians Tax Credit is pending the federal earned income credit calculation.");
+    expect(output.textContent).toContain("The 2026 Pennsylvania return requires final state forms.");
+    expect(computeGuidedPreviewOutcome(saved()).metrics).toBeNull();
+  };
+
+  const entered = await reopen();
+  try {
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    await entered.click(confirm);
+    expect(entered.container.querySelector(householdStatus)?.textContent).toContain("an actual observation covering the end of 2026");
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBeNull();
+    vi.setSystemTime(reviewedOn);
+
+    await entered.change("Wage 2 actual owner", "primary");
+    await entered.click(confirm);
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBeNull();
+    await entered.change("Wage 2 actual owner", "spouse");
+    await entered.click(confirm);
+    expect(entered.container.querySelector(householdStatus)?.textContent).toContain("confirmed for the experimental 2026 Pennsylvania draft");
+    const confirmed = saved().sectionData["state-return"]?.paMarriedOrdinarySources;
+    expect(confirmed?.sourceFactsConfirmed).toBe(true);
+    expect(confirmed?.wages.map(w2 => w2.accountHolder)).toEqual(["primary", "spouse"]);
+    await check(entered, "$3,200", "$130");
+  } finally { await entered.dispose(); }
+
+  const reopened = await reopen();
+  try { await check(reopened, "$3,200", "$130"); }
+  finally { await reopened.dispose(); }
+
+  const income = await reopen("income-w2");
+  try { await income.change("Box 17 — State tax withheld", "1601", 1); }
+  finally { await income.dispose(); }
+  expect(saved().sectionData["income-w2"]?.entries.map(w2 => w2.stateWithheld)).toEqual(["1600", "1601"]);
+
+  const held = await reopen();
+  try {
+    await held.click(review);
+    const output = required(held.container.querySelector(region));
+    expect(output.querySelector("dl")).toBeNull();
+    expect(output.querySelector('[role="status"]')?.textContent).toMatch(/confirm/i);
+    await held.change("Joint actual requested refund", "131");
+    await held.click(confirm);
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBe(true);
+    expect(output.textContent).toContain("Pennsylvania withholding$3,201");
+    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit$131");
+  } finally { await held.dispose(); }
+}, 30_000);

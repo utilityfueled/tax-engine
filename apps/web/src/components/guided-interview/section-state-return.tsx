@@ -22,7 +22,7 @@ import {PAPersonalDebtForeignDetails} from "./pa-personal-debt-foreign-details";
 import { PAReciprocityDetails } from "./pa-reciprocity-details";
 import { PAOrdinaryReturnDetails } from "./pa-ordinary-return-details";
 import { PAOrdinaryReturnCompletionDetails } from "./pa-ordinary-return-completion-details";
-import { PA2026OrdinaryDraftReview } from "./pa-2026-ordinary-draft-review";
+import { PA2026MarriedWageDraftReview, PA2026OrdinaryDraftReview } from "./pa-2026-ordinary-draft-review";
 import { PALocalEITDetails } from "./pa-local-eit-details";
 import { Ohio2026OrdinaryEmploymentDetails } from "./ohio-2026-ordinary-employment-details";
 import { RetroShell } from "@/components/retro-shell";
@@ -332,6 +332,7 @@ export function SectionStateReturn({
         </>}
         {stateCode==='PA'&&(filingStatus==='married_filing_jointly'||filingStatus==='mfj'||current.paMarriedOrdinarySources!==undefined)?<>
           <PAMarriedOrdinaryDetails originalInput={ordinaryOriginalInput??originalInput??null} data={current.paMarriedOrdinarySources} onChange={paMarriedOrdinarySources=>onDataChange({...current,paMarriedOrdinarySources})}/>
+          {taxYear === 2026 && <PA2026MarriedWageDraftReview originalInput={ordinaryOriginalInput ?? null} data={current} />}
           {(['paResidencySources','paReciprocitySources','paOrdinaryReturnFacts','paOrdinaryReturnCompletionSources']as const).filter(key=>current[key]!==undefined).map(key=><div key={key}><p>Retained {key} must be reviewed against the married household choice. It has not been discarded.</p><button type="button" onClick={()=>{const next={...current};delete next[key];onDataChange(next);}}>Remove reviewed conflicting {key}</button></div>)}
         </>:stateCode === "PA" && <>
           {commuterEstimate}
