@@ -6,6 +6,7 @@ import {PAMarriedOrdinaryDetails} from './pa-married-ordinary-details';
 import {ZeroIncomeMiscDetails} from './zero-income-misc-details';
 
 import type { TaxYearInput } from "@/models/inputs";
+import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
 import { OhioResidencyDetails } from "./ohio-residency-details";
 import {OhioBusinessDetails} from "./ohio-business-details";
 import {OhioReturnHeaderDetails} from "./ohio-return-header-details";
@@ -171,6 +172,7 @@ export function SectionStateReturn({
   primaryName,
   schoolDisplayObservation,
   reciprocalDisplayObservation,
+  workspaceDocuments,
   taxYear,
   filingStatus,
 }: {
@@ -185,6 +187,7 @@ export function SectionStateReturn({
   primaryName?: import('@/lib/guided-pa-ordinary-return-facts').GuidedPAPrimaryName;
   schoolDisplayObservation?: unknown;
   reciprocalDisplayObservation?: unknown;
+  workspaceDocuments?: readonly WorkspaceDocumentRecord[];
   taxYear?: number | null;
   filingStatus?: string | null;
   data: StateReturnData | undefined;
@@ -312,7 +315,7 @@ export function SectionStateReturn({
           <OhioResidentCreditDetails originalInput={originalInput??null} data={current.ohioResidency?.residentCreditSources} residency={current.ohioResidency} payments={current.ohioPayments}
             onChange={residentCreditSources=>onDataChange({...current,ohioResidency:{...structuredClone(current.ohioResidency??emptyOhioResidencyDraft),residentCreditSources}})}/>
           {(!retireeSchoolDistrict || current.ohioReturnHeaderSources) && <OhioReturnHeaderDetails originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReturnHeaderSources} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} ohioSchoolDistrict={current.ohioSchoolDistrict} onChange={ohioReturnHeaderSources=>onDataChange({...current,ohioReturnHeaderSources})}/>}
-          <OhioReciprocalWagesDetails reciprocalDisplayObservation={reciprocalDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReciprocalWages} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} onChange={ohioReciprocalWages=>onDataChange({...current,ohioReciprocalWages})}/>
+          <OhioReciprocalWagesDetails reciprocalDisplayObservation={reciprocalDisplayObservation} originalInput={originalInput??null} taxYear={taxYear} data={current.ohioReciprocalWages} ohioResidency={current.ohioResidency} ohioPayments={current.ohioPayments} state2026={taxYear === 2026 ? current : undefined} documents={workspaceDocuments} onChange={ohioReciprocalWages=>onDataChange({...current,ohioReciprocalWages})}/>
           {(taxYear===2026||current.ohio2026SchoolSources!==undefined)&&<Ohio2026SchoolSourceDetails originalInput={originalInput??null}
             data={current.ohio2026SchoolSources} statePayments={current.ohioPayments}
             schoolSourceConflict={ohioSchoolSourceConflict}

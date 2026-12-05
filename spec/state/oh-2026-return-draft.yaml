@@ -31,6 +31,32 @@ notes: |
   Calculation status remains incomplete, filingQualified=false, review pending;
   final2026 form identities/numbering and professional review are separate gates.
 lines:
+  - line: "guided-completed-pa-reciprocal-estimate"
+    description: "Review the completed Ohio estimate for a full-year Pennsylvania employee"
+    reference: "https://tax.ohio.gov/help-center/faqs/employer-withholding-filing-requirements/"
+    formula: |
+      In Guided's Ohio State Return, use the current original W-2, complete annual
+      Pennsylvania domicile, Ohio employer and employee service originals, dated
+      payroll and separately confirmed Ohio account records. Reuse the canonical
+      reciprocal employee draft for a single filer with one W-2 and no other
+      income, dependents, Ohio school district or special method. Make the credit
+      and payment inventory explicit. Only actual Ohio withholding is eligible
+      for the estimate. Unknown amounts prevent confirmation; retain exact cents
+      until the existing Ohio whole-dollar reporting step. Use completed-year
+      observations and hold future dates or stale and conflicting sources on
+      reopening. Check the live uploaded-original inventory at confirmation and
+      replay, including navigation out of State Return. A second current W-2,
+      an unresolved current source, or uploaded data that disagrees with the
+      reviewed W-2 holds the estimate. Require new confirmation after removing
+      or replacing the reviewed upload. Ignore
+      synthetic and known prior-year records and allow manual entry with no
+      current upload. Show the reciprocal exclusion, zero Ohio income tax, actual
+      withholding and the Ohio estimated overpayment separately. Federal and
+      Ohio filing qualification and the 2025 path keep their separate gates.
+    testRef: "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::shows and reopens the completed Ohio reciprocal wage estimate"
+    testRefs:
+      - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::keeps missing withholding and conflicting or future evidence on hold"
+      - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::holds a restored reciprocal estimate with an extra actual current W-2"
   - line: "actual-w2-original-identity"
     description: "Count each documented W-2 original once"
     formula: >-

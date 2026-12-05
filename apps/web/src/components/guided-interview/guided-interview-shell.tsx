@@ -878,6 +878,7 @@ function SectionContent({
           primaryName={state.sectionData['personal-info']}
           schoolDisplayObservation={stateProjection.schoolDisplayObservation}
           reciprocalDisplayObservation={stateProjection.reciprocalDisplayObservation}
+          workspaceDocuments={workspace.documents}
           taxYear={state.taxYear}
           filingStatus={state.segmentation.filingStatus ? mapFilingStatus(state.segmentation.filingStatus) : null}
           data={stateData}
@@ -940,7 +941,7 @@ function InterviewPhase({
   const sectionRef = useRef<HTMLDivElement>(null);
   const prevSectionIndex = useRef(state.currentSectionIndex);
   const [skipPromptOpen, setSkipPromptOpen] = useState(false);
-  const skipPrompt = skipPromptOpen ? shouldPromptBeforeAdvance(state) : null;
+  const skipPrompt = skipPromptOpen ? shouldPromptBeforeAdvance(state, workspace.documents) : null;
   const skipPromptDisplay = useMemo(() => {
     if (!skipPrompt) {
       return null;
@@ -1008,7 +1009,7 @@ function InterviewPhase({
       return;
     }
 
-    const validation = shouldPromptBeforeAdvance(state);
+    const validation = shouldPromptBeforeAdvance(state, workspace.documents);
     if (validation) {
       setSkipPromptOpen(true);
       return;
@@ -1044,7 +1045,7 @@ function InterviewPhase({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [state, onStateChange, skipPrompt]);
+  }, [state, onStateChange, skipPrompt, workspace.documents]);
 
   function handleJump(sectionId: InterviewSectionId) {
     setSkipPromptOpen(false);
@@ -1451,7 +1452,7 @@ export function GuidedInterviewShell({
   }, [beforeGuidedWrite, draftTarget]);
 
   // Fresh whole-state evaluation for this render; never retain a prepared source context.
-  const currentEvaluation = evaluateGuidedRender(flowState);
+  const currentEvaluation = evaluateGuidedRender(flowState, workspace.documents);
   const previewMatchesYear = workspace.returnSummary.targetTaxYear == null || flowState.taxYear === workspace.returnSummary.targetTaxYear;
   const preview = previewMatchesYear ? currentEvaluation.preview : { metrics: null, blockedBy: null };
   const provisional = preview.metrics?.provisionalFederal;

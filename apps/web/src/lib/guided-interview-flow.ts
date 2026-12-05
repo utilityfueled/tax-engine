@@ -14,7 +14,8 @@ import {buildGuidedMortgageInputs} from './guided-mortgage-worksheet';
 import {calculateMortgageInsurancePrepaid} from '@/engine/forms/mortgage-insurance-prepaid';
 import { calculateHomeMortgageInterest } from "@/engine/forms/home-mortgage-interest";
 import {buildGuidedOhioReturnHeaderSources,type OhioReturnHeaderDraft} from './guided-ohio-return-header-sources';
-import {buildGuidedOhioReciprocalWages,type OhioReciprocalWagesDraft} from './guided-oh-reciprocal-wages';
+import type { WorkspaceDocumentRecord } from '@tax-engine/contracts';
+import {buildGuidedOhioReciprocalWages,reviewGuidedOhio2026ReciprocalEstimate,validateGuidedOhio2026ReciprocalSourceFacts,type OhioReciprocalWagesDraft} from './guided-oh-reciprocal-wages';
 import {ohioBusinessActualValues,invalidateOhioBusiness} from './guided-ohio-business-facts';
 import {buildGuidedOhioResidentCreditSources,ohioResidentCreditActualValues,invalidateOhioResidentCredit,type OhioResidentCreditDraft} from './guided-ohio-resident-credit-sources';
 import {buildGuidedOhioSchoolDistrictFacts,guidedOhioSchoolScheduleAPaymentClaim,type OhioSchoolDistrictDraft} from './guided-ohio-school-district-facts';
@@ -2190,7 +2191,7 @@ function ohioHeaderActualSourceValues(value: OhioReturnHeaderDraft | undefined):
 
 function ohioReciprocalActualSourceValues(value: OhioReciprocalWagesDraft | undefined): unknown {
   if (!value) return value;
-  const {originalResidencySources:_residency,originalPaymentSources:_payments,...actual}=value;
+  const {originalResidencySources:_residency,originalPaymentSources:_payments,completed2026Confirmation:_confirmation,completed2026DocumentId:_document,...actual}=value;
   return ohioActualSourceValues(actual);
 }
 
@@ -3922,7 +3923,8 @@ function guidedPAOrdinaryReturnSourceErrors(state: GuidedFlowState): Record<stri
 const ohioReturnHeaderConfirmationRequired = "Complete and explicitly confirm the actual residential, Finder and county originals.";
 
 /** Mandatory actual OH source replay, independent of state return calculation. */
-function guidedOhioActualSourceErrors(state: GuidedFlowState, savedEstimatesValid: boolean, currentInput?: TaxYearInput | null): Record<string, string> {
+function guidedOhioActualSourceErrors(state: GuidedFlowState, savedEstimatesValid: boolean,
+  currentInput?: TaxYearInput | null, documents?: readonly WorkspaceDocumentRecord[]): Record<string, string> {
   if (state.segmentation.stateCode !== "OH") return {};
   const data = state.sectionData["state-return"], errors: Record<string, string> = {};
   if (!data?.ohioResidency) errors.ohioResidency = "Complete and explicitly confirm the actual Ohio residency records.";
@@ -3974,7 +3976,11 @@ function guidedOhioActualSourceErrors(state: GuidedFlowState, savedEstimatesVali
       }
     }
     if(data?.ohioReciprocalWages){
-      try{buildGuidedOhioReciprocalWages(input,data.ohioReciprocalWages,data.ohioResidency,data.ohioPayments);}
+      try{
+        if (input.taxpayer.taxYear !== 2026) buildGuidedOhioReciprocalWages(input,data.ohioReciprocalWages,data.ohioResidency,data.ohioPayments);
+        else if (documents) reviewGuidedOhio2026ReciprocalEstimate(input, data, documents);
+        else validateGuidedOhio2026ReciprocalSourceFacts(input, data);
+      }
       catch(error){errors.ohioReciprocalWages=error instanceof Error?error.message:'Complete and explicitly confirm the actual reciprocal wage originals.';}
     }
     if (!schoolValidatedWithHeader && (data?.ohioResidency?.schoolDistrictStatus === 'actual_district_sources_required' || schoolDraft)) {
@@ -4050,7 +4056,8 @@ interface CurrentRenderProjection {
   ohioReturnHeaderPending: boolean;
   currentInput: TaxYearInput | null;
 }
-function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectionId, projection?: CurrentRenderProjection): SectionValidationResult {
+function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectionId,
+  projection?: CurrentRenderProjection, documents?: readonly WorkspaceDocumentRecord[]): SectionValidationResult {
   switch (sectionId) {
     case "personal-info":
       return validatePersonalInfo(getSectionData(state, "personal-info"), state.segmentation.filingStatus, state.taxYear);
@@ -4154,7 +4161,7 @@ function validateSectionUsing(state: GuidedFlowState, sectionId: InterviewSectio
         ...(projection?.stateSourcesValidated && state.segmentation.stateCode === "PA" ? {} : guidedPAOrdinaryReturnSourceErrors(state)),
         ...(projection?.ohioReturnHeaderPending ? { ohioReturnHeader: ohioReturnHeaderConfirmationRequired }
           : projection?.stateSourcesValidated && state.segmentation.stateCode === "OH" && !needsOhioEmploymentReview ? {}
-          : guidedOhioActualSourceErrors(state, savedEstimatesValid, projection?.currentInput)),
+          : guidedOhioActualSourceErrors(state, savedEstimatesValid, projection?.currentInput, documents)),
         ...paymentErrors,
         ...guidedOhioInterestFactErrors(state),
       });
@@ -4276,12 +4283,13 @@ export function collectGuidedReviewIssues(state: GuidedFlowState): GuidedReviewI
  */
 export function shouldPromptBeforeAdvance(
   state: GuidedFlowState,
+  documents?: readonly WorkspaceDocumentRecord[],
 ): SectionValidationResult | null {
   const sections = getGuidedSectionRoute(state);
   const currentSection = sections[state.currentSectionIndex];
   if (!currentSection) return null;
 
-  const result = validateSection(state, currentSection.id);
+  const result = validateSectionUsing(state, currentSection.id, undefined, documents);
   if (result.status === "complete") return null;
 
   return result;
@@ -4509,7 +4517,7 @@ export function matchesGuidedOhioReciprocalDisplayObservation(observation: unkno
 }
 
 /** One synchronous read of the actual current state. No context survives this call. */
-export function evaluateGuidedRenderState(actual: GuidedFlowState) {
+export function evaluateGuidedRenderState(actual: GuidedFlowState, documents?: readonly WorkspaceDocumentRecord[]) {
   const state = structuredClone(actual);
   const fresh = computeGuidedPreviewEvaluation(state);
   const input = fresh.input;
@@ -4530,7 +4538,7 @@ export function evaluateGuidedRenderState(actual: GuidedFlowState) {
     && ohioDisplayOwn(data?.ohioReturnHeaderSources, "sourceFactsConfirmed") === null;
   const projection: CurrentRenderProjection = {stateSourcesValidated: ordinary && fresh.sourceReplaySucceeded, ohioReturnHeaderPending, currentInput: input};
   const analysis = state.phase === "segmentation" ? null : analyzeGuidedRenderUsing(state, section => getVisitedSectionStatusUsing(state, section,
-    () => validateSectionUsing(state, section, projection)));
+    () => validateSectionUsing(state, section, projection, documents)));
   const originalInput = input === null ? null : structuredClone(input);
   // Unsupported actual accessors receive the unchanged standalone display guard;
   // observation admission never reads a getter a second time after structuredClone.

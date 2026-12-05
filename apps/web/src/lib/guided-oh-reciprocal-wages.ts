@@ -1,12 +1,22 @@
 /** Spec: state/oh-reciprocal-wages-guided.yaml. Source collection only; core arithmetic is unchanged. */
 import type {TaxYearInput} from '@/models/inputs';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
+import type { WorkspaceDocumentRecord } from '@tax-engine/contracts';
 import {OhioReciprocalWageSourcesSchema,type OhioReciprocalWageSources} from '@/models/ohio-reciprocal-wage-sources';
 import type {OhioResidencyFacts} from '@/models/ohio-residency';
 import type {OhioPaymentFacts} from '@/models/ohio-payments';
 import {calculateFederalTax} from '@/engine/federal';
 import {calculateOhioResidentReturnFromFederal} from '@/engine/state/oh-engine';
+import { calculateOhio2026PaReciprocalEmployeeSource } from '@/engine/state/oh-2026-ordinary-source';
+import { calculateOhio2026ReturnDraft } from '@/engine/state/oh-2026-return-draft';
+import { currentLocalCivilDate } from '@/utils/civil-date';
+import { d } from '@/utils/decimal';
 import {buildGuidedOhioResidencyFacts,assertGuidedOhioOriginals,snapshotGuidedOhioOriginals,type OhioResidencyDraft} from './guided-ohio-residency-facts';
-import {buildGuidedOhioPaymentFacts,type OhioPaymentDraft} from './guided-ohio-payment-facts';
+import {assertGuidedOhioOrdinaryPaymentDraft,buildGuidedOhioPaymentFacts,type OhioPaymentDraft} from './guided-ohio-payment-facts';
+import { ohio2026EmployeeEngineOriginals } from './guided-ohio-2026-ordinary-employment';
+import type { StateReturnData } from './guided-interview-flow';
+import { isGuidedSyntheticDocument } from './workspace-status-copy';
 type Entered<T>={[K in keyof T]:T[K] extends boolean?boolean|null:T[K] extends number?number|null:T[K] extends string?string:T[K]};
 export interface OhioReciprocalWagesDraft {
  sourceTaxYear:number|null;sourceReference:string;sourceFactsConfirmed:boolean|null;
@@ -17,7 +27,17 @@ export interface OhioReciprocalWagesDraft {
  serviceOriginal:Entered<OhioReciprocalWageSources['serviceOriginal']>;
  payrollRows:Array<Entered<OhioReciprocalWageSources['payrollRows'][number]>>;
  originalFederalSources?:Record<string,unknown>;originalResidencySources?:OhioResidencyFacts;originalPaymentSources?:OhioPaymentFacts;
+ completed2026?: Partial<Record<OhioReciprocal2026Answer, boolean | null>>;
+ completed2026Confirmation?: string;
+ completed2026DocumentId?: string | null;
 }
+export const ohioReciprocal2026Questions = {
+ noQualifyingEitcChildrenConfirmed: 'No qualifying children for the earned income credit',
+ noOtherOhioCreditSourcesConfirmed: 'No other Ohio nonrefundable credit sources',
+ noOtherStateTaxOnOhioResidentIncomeConfirmed: 'No other state tax on Ohio resident income',
+ noOtherPaymentOrRefundableCreditSourcesConfirmed: 'No other payments or refundable credits',
+} as const;
+type OhioReciprocal2026Answer = keyof typeof ohioReciprocal2026Questions;
 export function emptyGuidedOhioReciprocalWages():OhioReciprocalWagesDraft{return{
  sourceTaxYear:null,sourceReference:'',sourceFactsConfirmed:null,allIncomeOriginalsIncludedConfirmed:null,noOtherIncomeOrAdjustmentsConfirmed:null,noSpecialCompensationConfirmed:null,
  accountHolder:'',originalTaxpayer:{firstName:'',lastName:'',ssn:''},w2Index:null,w2OriginalsCheckedConfirmed:null,
@@ -39,30 +59,154 @@ function stable(value:unknown):string{
  return JSON.stringify(value)??'null';
 }
 function currentParents(input:TaxYearInput,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined){return{residency:buildGuidedOhioResidencyFacts(residency,input),payments:buildGuidedOhioPaymentFacts(payments,input)};}
-function canonical(draft:OhioReciprocalWagesDraft):OhioReciprocalWageSources{
+function canonical(draft:OhioReciprocalWagesDraft, completed2026 = false):OhioReciprocalWageSources{
  if(draft.w2OriginalsCheckedConfirmed!==true)throw Error('Explicitly check the actual current W2 original before confirming reciprocal sources.');
  // Exclude exactly the native binding metadata. Unexpected scalar/other keys must reach strict parsing.
  const{w2OriginalsCheckedConfirmed:_checked,originalFederalSources:_federal,originalResidencySources:_residency,originalPaymentSources:_payments,...source}=draft;
+ if (completed2026) {
+  delete source.completed2026;
+  delete source.completed2026Confirmation;
+  delete source.completed2026DocumentId;
+ }
  return OhioReciprocalWageSourcesSchema.parse(source);
 }
-function validateFinite(input:TaxYearInput,source:OhioReciprocalWageSources,parents:ReturnType<typeof currentParents>):OhioResidencyFacts{
+function boundResidency(input:TaxYearInput,source:OhioReciprocalWageSources,parents:ReturnType<typeof currentParents>):OhioResidencyFacts{
  if(parents.residency.reciprocalWageSources!==undefined&&stable(parents.residency.reciprocalWageSources)!==stable(source))throw Error('Reconcile reciprocal sources already retained within the actual residency originals.');
  const residency={...parents.residency,reciprocalWageSources:source};
  if(input.ohioResidency!==undefined&&stable(input.ohioResidency)!==stable(residency))throw Error('Reconcile the retained canonical Ohio residency originals before attaching different reciprocal sources.');
  if(input.ohioPayments!==undefined&&stable(input.ohioPayments)!==stable(parents.payments))throw Error('Reconcile the retained canonical Ohio payment originals before attaching different sources.');
+ return residency;
+}
+function validateFinite(input:TaxYearInput,source:OhioReciprocalWageSources,parents:ReturnType<typeof currentParents>):OhioResidencyFacts{
+ const residency = boundResidency(input, source, parents);
  const bound={...input,ohioResidency:residency,ohioPayments:parents.payments};
  calculateOhioResidentReturnFromFederal({taxInput:bound,federalResult:calculateFederalTax(bound)});
  return residency;
 }
 /** Pure saved-source replay. Neither current originals nor the retained documentary record is rewritten. */
-export function buildGuidedOhioReciprocalWages(input:TaxYearInput,draft:OhioReciprocalWagesDraft|undefined,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined):OhioResidencyFacts{
+function replayParents(input:TaxYearInput,draft:OhioReciprocalWagesDraft|undefined,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined){
  if(!draft)throw Error('Enter and explicitly confirm the actual reciprocal wage originals.');
  assertGuidedOhioOriginals(input,draft.originalFederalSources);const parents=currentParents(input,residency,payments);
  if(!draft.originalResidencySources||stable(draft.originalResidencySources)!==stable(parents.residency)||!draft.originalPaymentSources||stable(draft.originalPaymentSources)!==stable(parents.payments))throw Error('Actual reciprocal domicile or Ohio account sources are missing or stale; explicitly review the current originals.');
- return validateFinite(input,canonical(draft),parents);
+ return { draft, parents };
+}
+export function buildGuidedOhioReciprocalWages(input:TaxYearInput,draft:OhioReciprocalWagesDraft|undefined,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined):OhioResidencyFacts{
+ const current = replayParents(input, draft, residency, payments);
+ return validateFinite(input,canonical(current.draft),current.parents);
 }
 /** Only this explicit review action may capture the currently reviewed parent/federal commitments. */
-export function confirmGuidedOhioReciprocalWages(input:TaxYearInput,draft:OhioReciprocalWagesDraft,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined):OhioReciprocalWagesDraft{
+function captureParents(input:TaxYearInput,draft:OhioReciprocalWagesDraft,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined){
  const parents=currentParents(input,residency,payments),candidate={...structuredClone(draft),sourceFactsConfirmed:true,originalFederalSources:snapshotGuidedOhioOriginals(input),originalResidencySources:structuredClone(parents.residency),originalPaymentSources:structuredClone(parents.payments)};
+ return { candidate, parents };
+}
+export function confirmGuidedOhioReciprocalWages(input:TaxYearInput,draft:OhioReciprocalWagesDraft,residency:OhioResidencyDraft|undefined,payments:OhioPaymentDraft|undefined):OhioReciprocalWagesDraft{
+ const { candidate, parents } = captureParents(input, draft, residency, payments);
  validateFinite(input,canonical(candidate),parents);return candidate;
+}
+
+/** Spec: state/oh-2026-return-draft.yaml#guided-completed-pa-reciprocal-estimate. */
+function calculateCompletedReciprocal(input: TaxYearInput, data: StateReturnData, draft: OhioReciprocalWagesDraft, parents: ReturnType<typeof currentParents>) {
+ const { completed2026 } = draft;
+ if (input.taxpayer.taxYear !== 2026 || input.taxpayer.filingStatus !== 'single' || input.taxpayer.dependents.length || input.w2s.length !== 1) {
+  throw new Error('Use one current Ohio W-2 for the single Pennsylvania employee with no dependents.');
+ }
+ if (data.ohio2026OrdinaryEmployment || data.ohioReturnHeaderSources || data.ohioSchoolDistrict || data.ohio2026SchoolSources ||
+     data.ohioRetirementCredit || data.ohioSeniorRetireeDistrict || data.ohio2026Retirement || data.ohioInterestAllocation ||
+     data.stateEstimatedPayments.length || data.additionalStateWithholdingEntries?.length || data.zeroIncomeMiscSources?.length ||
+     (data.additionalStateWithholding.trim() && !/^0+(?:\.0+)?$/.test(data.additionalStateWithholding.trim()))) {
+  throw new Error('Reconcile other Ohio methods and payments before estimating the reciprocal wage overpayment.');
+ }
+ const { noQualifyingEitcChildrenConfirmed, noOtherOhioCreditSourcesConfirmed, noOtherStateTaxOnOhioResidentIncomeConfirmed,
+  noOtherPaymentOrRefundableCreditSourcesConfirmed } = completed2026 ?? {};
+ if (noQualifyingEitcChildrenConfirmed !== true || noOtherOhioCreditSourcesConfirmed !== true ||
+     noOtherStateTaxOnOhioResidentIncomeConfirmed !== true || noOtherPaymentOrRefundableCreditSourcesConfirmed !== true) {
+  throw new Error('Confirm the current Ohio credit and payment inventory.');
+ }
+ assertGuidedOhioOrdinaryPaymentDraft(data.ohioPayments);
+ const recordsAsOf = parents.payments.currentTiming.asOfDate;
+ if (recordsAsOf < '2027-01-01' || recordsAsOf > currentLocalCivilDate()) {
+  throw new Error('Use completed 2026 payroll and Ohio account records reviewed after the year ended and no later than today.');
+ }
+
+ const source = canonical(draft, true);
+ const originalFederalSources = ohio2026EmployeeEngineOriginals(input);
+ const residency = boundResidency(input, source, parents);
+ const taxInput = { ...originalFederalSources, ohioResidency: { ...residency, originalFederalSources },
+  ohioPayments: { ...parents.payments, originalFederalSources } };
+ const entity = source.employerEntityOriginal;
+ const sources = {
+  taxYear: source.sourceTaxYear, sourceReference: source.sourceReference, sourceFactsConfirmed: source.sourceFactsConfirmed,
+  originalFederalSources, methodId: 'oh-2026-pa-reciprocal-employee-draft-v1', reciprocalWageSources: source,
+  allIncomeAndAdjustmentOriginalsIncludedConfirmed: source.allIncomeOriginalsIncludedConfirmed,
+  noOtherIncomeOrAdjustmentSourcesConfirmed: source.noOtherIncomeOrAdjustmentsConfirmed,
+  noTaxingSchoolDistrictResidencyConfirmed: residency.schoolDistrictStatus === 'no_ohio_taxing_district_residency',
+  noQualifyingEitcChildrenConfirmed, noOtherOhioCreditSourcesConfirmed, noOtherStateTaxOnOhioResidentIncomeConfirmed,
+  noOtherPaymentOrRefundableCreditSourcesConfirmed,
+  employmentOriginals: [{ w2Index: source.w2Index, sourceReference: entity.sourceId, sourceTaxYear: entity.sourceTaxYear,
+   accountHolder: source.accountHolder, employerTin: entity.employerTin, employerName: entity.employerName, entityType: entity.entityType,
+   ordinaryEmployeeCompensationConfirmed: source.serviceOriginal.allCompensationOrdinaryOhioEmployeeServicesConfirmed,
+   allServiceAndPaymentPeriodsIncludedConfirmed: source.allIncomeOriginalsIncludedConfirmed,
+   serviceRows: source.payrollRows.map(row => ({ sourceId: row.sourceId, sourceReference: row.sourceReference,
+    from: row.servicePeriodFrom, to: row.servicePeriodTo, paymentDate: row.paymentDate, serviceState: row.serviceState, wages: row.wages })),
+  }],
+ };
+ const context = calculateOhio2026PaReciprocalEmployeeSource(taxInput, sources);
+ const confirmation = bytesToHex(sha256(new TextEncoder().encode(stable({ sources, rawPayments: data.ohioPayments }))));
+ return { result: { ...calculateOhio2026ReturnDraft(taxInput, sources, context), recordsAsOf }, confirmation };
+}
+
+const reciprocalDocumentHold = 'This estimate requires one matching current-year W-2 and no other current-year tax documents. Review the uploaded originals and entered wages.';
+
+function uploadedReciprocalW2(input: TaxYearInput, documents: readonly WorkspaceDocumentRecord[]): string | null {
+ const actual = documents.filter(document => !isGuidedSyntheticDocument(document) && document.matchedFixtureId == null &&
+   document.kind !== 'training-scenario' && (document.taxYear == null || document.taxYear === 2026));
+ if (actual.length === 0) return null; // A manually checked W-2 remains eligible.
+ const [document] = actual;
+ const [w2] = input.w2s;
+ if (actual.length !== 1 || document.kind !== 'w2' || document.taxYear !== 2026 || !w2) throw new Error(reciprocalDocumentHold);
+
+ const detected = document.detectedFacts?.flatMap(fact => fact.machineValue?.entryKind === 'w2-summary' ? [fact.machineValue] : []) ?? [];
+ const moneyMatches = (amount: string | undefined, expected: string | undefined) => amount != null && expected != null &&
+   /^\d+(?:\.\d{1,2})?$/u.test(amount) && d(amount).eq(d(expected));
+ const normalizeName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/gu, ' ').toUpperCase();
+ if (!detected.length || !detected.every(summary => {
+  const state = summary.state?.trim().toUpperCase();
+  const stateRow = w2.stateLocalSources?.stateRows.find(row => row.state === state);
+  return moneyMatches(summary.wages, w2.wages) && moneyMatches(summary.federalWithheld, w2.federalWithheld) &&
+   (!summary.employerName.trim() || normalizeName(summary.employerName) === normalizeName(w2.employer.name)) &&
+   (!summary.employerEin.trim() || summary.employerEin.replace(/\D/gu, '') === w2.employer.ein.replace(/\D/gu, '')) &&
+   (!summary.accountHolder || summary.accountHolder === 'primary') &&
+   (!state || (stateRow && (summary.stateWages === undefined || moneyMatches(summary.stateWages, stateRow.wages)) &&
+     (summary.stateWithheld === undefined || moneyMatches(summary.stateWithheld, stateRow.withheld))));
+ })) throw new Error(reciprocalDocumentHold);
+ return document.id;
+}
+
+export function confirmGuidedOhio2026ReciprocalWages(input: TaxYearInput, data: StateReturnData, draft: OhioReciprocalWagesDraft,
+ documents: readonly WorkspaceDocumentRecord[]) {
+ const completed2026DocumentId = uploadedReciprocalW2(input, documents);
+ const { candidate, parents } = captureParents(input, draft, data.ohioResidency, data.ohioPayments);
+ const { confirmation } = calculateCompletedReciprocal(input, data, candidate, parents);
+ return { ...candidate, completed2026Confirmation: confirmation, completed2026DocumentId };
+}
+
+function replayGuidedOhio2026ReciprocalEstimate(input: TaxYearInput, data: StateReturnData) {
+ const { draft, parents } = replayParents(input, data.ohioReciprocalWages, data.ohioResidency, data.ohioPayments);
+ const { result, confirmation } = calculateCompletedReciprocal(input, data, draft, parents);
+ if (draft.completed2026Confirmation !== confirmation || draft.completed2026DocumentId === undefined) {
+  throw new Error('The saved reciprocal wage or Ohio account records changed. Confirm the current originals again.');
+ }
+ return result;
+}
+
+export function validateGuidedOhio2026ReciprocalSourceFacts(input: TaxYearInput, data: StateReturnData) {
+ replayGuidedOhio2026ReciprocalEstimate(input, data);
+}
+
+export function reviewGuidedOhio2026ReciprocalEstimate(input: TaxYearInput, data: StateReturnData,
+ documents: readonly WorkspaceDocumentRecord[]) {
+ if (data.ohioReciprocalWages?.completed2026DocumentId !== uploadedReciprocalW2(input, documents)) {
+  throw new Error('The uploaded W-2 changed. Confirm the current Ohio reciprocal wage originals again.');
+ }
+ return replayGuidedOhio2026ReciprocalEstimate(input, data);
 }

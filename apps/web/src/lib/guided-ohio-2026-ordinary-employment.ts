@@ -139,7 +139,7 @@ function neutralChildCredit(value: TaxYearInput['childTaxCredit']): boolean {
     (['puertoRicoExcludedIncome', 'form4563ExcludedIncome', 'possessionIncomeExclusion'].includes(key) && typeof amount === 'string' && /^0+(?:\.0+)?$/.test(amount)));
 }
 
-function engineOriginals(input: TaxYearInput): TaxYearInput {
+export function ohio2026EmployeeEngineOriginals(input: TaxYearInput): TaxYearInput {
   // The normal guide includes empty document collections and neutral federal-only fields.
   // Hold any substantive facts by passing them through the ordinary engine's existing admission.
   const { scheduleBPartThree: _scheduleB, ...originals } = input;
@@ -216,7 +216,7 @@ function prepare(input: TaxYearInput | null, data: StateReturnData, draft: Ohio2
   if (draft.noOhioAdjustmentsConfirmed !== true || data.ohioResidency?.owners.some(owner => owner.stateAdditions.length || owner.stateDeductions.length)) {
     throw new Error('Complete the actual Ohio addition and deduction inventory for this ordinary wage-only method.');
   }
-  const originalFederalSources = engineOriginals(input);
+  const originalFederalSources = ohio2026EmployeeEngineOriginals(input);
   const { confirmation: _confirmation, moverEstimate: _planning, noOhioAdjustmentsConfirmed: _adjustments, paWithholdingRefund, federalDependentReview, ...inventory } = draft;
   // With federal dependents the household method replaces the no-EITC-child answer with the federal dependent review.
   const dependentCount = input.taxpayer.dependents?.length ?? 0;

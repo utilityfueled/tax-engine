@@ -4,6 +4,7 @@ import {TaxYearInputSchema} from '@/models/inputs';
 import type {OhioResidencyFacts} from '@/models/ohio-residency';
 import type {OhioPaymentFacts} from '@/models/ohio-payments';
 import type {OhioReciprocalWageSources} from '@/models/ohio-reciprocal-wage-sources';
+import type {OhioReciprocalWagesDraft} from '@/lib/guided-oh-reciprocal-wages';
 import {buildTaxInputFromGuidedData,buildGuidedW2SourceContext} from '@/lib/guided-interview-bridge';
 import {confirmGuidedW2StateLocalSources} from '@/lib/guided-w2-state-local-facts';
 import {buildGuidedOhioResidencyFacts,snapshotGuidedOhioOriginals,type OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
@@ -42,15 +43,15 @@ export function guidedReciprocalWageFixture(wages='60000.25',withholding='2000.6
 
 /** Independently specified visible native label/value contract, not product field tables. */
 export const reciprocalConfirmLabel='Confirm actual Ohio reciprocal wage originals after the last edit';
-export function reciprocalNativeFields(f:ReturnType<typeof guidedReciprocalWageFixture>):Array<[string,string]>{
- const d=f.draft,rows:Array<[string,string]>=[['Ohio reciprocal source year','2025'],['Ohio reciprocal source reference',d.sourceReference],['Ohio reciprocal actual owner','primary'],['Ohio reciprocal original first name',d.originalTaxpayer.firstName],['Ohio reciprocal original last name',d.originalTaxpayer.lastName],['Ohio reciprocal original SSN',d.originalTaxpayer.ssn],['Ohio reciprocal selected W2 original','0'],['Ohio reciprocal current W2 originals checked','true'],['All actual reciprocal income originals included','true'],['No other actual income or adjustments','true'],['No special compensation or services','true']];
+export function reciprocalNativeFields(f:{draft:OhioReciprocalWagesDraft}):Array<[string,string]>{
+ const d=f.draft,rows:Array<[string,string]>=[['Ohio reciprocal source year',String(d.sourceTaxYear)],['Ohio reciprocal source reference',d.sourceReference],['Ohio reciprocal actual owner','primary'],['Ohio reciprocal original first name',d.originalTaxpayer.firstName],['Ohio reciprocal original last name',d.originalTaxpayer.lastName],['Ohio reciprocal original SSN',d.originalTaxpayer.ssn],['Ohio reciprocal selected W2 original','0'],['Ohio reciprocal current W2 originals checked','true'],['All actual reciprocal income originals included','true'],['No other actual income or adjustments','true'],['No special compensation or services','true']];
  const add=(prefix:string,record:Record<string,unknown>,fields:ReadonlyArray<readonly[string,string]>)=>{for(const[key,label]of fields)rows.push([prefix+' '+label,String(record[key])]);};
  add('Reciprocal domicile',d.domicileOriginal,[['sourceId','original ID'],['sourceTaxYear','actual year'],['accountHolder','actual owner'],['name','original name'],['ssn','original SSN'],['from','period begins'],['to','period ends'],['documentDate','document date'],['domicileState','actual state'],['completeYearDomicileConfirmed','complete year reviewed']]);
  add('Reciprocal employer',d.employerEntityOriginal,[['sourceId','original ID'],['sourceTaxYear','actual year'],['employerTin','original TIN'],['employerName','original name'],['entityType','actual entity type'],['from','period begins'],['to','period ends'],['documentDate','document date'],['notPassThroughOrPEOConfirmed','actual corporate employee classification reviewed']]);
  add('Reciprocal services',d.serviceOriginal,[['sourceId','original ID'],['sourceTaxYear','actual year'],['accountHolder','actual owner'],['employerTin','original employer TIN'],['from','period begins'],['to','period ends'],['documentDate','document date'],['allCompensationOrdinaryOhioEmployeeServicesConfirmed','all ordinary Ohio employee services reviewed'],['totalCompensation','actual total compensation']]);
  return rows;
 }
-export function reciprocalPayrollNativeFields(f:ReturnType<typeof guidedReciprocalWageFixture>,index:number):Array<[string,string]>{
+export function reciprocalPayrollNativeFields(f:{draft:OhioReciprocalWagesDraft},index:number):Array<[string,string]>{
  const row=reciprocalRequired(f.draft.payrollRows[index]),prefix=`Reciprocal payroll ${index+1} `;
  return([['sourceId','original ID'],['sourceReference','original reference'],['accountHolder','actual owner'],['sourceTaxYear','actual year'],['employerTin','original employer TIN'],['servicePeriodFrom','service period begins'],['servicePeriodTo','service period ends'],['paymentDate','actual paid date'],['serviceState','actual service state'],['wages','actual wages'],['ohioWithheld','actual Ohio withheld']]as const).map(([key,label])=>[prefix+label,String(row[key])]);
 }
