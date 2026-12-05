@@ -19,6 +19,8 @@ const wage=z.object({originalIndex:z.number().int().nullable(),sourceTaxYear:yea
  federalBox1Taxability:z.object({status:z.enum(['all-taxable','has-exclusions']),originalSha256:z.string().regex(/^[a-f0-9]{64}$/u)}).strict().optional(),
 }).strict();
 export const PAMarriedOrdinarySourcesSchema=z.object({sourceTaxYear:year,sourceReference:z.string(),sourceFactsConfirmed:answer,originalFederalSources:original,filingMode:z.enum(['','J','M']),owners:z.array(person),wages:z.array(wage),
+ ownerWithNoWages:owner.optional(),
+ neitherSpouseInstitutionalHalfYearConfirmed:answer.optional(),
  residencySources:PAMarriedResidencySourcesSchema.optional(),
  paymentSources:PAMarriedPaymentSourcesSchema.optional(),
  priorYearHistory:PAMarriedPriorHistorySchema.optional(),

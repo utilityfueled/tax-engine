@@ -51,7 +51,7 @@ lines:
     description: "Review a completed-year Pennsylvania joint wage draft from the saved guided return"
     formula: |
       For a Pennsylvania joint return with two full-year resident spouses and
-      one current 2026 W-2 for each, confirm the actual household, dated payroll,
+      one current 2026 W-2 for each or the one-earner proof below, confirm the actual household, dated payroll,
       and tax-account sources through the existing 2026 state-only composer.
       Project the computed joint Pennsylvania amounts before reconciling any
       refund, next-year credit, donation, or expected balance payment election.
@@ -79,11 +79,42 @@ lines:
       - "tests/apps/web/pa-2026-married-wage-guided-review.test.tsx::shows a Pennsylvania joint wage balance before the couple chooses an expected payment"
       - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate precedes the %s election"
       - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate still requires confirmed current wage and tax-account originals"
+  - line: "guided-joint-one-earner-wage-draft"
+    description: "One current W-2 and explicit confirmation of which spouse had no wages"
+    formula: |
+      Accept one current W-2 with a known earner only when the joint packet
+      identifies the other spouse as having no wages or payroll for the entire
+      tax year. Absence of a statement never establishes zero. All other income,
+      payment and Schedule SP source checks still cover both owners. A claim of
+      no wages conflicts with any current W-2 for that owner. With two W-2s, retain
+      one current original per spouse and require the no-wages selection be cleared.
+      Confirmation binds the selection and payroll to the current originals.
+      Before showing a positive Schedule SP credit, require confirmation that
+      neither spouse was a ward of a federal, state or local prison, a patient
+      in a federal or state hospital, or a student in a federal, state or local
+      residential school for half the tax year or more. A missing or negative
+      confirmation holds the estimate when that credit would affect the balance;
+      the ordinary estimate does not resolve the institutionalized-spouse case.
+      For a confirmed childless household, $14,124.60 compensation rounds to
+      $14,125; $434 gross tax at 3.07 percent is reduced by $217 at the 50-percent
+      married Schedule SP step. $433.63 withheld rounds to $434, leaving $217
+      overpaid before the pending WPTC. Show the Tax Forgiveness amount when positive.
+      Preserve the regular WPTC proof for each wage statement, the elections and
+      the completed-draft requirements. This is a state-only guided estimate.
+    sources:
+      - "TRC 1971 section 304(d)(1)-(2), compiled PDF pages 127-128"
+      - "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness#eligibility-income-tables"
+      - "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"
+    testRef: "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate supports confirmed one-earner Tax Forgiveness for the %s earner"
+    testRefs:
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate rejects missing or contradictory no-wages owner proof"
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 positive joint Tax Forgiveness requires complete claimant eligibility"
+      - "tests/apps/web/pa-2026-married-wage-guided-review.test.tsx::requires and reopens an explicit zero-wage spouse in the joint Pennsylvania estimate"
   - line: "guided-joint-wage-eic-phaseout"
     description: "Rule out the Working Pennsylvanians Tax Credit in the validated wage-only estimate"
     formula: |
-      Reconcile both current federal Box 1 amounts to the confirmed complete ordinary
-      cash wages. Each owner must also explicitly confirm that the entire amount
+      Reconcile each current federal Box 1 amount to the confirmed complete ordinary
+      cash wages. Each earner must also explicitly confirm that the entire amount
       in Box 1 is federally taxable, with no exclusions such as qualified Medicaid
       waiver payments. Bind each answer to the exact current W-2 snapshot. Missing,
       negative or stale answers keep the credit pending, including in existing drafts.

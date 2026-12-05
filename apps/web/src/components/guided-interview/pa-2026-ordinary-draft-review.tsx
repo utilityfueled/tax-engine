@@ -64,6 +64,9 @@ function marriedWageDraftAmounts(input: TaxYearInput | null, data: StateReturnDa
       <dl>
         <dt>Source observation date</dt><dd><time dateTime={observedOn}>{observedOn}</time></dd>
         <dt>Pennsylvania taxable income</dt><dd>{formatGuidedCurrency(pa40.totalPATaxableIncome)}</dd>
+        {pa40.taxForgivenessCredit.gt(0) && <>
+          <dt>Pennsylvania Tax Forgiveness</dt><dd>{formatGuidedCurrency(pa40.taxForgivenessCredit)}</dd>
+        </>}
         <dt>Pennsylvania income tax</dt><dd>{formatGuidedCurrency(pa40.netTaxLiability)}</dd>
         <dt>Pennsylvania withholding</dt><dd>{formatGuidedCurrency(pa40.stateWithholding)}</dd>
         <dt>{creditPending ? "Overpayment before the Working Pennsylvanians Tax Credit" : "Calculated overpayment"}</dt><dd>{formatGuidedCurrency(pa40.netOverpayment)}</dd>

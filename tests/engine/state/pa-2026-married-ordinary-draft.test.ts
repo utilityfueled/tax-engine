@@ -116,6 +116,42 @@ it.each([
   expect(result).not.toHaveProperty('federal');
 });
 
+it.each(['primary', 'spouse'] as const)('PA2026 joint wage estimate supports confirmed one-earner Tax Forgiveness for the %s earner', earner => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['14124.60'], withholding: ['433.63'], children: 0 });
+  const withoutWages = earner === 'primary' ? 'spouse' : 'primary';
+  const person = f.sources.owners.find(owner => owner.accountHolder === earner);
+  if (!person) throw new Error('Fictional owner missing');
+  f.input.w2s[0].accountHolder = earner;
+  f.sources.wages[0].accountHolder = earner;
+  f.sources.wages[0].originalRecipientSsn = person.originalTaxpayer.ssn;
+  rebindPA2026MarriedDraft(f);
+  confirmTaxability(f);
+  const sources = { ...f.sources, ownerWithNoWages: withoutWages, neitherSpouseInstitutionalHalfYearConfirmed: true, dispositions: [] };
+  const result = calculatePA2026MarriedWageEstimate(f.input, sources);
+  const p = result.pa40;
+  expect([p.totalPATaxableIncome, p.netTaxLiability, p.stateWithholding, p.netOverpayment, p.totalAmountDue].map(v => v.toFixed()))
+    .toEqual(['14125', '217', '434', '217', '0']);
+  expect(p).toHaveProperty('taxForgivenessCredit', p.netTaxLiability);
+  expect(result.workingCredit.status).toBe('held');
+  expect(result.readiness).toMatchObject({ filingEligible: false, fullFederalCalculated: false });
+  expect(sources.dispositions).toEqual([]);
+});
+
+it('PA2026 joint wage estimate rejects missing or contradictory no-wages owner proof', () => {
+  const one = pa2026MarriedOrdinaryDraftFixture({ wages: ['14124.60'], withholding: ['433.63'], children: 0 });
+  expect(() => calculatePA2026MarriedWageEstimate(one.input, one.sources)).toThrow(/confirm which spouse had no wages/i);
+  expect(() => calculatePA2026MarriedWageEstimate(one.input, { ...one.sources, ownerWithNoWages: 'primary' })).toThrow(/confirm which spouse had no wages/i);
+  const two = pa2026MarriedOrdinaryDraftFixture({ wages: ['50000', '50000'], withholding: ['1600', '1600'], children: 0 });
+  expect(() => calculatePA2026MarriedWageEstimate(two.input, { ...two.sources, ownerWithNoWages: 'spouse' })).toThrow(/no-wages selection conflicts/i);
+});
+
+it('PA2026 positive joint Tax Forgiveness requires complete claimant eligibility', () => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['14124.60'], withholding: ['433.63'], children: 0 });
+  const sources = { ...f.sources, ownerWithNoWages: 'spouse', dispositions: [] };
+  expect(() => calculatePA2026MarriedWageEstimate(f.input, sources)).toThrow(/confirm both spouses meet the tax forgiveness residence condition/i);
+  expect(() => calculatePA2026MarriedWageEstimate(f.input, { ...sources, neitherSpouseInstitutionalHalfYearConfirmed: false })).toThrow(/outside the tax forgiveness residence condition/i);
+});
+
 it('PA2026 joint wage estimate keeps WPTC pending without both current Box 1 taxability answers', () => {
   const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['35000', '35244'], withholding: ['1100', '1100'] });
   f.sources.dispositions = [];

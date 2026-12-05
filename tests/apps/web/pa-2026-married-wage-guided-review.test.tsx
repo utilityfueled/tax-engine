@@ -17,6 +17,8 @@ const region = '[aria-label="2026 Pennsylvania joint wage draft review"]';
 const householdStatus = '[aria-label="Married Pennsylvania household sources"] [role="status"]';
 const reviewedOn = new Date(2027, 2, 2, 12);
 const box1Taxability = (index: number) => `Wage ${index} all federal Box 1 wages are taxable`;
+const noWages = "Spouse with no wages or payroll in 2026";
+const taxForgivenessResidence = "Neither spouse spent half the year or more in a government prison, federal or state hospital, or government residential school";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -146,6 +148,42 @@ it("shows a Pennsylvania joint wage balance before the couple chooses an expecte
     expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.dispositions).toEqual([]);
   } finally { await dom.dispose(); }
 });
+
+it("requires and reopens an explicit zero-wage spouse in the joint Pennsylvania estimate", async () => {
+  const { reopen, saved } = savedInterview(["433.63"], ["14124.60"]);
+  const entered = await reopen();
+  try {
+    await entered.click(confirm);
+    expect(entered.container.querySelector(householdStatus)?.textContent).toMatch(/confirm which spouse had no wages/i);
+    await entered.change(noWages, "primary");
+    await entered.click(confirm);
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBeNull();
+    await entered.change(noWages, "spouse");
+    await entered.click(confirm);
+    expect(entered.container.querySelector(householdStatus)?.textContent).toMatch(/tax forgiveness residence condition/i);
+    await entered.change(taxForgivenessResidence, "true");
+    await entered.click(confirm);
+    expect(entered.container.querySelector(householdStatus)?.textContent).toContain("confirmed for the experimental 2026 Pennsylvania draft");
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources).toMatchObject({
+      ownerWithNoWages: "spouse", neitherSpouseInstitutionalHalfYearConfirmed: true, sourceFactsConfirmed: true, dispositions: [],
+    });
+  } finally { await entered.dispose(); }
+
+  const reopened = await reopen();
+  try {
+    await reopened.click(review);
+    const output = required(reopened.container.querySelector(region));
+    expect(output.textContent).toContain("Pennsylvania taxable income$14,125");
+    expect(output.textContent).toContain("Pennsylvania Tax Forgiveness$217");
+    expect(output.textContent).toContain("Pennsylvania income tax$217");
+    expect(output.textContent).toContain("Pennsylvania withholding$434");
+    expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit$217");
+    expect(computeGuidedPreviewOutcome(saved()).metrics).toBeNull();
+    await reopened.change(noWages, "");
+    expect(output.querySelector("dl")).toBeNull();
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBeNull();
+  } finally { await reopened.dispose(); }
+}, 30_000);
 
 it("keeps the Pennsylvania joint wage credit pending below the exact federal phaseout", async () => {
   const { reopen } = savedInterview(["1100", "1100"], ["35000", "35243.99"]);

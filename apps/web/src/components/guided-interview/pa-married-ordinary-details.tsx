@@ -27,6 +27,7 @@ export function PAMarriedOrdinaryDetails({originalInput,data,onChange}:{original
  const[status,setStatus]=useState('');
  if(!data)return <section><h3>Married Pennsylvania household</h3><p>Choose joint or separate Pennsylvania returns using both actual owners’ records.</p><button type="button" onClick={()=>onChange(emptyGuidedPAMarriedOrdinarySources())}>Add married Pennsylvania household sources</button></section>;
  const d=data,prior=d.priorYearHistory;
+ const wageEstimate = supportsGuidedPA2026MarriedWageDraft(originalInput, d);
  function set(path:Path,value:unknown){let next=PAMarriedOrdinarySourcesSchema.parse(at(d,path,value));if(path[0]==='care'&&path[1]!=='careSources'&&next.care?.careSources)next={...next,care:{...next.care,careSources:{...next.care.careSources,sourceFactsConfirmed:null}}};onChange(updateGuidedPAMarriedOrdinarySources(next,{}));setStatus('');}
  function field(label:string,path:Path,value:unknown,options?:string[][],numeric=false){return <label className="guided-field" key={label}><span className="guided-field-label">{label}</span>{options?<select className="guided-input" value={value===null?'':String(value)} onChange={e=>set(path,options===answer?(e.target.value===''?null:e.target.value==='true'):e.target.value)}>{options.map(([v,text])=><option key={v} value={v}>{text}</option>)}</select>:<input className="guided-input" value={value===null?'':String(value??'')} inputMode={numeric?'numeric':undefined} onChange={e=>{const v=e.target.value;if(numeric){if(v===''||/^\d+$/u.test(v))set(path,v===''?null:Number(v));}else set(path,v);}}/>}</label>;}
  const text=(label:string,path:Path,value:unknown)=>field(label,path,value);
@@ -47,10 +48,16 @@ export function PAMarriedOrdinaryDetails({originalInput,data,onChange}:{original
    }
  }
  return <section aria-label="Married Pennsylvania household sources"><h3>Married Pennsylvania household</h3><p>PA joint and separate choices use the same federal household. Separate returns keep each person’s tax and refund on their own account. The first review supports living spouses who lived together all year in Pennsylvania with ordinary wage income. Other source records remain available for review and require their own supported method.</p>
- {supportsGuidedPA2026MarriedWageDraft(originalInput, d) && <p>You can review the estimated overpayment or balance before entering refund or payment choices.</p>}
+ {wageEstimate && <p>You can review the estimated overpayment or balance before entering refund or payment choices.</p>}
  {text('Married PA original source reference',['sourceReference'],d.sourceReference)}
  {field('Married PA source tax year',['sourceTaxYear'],d.sourceTaxYear,undefined,true)}
  {field('Actual married Pennsylvania filing choice',['filingMode'],d.filingMode,choices(['J','M']))}
+ {wageEstimate && (originalInput?.w2s.length === 1 || d.ownerWithNoWages) &&
+   field('Spouse with no wages or payroll in 2026',['ownerWithNoWages'],d.ownerWithNoWages ?? '',[
+     ['','No selection'], ['primary','First spouse listed on the return'], ['spouse','Second spouse listed on the return'],
+   ])}
+ {wageEstimate && bool('Neither spouse spent half the year or more in a government prison, federal or state hospital, or government residential school',
+   ['neitherSpouseInstitutionalHalfYearConfirmed'],d.neitherSpouseInstitutionalHalfYearConfirmed ?? null)}
  {(['primary','spouse']as const).map(tag=>{const person=tag==='primary'?originalInput?.taxpayer.primary:originalInput?.taxpayer.spouse,index=d.owners.findIndex(r=>r.accountHolder===tag),row=d.owners[index],prefix=tag==='primary'?'Primary':'Spouse';return <section key={tag}><h4>{prefix}: {person?.firstName} {person?.lastName}</h4>{!row?<button type="button" onClick={()=>set(['owners'],[...d.owners,blankOwner(tag)])}>Add {tag} actual household sources</button>:<>
  {text(prefix+' household original source reference',['owners',index,'sourceReference'],row.sourceReference)}
  {(['taxYearFrom','taxYearThrough','cohabitationFrom','cohabitationThrough']as const).map((key,i)=>text(prefix+' actual '+['tax year from','tax year through','cohabitation from','cohabitation through'][i],['owners',index,key],row[key]))}
@@ -67,7 +74,7 @@ export function PAMarriedOrdinaryDetails({originalInput,data,onChange}:{original
  <h4>Original current W2 and actual payroll</h4><p>Choose each original index and actual recipient. Confirmation captures the current original; it does not fill compensation or service dates.</p>
  {d.wages.map((row,index)=>{const p:Path=['wages',index],prefix=`Wage ${index+1}`;
  const wage = row.originalIndex === null ? undefined : originalInput?.w2s[row.originalIndex];
- const originalSha256 = supportsGuidedPA2026MarriedWageDraft(originalInput, d) && wage && wage.accountHolder === row.accountHolder
+ const originalSha256 = wageEstimate && wage && wage.accountHolder === row.accountHolder
    ? fingerprintPAMarriedWageOriginal(wage) : undefined;
  const taxability = row.federalBox1Taxability?.originalSha256 === originalSha256 ? row.federalBox1Taxability?.status : undefined;
  return <fieldset key={index}><legend>{prefix}</legend>{field(prefix+' actual original index',[...p,'originalIndex'],row.originalIndex,undefined,true)}{field(prefix+' actual source tax year',[...p,'sourceTaxYear'],row.sourceTaxYear,undefined,true)}{field(prefix+' actual owner',[...p,'accountHolder'],row.accountHolder,[['','Unknown'],['primary','Taxpayer'],['spouse','Spouse']])}{text(prefix+' original source reference',[...p,'sourceReference'],row.sourceReference)}

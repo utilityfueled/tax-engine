@@ -35,6 +35,10 @@ export function snapshotPAMarriedOrdinaryOriginals(input:TaxYearInput):Record<st
 export function fingerprintPAMarriedWageOriginal(wage: W2): string {
  return bytesToHex(sha256(new TextEncoder().encode(stable(wage))));
 }
+export function hasPAMarriedWageEstimateOwners(wages: readonly W2[]): boolean {
+ const owners = new Set(wages.map(wage => wage.accountHolder));
+ return wages.length >= 1 && wages.length <= 2 && owners.size === wages.length && !owners.has(undefined);
+}
 export interface PAMarriedOrdinaryReturnProjection{
  accountHolder:ReturnOwner;filingChoice:'J'|'M';schoolDistrictCode:string;schoolDistrictName:string;
  residency?:{status:'resident'|'nonresident'|'part_year';residentPeriods:Array<{from:string;through:string}>};
@@ -92,7 +96,7 @@ export interface PA2026MarriedWageEstimateResult extends Pick<PA2026MarriedOrdin
   reason: 'joint-wages-at-or-above-federal-eic-phaseout';
   credit: Decimal;
  };
- pa40: Pick<PA40Result, 'totalPATaxableIncome' | 'netTaxLiability' | 'stateWithholding' | 'netOverpayment' | 'totalAmountDue'>;
+ pa40: Pick<PA40Result, 'totalPATaxableIncome' | 'taxForgivenessCredit' | 'netTaxLiability' | 'stateWithholding' | 'netOverpayment' | 'totalAmountDue'>;
 }
 
 function pa2026MarriedReviewReadiness(workingCreditHeld: boolean): PA2026MarriedOrdinaryDraftResult['readiness'] {
@@ -208,9 +212,13 @@ function composePAMarriedOrdinary(
  const aggregates=new Map<Owner,{raw:Decimal;worldwide:Decimal;wh:Decimal;paServices:Decimal;sp:Decimal}>([['primary',{raw:zero(),worldwide:zero(),wh:zero(),paServices:zero(),sp:zero()}],['spouse',{raw:zero(),worldwide:zero(),wh:zero(),paServices:zero(),sp:zero()}]]);
  const aggregate=(tag:Owner)=>{const a=aggregates.get(tag);if(!a)return fail('actual owner aggregate missing');return a;};
  if(!Array.isArray(input.w2s)||!input.w2s.length||sources.wages.length!==input.w2s.length)return fail('complete W2 source coverage, including known zero, is required');
- if (composition === 'estimate' && (input.w2s.length !== 2 ||
-  !(['primary', 'spouse'] as const).every(owner => input.w2s.some(w2 => w2.accountHolder === owner)))) {
-  return fail('the 2026 joint wage estimate requires one current W-2 for each spouse');
+ if (composition === 'estimate') {
+  if (!hasPAMarriedWageEstimateOwners(input.w2s)) return fail('the 2026 joint wage estimate requires one current W-2 per earner');
+  const noWages = sources.ownerWithNoWages;
+  if (input.w2s.length === 1 && (!noWages || input.w2s[0].accountHolder === noWages)) {
+   return fail('confirm which spouse had no wages or payroll in 2026');
+  }
+  if (input.w2s.length === 2 && noWages) return fail('the no-wages selection conflicts with the current W-2s; clear it and confirm both statements');
  }
  const indices=new Set<number>(),identities=new Set<string>(),references=new Set<string>(),reportedW2LocalRows:PAMarriedReportedLocalW2Row[]=[];
  for(const row of sources.wages){
@@ -283,6 +291,11 @@ function composePAMarriedOrdinary(
   const base:PA40Input={taxYear:y,compensation,unreimbursedExpenses:zero(),interest:zero(),dividends:zero(),netBusinessIncome:zero(),netGainOrLoss:zero(),netRentalIncome:zero(),estateTrustIncome:zero(),gamblingIncome:zero(),otherDeductions:zero(),taxForgivenessEligibilityIncome:jointSp,useTax:zero(),stateWithholding:withheld,creditFromPriorYear:payments?.creditFromPriorYear??zero(),estimatedPayments:payments?.estimatedPayments??zero(),extensionPayment:payments?.extensionPayment??zero(),nonresidentTaxWithheld:zero(),refundableCredits:zero(),taxForgivenessCredit:zero(),residentCredit:zero(),otherCredits:zero(),underpaymentPenalty:zero(),lateFilingOrPaymentPenalty:zero(),latePaymentInterest:zero()};
   const before=calculatePA40(base),ownExtra=tag==='joint'?jointSp.minus(compensation):roundDollar(ownerTotals(tag).sp);
   const sp=calculateScheduleSP({taxYear:y,filingCategory:'married',dependents:dependentCount,paTaxableIncome:before.totalPATaxableIncome,nontaxableIncome:ownExtra,additionalEligibilityIncome:tag==='joint'?zero():jointSp.minus(before.totalPATaxableIncome).minus(ownExtra),taxLiability:before.taxLiability,taxPaidToOtherStates:zero()});
+  if (composition === 'estimate' && sp.taxForgivenessCredit.gt(0) && sources.neitherSpouseInstitutionalHalfYearConfirmed !== true) {
+   return fail(sources.neitherSpouseInstitutionalHalfYearConfirmed === false
+    ? 'this estimate does not cover a household outside the Tax Forgiveness residence condition'
+    : 'confirm both spouses meet the Tax Forgiveness residence condition');
+  }
   const rev=calculateREV1630({taxYear:y,taxLiability:before.taxLiability,withholdingAndCredits:new Money(before.stateWithholding).plus(sp.taxForgivenessCredit).plus(scheduleDC?.credit??zero()),quarterlyEstimatedPayments:payments?.quarterlyEstimatedPayments??[zero(),zero(),zero(),zero()],...(tag==='joint'?{}:priorHistory?.get(tag))});
   // The prior100percentSP exemption is independent of filing history.
   // Without actual prior history, no_return cannot establish prior eligibility.
@@ -304,7 +317,8 @@ function composePAMarriedOrdinary(
     : { ...pa2026HeldWorkingCredit };
    return { kind: 'pa-2026-married-wage-estimate', taxYear: 2026, workingCredit,
     readiness: pa2026MarriedReviewReadiness(workingCredit.status === 'held'), pa40: {
-    totalPATaxableIncome: publicOrdinaryMoney(pa40.totalPATaxableIncome), netTaxLiability: publicOrdinaryMoney(pa40.netTaxLiability),
+    totalPATaxableIncome: publicOrdinaryMoney(pa40.totalPATaxableIncome), taxForgivenessCredit: publicOrdinaryMoney(pa40.taxForgivenessCredit),
+    netTaxLiability: publicOrdinaryMoney(pa40.netTaxLiability),
     stateWithholding: publicOrdinaryMoney(pa40.stateWithholding), netOverpayment: publicOrdinaryMoney(pa40.netOverpayment),
     totalAmountDue: publicOrdinaryMoney(pa40.totalAmountDue),
    } };
