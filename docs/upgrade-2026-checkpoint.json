@@ -68,6 +68,7 @@
       "exactArm64ApplicationRollback": "activeContinuation.dec05ExactArm64ApplicationRollback",
       "currentArm64ArtifactAndScan": "activeContinuation.dec05CurrentArm64ArtifactAndScan",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
+      "aiAdmissionRecovery": "activeContinuation.dec05AiAdmissionRecovery",
       "next": [
         "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. The c23314d07 managed suite and ARM64 image import and scan passed. Its supplemental native browser run exposed a file timestamp defect. Fix da96aa34c passed the five unchanged browser regressions with the same public fixture timestamps. Finish the repaired source's native browser and AMD64 image verification and obtain reviewed advisory dispositions.",
         "The exact protected Preview passed ordinary sign-in, draft privacy checks, reopen and sign-out on one synthetic account. Qualify two-account hosted isolation and scheduled Stripe Sandbox retry after an app-origin 503. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
@@ -617,6 +618,81 @@
     ]
   },
   "activeContinuation": {
+    "dec05AiAdmissionRecovery": {
+      "applicationSource": "3c24516524dcda81d68f0b946b80e072fafca466",
+      "priorTaxJourneySource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+      "scope": "The hosted accounting hook reserves credits and records attempt admission in one owner-locked transaction. A server-generated UUID identifies the live invocation. Historical attempt rows retain their prior state and charges.",
+      "result": "A lost database reply can be replayed once using the same invocation ID. The original invocation may dispatch after verified admission. Same-key competitors receive replay and cannot release another hold. If both admission replies fail, matching undispatched work is released. A never-dispatched escalation preserves the first attempt's exact cost and retail charge. An unconfirmed cleanup retains the hold.",
+      "postgresql": {
+        "version": "16.16",
+        "suitesPassed": 8,
+        "testsPassed": 176,
+        "provider": "Synthetic response only",
+        "stopped": true,
+        "receipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/postgres-16.16.log",
+        "receiptSha256": "575788d6f1ddc15ee1664d4402c6135a1b1e1d4c446957e0ca75024f596b25c3"
+      },
+      "preFix": {
+        "failed": 4,
+        "receipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/red.log",
+        "receiptSha256": "0ddbf2428ba2d8a867dc7351cfb95706ab420d30fedd65f6ff96c7a29c2ea621"
+      },
+      "undispatchedCancellation": {
+        "applicationSource": "7df1bb38dcbe3e8a224a6ff14452a13c716f928d",
+        "result": "One retry after a recognized transient transaction failure uses the same request and attempt when the provider was never contacted. It preserves prior costs.",
+        "beforeFixRegressionsFailed": 2,
+        "adapterAndAccountingTestsPassed": 71,
+        "postgresql": {
+          "version": "16.16",
+          "suitesPassed": 8,
+          "testsPassed": 179,
+          "provider": "Mocked response only",
+          "stopped": true,
+          "receipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/cancellation-postgres-16.16.log",
+          "receiptSha256": "a8fa5bc7f2cf73e04e8c252a2852e9946ac7f9aadf21cd7dc7758e82ee4eacea"
+        },
+        "specReferences": 11548,
+        "checks": ["Spec inventory", "Web typecheck", "Scoped lint", "13 previous-schema rehearsal tests on the clean commit"],
+        "applicationBuilds": {
+          "result": "Engine, self-host web and hosted-mode web builds passed on the exact commit. Both finished compiler caches were removed after active-reader checks. No Preview or production deployment was made for these builds.",
+          "hostedReceipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/hosted-build.log",
+          "hostedReceiptSha256": "c0acdf419f6bd4b5a0f4913ca44ab8519a54b475c15f0e56b08e9a274612a95a"
+        },
+        "legacyLedgerMigration": {
+          "priorSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+          "postgresql": "16.16",
+          "result": "Both runs of the new schema preserved the complete fictional legacy billing row, including its exact provider cost and charged cent. The new invocation column is nullable UUID and is null for the old row. The disposable database stopped.",
+          "receipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/schema-migration.log",
+          "receiptSha256": "d18b89c81bb05dcdff3ad397680a3c3691b6be8094f89bf25a0a3f583705a118"
+        },
+        "productionDependencyAudit": {
+          "dependencies": 457,
+          "advisories": 0,
+          "receipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/production-audit.json",
+          "receiptSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111"
+        },
+        "exactSelfHostJourney": {
+          "result": "Ordinary W-2, domestic 1099-INT and 1099-DIV. Reopened and restored a $353 estimated balance due and all three original files in a clean mobile browser. Filing stayed closed and both fictional drafts were removed.",
+          "receipt": ".local/upgrade-evidence/dec05-ai-cancellation-stock-e2e.oFhzkgoC/standalone.Ce4HvQmb/receipt.json",
+          "receiptSha256": "6efce0d7ff179de38a6dc470e11fed211faba90c19027f583b6ad56764cd846b"
+        },
+        "productionReadback": {
+          "result": "Vercel canceled the production build records associated with both pushes.",
+          "receipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/vercel-production-readback.json"
+        },
+        "publicProviderReadback": {
+          "asOf": "2026-12-05",
+          "result": "OpenAI still lists the December 11 GPT-5 Mini shutdown and recommends GPT-6.1 Terra, already provisional in the evaluator. Google still lists Gemini 3 Flash Preview without an announced shutdown. Public documentation confers no additional evidence of project access or model qualification.",
+          "sources": [
+            "https://developers.openai.com/api/docs/deprecations",
+            "https://aistudio.google.com/docs/deprecations"
+          ]
+        },
+        "review": "Independent engineering review confirmed that the owner-locked ledger recognizes a committed cancellation before changing any balance again."
+      },
+      "review": "Independent engineering review verified locking, nullable migration and invocation matching. This local evaluation does not qualify live providers or hosted deployment.",
+      "remaining": "Verify the new source through the remaining release checks. An actual hosted outage and independent qualification remain open."
+    },
     "dec05CombinedInvestmentOrdinaryRecovery": {
       "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
       "scope": "Blank 2026 single-filer workspace with one W-2, one domestic 1099-INT and one domestic 1099-DIV. The Guided and Advanced histories used ordinary controls and actual synthetic PDFs. Both foreign-account and trust answers were entered.",

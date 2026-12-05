@@ -11,6 +11,33 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 AI credit admission after a lost database reply
+
+Hosted AI now reserves credit and registers the attempt in the same
+PostgreSQL transaction. Four tests failed on the previous split path.
+The corrected implementation passed 176 tests across eight suites on
+PostgreSQL 16.16. A recoverable interruption allows one dispatch and one exact
+settlement. When two database replies are lost, the matching undispatched
+attempt releases its hold without a provider charge. The second-attempt case
+retains the first attempt's $0.000582 provider cost and one-cent retail charge.
+The tests use a mocked provider, and the disposable database stopped.
+
+The admission change is in `3c2451652`. Follow-up `7df1bb38d` retries a
+cancellation once after a transient database error when the adapter knows the
+provider was never contacted. It reuses the same request and attempt. Two
+regressions failed before the change. All 71 adapter and accounting tests
+passed afterward. The combined source passed 179 tests across eight PostgreSQL
+16.16 suites, with mocked provider responses. Independent engineering review
+covered both changes. Two runs of the new schema preserved the complete
+legacy billing row on PostgreSQL 16.16, including its exact provider cost and
+charged cent. The existing protected Preview taxpayer journeys used
+`da96aa34c`. The engine and both web configurations built on `7df1bb38d`.
+The registry audit found
+zero advisories in 457 production dependencies. On the exact optimized
+self-host build, a fresh browser restored the ordinary W-2, interest and
+dividend estimate with the same $353 due and all three original files.
+Hosted outage evidence and independent model qualification remain open.
+
 ### December 5 ordinary interest and dividend recovery
 
 A single worker started a blank 2026 return on standalone self-host and
