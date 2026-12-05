@@ -35,7 +35,7 @@ import { JointWagePaperFields } from "./joint-wage-paper-fields";
 import { canSelectJointBankOriginal, hasHouseholdWagePaperFacts, inspectJointBankOriginal, inspectJointDividendOriginal, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { inspectSingleEmployerBankOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 import { workspaceMatchesHomeownerOriginals, workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
-import { bankPaperDocuments, hasTwoEmployerPaperFacts, inspectTwoEmployerBankOriginal, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { bankPaperDocuments, confirmedTwoEmployerW2EstimateOriginals, hasTwoEmployerPaperFacts, inspectTwoEmployerBankOriginal, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts, separateDividendPaperSourceDigest } from "@/lib/guided-qualified-dividend-paper";
 import { parseGuidedDisplayAmount } from "@/lib/guided-currency";
@@ -102,16 +102,18 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const canSelectTuition = experimentalEstimate && canSelectJointTuitionOriginal(state);
   const tuitionProof = canSelectTuition && draft?.confirmation ? draft.tuitionAttachment : undefined;
   const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
+  const twoEmployerWageProofs = useMemo(() => experimentalEstimate ? confirmedTwoEmployerW2EstimateOriginals(state) : [],
+    [experimentalEstimate, state]);
   const canSelectHomeowner = experimentalEstimate && canSelectHomeownerOriginal(state);
   const homeownerProof = canSelectHomeowner && draft?.confirmation ? draft.homeownerAttachment : undefined;
   const estimateOriginalChecks = useMemo(() => [
     tuitionProof && { proof: tuitionProof, hold: tuitionOriginalHold,
       available: workspace.documents.some(doc => doc.id === tuitionProof.documentId && isJointTuitionOriginalDocument(doc)) },
-    wageProof && { proof: wageProof, hold: ordinaryW2OriginalHold,
-      available: federalOrdinaryW2CopyBDocuments(workspace, 2026).some(doc => doc.id === wageProof.documentId) },
+    ...[wageProof, ...twoEmployerWageProofs].flatMap(proof => proof ? [{ proof, hold: ordinaryW2OriginalHold,
+      available: federalOrdinaryW2CopyBDocuments(workspace, 2026).some(doc => doc.id === proof.documentId) }] : []),
     homeownerProof && { proof: homeownerProof, hold: homeownerOriginalHold,
       available: homeownerOriginalDocuments(workspace).some(doc => doc.id === homeownerProof.documentId) },
-  ].filter(check => check !== undefined), [homeownerProof, tuitionProof, wageProof, workspace]);
+  ].filter(check => check !== undefined), [homeownerProof, tuitionProof, twoEmployerWageProofs, wageProof, workspace]);
   const [checkedEstimateOriginals, setCheckedEstimateOriginals] = useState<{
     checks: typeof estimateOriginalChecks; cache: string; hold?: string;
   } | null>(null);

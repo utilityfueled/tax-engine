@@ -28,7 +28,7 @@ import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-or
 import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { isJointTuitionOriginalDocument, tuitionOriginalHold } from "@/lib/guided-joint-aotc-original";
-import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
+import { confirmedTwoEmployerW2EstimateOriginals, hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
 import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
 import { hasGuidedChildlessEicPaperFacts } from "@/lib/guided-childless-eic-paper";
@@ -67,17 +67,19 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const confirmedEstimateDraft = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
     ? state.federalOrdinaryPaperDraft : undefined;
   const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
+  const twoEmployerWageProofs = useMemo(() => experimentalEstimate ? confirmedTwoEmployerW2EstimateOriginals(state) : [],
+    [experimentalEstimate, state]);
   const homeownerProof = confirmedEstimateDraft?.homeownerAttachment;
   const loanProof = confirmedEstimateDraft?.studentLoanAttachment;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const statementRequests = useMemo(() => {
     if (!cacheWorkspaceId || !confirmedEstimateDraft) return [];
     const { governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, pension } = confirmedEstimateDraft;
-    const wageOriginal = wageProof && federalOrdinaryW2CopyBDocuments(workspace, 2026)
-      .some(document => document.id === wageProof.documentId) ? wageProof : undefined;
+    const wageOriginals = [wageProof, ...twoEmployerWageProofs].filter(proof => proof && federalOrdinaryW2CopyBDocuments(workspace, 2026)
+      .some(document => document.id === proof.documentId));
     const homeownerOriginal = homeownerProof && homeownerOriginalDocuments(workspace)
       .some(document => document.id === homeownerProof.documentId) ? homeownerProof : undefined;
-    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, wageOriginal, homeownerOriginal]
+    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, ...wageOriginals, homeownerOriginal]
       .filter(proof => proof !== undefined);
     if (proofs.length) return proofs
       .filter(proof => workspace.documents.some(document => document.id === proof.documentId &&
@@ -85,7 +87,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
       .map(proof => ({ ...proof, cacheWorkspaceId }));
     const pensionDigest = pension?.copyBDelivery === "local-copy-b" ? pension.copyBSha256 : undefined;
     return pensionDigest ? [{ cacheWorkspaceId, documentId: pensionCopyBDocumentId(pensionDigest), sha256: pensionDigest }] : [];
-  }, [cacheWorkspaceId, confirmedEstimateDraft, homeownerProof, wageProof, workspace]);
+  }, [cacheWorkspaceId, confirmedEstimateDraft, homeownerProof, twoEmployerWageProofs, wageProof, workspace]);
   const [statementVerification, setStatementVerification] = useState<{
     requests: typeof statementRequests;
     matches: typeof statementRequests;
@@ -122,6 +124,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
         }
         return { message: hasJointQualifiedDividendPaperFacts(state) ? "Confirm the original W-2 and Form 1099-DIV for both spouses." : hasJointBankInterestPaperFacts(state) ? "Confirm each employee W-2, the named savings interest recipient, and both spouses’ filing choices." : joint ? "Confirm both spouses’ filing choices and each employee W-2. If only one spouse earned wages, confirm who had no income." : `Confirm both employers’ W-2 originals and the ${reviewDetails} in the guided interview.` };
       }
+      if (twoEmployerWageProofs.some(proof => !isVerified(proof))) return { message: ordinaryW2OriginalHold };
       const bankOriginal = "originalBank" in inputs.paper ? inputs.paper.originalBank : undefined;
       if (experimentalEstimate && bankOriginal && !isVerified(bankOriginal)) {
         return { message: bankOriginalHold };
@@ -233,7 +236,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, verifiedStatements, wageProof, workspace]);
+  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, twoEmployerWageProofs, verifiedStatements, wageProof, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const sideBusinessEstimate = experimentalEstimate && summary.business;

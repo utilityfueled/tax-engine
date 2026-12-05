@@ -25,6 +25,16 @@ export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
     && state.segmentation.lifeEvents.length === 0 && state.sectionData["income-w2"]?.entries.filter(isStartedW2).length === 2;
 }
 
+export function confirmedTwoEmployerW2EstimateOriginals(state: GuidedFlowState): FederalOrdinaryW2Attachment[] {
+  const draft = state.federalOrdinaryPaperDraft;
+  if (state.taxYear !== 2026 || !draft?.confirmation || !draft.secondW2 || draft.traditional401k || draft.twoTraditional401kPlans
+    || !hasTwoEmployerPaperFacts(state) || state.segmentation.incomeTypes.length !== 1 || state.segmentation.incomeTypes[0] !== "w2-wages") {
+    return [];
+  }
+  return [draft, draft.secondW2].flatMap(original =>
+    original.copyBDelivery === "uploaded-original" && original.attachment ? [original.attachment] : []);
+}
+
 function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) {
   if (!hasTwoEmployerPaperFacts(state) || !draft.secondW2) throw new Error("Review both W-2 originals before confirming.");
   const twoPlans = draft.twoTraditional401kPlans;

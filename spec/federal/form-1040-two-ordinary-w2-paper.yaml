@@ -7,6 +7,18 @@ notes: |
   Final 2025 instructions provide the control. Retain the annual authority
   reported by the ordinary wage calculation for 2026.
 lines:
+  - line: "Uploaded W-2 Copy Bs when reopening the 2026 wage-only estimate"
+    description: "Recheck each employer's separately confirmed PDF before reopening the estimate"
+    formula: |
+      For the experimental 2026 single-filer estimate with two ordinary
+      employers and wages as the only income, look up every selected uploaded
+      Copy B in the current browser and match its bytes to its saved SHA-256.
+      Review and Advanced hold the estimate if either original is missing or
+      its bytes changed, including when the document ID and size still match.
+      Restoring the exact originals makes the estimate available again.
+      A separately kept paper original continues to use its confirmed
+      reference. Keep the 2025 control and private filing-copy checks.
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
   - line: "Original bank recipient copy in the return workspace"
     description: "Bind an uploaded Form 1099-INT to the same two-employer return"
     formula: |

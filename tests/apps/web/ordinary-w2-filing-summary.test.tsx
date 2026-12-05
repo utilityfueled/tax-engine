@@ -702,6 +702,107 @@ it.each(["review", "advanced"] as const)("checks the uploaded W-2 bytes when reo
   } finally { cached.mockReset(); }
 });
 
+/** Spec: spec/federal/form-1040-two-ordinary-w2-paper.yaml. */
+it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate", async () => {
+  const state = ordinaryW2Interview(2026);
+  const wages = state.sectionData["income-w2"];
+  if (!wages) throw new Error("Expected the ordinary wage fixture");
+  const source = wages.entries[0];
+  wages.entries = [
+    { ...source, employerName: "Cedar Bakery", employerEin: "12-3456789", wages: "15000.25", federalWithheld: "899.25",
+      socialSecurityWages: "15000.25", medicareWages: "15000.25", socialSecurityWithheld: "930.02", medicareWithheld: "217.50" },
+    { ...source, employerName: "Oak Storage", employerEin: "23-4567890", wages: "20000.25", federalWithheld: "1100.25",
+      socialSecurityWages: "20000.25", medicareWages: "20000.25", socialSecurityWithheld: "1240.02", medicareWithheld: "290.00" },
+  ];
+  const workspace = ensureWorkspace(localStorage, "saved-2026-two-employer-estimate");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const cacheId = "saved-2026-two-employer-files";
+  const base = ordinaryW2PaperFacts(2026);
+  const w2s = ["Cedar", "Oak"].map(employer => {
+    const bytes = new TextEncoder().encode(employer + " verified original bytes");
+    const document = { ...original, id: employer, taxYear: 2026, name: employer + ".pdf", size: bytes.length };
+    const file = (contents: Uint8Array<ArrayBuffer>) => Object.assign(new File([contents], document.name), {
+      arrayBuffer: async () => contents.buffer,
+    });
+    const replacement = bytes.slice();
+    replacement[0] ^= 1;
+    const personal = {
+      employeeFirstName: base.employeeFirstName, employeeMiddleInitial: base.employeeMiddleInitial,
+      employeeLastName: base.employeeLastName, employeeSsn: base.employeeSsn,
+      copyBConfirmed: true, paperStatutoryEmployee: false,
+    };
+    const paper = { ...personal, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: employer + " paper W-2" };
+    const attached = { ...personal, copyBDelivery: "uploaded-original" as const, copyBDocumentId: document.id, sourceReference: document.name,
+      attachment: { documentId: document.id, sha256: createHash("sha256").update(bytes).digest("hex") } };
+    return { document, originalFile: file(bytes), wrongFile: file(replacement), paper, attached };
+  });
+  const [first, second] = w2s;
+  const savedFiles = new Map(w2s.map(({ document, originalFile }) => [document.id, originalFile]));
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  const save = (firstUploaded: boolean, secondUploaded: boolean) => {
+    workspace.documents = [firstUploaded ? first.document : null, secondUploaded ? second.document : null]
+      .filter(document => document !== null);
+    state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, {
+      ...base, ...(firstUploaded ? first.attached : first.paper),
+      secondW2: secondUploaded ? second.attached : second.paper, twoEmployersConfirmed: true,
+    }, workspace);
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  };
+  const confirmed = "Federal estimate details confirmed.";
+  const hold = "Restore the confirmed original W-2 Copy B in this browser";
+  const reopen = async (available: boolean) => {
+    for (const screen of ["review", "advanced"] as const) {
+      const reopened = loadGuidedFlowState(localStorage, workspace.id);
+      if (!reopened) throw new Error("Expected the saved two-employer estimate");
+      const panel = await mountGuidedPanel(screen === "review" ? (
+        <FederalOrdinaryPaperSourceDetails state={reopened} workspace={workspace} documentCacheWorkspaceId={cacheId}
+          onStateChange={() => {}} />
+      ) : <OrdinaryW2FilingSummary state={reopened} workspace={workspace} cacheWorkspaceId={cacheId} />);
+      try {
+        await vi.waitFor(async () => {
+          await act(async () => {});
+          const text = panel.container.textContent ?? "";
+          if (!available) {
+            expect(text).toContain(hold);
+            expect(text).not.toContain(confirmed);
+            expect(text).not.toContain("Tax · line 16");
+            expect(text).not.toContain("Amount due · line 37");
+          } else if (screen === "review") {
+            expect(text).toContain(confirmed);
+          } else {
+            expect(text).toContain("Tax · line 16$2023");
+            expect(text).toContain("Amount due · line 37$23");
+            expect(text).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+          }
+        });
+      } finally { await panel.dispose(); }
+    }
+  };
+
+  try {
+    cached.mockImplementation(async (scope, id) => scope === cacheId ? savedFiles.get(id) ?? null : null);
+    save(true, true);
+    await reopen(true);
+    for (const { document, originalFile, wrongFile } of w2s) {
+      expect(wrongFile.size).toBe(originalFile.size);
+      savedFiles.delete(document.id);
+      await reopen(false);
+      savedFiles.set(document.id, wrongFile);
+      await reopen(false);
+      savedFiles.set(document.id, originalFile);
+      await reopen(true);
+    }
+    save(false, true);
+    cached.mockClear();
+    await reopen(true);
+    expect(cached.mock.calls).toEqual([[cacheId, second.document.id], [cacheId, second.document.id]]);
+    save(false, false);
+    cached.mockClear();
+    await reopen(true);
+    expect(cached).not.toHaveBeenCalled();
+  } finally { cached.mockReset(); }
+});
+
 it("reconciles the reopened return to the original W-2 before showing its tax and settlement", () => {
   for (const year of [2025, 2026] as const) {
     const state = ordinaryW2Interview(year);
