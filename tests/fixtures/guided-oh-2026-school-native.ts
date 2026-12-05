@@ -5,11 +5,12 @@ import { confirmGuidedOhioPaymentFacts } from '@/lib/guided-ohio-payment-facts';
 import { ohio2026OrdinaryFixture } from './oh-2026-ordinary-return';
 import { emptyOhio2026SchoolDraft, type Ohio2026SchoolDraft, type Ohio2026SchoolSettlementDraft } from '@/lib/guided-ohio-2026-school-sources';
 
-export function ohio2026SchoolStatePaymentDraft(input: TaxYearInput) {
+export function ohio2026SchoolStatePaymentDraft(input: TaxYearInput, asOfDate?: string) {
     const { ohioPayments } = ohio2026OrdinaryFixture().input;
     if (!ohioPayments) throw Error('Fictional IT 1040 payment originals required');
     return confirmGuidedOhioPaymentFacts(input, {
         ...ohioPayments, taxYear: '2026',
+        currentTiming: { ...ohioPayments.currentTiming, asOfDate: asOfDate ?? ohioPayments.currentTiming.asOfDate },
         specialFacts: { farmingFishingIncome: 'known_none', militaryDisasterRelief: 'known_none' },
     });
 }

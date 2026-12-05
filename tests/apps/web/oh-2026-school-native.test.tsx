@@ -92,7 +92,7 @@ it('opens and confirms the Ohio traditional levy from the guided state section',
             await panel.render(<SectionStateReturn stateCode="OH" taxYear={2026} filingStatus="single" originalInput={originalInput}
                 data={stateReturn} guidedPreview={null} onDataChange={() => {}}/>);
         }
-        await renderSaved({ ...current, ohioPayments: ohio2026SchoolStatePaymentDraft(original) });
+        await renderSaved({ ...current, ohioPayments: ohio2026SchoolStatePaymentDraft(original, '2027-01-05') });
         expect(preview()).toContain('School district levy before credits $479');
         const ohioResidency = structuredClone(draft.residency);
         ohioResidency.owners[0].status = 'nonresident';
@@ -108,8 +108,7 @@ it('replays the guided earned-school settlement only from current confirmed orig
     vi.setSystemTime(new Date(2027, 2, 1, 12));
     const { state, original } = ohioSchoolBrowserFixture();
     const school = confirmGuidedOhio2026SchoolSource(original, captureGuidedOhio2026SchoolOriginals(original, enteredOhio2026SchoolDraft()));
-    const ohioPayments = ohio2026SchoolStatePaymentDraft(original);
-    ohioPayments.currentTiming.asOfDate = '2027-02-28';
+    const ohioPayments = ohio2026SchoolStatePaymentDraft(original, '2027-02-28');
     state.sectionData['state-return'] = { ...emptyStateReturnData, ohio2026SchoolSources: school, ohioPayments };
     function Panel() {
         const [flow, set] = useState(state);

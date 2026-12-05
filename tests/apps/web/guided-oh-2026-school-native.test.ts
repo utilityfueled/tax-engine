@@ -8,9 +8,13 @@ it('holds future unknown and stale school settlement evidence while preserving t
     vi.setSystemTime(new Date(2026, 11, 31, 12));
     try {
         const { baseInput, draft } = complete();
-        const state = ohio2026SchoolStatePaymentDraft(baseInput), settlement = enteredOhio2026SchoolSettlement();
+        const settlement = enteredOhio2026SchoolSettlement();
         const entered = { ...draft, settlement };
-        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, state)).toThrow(/current local day/);
+        expect(() => ohio2026SchoolStatePaymentDraft(baseInput, '2027-01-01')).toThrow(/actual Ohio payment observation dated no later than today/);
+        expect(buildGuidedOhio2026SchoolSource(baseInput, entered).taxLiability).toBeNull();
+        vi.setSystemTime(new Date(2027, 1, 28, 12));
+        const state = ohio2026SchoolStatePaymentDraft(baseInput, '2027-02-28');
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, state)).toThrow(/SD 100 observation.*current local day/);
         expect(buildGuidedOhio2026SchoolSource(baseInput, entered).taxLiability).toBeNull();
         vi.setSystemTime(new Date(2027, 2, 1, 12));
         expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, undefined)).toThrow(/Ohio payment/);
@@ -37,7 +41,7 @@ it('holds future unknown and stale school settlement evidence while preserving t
         expect(buildGuidedOhio2026SchoolSettlement(baseInput, laterReview, laterState))
             .toMatchObject({ state: { asOfDate: '2027-03-02' }, school: { asOfDate: '2027-03-01' } });
         const futureState = { ...state, currentTiming: { ...state.currentTiming, asOfDate: '2027-03-03' } };
-        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, futureState)).toThrow(/IT 1040 payment observation.*current local day/);
+        expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, entered, futureState)).toThrow(/actual Ohio payment observation dated no later than today/);
         expect(() => confirmGuidedOhio2026SchoolSettlement(baseInput, { ...laterSchool, sourceFactsConfirmedOn: '2027-03-03' }, state)).toThrow(/confirmation date/);
 
         const newerFinder = structuredClone(entered);

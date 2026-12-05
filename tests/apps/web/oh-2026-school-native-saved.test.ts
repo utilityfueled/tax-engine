@@ -14,7 +14,9 @@ it('roundtrips entered school originals without converting unknown facts into ze
 it('revokes parent and source changes while preserving retained originals', () => { const { state, d } = setup(); const same = updateSectionData(state, 'state-return', structuredClone(state.sectionData['state-return'])); expect(same.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBe(true); const changed = structuredClone(state.sectionData['state-return']); changed.ohio2026SchoolSources.residence.finder.sourceReference += ' replacement'; const next = updateSectionData(state, 'state-return', changed); expect(next.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull(); expect(next.sectionData['state-return']?.ohio2026SchoolSources?.originalTaxInput).toEqual(d.originalTaxInput); const dependent = updateSectionData(state, 'state-return', { ...state.sectionData['state-return'], additionalStateWithholding: '0' }); expect(dependent.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull(); const parent = updateSectionData(state, 'personal-info', { ...emptyPersonalInfo, firstName: 'Replacement' }); expect(parent.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull(); expect(parent.sectionData['state-return']?.ohio2026SchoolSources?.originalTaxInput).toEqual(d.originalTaxInput); });
 it('legacy saved state acquires no new2026 school facts or confirmation', () => { const local = storage(); saveGuidedFlowState(local, 'legacy', initialFlowState); expect(loadGuidedFlowState(local, 'legacy')?.sectionData['state-return']?.ohio2026SchoolSources).toBeUndefined(); });
 
-it('reopens only current and observed Ohio traditional levy originals', () => {
+it('reopens only current and observed Ohio traditional levy originals', ({ onTestFinished }) => {
+    onTestFinished(() => vi.useRealTimers());
+    vi.setSystemTime(new Date(2027, 0, 5, 12));
     const { state, original, draft } = ohioTraditionalSchoolGuidedFixture();
     const annual = { coverageReference: 'Fictional actual annual school levy record', fullYearConfirmed: true, wholeDollarsConfirmed: true };
     const entered = captureGuidedOhio2026SchoolOriginals(original, { ...draft, traditionalLevy: annual });
@@ -33,12 +35,13 @@ it('reopens only current and observed Ohio traditional levy originals', () => {
     const editing = updateSectionData(state, 'state-return', stateReturn);
     const current = updateSectionData(editing, 'state-return', { ...stateReturn, ohio2026SchoolSources: admitted });
     const withPayments = updateSectionData(current, 'state-return', { ...stateReturn, ohio2026SchoolSources: admitted,
-        ohioPayments: ohio2026SchoolStatePaymentDraft(original) });
+        ohioPayments: ohio2026SchoolStatePaymentDraft(original, '2027-01-05') });
     expect(withPayments.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBe(true);
     const local = storage();
     expect(saveGuidedFlowState(local, 'traditional-school', withPayments)).toBe(true);
     const reopened = loadGuidedFlowState(local, 'traditional-school')?.sectionData['state-return'];
     expect(reopened?.ohioPayments?.sourceReference).toBeTruthy();
+    expect(reopened?.ohioPayments?.currentTiming.asOfDate).toBe('2027-01-05');
     const saved = reopened?.ohio2026SchoolSources;
     if (!saved?.traditionalLevy) throw Error('Fictional traditional levy originals must be retained');
     expect(JSON.stringify(saved)).toBe(JSON.stringify(admitted));
@@ -54,7 +57,7 @@ it('reopens only current and observed Ohio traditional levy originals', () => {
 
     const earned = setup();
     const earnedPaymentEdit = updateSectionData(earned.state, 'state-return', { ...earned.state.sectionData['state-return'],
-        ohioPayments: ohio2026SchoolStatePaymentDraft(earned.f.baseInput) });
+        ohioPayments: ohio2026SchoolStatePaymentDraft(earned.f.baseInput, '2027-01-05') });
     expect(earnedPaymentEdit.sectionData['state-return']?.ohio2026SchoolSources?.sourceFactsConfirmed).toBeNull();
 });
 
