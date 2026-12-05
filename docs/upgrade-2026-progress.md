@@ -403,6 +403,27 @@ and inventory checks, and the generated artifact check. No provider
 requests ran. [Official Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra),
 [OpenAI model shutdown schedule](https://developers.openai.com/api/docs/deprecations).
 
+## December 4 stock joint childcare estimate
+
+The standalone build of `fc2f07f8b` took an empty married joint return
+through the stock interview. The two verified fictional W-2 originals
+showed $78,000 and $2,000 of wages, $2,200 of combined withholding
+and no employer care benefits. The interview recorded one qualifying
+child, a paid $3,600 daycare bill, the provider, the care and payment
+dates and the separate earned-income amounts. An ineligible work
+answer held the estimate. Correcting the answer and confirming the
+records enabled the estimate.
+
+The app showed $5,243 of regular tax, $2,200 of child tax credit,
+$700 of child and dependent care credit and **$143 due**. Those amounts
+and both original PDF digests matched after reopening. The local run
+verified removal of the synthetic draft and 404s from the four
+filing-form routes. The example and the separate Decimal calculation
+are available for qualified human review.
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-124/t26/s21/) ·
+[2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) ·
+[Review case](upgrade-2026-human-tax-review-packet.md#two-working-spouses-and-one-qualifying-child-with-paid-daycare).
+
 ## December 4 combined experimental estimate checks
 
 `db1cf8758` updates Help and Support to describe the verified experimental

@@ -61,6 +61,7 @@
     "stockW2OvertimeEstimateEvidence": "activeContinuation.dec04StockW2OvertimeEstimate",
     "stockW2BankOriginalEvidence": "activeContinuation.dec04StockW2BankOriginalEstimate",
     "stockJointWageDividendEvidence": "activeContinuation.dec04StockJointWageDividendActualIntake",
+    "stockJointChildcareEvidence": "activeContinuation.dec04StockJointChildcareEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -539,6 +540,41 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockJointChildcareEstimate": {
+      "scope": "Experimental federal estimate from a new married joint interview. Two actual fictional W-2 Copy B PDFs, one qualifying child, documented care from a licensed center, no employer care benefits and no other tax topics.",
+      "expectedDollarAmounts": {
+        "firstSpouseWages": "78000",
+        "secondSpouseWages": "2000",
+        "withholding": "2200",
+        "taxableIncome": "47800",
+        "regularTax": "5243",
+        "childCredit": "2200",
+        "carePaid": "3600",
+        "careCreditBase": "2000",
+        "careCredit": "700",
+        "amountDue": "143"
+      },
+      "expectedSource": "26 U.S.C. § 21, final 2026 Publication 1040 and 2026 Schedule 8812",
+      "decimalReceipt": {
+        "path": ".local/upgrade-evidence/dec04-stock-dependent-care/independent-expected.json",
+        "sha256": "1713a96400546eab06e00c149ca568f9a5ca5051913d6bd6bc581f1a9dea7e6d"
+      },
+      "originals": {
+        "copy-b-employer-1-2026.pdf": "963f75faf1347f520230d53101ff73472ff9eb843950f7602842c7ee8bc7d740",
+        "copy-b-employer-2-2026.pdf": "93d042c919e27a9b676c79be3be3a9a8e8aaaf1349df16e21dfdc583bd1bc33d"
+      },
+      "selfHost": {
+        "applicationCommit": "fc2f07f8baba9275cbd54d3b43c952f1fdb38a40",
+        "buildId": "TZdEzkmtKo_0eQE1eEwqh",
+        "receipt": ".local/upgrade-evidence/dec04-stock-dependent-care/local.bAn0aVWs/self-host-2026-production-receipt.json",
+        "sha256": "014404ed2ec692908415d4c5cb5654229825f9d4a2044eb09a1e59e8d9017284",
+        "workEligibilityHoldVerified": true,
+        "twoOriginalsAfterReopen": true,
+        "settlementBeforeAndAfterReopen": true,
+        "syntheticDraftDeleted": true
+      },
+      "independentTaxReview": "Pending qualified human review, including assessment against final 2026 Form 2441 instructions."
+    },
     "dec04ExactNativeArm64": {
       "applicationCommit": "db1cf87586fbfe711087ed3847c631a3234f839e",
       "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47464707753",

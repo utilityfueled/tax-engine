@@ -106,6 +106,28 @@ stock estimate receipts under `dec04StockSideBusinessEstimate`.
 [2026 Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf) ·
 [2026 Schedule SE](https://www.irs.gov/pub/irs-prior/f1040sse--2026.pdf)
 
+### Two working spouses and one qualifying child with paid daycare
+
+Check the 2026 nonrefundable child and dependent care credit for a married
+couple with two verified W-2s, no employer care benefits, one qualifying
+child and $3,600 paid to a qualifying daycare center so both spouses could
+work. Check the identified provider, dates of care and payment, $78,000
+and $2,000 of separate wages and $2,200 total withholding.
+
+The expected joint taxable income is $47,800 and the federal tax table
+amount is $5,243. The $3,000 one-person expense cap and the second
+spouse's $2,000 earned-income limit leave $2,000 of eligible expenses.
+At $80,000 joint adjusted gross income the rate is 35%, so the care
+credit is $700. After that credit and $2,200 of child tax credit, the
+estimated tax is $2,343 and the amount due is $143. Check the Form 2441
+Part II to Schedule 3 transfer, Schedule 8812 credit limits and settlement.
+Use the final 2026 Form 2441 and its instructions when available.
+The [checkpoint](upgrade-2026-checkpoint.json) identifies the originals
+and rehearsal receipt under `dec04StockJointChildcareEstimate`.
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-124/t26/s21/) ·
+[2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) ·
+[2026 Schedule 8812](https://www.irs.gov/pub/irs-prior/f1040s8--2026.pdf).
+
 ### One qualifying child with earned income credit and a fully used child tax credit
 
 Independently check the 2026 calculations from the confirmed household and
