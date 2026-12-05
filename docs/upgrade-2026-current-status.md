@@ -12,8 +12,9 @@ Automatic production builds from `main` are disabled.
   [Common return evidence](upgrade-2026-progress.md#current-release-checklist).
 - A single worker with a W-2 and a qualifying cash gift reopened the $1,000
   deduction on both distributions. Withdrawing the required receipt
-  acknowledgment held the estimate. A separate worker with an HSA reopened
-  a $97 overpayment after encrypted recovery on protected Preview.
+  acknowledgment held the estimate. A separate worker with an HSA recovered
+  the same $97 overpayment and original W-2 from an encrypted backup on both
+  optimized self-host and protected Preview.
   [Federal journey receipts](upgrade-2026-checkpoint.json).
 - The optimized self-host estimate reopened at $23 due with the original W-2
   and pension Copy B and hid the amounts after only the pension file was lost.

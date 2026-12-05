@@ -590,6 +590,9 @@
       "commit": "0250b4d83",
       "failedSource": "17c0236e84652a9ad12f128cbc184725d948622f",
       "evidence": ".local/upgrade-evidence/dec05-oh-school-observation.9peKFRTa",
+      "eicFixtureCommit": "9da8ddb2a",
+      "eicFixtureEvidence": ".local/upgrade-evidence/dec05-oh-eic-observed-fixture.IIx80Laj/green.log",
+      "eicFixtureResult": "The complete earlier unit rerun exposed a fourth fixture that advanced the state account and federal EIC history past its synthetic clock. The state account is now dated on the current day, so the intended future federal EIC history is rejected. The combined EIC and school run passed all 63 tests.",
       "result": "The broad unit rerun found three school tests using an IT 1040 observation after their synthetic current day. Corrected fixtures keep the $479 traditional levy and separately test IT 1040 and SD 100 future-observation holds. The same 55 focused tests passed with the new dates and all 10 school spec references validated."
     },
     "dec05AccentedW2Regression": {
@@ -656,8 +659,22 @@
       "receipt": ".local/upgrade-evidence/dec05-stock-hsa-recovery.urvjyngk/hosted.ozMXQZ7R/receipt.json",
       "receiptSha256": "7827daa48a05f4cda787867f41f0d35bb90b4a6355559963ad83ca7c87a0ebac",
       "backupSha256": "0aae6af86d527508b574ae35b8cc08d5671d7f88079896b39703daa9ca51d694",
+      "selfHostSource": "3bcaa3254157bc2fcf637df60fa71e19f6e4770a",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-hsa-recovery.urvjyngk/optimized-local.oy3VrJo6/receipt.json",
+      "selfHostReceiptSha256": "09dda0b852b642ce24b255f9843e2aafcf080d13a0abb07ca1f6636a2561b7ac",
+      "selfHostBackupSha256": "2996c3462fe308344cf4f4e1a95723b436881578532218187d74ef4a1b7d3952",
+      "selfHostResult": "An optimized stock self-host browser confirmed $35,000 in wages and the separate after-tax deposit, with a displayed $1,000 HSA deduction, $1,903 tax and $97 overpayment. A fresh browser rejected the wrong password, restored the original W-2 by SHA-256 and showed the same amounts after reopening. All three filing routes remained closed and both disposable returns were removed. The initial driver reached the estimate and checked both source facts on reopen, then timed out because it looked for backup on the return page. The successful driver used the stock My Returns backup control.",
       "result": "Protected stock Preview exported a single encrypted backup for the worker with employer and personal HSA contributions. A fresh browser rejected the wrong password, then restored and reopened the $1,000 deduction, $97 overpayment and original W-2 bytes. The local-only draft made zero hosted writes. Form 1040, Schedule 1 and Form 8889 filing routes returned 404. The rehearsal removed its synthetic drafts and signed out. Two early harness receipts stopped at the original-document assertion. The successful check verified the uploaded W-2 separately from generated records.",
       "open": "Final 2026 Form 8889 annual instructions and independent qualified review. Filing is deferred."
+    },
+    "dec05CombinedExperimentalChecks": {
+      "managedBrowserSource": "84acc6480920cdfc8344740626110e8221b1f06a",
+      "managedBrowserSummary": ".local/upgrade-evidence/dec04-current-exact-release/browser.V08PZgCD/test-results/rate-window-1796453046501-40698/summary.json",
+      "managedBrowserSummarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "companionSource": "3bcaa3254157bc2fcf637df60fa71e19f6e4770a",
+      "companionChecks": ".local/upgrade-evidence/dec04-current-exact-release/companions.u9d6siKc/checks.txt",
+      "companionChecksSha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507",
+      "result": "The earlier exact managed Chromium suite passed all 676 active cases across nine batches, with five documented skips and verified cleanup. On the newer app revision, three type checks, spec validation, the frozen coverage inventory, the engine build, lint and model catalog validation passed. The optimized web build also passed and served the successful stock HSA backup and restore run. The newer exact unit, coverage and managed browser checks are tracked separately."
     },
     "dec05Arm64StrictBrowser": {
       "source": "5f4b103ad21a17bb3a194417e5dc9ff6ee772a31",
