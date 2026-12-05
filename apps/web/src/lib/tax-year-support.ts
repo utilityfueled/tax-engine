@@ -3,7 +3,8 @@ export const ordinaryW2Estimate2026Description = "Eligible single filers with on
 export const commonW2Estimate2026Description =
   "Selected single filers with one W-2 can also estimate federal tax with domestic bank interest, unemployment, Social Security, a cash side business, mortgage interest and property tax, HSA contributions, or qualified overtime. " +
   "Some couples with two W-2s can include the American Opportunity Tax Credit. " +
-  "Some joint filers with two W-2s and one qualifying child can include the child and dependent care credit for daycare they paid for so both spouses could work, when they received no employer care benefits.";
+  "Some joint filers with two W-2s and one qualifying child can include the child and dependent care credit for daycare they paid for so both spouses could work, when they received no employer care benefits. " +
+  "Some heads of household with one W-2 and one qualifying child can include employer-reimbursed daycare using matching W-2 and reimbursement records.";
 export const studentLoanEstimate2026Description = "The estimate can include interest from one qualified student loan. Use your Form 1098-E and payment records to confirm the interest and any assistance that paid it. You can upload the original or keep it with your records.";
 
 const guidedSourceDescriptions2026 = [

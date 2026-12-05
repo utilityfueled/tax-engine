@@ -432,6 +432,24 @@ The rehearsed childcare scenario is listed in Help and Support. All
 [2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) ·
 [Review case](upgrade-2026-human-tax-review-packet.md#two-working-spouses-and-one-qualifying-child-with-paid-daycare).
 
+## December 4 stock employer-reimbursed childcare estimate
+
+A head of household with one qualifying child uploaded and confirmed a
+fictional W-2 showing $70,000 of wages, $4,000 of withholding and
+$1,200 of Box 10 benefits. The stock interview recorded $3,600 of
+care, a matching employer reimbursement and the provider and payment
+records. The self-hosted build and protected Preview both showed a
+$630 care credit and **$1,679 estimated overpayment** after reopening
+with the same original W-2 digest. A separate self-hosted draft with
+$1,199.99 on the actual W-2 and $1,200 in the reimbursement records
+stayed unconfirmed. The filing-form routes returned 404. Both
+successful rehearsals removed the disposable draft and the Preview
+rehearsal signed out. Help and Support describe the matched-records
+scenario.
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-124/t26/s21/) ·
+[26 U.S.C. § 129](https://uscode.house.gov/us/usc/119-120/t26/s129/) ·
+[2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf).
+
 ## December 4 combined experimental estimate checks
 
 `db1cf8758` updates Help and Support to describe the verified experimental

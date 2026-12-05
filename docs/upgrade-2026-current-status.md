@@ -11,8 +11,9 @@ Preview rehearsals use synthetic returns. Automatic production builds from
   rehearsals. Recent stock checks also reopened the side business, joint
   education, HSA, Social Security, unemployment, homeowner, overtime,
   domestic bank interest and joint qualified dividend estimates.
-  A married couple with two W-2s and paid daycare also reopened their
-  childcare estimate on protected Preview and self-hosted.
+  A married couple with two W-2s and paid daycare and a head of household
+  with employer-reimbursed daycare reopened their childcare estimates on
+  protected Preview and self-hosted.
   [Common return results](upgrade-2026-progress.md).
 - The selected Pennsylvania and Ohio full-year, part-year and nonresident
   wage drafts reopened. A Pennsylvania resident's Ohio reciprocal estimate

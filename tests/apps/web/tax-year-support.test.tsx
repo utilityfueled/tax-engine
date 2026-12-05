@@ -129,6 +129,7 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain("Some couples with two W-2s can include the American Opportunity Tax Credit.");
       expect(html).toContain("Some joint filers with two W-2s and one qualifying child can include the child and dependent care credit");
       expect(html).toContain("when they received no employer care benefits.");
+      expect(html).toContain("employer-reimbursed daycare using matching W-2 and reimbursement records.");
     }
     expect(renderToStaticMarkup(<SupportPage />))
       .toContain("An eligible single full-year Pennsylvania resident with one Ohio W-2 can estimate an Ohio refund for tax withheld in error");

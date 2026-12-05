@@ -128,6 +128,23 @@ and rehearsal receipt under `dec04StockJointChildcareEstimate`.
 [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf) ·
 [2026 Schedule 8812](https://www.irs.gov/pub/irs-prior/f1040s8--2026.pdf).
 
+### Head of household with employer-reimbursed daycare
+
+Review the $1,200 W-2 Box 10 benefit and matching reimbursement for one
+qualifying child, the $3,600 paid for work-related care, and the employer
+plan and date records. For the $70,000 W-2 and $4,000 withholding,
+check that the correct 2026 taxable income is $45,850 and regular tax is
+$5,151. The expected $1,200 exclusion reduces the $3,000 expense cap
+to $1,800. The expected 35% care credit is $630. The $2,200 child tax
+credit leaves $2,321 of tax after credits and a $1,679 overpayment.
+Reconcile Forms 2441 Parts II and III and Schedule 8812 using the final
+annual instructions when available. Confirm that the negative fixture
+requires correction of the one-cent difference on Box 10. The [checkpoint](upgrade-2026-checkpoint.json)
+lists both original hashes and the receipts under `dec04StockEmployeeChildcareEstimate`.
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-124/t26/s21/) ·
+[26 U.S.C. § 129](https://uscode.house.gov/us/usc/119-120/t26/s129/) ·
+[2026 tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf).
+
 ### One qualifying child with earned income credit and a fully used child tax credit
 
 Independently check the 2026 calculations from the confirmed household and

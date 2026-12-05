@@ -62,6 +62,7 @@
     "stockW2BankOriginalEvidence": "activeContinuation.dec04StockW2BankOriginalEstimate",
     "stockJointWageDividendEvidence": "activeContinuation.dec04StockJointWageDividendActualIntake",
     "stockJointChildcareEvidence": "activeContinuation.dec04StockJointChildcareEstimate",
+    "stockEmployeeChildcareEvidence": "activeContinuation.dec04StockEmployeeChildcareEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -540,6 +541,46 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockEmployeeChildcareEstimate": {
+      "scope": "Stock federal estimate for one head of household, one W-2 and one qualifying child with documented employer-reimbursed daycare. No seeded tax data.",
+      "expectedDollarAmounts": {
+        "wages": "70000",
+        "withholding": "4000",
+        "regularTax": "5151",
+        "childCredit": "2200",
+        "carePaid": "3600",
+        "excludedBenefit": "1200",
+        "careCreditBase": "1800",
+        "careCredit": "630",
+        "overpayment": "1679"
+      },
+      "decimalReceipt": {
+        "path": ".local/upgrade-evidence/dec04-stock-employee-childcare/independent-expected.json",
+        "sha256": "960ec8dca56dad96a935bf34c21798e6c6430a4d8328d97a4f10b691079dd9ac"
+      },
+      "originalW2Sha256": "d756bad123cc396124bf3d50af2e96d0eccfb38d1ebc7116433df1a70fcee9af",
+      "selfHost": {
+        "applicationCommit": "fc2f07f8baba9275cbd54d3b43c952f1fdb38a40",
+        "receipt": ".local/upgrade-evidence/dec04-stock-employee-childcare/local.muqoK2z4/self-host-2026-production-receipt.json",
+        "sha256": "dc75fd6e0866220fb204a44f93bd8b33740ad563a74a864780f77d1759db1ce1",
+        "negativeReceipt": ".local/upgrade-evidence/dec04-stock-employee-childcare/local.i9TQcppA/self-host-2026-production-receipt.json",
+        "negativeReceiptSha256": "4822daed63b6b74cae19fa265a932c354818bd6c121c41121a555caca21ce822",
+        "negativeOriginalSha256": "93f6cce9a56e86f2bfd9d9d2b93349fc693b4291f585ff3b5b406a0ea809d85b",
+        "negativeResult": "Original Box 10 was 1199.99 and reimbursement records showed 1200.00. Confirmation remained closed."
+      },
+      "protectedPreview": {
+        "applicationCommit": "d270eacd2ebc2794f04bf0fa5f28b21722edd0a0",
+        "deploymentId": "dpl_5wJtBTg5X8c7JbYzYHf83XzTp9UG",
+        "receipt": ".local/upgrade-evidence/dec04-stock-employee-childcare/hosted.jIWMhIcR/receipt.json",
+        "sha256": "d7572a86120b3e009aa1fdd47e839bd144e2d4b8ec6573817847950b7d289530",
+        "originalVerifiedAfterReopen": true,
+        "redactedWorkspaceShell": true,
+        "anonymousBlocked": true,
+        "filingRoutesClosedBeforeAndAfter": true,
+        "syntheticDraftDeletedAndSignedOut": true
+      },
+      "independentTaxReview": "Pending qualified human review and comparison with final 2026 Form 2441 instructions."
+    },
     "dec04StockJointChildcareEstimate": {
       "scope": "Experimental federal estimate from a new married joint interview. Two actual fictional W-2 Copy B PDFs, one qualifying child, documented care from a licensed center, no employer care benefits and no other tax topics.",
       "expectedDollarAmounts": {
