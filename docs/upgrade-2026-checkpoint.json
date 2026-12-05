@@ -654,6 +654,17 @@
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
     },
+    "dec05OneChildEstimateSupport": {
+      "stockEstimateEvidence": [
+        "activeContinuation.dec04StockHeadOfHouseholdEicEstimate",
+        "activeContinuation.dec04StockJointOneEarnerEicEstimate",
+        "activeContinuation.dec04StockJointTwoEarnerEstimate"
+      ],
+      "change": "Help and Support list the verified one-child estimate paths for eligible heads of household and eligible joint filers with at most one W-2 per spouse.",
+      "focusedReceipt": ".local/upgrade-evidence/dec05-one-child-support.CRntuPnS/focused-node26.log",
+      "typecheckReceipt": ".local/upgrade-evidence/dec05-one-child-support.CRntuPnS/typecheck-web.log",
+      "result": "53 focused tests passed. Scoped lint, web typecheck and the browser request-budget source audit passed."
+    },
     "dec05PdfVerifierTestTransport": {
       "managedBrowserSource": "61474aaadb7605996715a64ad94f5cce2bd6fa05",
       "managedBrowserReceipt": ".local/upgrade-evidence/dec04-current-exact-release/browser.0jYDLuWo/test-results/rate-window-1796445970362-73756/summary.json",

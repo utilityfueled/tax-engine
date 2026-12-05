@@ -129,6 +129,8 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain("mortgage interest and property tax, HSA contributions, or qualified overtime");
       expect(html).toContain("Eligible single filers with no dependents whose only income is from two different employers can confirm both W-2s and estimate federal tax using the standard deduction.");
       expect(html).toContain("Some single filers can include a fully taxable employer pension with one W-2, the standard deduction and no other income.");
+      expect(html).toContain("Eligible heads of household with one W-2 and one qualifying child can estimate the earned income credit when regular tax uses the full child tax credit.");
+      expect(html).toContain("Eligible joint filers with one qualifying child and one or two W-2s, with at most one per spouse, can estimate the earned income credit and child tax credit, including any additional child tax credit.");
       expect(html).toContain("Some couples with two W-2s can include the American Opportunity Tax Credit.");
       expect(html).toContain("Some joint filers with two W-2s and one qualifying child can include the child and dependent care credit");
       expect(html).toContain("when they received no employer care benefits.");
