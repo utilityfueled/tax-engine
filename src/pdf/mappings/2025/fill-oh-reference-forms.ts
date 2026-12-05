@@ -55,7 +55,7 @@ export interface OhioReferencePacketResult {
    * It names the specific rule that kept the official pages out, so a packet never loses them silently.
    */
   officialReviewHold?: string;
-  /** Generated summaries keyed by their packet path for this invocation. */
+  /** Rendered review components keyed by their packet path for this invocation. */
   referenceDocuments?: ReadonlyMap<string, PDFDocument>;
 }
 
@@ -286,6 +286,7 @@ async function renderOhioOrdinaryOfficialReview(
   overlay: OhioOverlayInput, context: PreparedOhioResidencyReview | undefined,
   blankFormsDir: string,
   packetCalculation?: OhioReciprocalPacketCalculation,
+  reviewDocuments?: Map<string, PDFDocument>,
 ): Promise<OhioOrdinaryReviewOutcome> {
   assertPdfExportAllowed(input.taxpayer.taxYear,federal.taxYear);
   if(!input.ohioResidency||!input.ohioPayments)return held('the Ohio residency and payment confirmations are not complete');
@@ -518,14 +519,22 @@ async function renderOhioOrdinaryOfficialReview(
     ...(dependents.length?[{source:bundle,pages:[8],name:'oh-schedule-dependents-review.pdf'}]:[]),
     ...(includeWithholding?[{source:bundle,pages:[10,11],name:'oh-schedule-of-withholding-review.pdf'}]:[]),
     ...(nrcDoc?[{source:nrcDoc,pages:[0],name:'oh-it-nrc-review.pdf'}]:[])];
-  const prepared: Array<{path:string;bytes:Uint8Array}>=[];
+  const files: string[] = [];
+  const diskFiles: Array<{ path: string; bytes: Uint8Array }> = [];
   for(const plan of plans){
     const clean=await PDFDocument.create();for(const page of await clean.copyPages(plan.source,plan.pages))clean.addPage(page);
     clean.setTitle('Ohio 2025 redacted review');clean.setAuthor('Tax Engine');clean.setCreator('Tax Engine');clean.setProducer('Tax Engine');
-    await markReviewPdf(clean);prepared.push({path:join(outputDir,plan.name),bytes:await clean.save()});
+    await markReviewPdf(clean);
+    const path = join(outputDir, plan.name);
+    if (reviewDocuments) reviewDocuments.set(path, clean);
+    else diskFiles.push({ path, bytes: await clean.save() });
+    files.push(path);
   }
-  await mkdir(outputDir,{recursive:true});for(const file of prepared)await writeFile(file.path,file.bytes);
-  return {files:prepared.map(file=>file.path)};
+  if (!reviewDocuments) {
+    await mkdir(outputDir, { recursive: true });
+    for (const file of diskFiles) await writeFile(file.path, file.bytes);
+  }
+  return { files };
 }
 
 export async function fillOhioReferenceForms(
@@ -743,12 +752,17 @@ export async function fillOhioReferenceForms(
   if (!original.ohioSchoolDistrict || !taxInput.ohioSchoolDistrict) {
     const ordinary = await renderOhioOrdinaryOfficialReview(
       taxInput, federalResult, outputDir, overlay, reviewContext, blankFormsDir, reciprocalPacketCalculation,
+      referenceDocuments,
     );
     filledForms.push(...ordinary.files);
     ordinaryHold = ordinary.hold;
   }
   filledForms.push(...await fillOhioSchoolDistrictOfficialReview(taxInput,federalResult,outputDir,overlay,reviewContext,blankFormsDir));
-  if (residentCreditOfficialReview) filledForms.push(...await fillOhioResidentCreditOfficialReview(residentCreditOfficialReview,outputDir,blankFormsDir));
+  if (residentCreditOfficialReview) {
+    filledForms.push(...await fillOhioResidentCreditOfficialReview(
+      residentCreditOfficialReview, outputDir, blankFormsDir, referenceDocuments,
+    ));
+  }
   if (stagedBusinessReview) filledForms.push(...await writeOhioBusinessOfficialReview(stagedBusinessReview,outputDir));
   // Spec state/oh-official-review-hold.yaml#structural: a packet without the IT 1040 review page always says why.
   const officialReviewHold = filledForms.some(file => basename(file) === 'oh-it-1040-review.pdf')

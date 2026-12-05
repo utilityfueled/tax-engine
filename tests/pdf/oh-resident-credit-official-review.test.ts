@@ -4,13 +4,14 @@ import {access,copyFile,mkdir,mkdtemp,readdir,rm,writeFile} from 'node:fs/promis
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {basename,join} from 'node:path';
-import {PDFForm,PDFTextField,PDFStream,PDFDict} from 'pdf-lib';
+import {PDFDocument,PDFForm,PDFTextField,PDFStream,PDFDict} from 'pdf-lib';
 import {calculateFederalTax} from '@/engine/federal';
 import {calculateOhioResidentReturnFromFederal} from '@/engine/state/oh-engine';
 import {calculateOhioReturnHeaderSource} from '@/engine/state/oh-return-header-source';
 import {prepareOhioResidentCreditOfficialReview,fillOhioResidentCreditOfficialReview,type PreparedOhioResidentCreditOfficialReview} from '@/pdf/mappings/2025/fill-oh-resident-credit-official-review';
 import {prepareOhioResidencyReview} from '@/engine/state/oh-residency-source';
 import {fillOhioReferenceForms} from '@/pdf/mappings/2025/fill-oh-reference-forms';
+import {markReviewPdf} from '@/pdf/export-policy';
 import {redactReviewIdentifiers} from '@/pdf/redact-review-identifiers';
 import {ohioNonResidentCreditHeaderReferenceFixture,ohioResidentCreditRawWithholdingFixture,residentCreditRawWithholdingCells,ohioResidentCreditOfficialReviewFixture,residentCreditPhysicalCash,residentCreditPhysicalCells,residentCreditPhysicalFiles,replaceResidentCreditPhysicalEmployerAccount,requireResidentCreditOriginal,type ResidentCreditPhysicalCase} from '../fixtures/oh-resident-credit-official-review';
 import {withOhioAkronHeaderOriginals} from '../fixtures/oh-return-header-sources';
@@ -146,7 +147,7 @@ for entry in files:
  out.append({'name':entry['name'],'pages':len(r.pages),'objects':len(seen),'fields':0,'annotations':0,'actions':0,'cells':observed})
 print(json.dumps(out))`;
 type PhysicalReport={name:string;pages:number;objects:number;fields:number;annotations:number;actions:number;cells:Array<{name:string;page:number;rect:number[];text:string;paint:boolean}>};
-it.each(['distinct','cents','akron'] as const)('Ohio resident credit physical existing API emits complete original-bound official companions %s',async scenario=>{
+it.each(['distinct','cents','akron','in-memory'] as const)('Ohio resident credit physical existing API emits complete original-bound official companions %s',async scenario=>{
  const kind=scenario==='cents'?'cents':'distinct';
  const {input,federal}=fixture(kind);
  if(scenario==='akron')input.ohioReturnHeaderSources=withOhioAkronHeaderOriginals(requireResidentCreditOriginal(input.ohioReturnHeaderSources));
@@ -159,7 +160,22 @@ it.each(['distinct','cents','akron'] as const)('Ohio resident credit physical ex
   return cell[kind];
  };
  try{
-  const packet=await fillOhioReferenceForms(redactReviewIdentifiers(input),federal,dir,{},context),names=packet.filledForms.map(path=>basename(path));
+  const inMemoryReferences = scenario === 'in-memory';
+  const output = inMemoryReferences ? join(dir, 'unwritten-components') : dir;
+  const packet = await fillOhioReferenceForms(redactReviewIdentifiers(input), federal, output, {}, context, undefined, { inMemoryReferences });
+  const names = packet.filledForms.map(path => basename(path));
+  if (inMemoryReferences) {
+   await expect(access(output)).rejects.toThrow();
+   const documents = requireResidentCreditOriginal(packet.referenceDocuments);
+   expect([...documents.keys()]).toEqual(packet.filledForms);
+   for (const name of Object.keys(residentCreditPhysicalFiles)) {
+    const component = requireResidentCreditOriginal(documents.get(join(output, name)));
+    const merged = await PDFDocument.create();
+    await markReviewPdf(component);
+    for (const page of await merged.copyPages(component, component.getPageIndices())) merged.addPage(page);
+    await writeFile(join(dir, name), await merged.save());
+   }
+  }
   for(const name of Object.keys(residentCreditPhysicalFiles))expect(names).toContain(name);
   expect(names).not.toContain('oh-it-nrc-review.pdf');
   expect(names.some(name=>name.startsWith('oh-sd-100'))).toBe(false);

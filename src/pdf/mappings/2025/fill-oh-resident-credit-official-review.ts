@@ -191,10 +191,11 @@ function flattenSource(doc: PDFDocument, bundle: boolean) {
   for (const page of doc.getPages()) { page.node.delete(PDFName.of('Annots')); page.node.delete(PDFName.of('AA')); }
 }
 
-/** Materialize only a locally prepared immutable projection; stage every byte before output creation. */
+/** Materialize only a locally prepared immutable projection. Stage any disk writes first. */
 export async function fillOhioResidentCreditOfficialReview(
   token: PreparedOhioResidentCreditOfficialReview, outputDir: string,
   blankFormsDir = join('forms', 'blank'),
+  reviewDocuments?: Map<string, PDFDocument>,
 ): Promise<string[]> {
   const projection = prepared.get(token);
   if (!projection) fail('valid current private prepared projection required');
@@ -214,16 +215,22 @@ export async function fillOhioResidentCreditOfficialReview(
     { source:bundle, pages:[6,7], name:'oh-schedule-credits-review.pdf' },
     ...(projection.includeWithholding ? [{ source:bundle, pages:[10,11], name:'oh-schedule-of-withholding-review.pdf' }] : []),
   ];
-  const files: Array<{ path:string; bytes:Uint8Array }> = [];
+  const files: string[] = [];
+  const diskFiles: Array<{ path: string; bytes: Uint8Array }> = [];
   for (const plan of plans) {
     const clean = await PDFDocument.create();
     for (const page of await clean.copyPages(plan.source, plan.pages)) clean.addPage(page);
     clean.setTitle('Ohio 2025 resident-credit redacted review'); clean.setAuthor('Tax Engine');
     clean.setCreator('Tax Engine'); clean.setProducer('Tax Engine');
     await markReviewPdf(clean);
-    files.push({ path:join(outputDir, plan.name), bytes:await clean.save() });
+    const path = join(outputDir, plan.name);
+    if (reviewDocuments) reviewDocuments.set(path, clean);
+    else diskFiles.push({ path, bytes: await clean.save() });
+    files.push(path);
   }
-  await mkdir(outputDir, { recursive:true });
-  for (const file of files) await writeFile(file.path, file.bytes);
-  return files.map(file => file.path);
+  if (!reviewDocuments) {
+    await mkdir(outputDir, { recursive: true });
+    for (const file of diskFiles) await writeFile(file.path, file.bytes);
+  }
+  return files;
 }
