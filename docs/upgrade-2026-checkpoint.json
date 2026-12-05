@@ -27,6 +27,7 @@
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
         "nativeArm64BrowserEvidence": "activeContinuation.dec05NativeArm64BrowserIsolation",
+        "nativeArm64SerialWindows": "activeContinuation.dec05Arm64SerialQualificationWindows",
         "ohReviewPerformanceEvidence": "activeContinuation.dec05OhioReviewMergePerformance"
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
@@ -46,8 +47,11 @@
       "ohioJointWageRecovery": "activeContinuation.dec05OhJointWageEncryptedRecovery",
       "jointStudentTuitionOriginal": "activeContinuation.dec05JointStudentTuitionOriginal",
       "singleW2OriginalRecheck": "activeContinuation.dec05OrdinarySingleW2OriginalRecheck",
+      "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
+      "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
+      "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Resolve the seven unchanged 30-second browser timeouts in GitHub ARM64 run 47516017313 on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Qualify the current ARM64 run 47536418705 with its audited worker allocation and the unchanged deadlines. The previous CI run missed seven deadlines and the full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain a native AMD64 SBOM and scan and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -993,7 +997,96 @@
         "receipt": ".local/upgrade-evidence/dec05-one-w2-original-recheck-ooAoBqCN/full-focused-with-pdf.log",
         "receiptSha256": "d6a057f7e53ce9de18d6b45c43421c9e24c2ad9da4ea2bd59891c97ce5e2626d"
       },
-      "protectedPreview": "The equivalent new-cache verification remains pending on the protected distribution."
+      "protectedPreview": {
+        "source": "fafb222477909dc779c2fa7962768b1d5cac987e",
+        "deploymentId": "dpl_4bnUN34aCrXRL8qPMm9R9UbGhwXG",
+        "archiveSha256": "dfcb3b7e8c4b13b3aa520c451baa9d20aebde6c5ed3c7754125fee482b216d6d",
+        "targetReceipt": ".local/upgrade-evidence/dec05-one-w2-protected.cVpxe458/run.9kmvzf/target.json",
+        "targetReceiptSha256": "301c9d02fd1efbeabd1ff6a2d892f9bb7353f614f28ca161aefe14be1fd83e44",
+        "browserReceipt": ".local/upgrade-evidence/dec05-one-w2-protected.cVpxe458/run.9kmvzf/result.json",
+        "browserReceiptSha256": "6e98432081afcc341ef76dc76f02923720314d6d3699f13cefb44a3329d4ad6b",
+        "lifecycleReceiptSha256": "0ec06dc6ddee8febf332c658c4b78bf0e0aad599aa57489897fed2445e744699",
+        "result": "The normal signed-in return held both a missing device original and a same-size substituted PDF in Guide Review and Advanced. Restoring the original reopened the same $23 estimate. Saved confirmation was unchanged. Filing stayed closed and both tested blank routes returned 404. Only the synthetic return was removed and the actor signed out. No off-origin or unplanned write was attempted."
+      }
+    },
+    "dec05Arm64SerialQualificationWindows": {
+      "source": "b1795ad84efcd7c6a61393919ea7368710ed59be",
+      "result": "Only the main native ARM64 workflow assigns one Chromium worker to the three audited Ohio windows with observed delays. The other six still have two workers. All 684 cases, five expected skips, replay deadlines, retries, failure traces, request limits and cooldown are unchanged. Playwright results must match the exact planned order, IDs, deadlines and worker slots. A separate history test preserves archived digests and independently binds the 684-case current collection.",
+      "focusedTestsPassed": 54,
+      "plan": ".local/upgrade-evidence/dec05-arm64-schedule-integrated.z9TCeRJz/current-plan.json",
+      "planSha256": "69cfec002e585dc83804db0bf0c6bffa1add7179407ffbb0a1f15fd008fc8715",
+      "precedingFailures": [47505429857, 47516017313],
+      "nativeRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47536418705",
+      "remaining": "Native results, exact image scan and reviewed advisory dispositions are still required. Offline plan verification alone does not qualify a runtime image."
+    },
+    "dec05AiUsageSettlementRetry": {
+      "source": "a4224a989459465c69198b7bc94b486caa1fc186",
+      "result": "One retry settles a verified provider response after a recognized PostgreSQL interruption using the original usage and receipts. Tests verified rollback, the loss of an already committed reply, and both pinned pool checkout timeouts. Exact usage was $0.000036 and one included cent was debited, with one synthetic provider fetch and both receipt references retained. Persistent or final uncertainty preserved the hold. No external provider, real data or promotion was involved.",
+      "independentReview": {
+        "patchSha256": "9fa507ddac92c6fcb2a0d2a3b0be51e9b0474f15e14c2ba48ccf4c3c29f16da1",
+        "receipt": ".local/upgrade-evidence/dec05-ai-settlement-retry-28f550a4b/receipt.json",
+        "receiptSha256": "80c920ec97bcb5105e92a3017bc5b4e5f51d97a7bdb8f42ec81e6bc17f9fc79a"
+      },
+      "integratedVerification": {
+        "postgres": "16.16",
+        "postgresSourceSha256": "9d5cd8633043b75740d5d59749c6b7365e6aeb53c47098b1a5e80bb18f87881a",
+        "testsPassed": 166,
+        "receipt": ".local/upgrade-evidence/dec05-ai-settlement-integrated.GfClNif6/pinned-tests.log",
+        "receiptSha256": "dc4917ef817e60fa842195db5200632b7b2776004d94212302575119d60d8cfc",
+        "browserRequestAudit": ".local/upgrade-evidence/dec05-ai-settlement-integrated.GfClNif6/browser-audit.json",
+        "notes": "The earlier local run used the wrong disposable role, and the expanded run on the installed PostgreSQL 16.14 failed four version-gated mode tests. The checksum-verified 16.16 repeat passed all eight suites without changes to the checks."
+      },
+      "remaining": "The independent code review and synthetic receipts do not satisfy the separate human AI evaluation or actual protected Stripe automatic retry gates."
+    },
+    "dec05JointOneEarnerChildCreditsRecovery": {
+      "source": "fafb222477909dc779c2fa7962768b1d5cac987e",
+      "authority": [
+        "https://www.irs.gov/publications/p1040",
+        "https://www.irs.gov/publications/p596",
+        "https://www.irs.gov/pub/irs-pdf/f1040s8.pdf"
+      ],
+      "result": "On both normal distributions, one original Form W-2 with $55,000 wages and $1,000 withheld reopened with $2,283 regular tax, $2,200 child tax credit, $613 earned income credit and $1,530 estimated overpayment. Both fresh browsers held the wrong password without a draft or original cache, then restored the one exact W-2 and all eight estimate amounts. Four filing routes remained closed. Protected restore saved on the device, made zero hosted writes and had zero app cookies. The browser blocked three Preview toolbar script attempts before network delivery. The synthetic hosted source and restored local return were removed and the actor signed out.",
+      "selfHost": {
+        "receipt": ".local/upgrade-evidence/dec05-mfj-one-earner-recovery-local.RECp8uMY/receipt.json",
+        "receiptSha256": "3a1f80d23bb1d31a137e926fc425b57101e929b80dcaa49e92d7b31aa257243c",
+        "recoveryArchiveSha256": "2786692455ef36e1107c498385a3d72fdc596dd8a3eceab6c28dfee3c6bffadb"
+      },
+      "protectedPreview": {
+        "deploymentId": "dpl_4bnUN34aCrXRL8qPMm9R9UbGhwXG",
+        "receipt": ".local/upgrade-evidence/dec05-mfj-one-earner-hosted-recovery.YMu8U0a3/run.9tiJuHBb/hosted-result-20261205152318439.json",
+        "receiptSha256": "bba42730416fa21ad09170c211730467a7e9dfacc6dfff0089a599596859a118",
+        "recoveryArchiveSha256": "b9b376a388d8480ca0b7ab9d08f5008232350bca49e4bcbdc5401efb900ab1bc"
+      }
+    },
+    "dec05HomeownerForm1098Original": {
+      "source": "fafb222477909dc779c2fa7962768b1d5cac987e",
+      "authority": [
+        "https://www.irs.gov/pub/irs-pdf/f1098.pdf#page=3",
+        "https://www.irs.gov/instructions/i1098",
+        "https://www.irs.gov/publications/p1040"
+      ],
+      "cohort": "One single taxpayer with one W-2 and one supported mortgage for their home. The ordinary estimate can now match the optional original Form 1098 Copy B and keep the annual highest principal and real estate payment independently confirmed.",
+      "result": "The stock self-hosted browser held a one-dollar mismatch in reported interest. After correction it showed $35,000 wages, $22,175 itemized deductions, $12,825 taxable income, $1,291 tax, $1,000 withholding and $291 estimated due. It saved and reopened the same amounts. A wrong backup password made no draft or original cache. The correct password restored both exact PDFs in a fresh browser and the estimate reopened again. Both government routes were closed, both disposable local returns were removed and zero external requests or page errors were recorded.",
+      "selfHost": {
+        "sourceBase": "28f550a4bed523730fa16f04a724ff2ce48dcc73",
+        "appOverlayMatchesSource": true,
+        "buildId": "_WRSwQrYC9A-NxbBqkpPa",
+        "receipt": ".local/upgrade-evidence/dec05-homeowner-stock-recovery-47CUw7CP/receipt.json",
+        "receiptSha256": "feea89b40fb5cf87955dbc89956931f06b26f473fcb150846dc9e939ec8fca35",
+        "recoveryArchive": ".local/upgrade-evidence/dec05-homeowner-stock-recovery-47CUw7CP/synthetic-homeowner-2026.recovery.json",
+        "recoveryArchiveSha256": "e9d59734bb5d6af86ac8a29a06e3fbb3ffe0554efcbb44139b9ae5311bd62b48"
+      },
+      "requestAudit": ".local/upgrade-evidence/dec05-homeowner-combined.g4UiUAsZ/browser-audit.json",
+      "protectedPreview": {
+        "deploymentId": "dpl_4bnUN34aCrXRL8qPMm9R9UbGhwXG",
+        "actorReceipt": ".local/upgrade-evidence/dec05-homeowner-stock-recovery-47CUw7CP/protected/run.XHYo4aV0/receipt.json",
+        "actorReceiptSha256": "1fc77c519e31478b694116fc64757c541230add61347d95f8964451d0cdb25e3",
+        "recoveryArchiveSha256": "3b70a0a9f3a6fdd050a728f07c20b0086ec54951172a0cffc1468bee977ab363",
+        "freshReceipt": ".local/upgrade-evidence/dec05-homeowner-stock-recovery-47CUw7CP/protected/fresh.FQXQ7fxD/receipt.json",
+        "freshReceiptSha256": "c2b0bb9a53e61bc32bc94bea351a5cc99a5256a0963a90177fdd2b1ff6f22be3",
+        "result": "The signed-in test held the mismatch, saved both exact originals, reopened the $291 estimate, exported an encrypted archive, removed its synthetic hosted return and signed out. Its fresh second reopen timed out because the harness reloaded before the navigation settled. The corrected, unsigned replay authenticated that same archive. It rejected the wrong password without a draft or cache, restored and reopened $291 with both exact PDFs, kept the two filing routes closed and removed the device-only return. It used zero hosted writes and no application cookies."
+      },
+      "remaining": "The final 2026 Schedule A and instructions are pending at the checked canonical IRS paths. The combined release review gates remain open."
     },
     "dec05JointStudentTuitionOriginal": {
       "source": "733003ef14d8d434f05dcf4d4478eded520b695f",
@@ -1231,6 +1324,13 @@
       "remaining": "Independent human tax review remains open."
     },
     "dec05SignedSubscriptionRetry": {
+      "currentLoopbackRepeat": {
+        "source": "b1795ad84efcd7c6a61393919ea7368710ed59be",
+        "postgresql": "16.16",
+        "passed": 102,
+        "receipt": ".local/upgrade-evidence/dec05-integrated-signed-billing.PfZrhe4L/signed-results.log",
+        "receiptSha256": "bcf24e80b1500d58722b6a2deadb2a9b17b8bee8cb6bc59a68f8378bc8af9902"
+      },
       "applicationSource": "d9d1face7d1552eb476a807faa5ad292e6e2f22f",
       "currentSourceContinuity": {
         "source": "c429940301d39de567062fb8cd2943eb2c34bc88",

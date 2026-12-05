@@ -16,8 +16,30 @@ after reopening. In the optimized self-hosted app, the fictional single return
 showed $35,000 wages, $2,023 tax, $2,000 withholding and $23 estimated due.
 Review and Advanced held the estimate after the original was removed from the
 browser and after it was replaced by a same-size PDF with a different digest.
-The original bytes restored the $23 estimate. All 108 focused checks passed.
+The protected Preview showed the same hold and reopened the same $23 estimate
+when the original bytes were restored. Both filing routes stayed closed and the
+synthetic account signed out after the browser run. All 108 focused checks passed.
 [Source commit](https://github.com/utilityfueled/tax-engine/commit/28f550a4b).
+
+A single homeowner with one W-2 can now match an original Form 1098 in the
+ordinary estimate. Both stock distributions held an incorrect Box 1 amount,
+then saved and reopened the fictional $291 balance due. Their encrypted backups
+restored both original PDFs and the same amount in fresh browsers. The app
+requires separately confirmed property-tax payment and annual highest mortgage
+balance. [Homeowner source commit](https://github.com/utilityfueled/tax-engine/commit/fafb22247).
+
+The married one-earner return with a qualifying child restored the original
+W-2 on both distributions and reopened with $2,200 in child tax credit, $613
+in earned income credit and $1,530 in estimated overpayment. A wrong password
+left no draft or document cache. Both protected recovery tests saved only on
+the device, with zero hosted writes and no application cookies.
+[Recovery receipts](upgrade-2026-checkpoint.json).
+
+Hosted AI billing now retries settlement once for known transient database
+failures. It reuses the verified provider usage and receipt, including when
+the first commit succeeds and the reply is lost. Tests verify one debit and
+one synthetic provider call. All 166 scoped PostgreSQL 16.16 checks passed.
+[AI settlement commit](https://github.com/utilityfueled/tax-engine/commit/a4224a989).
 
 On `ef2887988`, the December 5 release passed 34,536 coverage tests and measured
 88.85% branch coverage against the 85% release threshold. The run recorded 101
@@ -52,6 +74,12 @@ timeouts. Both original and successor failures remain open for native release
 qualification.
 [Ohio performance receipts](upgrade-2026-checkpoint.json),
 [GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47516017313).
+
+The next ARM64 rehearsal runs three Ohio browser batches with one worker each
+and keeps two workers for the other six. It retains all 684 cases, five
+expected skips, original deadlines, zero retries, request limits and failure
+traces. The current plan passed offline reconciliation. Native qualification
+is pending. [Exact-source ARM64 run](https://github.com/utilityfueled/tax-engine/actions/runs/47536418705).
 
 The protected Preview's covered stock-sale and unemployment recovery receipts
 use the same web workspace and dependency lockfile as current `main`. The
