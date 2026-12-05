@@ -55,8 +55,11 @@ Automatic production builds from `main` are disabled.
   passes, five failures and five planned skips. Chromium's timestamp for a
   physical test PDF caused the browser cache to leave old originals behind.
   All five cases reproduced on the prior stock build and passed on
-  `da96aa34c` with the same files. The full native rerun, AMD64 evidence and
-  advisory signoff remain open.
+  `da96aa34c` with the same files. The repaired ARM64 rehearsal passed its
+  offline checks. Local free memory peaked at 21.1 GiB against the 30 GiB
+  launch requirement, so the VM stayed stopped. Both exact native workflows
+  were queued at the latest check. Native artifacts and advisory signoff
+  remain open.
   [Native ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557962350)
   · [Native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557637363).
 - The named 2026 Pennsylvania PA-40 and Ohio annual-return URLs returned

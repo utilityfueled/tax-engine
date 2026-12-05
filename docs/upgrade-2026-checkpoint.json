@@ -719,6 +719,14 @@
       },
       "arm64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557962350",
       "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363",
+      "localArm64Admission": {
+        "result": "The exact source and complete browser suite passed offline preflight. Immediate free memory stayed below the existing launch requirement throughout the idle admission window. No VM was started and no disk attached.",
+        "peakImmediateFreeBytes": 22650585088,
+        "requiredImmediateFreeBytes": 32212254720,
+        "receipt": ".local/upgrade-evidence/dec05-arm64-timestamp-prep.bp9tbxci/da96-admission-hold.json",
+        "receiptSha256": "f57ef995bec6aec3eab80ab0b93d966878f7e03f79c6a63f1b837c1aed88f85b",
+        "sealedSourceBindingSha256": "197731c62946430bebf90bf6e5188ff4e0d0a44cbdec6a02f048535496fdb703"
+      },
       "protectedDeployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33",
       "protectedW2Removal": {
         "result": "The exact protected Preview reopened the $23 federal balance due estimate from a physical W-2 with Unix-epoch modification time. The ordinary Remove action deleted its exact browser original and document card. Review held the estimate immediately and after reload. Form 1040 and the payment-voucher filing endpoints returned 404. The scoped synthetic draft was removed and the actor signed out.",
