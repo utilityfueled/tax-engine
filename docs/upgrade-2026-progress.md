@@ -632,6 +632,15 @@ passed all six keyboard cases, including opening and closing the answer with
 Enter. The original assertions and deadline stayed in place. The checkpoint
 binds the focused result to the tested patch.
 
+On `0d9a5afcc`, a worker under 50 who changed jobs and contributed to a
+regular traditional 401(k) at each employer uploaded both original W-2s
+and confirmed both plans in stock self-hosting. The reopened 2026 estimate
+showed $55,000 wages, $38,900 taxable income, $4,423 tax, $4,400 withheld and
+$23 due. Both uploaded W-2s matched byte for byte. The filing copy stayed
+closed, the synthetic draft was deleted and the build checkout was removed.
+[2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=6) ·
+[2026 contribution limit](https://www.irs.gov/pub/irs-drop/n-25-67.pdf).
+
 ## December 4 ARM64 release rehearsal
 
 The exact `db1cf8758` native ARM64 run passed image build and smoke,
