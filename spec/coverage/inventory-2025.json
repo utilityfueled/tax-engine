@@ -5912,7 +5912,7 @@
       "key": "federal/form-5695-2026-template",
       "jurisdiction": "federal",
       "taxYear": 2026,
-      "sourceAuthority": "https://www.irs.gov/pub/irs-dft/f5695--dft.pdf",
+      "sourceAuthority": "https://www.irs.gov/pub/irs-pdf/f5695.pdf",
       "specPath": "spec/federal/form-5695-2026-template.yaml",
       "enginePath": null,
       "packetPath": null,
