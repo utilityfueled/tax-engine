@@ -693,9 +693,13 @@
       "selfHostSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
       "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-single-dividend.kuG4u1EO/optimized-local.Ssw9zLKf/receipt.json",
       "selfHostReceiptSha256": "0e726b0af15bbdf307517630109dcf853f50c200c58e88648d683db9a4fc5360",
+      "hostedSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-hosted-single-dividend.c5yWh8RS/hosted.Is2nUIbo/receipt.json",
+      "hostedReceiptSha256": "08a317d4456c547c5cffc93a175d3a3d80f01bc3cc94d9a38462b625fc84666b",
       "officialTaxTable": "https://www.irs.gov/publications/p1040",
       "result": "Optimized stock self-host with a simulated March 2027 filing-season date. Fictional single worker entered a real uploaded W-2 and one 1099-DIV with $600 qualified and $1,000 ordinary dividends. The estimate showed $35,000 wages, $16,100 standard deduction, $19,900 taxable, $2,071 tax, $2,000 withholding and $71 due. Removing the dividend original held the reopened estimate while its confirmation and the original W-2 hashes stayed equal. Both public filing endpoints returned 404, no external requests or page errors occurred, and the standalone clone was removed after exit.",
-      "open": "Signed-in stock hosted verification for this specific case, final general instructions, and independent qualified review. Official filing is deferred."
+      "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
+      "open": "Final general instructions and independent qualified review. Official filing is deferred."
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",
@@ -705,6 +709,8 @@
       "strictReceiptSha256": "a2f646be3e1c08f0ba43dd1345613326b1733d289d0cf0073afa2917edc191cb",
       "workerPairReceipt": ".local/upgrade-evidence/dec05-arm64-47490148302.0fv8mwLe/native-arm64-school-worker-pair/arm64-school-worker-pair.json",
       "workerPairReceiptSha256": "084c7ec73d4f75a08b460e5ff5f206694d8f11c8a953e4c090801457cb9136c3",
+      "narrowOptimization": "b8241f8e7 skips a redundant school-source comparison when a pending draft has no dependent confirmation. The regression reads the prior field once instead of twice and preserves the same saved draft. Four focused suites passed 78 tests, with scoped lint, web typecheck and spec mapping also passing.",
+      "strictRerun": "https://github.com/utilityfueled/tax-engine/actions/runs/47497604695",
       "result": "The strict gate returned 674 active passes, two Ohio school-district timeouts, five documented skips and verified cleanup. Runtime archive import passed. The nonqualifying diagnostic reproduced both failures at two workers and passed all 19 registered cases at one worker. Both diagnostic legs used zero retries and identical 30-second deadlines. The fixed two-then-one order does not isolate warmup. The strict result remains in force."
     },
     "dec05Arm64StrictBrowser": {

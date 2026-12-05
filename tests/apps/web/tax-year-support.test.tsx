@@ -92,15 +92,17 @@ describe("public scenario and output capability disclosure", () => {
     expect(help).toContain("Filing exports are unavailable for all years.");
   });
 
-  it("describes the dated joint wage and dividend estimate on public help and support pages", () => {
+  it("describes single and joint wage and dividend estimates on public help and support pages", () => {
     const federal = taxYearSupportRows.find(row => row[0] === "2026" && row[1] === "Federal");
     const help = renderToStaticMarkup(<HelpPage />);
     const support = renderToStaticMarkup(<SupportPage />);
     for (const page of [help, support]) {
+      expect(page).toContain("Eligible single and joint filers with income from only one W-2");
       expect(page).toContain("one W-2 and one domestic Form 1099-DIV with qualified dividends");
       expect(page).toContain("standard deduction");
+      expect(page).toContain("confirm the original records and the date they cover");
     }
-    expect(federal?.[4]).toContain("confirm both spouses’ original records through an actual date");
+    expect(federal?.[4]).toContain("Joint filers must confirm both spouses’ records");
     expect(federal?.[4]).toContain("full return calculation and PDFs unavailable");
     expect(federal?.[5]).toBe("Unavailable");
     expect(help).toContain("Filing exports are unavailable for all years.");

@@ -11,12 +11,13 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
-On December 5, a stock self-host run uploaded and confirmed a synthetic
-W-2 and 1099-DIV with $600 in qualified dividends. The 2026 estimate showed
-$19,900 taxable income, $2,071 tax, $2,000 withholding and $71 due. Reopening
-after removal of the dividend PDF held the estimate and retained the W-2 and
-both saved confirmations. Both filing endpoints returned 404. [Browser
-receipt index](upgrade-2026-checkpoint.json).
+On December 5, the stock self-host and protected hosted Preview uploaded and
+confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The
+2026 estimate reopened with $19,900 taxable income, $2,071 tax, $2,000
+withholding and $71 due. Reopening after removal of the dividend PDF held the
+estimate and retained the W-2 and both saved confirmations. Both filing
+endpoints returned 404. The hosted test removed its synthetic return and
+signed out. [Browser receipt index](upgrade-2026-checkpoint.json).
 
 Exclusive unit and coverage runs on `dac857796` each passed 34,526 cases,
 with 101 existing skips. Statements reached 91.80%, branches 88.85%, functions

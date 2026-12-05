@@ -12,13 +12,18 @@ export const commonW2Estimate2026Description =
   "Some heads of household with one W-2 and one qualifying child can include employer-reimbursed daycare using matching W-2 and reimbursement records.";
 export const studentLoanEstimate2026Description = "The estimate can include interest from one qualified student loan. Use your Form 1098-E and payment records to confirm the interest and any assistance that paid it. You can upload the original or keep it with your records.";
 
+export const qualifiedDividendEstimate2026Description =
+  "Eligible single and joint filers with income from only one W-2 and one domestic Form 1099-DIV with qualified dividends can review a 2026 estimate. " +
+  "Choose the standard deduction and confirm the original records and the date they cover. Joint filers must confirm both spouses’ records.";
+
 const guidedSourceDescriptions2026 = [
   [
     "Federal",
     `${ordinaryW2Estimate2026Description} ${commonW2Estimate2026Description} ${studentLoanEstimate2026Description} ` +
-      "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records. Joint filers who report income from only one W-2 and one domestic Form 1099-DIV with qualified dividends can also qualify. Take the standard deduction and confirm both spouses’ original records through an actual date. " +
+      "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records. " +
+      `${qualifiedDividendEstimate2026Description} ` +
       "Eligible single workers with one W-2 and one original Form 1095-A covering only them for the full year can review a Marketplace estimate. Upload both statements and confirm the amounts for all 12 months.",
-    "Experimental federal estimates cover selected single W-2 filers, including some with student loan interest. They also cover selected retirement cases, joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions are pending.",
+    "Experimental federal estimates cover selected single W-2 filers, including some with student loan interest. They also cover selected retirement cases, single and joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions are pending.",
   ],
   [
     "Pennsylvania",
