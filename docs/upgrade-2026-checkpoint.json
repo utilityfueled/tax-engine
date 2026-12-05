@@ -11,8 +11,9 @@
       },
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
-        "exactSourceInProgress": "61474aaadb7605996715a64ad94f5cce2bd6fa05",
+        "exactSourceInProgress": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
+        "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
         "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
       },
       "next": [
@@ -641,6 +642,20 @@
         "result": "The same protected Preview exported one encrypted backup and deleted the synthetic source return. A fresh browser on the same self-host build rejected a wrong password without creating a draft, then restored and reopened the original W-2 and separately attached pension Copy B. Both links and all nine amounts matched. Both filing blank routes stayed closed and the restored draft was deleted."
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
+    },
+    "dec05PdfVerifierTestTransport": {
+      "managedBrowserSource": "61474aaadb7605996715a64ad94f5cce2bd6fa05",
+      "managedBrowserReceipt": ".local/upgrade-evidence/dec04-current-exact-release/browser.0jYDLuWo/test-results/rate-window-1796445970362-73756/summary.json",
+      "managedBrowserReceiptSha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "managedBrowserResult": "676 passed in nine batches with five documented skips, zero failures and verified cleanup. This is the exact application before the separate pension support wording change.",
+      "previousUnitResult": "34,506 passed and 101 skipped. Two tests failed after the idle Ohio Python verifier processes were terminated. The full unit run exited 1.",
+      "previousCoverageResult": "34,507 passed and 101 skipped. One test failed after its idle Ohio Python verifier process was terminated. This run produced no passing coverage result.",
+      "testTransportFix": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
+      "focusedTests": ".local/upgrade-evidence/dec05-pdf-file-input-checks.GCrkwgjX/tests.log",
+      "focusedResult": "All 116 tests in the 14 changed files passed on Node 26.13.1. Existing test assertions and Python PDF checks use the same data. Scoped lint reported zero errors and 31 warnings on untouched assertions.",
+      "fullUnitRerun": ".local/upgrade-evidence/dec04-current-exact-release/unit.6YQ9viVJ",
+      "fullCoverageRerun": ".local/upgrade-evidence/dec04-current-exact-release/coverage.Im9gdDTm",
+      "rerunSetup": "The first setup attempts stopped during offline dependency installation. The reruns use the existing complete pnpm cache with locked dependencies and verified sample hashes. Results are pending."
     },
     "dec04OhioResidentCreditFieldEdits": {
       "scope": "Virginia resident-credit field edits copy the edited branch and clear its confirmation while retaining unrelated original records.",

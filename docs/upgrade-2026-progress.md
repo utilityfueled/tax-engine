@@ -582,6 +582,15 @@ passed on its own revision. The AMD64 job in that earlier run was still queued.
 [Docker](https://github.com/utilityfueled/tax-engine/actions/runs/47464338053),
 [ARM64 recovery](https://github.com/utilityfueled/tax-engine/actions/runs/47464707753).
 
+On `61474aaad`, managed Chromium passed 676 tests across nine batches with
+five documented skips, zero failures and verified cleanup. The same revision's
+full unit and coverage runs stalled in Ohio PDF tests. After the idle Python
+verifiers were stopped, unit reported 34,506 passes and two failures, and
+coverage reported 34,507 passes and one failure. Both had 101 skips.
+`8f063426e` routes the PDF checks through the existing file-backed input helper.
+All 116 focused assertions passed. Scoped lint had zero errors and 31 existing
+warnings. The exact-source unit and coverage reruns are in progress.
+
 ## December 4 ARM64 release rehearsal
 
 The exact `db1cf8758` native ARM64 run passed image build and smoke,
