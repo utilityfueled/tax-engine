@@ -2,6 +2,7 @@ const draftCapabilities2026 = "Save facts and encrypted local backups; full retu
 export const ordinaryW2Estimate2026Description = "Eligible single filers with one W-2 and the standard deduction can review a 2026 federal estimate.";
 export const commonW2Estimate2026Description =
   "Selected single filers with one W-2 can also estimate federal tax with domestic bank interest, unemployment, Social Security, a cash side business, mortgage interest and property tax, HSA contributions, or qualified overtime. " +
+  "Some single filers with one W-2 and the standard deduction can include one qualifying cash gift. Keep the payment record and a written acknowledgment from the charity for a gift of $250 or more. " +
   "Eligible single filers with no dependents whose only income is from two different employers can confirm both W-2s and estimate federal tax using the standard deduction. " +
   "Some single filers can include a fully taxable employer pension with one W-2, the standard deduction and no other income. " +
   "Some couples with two W-2s can include the American Opportunity Tax Credit. " +

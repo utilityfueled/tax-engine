@@ -127,6 +127,7 @@ describe("public scenario and output capability disclosure", () => {
       expect(html).toContain("Selected single filers with one W-2 can also estimate federal tax");
       expect(html).toContain("domestic bank interest, unemployment, Social Security, a cash side business");
       expect(html).toContain("mortgage interest and property tax, HSA contributions, or qualified overtime");
+      expect(html).toContain("Some single filers with one W-2 and the standard deduction can include one qualifying cash gift. Keep the payment record and a written acknowledgment from the charity for a gift of $250 or more.");
       expect(html).toContain("Eligible single filers with no dependents whose only income is from two different employers can confirm both W-2s and estimate federal tax using the standard deduction.");
       expect(html).toContain("Some single filers can include a fully taxable employer pension with one W-2, the standard deduction and no other income.");
       expect(html).toContain("Eligible heads of household with one W-2 and one qualifying child can estimate the earned income credit when regular tax uses the full child tax credit.");

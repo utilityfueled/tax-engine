@@ -581,6 +581,7 @@
       "hostedReceiptSha256": "4d0568b5f65f167156195ec6004c2419502dec1ef456c875080adac4cd118758",
       "w2Sha256": "69f8a4ee8d7a8f33dbbfa41bab4d03de563fbbbaa4a6abe209ee30b43c52bf72",
       "result": "Both stock distributions reopened a blank-start single taxpayer's W-2 and $1,200 qualified cash gift. The estimate showed $35,000 wages, $1,500 withheld, $1,000 cash gift deduction, $17,900 taxable income, $1,903 tax and $403 due. Changing only the contemporaneous acknowledgment answer held the estimate after another reopen. Original bytes matched. The common filing routes returned 404. The hosted workspace stayed redacted. Both synthetic drafts were removed and the staging account signed out.",
+      "supportResult": "Help and Tax Year Support describe one qualifying cash gift with the standard deduction and the payment and acknowledgment records needed. All 11 focused tests, web typecheck, scoped lint and the browser source audit passed.",
       "open": "Final general IRS Form 1040 instructions and independent qualified review. Filing is deferred."
     },
     "dec05StockHsaHostedRecovery": {
