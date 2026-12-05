@@ -32,11 +32,26 @@ Automatic production builds from `main` are disabled.
   second W-2 withdrew confirmation after reopening.
   [Original-document regressions](upgrade-2026-checkpoint.json).
 - A joint Pennsylvania wage draft supports two full-year residents with
-  one W-2 each. Both distributions reopened a $130 overpayment estimate
-  with no refund or payment elections. Editing a W-2 held the estimate until
-  fresh confirmation, when it reopened at $131.
-  The Working Pennsylvanians Tax Credit and final state forms remain pending.
-  [Joint Pennsylvania evidence](upgrade-2026-progress.md#december-5-pennsylvania-joint-wage-estimate-before-elections).
+  one W-2 each. Both distributions reopened at $130 overpaid and ruled out
+  the Working Pennsylvanians Tax Credit when both spouses confirmed fully
+  taxable federal Box 1 wages and the exact joint sum exceeded the maximum
+  federal phaseout. Editing withholding held the estimate. Reconfirming the
+  state wages restored the $131 estimate before the state credit, and
+  reconfirming the changed W-2's federal taxability ruled out that credit
+  again. Final state forms remain pending.
+  [Joint Pennsylvania evidence](upgrade-2026-progress.md#december-5-pennsylvania-joint-wage-credit-phaseout).
+- A full-year Pennsylvania couple with one W-2 reopened a joint estimate on
+  both distributions. The fictional case showed $217 in Tax Forgiveness and
+  $217 overpaid before the pending Working Pennsylvanians Tax Credit. The
+  estimate held after the no-wages confirmation was cleared and the draft
+  reopened. Final state forms remain pending.
+  [One-earner evidence](upgrade-2026-progress.md#december-5-pennsylvania-joint-estimate-with-one-earner).
+- A single worker with two W-2s and bank interest reopened at $53 due on
+  optimized self-host and protected Preview. Review and Advanced held for
+  missing or changed bytes in any of the three originals and recovered after
+  exact restoration. Self-host exercised actual upload, and Preview used
+  seeded fictional PDFs followed by ordinary Guided and Advanced use.
+  [Federal original-document evidence](upgrade-2026-progress.md#december-5-original-documents-for-two-jobs-and-bank-interest).
 - Pennsylvania and Ohio part-year and nonresident workers have reopened 2026 wage
   estimates on both distributions. Protected Preview and optimized self-host
   each verified encrypted recovery with the original W-2. Both Pennsylvania
@@ -67,16 +82,15 @@ Automatic production builds from `main` are disabled.
   mobile browser on self-host and protected Preview. Both reopened at $353
   estimated due.
   [Combined investment recovery evidence](upgrade-2026-progress.md#december-5-ordinary-interest-and-dividend-recovery).
-- The wage-estimate application passed 34,594 coverage tests with 112
-  existing skips and 88.90% branch coverage against the 85% gate. The
-  managed browser suite passed 679 cases with five existing skips across
-  nine windows and verified cleanup. After updating the optional browser
-  diagnostics checksum, exact unit and coverage on `36651769a` both exited
-  zero with the same 34,594 passes and 112 existing skips.
+- The phaseout revision `26ef6b1c3` passed 34,601 unit and coverage tests
+  with 112 existing skips and 88.90% branch coverage against the 85% gate.
+  The managed browser suite passed 679 cases with five existing skips
+  across nine windows and verified cleanup. The combined revision's full
+  checks are in progress.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery,
   previous-schema migration and six-phase rollback on the same PostgreSQL
-  volume. The current `c23314d07` ARM64 image imported into an empty native
+  volume. The `c23314d07` ARM64 image imported into an empty native
   store. Its inventory and scan are retained, with 173 findings and zero
   critical matches. A supplemental native browser run finished with 674
   passes, five failures and five planned skips. Chromium's timestamp for a
@@ -85,10 +99,14 @@ Automatic production builds from `main` are disabled.
   `da96aa34c` with the same files. The repaired ARM64 rehearsal passed its
   offline checks. Local free memory peaked at 21.1 GiB against the 30 GiB
   launch requirement, so the VM stayed stopped. The `da96aa34c` ARM64
-  workflow reached its strict browser phase. The corresponding AMD64 Web
-  workflow was still queued. The exact `36651769a` native ARM64 rehearsal
-  is pending behind the earlier run. Latest native artifacts and advisory
-  signoff remain open.
+  workflow finished all nine windows and cleaned up. It passed 675 cases
+  with five existing skips. Four Ohio desktop cases reached review, then
+  reached the test timeout during their final filing-rejection assertion.
+  The sanitized timing receipt records the two school-district review PDFs
+  completing inspection before that assertion. The separate `36651769a`
+  ARM64 rehearsal and older AMD64 Web workflow were still pending at the
+  December 5 readback. Native release evidence and advisory signoff remain
+  open.
   [Native ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557962350)
   · [Native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557637363)
   · [Current ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47580342649).

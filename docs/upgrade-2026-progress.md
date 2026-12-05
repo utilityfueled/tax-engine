@@ -11,6 +11,112 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 Pennsylvania joint estimate with one earner
+
+A full-year Pennsylvania couple filing jointly can now confirm one W-2 and
+identify which spouse had no wages or payroll for the whole year. The estimate
+holds when that answer is missing or conflicts with a current W-2. It also
+requires the claimant residence confirmation when Tax Forgiveness would
+reduce the tax. Both owners still confirm their Pennsylvania household and
+other income records.
+
+A fictional childless couple with $14,124.60 of wages and $433.63 withheld
+reopened its guided estimate in component tests. The $14,125 of rounded wages
+produced $434 of tax before $217 of Tax Forgiveness and $217 overpaid before
+the pending Working Pennsylvanians Tax Credit. The couple did not have to
+choose a refund or payment disposition. Independent engineering review
+recomputed the figures and checked the year and original-document gates.
+[Pennsylvania Tax Forgiveness Guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness).
+
+Revision `55fd2ca99` passed 111 related tests, validation of 1,501 Pennsylvania
+spec links, root and web typechecks, scoped lint, and 69 browser audit and
+orchestrator tests. The guarded push went to main. Exact optimized self-host
+and protected Preview browsers repeated the $217 result with prefilled
+fictional household and wage facts and a simulated post-year date. Both held
+when the required answers were missing, saved the confirmed draft and held it
+again when the no-wages answer was cleared. Reopening used the same browser.
+Both protected filing-route checks returned 404. The fictional hosted
+workspace was removed and the test session signed out.
+
+### December 5 original documents for two jobs and bank interest
+
+Review and Advanced now recheck the two uploaded W-2 Copy Bs and the uploaded
+Form 1099-INT when a single taxpayer reopens a supported 2026 estimate with two
+employers and ordinary domestic interest. A missing file or a same-size
+replacement under the same document ID holds confirmation. Restoring the
+original bytes restores the estimate. Taxpayers who keep paper originals can
+continue using their confirmed references.
+
+Revision `58173aa2b` passed 43 focused tests and validated all 11 spec links.
+Independent engineering review checked the async cache and confirmation
+handling. The guarded push went to main. Exact optimized self-host Chromium
+uploaded and confirmed both fictional W-2 Copy Bs and the domestic Form
+1099-INT, then reopened at $55,000 wages, $250 interest, $4,453 tax,
+$4,400 withheld and $53 due. Both screens held for each missing or same-size
+changed original and recovered after exact byte restoration. The protected
+Preview on combined revision `55fd2ca99` confirmed the same fictional forms
+and reopened with the same amounts. It seeded the exact PDFs and document
+metadata before ordinary Guided and Advanced use. Each missing or same-size
+replacement held both surfaces, and exact restoration recovered the estimate.
+The hosted workspace and browser copies were removed, and sign-out was verified.
+Two initial hosted runs ended at runner save and locator setup checks. Their
+receipts are retained alongside the passing run. Official filing stays closed.
+
+### December 5 Pennsylvania joint wage credit phaseout
+
+Eligible full-year Pennsylvania couples with one W-2 each now see whether
+confirmed wages rule out the Working Pennsylvanians Tax Credit. Each spouse
+must confirm that all federal Box 1 wages are taxable. A W-2 change, an
+unanswered question or an exclusion such as qualified Medicaid waiver payments
+keeps the credit pending. The estimate uses the exact joint sum and the
+$70,244 maximum joint federal earned income credit phaseout. It preserves the
+payment elections, the full-federal hold and the final-form gate.
+[IRS Rev. Proc. 2025-32 §4.06](https://www.irs.gov/irb/2025-45_IRB) ·
+[IRS Medicaid waiver guidance](https://www.irs.gov/individuals/certain-medicaid-waiver-payments-may-be-excludable-from-income) ·
+[Pennsylvania credit guidance](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit).
+
+Exact optimized self-host `26ef6b1c3` reopened the $100,000 wage case at
+$130 overpaid and ruled out the credit. Editing the spouse's Box 17 held the
+estimate and returned only that spouse's Box 1 answer to Unknown. Explicit
+reconfirmation reopened at $131. A separate $70,243.99 case reopened with a
+$44 overpayment before the still-pending credit, even though Pennsylvania
+displayed $70,244 of taxable income. Chromium used prefilled fictional facts
+and a simulated post-year date. The taxpayer actions used the normal guided
+confirmation, edit and reopen controls. Neither case saved an election.
+
+Protected Preview `dpl_7ecuxsig4nAaFpbd6BUfpp7JWQh5` on the same source
+repeated both results under ordinary staging sign-in. After the spouse's
+edit, confirming the state facts restored the $131 estimate with the
+credit pending. Reconfirming the spouse's current Box 1 resolved the
+credit. The first run finished that case, then stopped when its optional
+lower-wage check used an incorrect payroll field selector. A separate
+lower-wage run entered the actual payroll and reopened at $44 with the
+credit pending. Both fictional returns were removed and the account signed
+out. Federal and Pennsylvania blank routes returned 404 before and after
+the separate lower-wage run. Both protected runs kept elections empty.
+
+The change passed 118 focused tests, 69 browser audit and orchestrator tests,
+root and web typechecking, spec validation, scoped lint and an optimized web
+build.
+Independent engineering review identified the Box 1 exclusion issue and
+accepted the corrected original-bound confirmation. The guarded push went to
+`main`. The corrected exact unit and coverage suites each passed 34,601
+tests with 112 existing skips and 88.90% branch coverage against the 85%
+gate. The first unit and coverage invocations omitted `/sbin`,
+which supplies `sha256sum` on this Mac, and failed the same 25 archive tests.
+Restoring that executable to the pinned environment passed all 33 unchanged
+archive tests.
+The exact managed browser suite completed all nine windows with 679 passes,
+five existing skips, zero failures and verified cleanup.
+
+The earlier ARM64 rehearsal for `da96aa34c` completed all nine windows and
+cleaned up. It passed 675 cases with five existing skips. Four Ohio desktop
+cases reached their 30-second test cutoff during the final filing-rejection
+request. Both affected school-district cases had already downloaded and
+inspected the review PDFs. The timing receipt establishes where the tests
+stopped. The separate `36651769a` ARM64 job remains pending.
+[ARM64 result](https://github.com/utilityfueled/tax-engine/actions/runs/47557962350).
+
 ### December 5 reopened wage-and-pension and Ohio job-change estimates
 
 On optimized self-host revision `10dd2c4b0`, a single worker with a W-2 and

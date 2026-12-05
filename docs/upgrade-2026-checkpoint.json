@@ -12,18 +12,18 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "b0156acf1bf335dd52896baeefa625268dc49074",
-        "latestPassingCoverageSource": "36651769a2977c4606ab35ff9d336941d12b231d",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections.releaseChecks.correctedCoverage",
+        "latestPassingCoverageSource": "26ef6b1c3e1634c1528ed3f4345d650ceb98b453",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05PennsylvaniaJointWageCreditPhaseout.checks",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
-        "latestPassingUnitSource": "36651769a2977c4606ab35ff9d336941d12b231d",
-        "latestPassingUnitEvidence": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections.releaseChecks.correctedUnit",
+        "latestPassingUnitSource": "26ef6b1c3e1634c1528ed3f4345d650ceb98b453",
+        "latestPassingUnitEvidence": "activeContinuation.dec05PennsylvaniaJointWageCreditPhaseout.checks",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
-        "passedManagedBrowserEvidence": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections.releaseChecks.managedBrowser",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05PennsylvaniaJointWageCreditPhaseout.checks.managedBrowser",
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
@@ -71,6 +71,9 @@
       "aiAdmissionRecovery": "activeContinuation.dec05AiAdmissionRecovery",
       "pensionOriginalAndOhioJobChange": "activeContinuation.dec05PensionOriginalAndOhioJobChange",
       "pennsylvaniaJointWageBeforeElections": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections",
+      "pennsylvaniaJointWageCreditPhaseout": "activeContinuation.dec05PennsylvaniaJointWageCreditPhaseout",
+      "pennsylvaniaJointOneEarner": "activeContinuation.dec05PennsylvaniaJointOneEarner",
+      "federalTwoEmployerBankOriginals": "activeContinuation.dec05FederalTwoEmployerBankOriginals",
       "next": [
         "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. The c23314d07 managed suite and ARM64 image import and scan passed. Its supplemental native browser run exposed a file timestamp defect. Fix da96aa34c passed the five unchanged browser regressions with the same public fixture timestamps. Finish the repaired source's native browser and AMD64 image verification and obtain reviewed advisory dispositions.",
         "The exact protected Preview passed ordinary sign-in, draft privacy checks, reopen and sign-out on one synthetic account. Qualify two-account hosted isolation and scheduled Stripe Sandbox retry after an app-origin 503. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
@@ -620,6 +623,101 @@
     ]
   },
   "activeContinuation": {
+    "dec05PennsylvaniaJointOneEarner": {
+      "applicationSource": "55fd2ca99cbe14f17030455a094b21736380a21b",
+      "authority": "Tax Reform Code §304(d), PA Department of Revenue Tax Forgiveness Guide Table 2 and claimant eligibility",
+      "result": "With one current W-2, the other spouse must explicitly confirm no wages. A fictional childless household with $14,124.60 wages and $433.63 withholding reopened with $217 Tax Forgiveness and $217 overpaid before the pending WPTC. Positive Tax Forgiveness needs both spouses' claimant residence confirmation. No elections, federal calculation or filing readiness were recorded.",
+      "focusedPassed": 111,
+      "specSourceLinksValidated": 1501,
+      "browserAuditAndHarnessPassed": 69,
+      "static": "Root and web typechecks, scoped lint, and optimized build passed.",
+      "independentEngineeringReview": "Recomputed the Schedule SP credit and checked no-wages ownership, stale originals, claimant confirmation and prior-year/form boundaries.",
+      "optimizedBuildId": "voCthujUjTM-1w6Ot2VZz",
+      "optimizedBrowserReceiptSha256": "5d35cbfb6c6a6cc78137146319612e4e76f801a28cda875bbb5913a71fa5ce31",
+      "combinedPreviewDeployment": "dpl_9y3wb8VDRgthPr7mW8ZmDj98nJMv",
+      "protectedPreviewReceiptSha256": "542faee3527f8b769e0b79e68ec34cb77b5c4e78337dc8cc99f1bc0fe66c2d5c",
+      "hostedVerification": "Prefilled fictional completed-year household and wage facts under ordinary staging sign-in. Both missing proofs held. The confirmed $217 reopened in the same browser, and clearing no-wages proof held again after reopen. Both blank filing routes 404 before and after. Synthetic workspace removed and actor signed out.",
+      "pendingCombinedCi": [47583568136, 47583568114, 47583568048],
+      "evidenceDirectory": ".local/upgrade-evidence/dec05-pa-one-earner.jhdYLkBt"
+    },
+    "dec05FederalTwoEmployerBankOriginals": {
+      "applicationSource": "58173aa2bba6bcaa65e1fa35e7d3b144f99bc613",
+      "result": "Review and Advanced hold the 2026 two-employer plus ordinary domestic interest estimate when either uploaded W-2 is missing or changed. The uploaded bank original is also checked. Same-size substitutions under the same document ID hold confirmation. Exact original restoration and separately retained paper originals passed focused tests.",
+      "focusedPassed": 43,
+      "specSourceLinksValidated": 11,
+      "independentEngineeringReview": "Checked same-metadata staleness, async result binding, cache and paper dispositions, and prior-year/private behavior.",
+      "optimizedBrowserReceiptSha256": "3ab46d523cf754dfa8ff8587efbd8307bb33aee3ba110ce6bae110c923827a03",
+      "optimizedBrowserEvidence": "Uploaded and confirmed all three fictional PDFs, then reopened a $53 balance due. Both surfaces held for missing and same-size altered bytes, and recovered after exact restoration for each of three originals.",
+      "protectedPreviewReceiptSha256": "5af4188de5e9cda598244043b6082b857c2aa61daa96b916525ef122ad511752",
+      "protectedPreviewEvidence": "Protected Preview dpl_9y3wb8VDRgthPr7mW8ZmDj98nJMv on 55fd2ca99 used seeded fictional PDFs and metadata, then ordinary Guided confirmation, Advanced and same-browser reopen. The estimate reopened at $55,000 wages, $250 taxable interest, $4,453 tax, $4,400 withholding and $53 due. Missing and equal-size changed bytes for each original independently held both surfaces. Exact restoration recovered all amounts. The workspace and browser copies were removed and sign-out verified. No hosted upload or filing copy was exercised.",
+      "priorHostedSetupReceiptSha256": [
+        "f1cd4fdd8b6ffbd152b64a68078afd9b07d93369021dbead0f5c4a192f46420b",
+        "3d43a02b566267a4e4cc346f8ecbbaa03668611c594ae14db761c0779c5d00eb"
+      ],
+      "combinedProof": "activeContinuation.dec05PennsylvaniaJointOneEarner",
+      "evidenceDirectory": ".local/upgrade-evidence/dec05-federal-bank-two-w2-originals.bguPvkrI"
+    },
+    "dec05PennsylvaniaJointWageCreditPhaseout": {
+      "applicationSource": "26ef6b1c3e1634c1528ed3f4345d650ceb98b453",
+      "authority": [
+        "https://www.irs.gov/irb/2025-45_IRB",
+        "https://www.irs.gov/individuals/certain-medicaid-waiver-payments-may-be-excludable-from-income",
+        "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"
+      ],
+      "qualification": "Full-year joint ordinary Pennsylvania wages, one W-2 per spouse. Both current W-2 confirmations must establish that all Box 1 wages are federally taxable. Exact joint wages at or above the $70,244 largest joint EIC phaseout establish zero WPTC; unresolved or below-cutoff facts hold the state credit.",
+      "review": "Independent engineering review identified the Medicaid-waiver exclusion and accepted the corrected original-bound confirmation. Qualified human tax review remains open.",
+      "verified": "At $100,000 joint wages both distributions reopened at $130 overpaid. Editing the spouse's withholding held the estimate and reset only that spouse's Box 1 answer. Reconfirming the state facts restored the $131 estimate before the state credit; confirming the changed W-2's Box 1 completed the phaseout result. The $70,243.99 case reopened at $44 overpaid before the pending credit, although displayed PA compensation rounded to $70,244. Elections stayed empty.",
+      "selfHost": {
+        "buildId": "1s38GMC2oTITbi9EjsQoz",
+        "directory": ".local/upgrade-evidence/dec05-pa-wptc-stock-wcZSrrff",
+        "highReceiptSha256": "90a320d9932be8c84e8f6b43327397095a62e8fb0083de7f4d3e22a50ed73ad4",
+        "belowReceiptSha256": "22c26755a7bde050b6ca7932d09eba8260c904548686b8e77e6ebf7dbd7382c2"
+      },
+      "protectedPreview": {
+        "deploymentId": "dpl_7ecuxsig4nAaFpbd6BUfpp7JWQh5",
+        "anonymousGate": "302 to Vercel Authentication",
+        "directory": ".local/upgrade-evidence/dec05-pa-joint-box1-protected.ks992d8k",
+        "highReceiptSha256": "ee87f3e968660be8556605a79d7e9b593b26a803671565f89365a421d9087387",
+        "belowReceiptSha256": "4a0bcb96820f27314905ee679dbbe655f2789fe5e4e882f8982b123496fbfecf",
+        "receiptBoundary": "The first run completed the higher-wage checks and stopped at a runner-only selector typo in the lower-wage check. The separate lower-wage run passed, including federal and PA blank-route 404s before and after. Both fictional workspaces were removed and the actor signed out."
+      },
+      "checks": {
+        "focusedPassed": 118,
+        "browserHarnessPassed": 69,
+        "correctedExactUnitPassed": 34601,
+        "existingUnitSkips": 112,
+        "correctedExactCoveragePassed": 34601,
+        "branchCoveragePercent": 88.9,
+        "requiredBranchCoveragePercent": 85,
+        "correctedUnitLogSha256": "f768e65386f78c7a7801c4076b7cbc3ec8fbcf024a131fddfd840b609b1e1d97",
+        "correctedCoverageLogSha256": "e8dd507de46f6f8e23d39644d931a2b88a4f4619c6e0909bc50b198c37fdb61c",
+        "repeatReason": "The first full unit and coverage invocations omitted /sbin, the Mac path to sha256sum, causing 25 archive tests to exit 127. The 33 unchanged focused archive tests passed on the corrected environment. Both corrected full suites exited zero.",
+        "managedBrowser": {
+          "windows": 9,
+          "passed": 679,
+          "existingSkips": 5,
+          "failed": 0,
+          "ownedCleanupPassed": true,
+          "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
+          "cleanupSha256": "0523500b71597a9959e9ca5cc9647ac9d534d4ee73c009f22627cf280092567e"
+        },
+        "static": "Root and web typechecks, scoped lint, spec validation, and optimized build passed.",
+        "evidenceDirectory": ".local/upgrade-evidence/dec05-pa-joint-credit-phaseout.jlfB4mES"
+      },
+      "strictNativeReadback": {
+        "previousRun": 47557962350,
+        "previousSource": "da96aa34c",
+        "passed": 675,
+        "timedOut": 4,
+        "existingSkips": 5,
+        "summarySha256": "90a60c8056ad0ff40e1e1b280eea91a0a55b2e33746bfe5d4a8094c77032644b",
+        "failureBoundary": "Four desktop Ohio cases met the cumulative test timeout during final filing rejection. Both school district cases had completed review PDF inspection. All nine windows cleaned up.",
+        "pendingArm64Run": 47580342649,
+        "queuedAmd64WebRun": 47557637363,
+        "queuedCurrentCiRun": 47581517605,
+        "queuedCurrentDockerRun": 47581517590
+      }
+    },
     "dec05PennsylvaniaJointWageBeforeElections": {
       "applicationSource": "0a53d707d495a628e43354fb0129387d32561a2f",
       "browserAuditSource": "6a8123027dd6bd494093eacba7c11903f6ed60e1",
