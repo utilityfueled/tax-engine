@@ -19,6 +19,7 @@ import { canCollectGuidedFederalOrdinaryPaperSources } from "@/lib/guided-federa
 import { loadGuidedFlowState, saveGuidedFlowState, updateSectionData } from "@/lib/guided-interview-flow";
 import { confirmWorkspaceDocumentTaxYear, createWorkspaceRecord, hydrateWorkspaceRecord, ingestFilesIntoWorkspace, getWorkspace, invalidateWorkspaceStorageCache, saveWorkspaceSnapshot } from "@/lib/workspace-storage";
 import { buildTaxInputFromGuidedData } from "@/lib/guided-interview-bridge";
+import { parseUploadedDocumentText } from "@/lib/uploaded-document-detection";
 import { computeGuidedPreviewOutcome } from "@/lib/guided-preview-compute";
 import { completeDividendSource, completeW2Entry, startCompleteInterview } from "./complete-facts";
 
@@ -191,17 +192,55 @@ it("holds a conflicting detected W-2 Medicare withholding amount", async () => {
   await expect(confirm(state, [original])).rejects.toThrow(/uploaded/);
 });
 
+it("holds retained brokerage composites during confirmation and after reopening", async () => {
+  const state = household();
+  const manual = await confirmGuided2026JointWageDividend(state, [], "2026-12-03");
+  const name = "Fictional 1099 composite.pdf";
+  const header = "Tax Year 2026\n1099 composite\nBroker: Example Domestic Corporation\nForm 1099-DIV";
+  const boxes = "\n1a Total Ordinary Dividends $ 1600.00\n1b Qualified Dividends $ 600.00";
+  const remainingBoxes = "\n2a Total Capital Gain Distributions $ 0.00\n4 Federal Income Tax Withheld $ 120.50" +
+    "\n5 Section 199A Dividends $ 0.00\n7 Foreign Tax Paid $ 0.00";
+  for (const [coverage, text] of [
+    ["partially-supported", header + boxes],
+    ["supported", header + boxes + remainingBoxes],
+  ] as const) {
+    const detected = parseUploadedDocumentText(text, name);
+    expect(detected).toMatchObject({ kind: "1099-div", coverage, taxYear: 2026 });
+    assert.ok(detected);
+    const workspace = ingestFilesIntoWorkspace(createWorkspaceRecord(`joint-composite-${coverage}`),
+      [{ name, size: 500, detectedDocument: detected }], "self-host", 2026);
+    const original = workspace.documents[0];
+    expect(original).toMatchObject({ kind: "1099-div", coverage, taxYear: 2026, matchedFixtureId: null });
+
+    saveWorkspaceSnapshot(localStorage, workspace);
+    invalidateWorkspaceStorageCache(localStorage);
+    const reopenedWorkspace = getWorkspace(localStorage, workspace.id);
+    assert.ok(reopenedWorkspace);
+    // The old restore path accepted the original metadata fingerprint without a byte proof.
+    const documentsSha256 = createHash("sha256").update(JSON.stringify(reopenedWorkspace.documents)).digest("hex");
+    const legacy = updateSectionData(state, "review", { ...state.sectionData.review,
+      ordinary2026JointWageDividend: { ...manual, documentsSha256 },
+    });
+    expect(saveGuidedFlowState(localStorage, workspace.id, legacy)).toBe(true);
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    assert.ok(reopened);
+    await expect.soft(confirmGuided2026JointWageDividend(state, workspace.documents, "2026-12-03", workspace.id))
+      .rejects.toThrow(/uploaded/i);
+    expect.soft(hasConflicting2026JointWageDividendDocuments(reopened, reopenedWorkspace.documents)).toBe(true);
+  }
+});
+
 it("holds unexpected, unresolved or changed retained uploads and a conflicting detected amount", async () => {
-  const originals = [document("w2", 2026), document("1099-div", 2026)];
+  const originals = [document("w2", 2026)];
   const state = await confirm(household(), originals);
-  expect(hasConflicting2026JointWageDividendDocuments(state, originals.reverse())).toBe(false);
-  expect(hasConflicting2026JointWageDividendDocuments(state, [...originals, document("1099-r", 2025)])).toBe(false);
+  expect(hasConflicting2026JointWageDividendDocuments(state, originals)).toBe(false);
+  expect(hasConflicting2026JointWageDividendDocuments(state, [...originals, document("1099-r", 2025), document("1099-div", 2025)])).toBe(false);
   for (const extra of [document("1099-r", 2026), document("unknown", null), document("w2", 2026)]) {
     expect(hasConflicting2026JointWageDividendDocuments(state, [...originals, extra])).toBe(true);
     await expect(confirm(household(), [...originals, extra])).rejects.toThrow(/uploaded/);
   }
-  expect(hasConflicting2026JointWageDividendDocuments(state, originals.slice(0, 1))).toBe(true);
-  const badDiv: WorkspaceDocumentRecord = { ...document("1099-div", 2026), detectedFacts: [{
+  expect(hasConflicting2026JointWageDividendDocuments(state, [])).toBe(true);
+  const badDiv: WorkspaceDocumentRecord = { ...document("1099-div", 2026), coverage: "needs-review", detectedFacts: [{
     factId: "ordinary-dividends", idSuffix: "div", label: "Ordinary dividends", value: "1600", confidence: "high",
     machineValue: { entryKind: "1099-div-summary", payer: "Example Domestic Corporation", ordinaryDividends: "1600", federalWithheld: "120.49" },
   }] };
@@ -246,11 +285,6 @@ it("reopens an uploaded original without changing its confirmed source binding",
   }
   const reordered = JSON.parse(JSON.stringify(reopened, reverseObjectKeys)) as typeof reopened;
   expect(hasConflicting2026JointWageDividendDocuments(draft, hydrateWorkspaceRecord(workspace.id, reordered).documents)).toBe(false);
-  const originalDiv = document("1099-div", 2026);
-  const withDividend = await confirm(household(), [original, originalDiv]);
-  for (const detectedFacts of [undefined, null, []]) {
-    expect(hasConflicting2026JointWageDividendDocuments(withDividend, [{ ...originalDiv, detectedFacts }, original])).toBe(false);
-  }
   for (const changed of [
     { ...original, id: "replacement-copy" },
     { ...original, size: original.size + 1 },
@@ -305,6 +339,14 @@ it("binds the official continuous-use spouse Copy B to the 2026 estimate on reop
     const digest = createHash("sha256").update(Buffer.from(await file.arrayBuffer())).digest("hex");
     expect(evidence.dividendOriginal).toEqual({ documentId: original.id, sha256: digest });
     assert.ok(evidence.dividendOriginal);
+    const wage = document("w2", 2026);
+    const evidenceWithWage = await confirmGuided2026JointWageDividend(state, [original, wage], "2026-12-03", workspace.id);
+    const bothRetained = updateSectionData(state, "review", { ...state.sectionData.review,
+      ordinary2026JointWageDividend: evidenceWithWage,
+    });
+    for (const detectedFacts of [undefined, null, []]) {
+      expect(hasConflicting2026JointWageDividendDocuments(bothRetained, [wage, { ...original, detectedFacts }])).toBe(false);
+    }
     const marked2026 = confirmWorkspaceDocumentTaxYear(workspace, original.id, 2026);
     await expect(confirmGuided2026JointWageDividend(state, marked2026.documents, "2026-12-03", workspace.id))
       .resolves.toMatchObject({ dividendOriginal: evidence.dividendOriginal });

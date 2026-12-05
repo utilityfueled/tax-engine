@@ -71,8 +71,10 @@ function actualDocumentInventory(documents: readonly WorkspaceDocumentRecord[]) 
     document.kind !== "training-scenario" && (document.taxYear == null || document.taxYear === 2026));
   const seen = new Set<string>();
   for (const document of originals) {
-    if ((document.taxYear !== 2026 && !isRecipientDividendCopy(document)) || (document.kind !== "w2" && document.kind !== "1099-div") || seen.has(document.kind) ||
-        (document.kind === "w2" && !hasRecognizedW2WagesAndWithholding(document))) {
+    const supported = document.kind === "w2"
+      ? document.taxYear === 2026 && hasRecognizedW2WagesAndWithholding(document)
+      : isRecipientDividendCopy(document);
+    if (!supported || seen.has(document.kind)) {
       throw new Error(provisionalJointDividendDocumentHold);
     }
     seen.add(document.kind);

@@ -68,10 +68,16 @@ lines:
       both still require the printed 2026 year. Bind the browser-held PDF's
       SHA-256 and document ID to the dated estimate. On reopen in Guided and
       Advanced, withhold the estimate while its bytes are unavailable or have
-      changed. Retain manual outside records when no eligible original is
-      uploaded. This confirmation prepares no filing copy or attachment.
+      changed. Retain manual outside records when no current-year or
+      year-unresolved dividend upload is present. A retained current-year
+      or year-unresolved dividend upload that is not a recipient Copy B,
+      including a brokerage composite, holds the estimate at confirmation
+      and on reopen even if earlier metadata alone matched. This
+      confirmation prepares no filing copy or attachment.
     irsRef: "https://www.irs.gov/pub/irs-pdf/f1099div.pdf"
     testRef: "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::binds the official continuous-use spouse Copy B to the 2026 estimate on reopen"
+    testRefs:
+      - "tests/guided-interview/ordinary-joint-wage-dividend-2026-preview.test.ts::holds retained brokerage composites during confirmation and after reopening"
   - line: "Saved confirmation with retained originals"
     formula: |
       A stored estimate confirmation continues to apply when the workspace is
