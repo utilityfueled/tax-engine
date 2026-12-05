@@ -27,13 +27,22 @@ Automatic production builds from `main` are disabled.
   cases reopened with a zero balance. Ohio's part-year and nonresident cases
   reopened with $60 and $53 overpaid. The filing routes stayed closed.
   [Recovery receipts](upgrade-2026-checkpoint.json).
-- Unit and coverage both passed 34,508 tests with 101 documented skips on
-  `8f063426e`, with 88.85% branch coverage against the 85% gate. All 676 active
-  managed Chromium cases also passed on the newer app revision `3bcaa3254`,
-  with five documented skips. On native
-  Linux ARM64, image smoke and archive import passed. Strict Chromium finished
-  with 664 passes, five documented skips and 12 Ohio timeouts at the 30-second
-  deadline. [Native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47483018614).
+- On both distributions, an Ohio resident working in Pennsylvania saved and
+  recovered an $81 Ohio overpayment estimate with the original W-2. The
+  $2,303 Pennsylvania refund request stayed separate. A head-of-household
+  filer with one W-2 and unreimbursed daycare also recovered the $1,050
+  daycare credit and $2,099 estimated overpayment.
+  [Journey receipts](upgrade-2026-checkpoint.json).
+- Unit and coverage both passed 34,572 tests on `b0156acf1` with 107 existing
+  skips and 88.91% branch coverage against the 85% gate. The managed browser
+  suite passed 679 tests with five existing skips on `1ada75f76`. Newer Ohio
+  application coverage and browser-audit checks are running.
+  [Release checklist](upgrade-2026-checkpoint.json).
+- The isolated ARM64 `b0156acf1` stock image passed cold recovery, archive
+  import, exact previous-schema migration and six-phase application rollback
+  on the same PostgreSQL volume. Full current native browser coverage,
+  final platform image evidence, and advisory signoff remain open.
+  [Current native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47549010916).
 - The published Pennsylvania PA-40 and IRS general Form 1040 instructions
   still show 2025. Ohio's 2026 instructions are marked draft. Qualified
   independent tax and AI review, runtime advisory dispositions and strict
