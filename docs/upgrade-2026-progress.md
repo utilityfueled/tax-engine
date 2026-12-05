@@ -70,6 +70,14 @@ or originals. Protected restore made zero hosted writes and set no application
 cookies. The synthetic return was removed, the rehearsal account signed out,
 and the public filing routes stayed closed. [Evidence](upgrade-2026-checkpoint.json).
 
+The changed-jobs single return and joint one-child estimate now recheck every
+uploaded original in Guided Review and Advanced. The stock changed-jobs and
+married two-earner browser tests separately removed and replaced each W-2 on
+both distributions. Both estimates held until the exact uploads were restored,
+then returned to $23 due and $7,509 overpaid, respectively. The joint protected
+test also restored its encrypted backup in a fresh browser. The one-earner
+cases passed focused tests at $1,530 overpaid. [Evidence](upgrade-2026-checkpoint.json).
+
 Hosted AI billing now retries settlement once for known transient database
 failures. It reuses the verified provider usage and receipt, including when
 the first commit succeeds and the reply is lost. Tests verify one debit and
