@@ -11,13 +11,12 @@
       },
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
-        "exactSourceInProgress": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
+        "verifiedUnitCoverageAndBuildSource": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
         "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
       },
       "next": [
-        "Record the terminal exact-source local unit, coverage and managed Chromium results. Keep that source distinct from later support text and documentation.",
         "Verify strict native distribution browser results and finish supported Ohio and Pennsylvania estimate journeys with original statements and save/reopen receipts.",
         "Use final agency sources for applicable review downloads. Keep independent human tax and AI evaluation, runtime advisory disposition and any unverified hosted release checks open."
       ]
@@ -685,7 +684,8 @@
       },
       "fullUnitRerun": ".local/upgrade-evidence/dec04-current-exact-release/unit.6YQ9viVJ",
       "fullCoverageRerun": ".local/upgrade-evidence/dec04-current-exact-release/coverage.Im9gdDTm",
-      "rerunSetup": "The first setup attempts stopped during offline dependency installation. The reruns use the existing complete pnpm cache with locked dependencies and verified sample hashes. Results are pending."
+      "rerunSetup": "The first setup attempts stopped during offline dependency installation. The reruns used the existing complete pnpm cache with locked dependencies and verified sample hashes.",
+      "rerunResult": "Unit and coverage both exited zero on 8f063426e, with 34,508 passed and 101 documented skips each. Coverage measured 88.85% branches against the 85% requirement. Each owned scratch checkout was removed after all readers exited."
     },
     "dec04OhioResidentCreditFieldEdits": {
       "scope": "Virginia resident-credit field edits copy the edited branch and clear its confirmation while retaining unrelated original records.",
