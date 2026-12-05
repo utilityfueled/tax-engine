@@ -15,6 +15,7 @@
         "latestPassingCoverageSource": "2cbf15580a1cb88776881fd9e0654c9b60b1c9de",
         "latestPassingCoverageEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.coverage",
         "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
+        "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
@@ -35,7 +36,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the 0345bb9ad Docker run 47519503085 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -968,6 +969,27 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05HostedSourceContinuity": {
+      "candidate": "0345bb9adf04229eca41f4392d7d625204ea349d",
+      "preview": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+      "sharedWebSourceTree": "c3ae2a505685e84111edc31d0d7d177eeb457f82",
+      "sourceComparison": ".local/upgrade-evidence/dec05-hosted-exact-billing.r5BbcZrt/hosted-source-comparison.json",
+      "sourceComparisonSha256": "77d77aa7fd81667a011efbf9a335ce1e410ab85ea04cbc7c5bde0e9da747be7b",
+      "result": "The saved pass receipts bind the covered stock-sale and unemployment recovery checks to the ready protected Preview. Git confirms identical web workspace files and dependency lockfile in the candidate. The newer Ohio PDF code is outside that workspace. The November 14 scheduled Stripe retry shares the webhook handler, but the billing and AI accounting callers changed, so the current combined hosted rehearsal remains open.",
+      "localBillingRecovery": {
+        "node": "26.13.1",
+        "postgres": "16.16",
+        "postgresSource": "https://www.postgresql.org/ftp/source/v16.16/",
+        "postgresSourceSha256": "9d5cd8633043b75740d5d59749c6b7365e6aeb53c47098b1a5e80bb18f87881a",
+        "passed": 325,
+        "testFiles": 19,
+        "log": ".local/upgrade-evidence/dec05-hosted-exact-billing.r5BbcZrt/tests-exact-postgres.log",
+        "logSha256": "77fb8dbd7b68b4177e1130b1e73510a7e9f4e9964099c192d2428fdebe2e2edc",
+        "initialHold": "The first local attempt used Homebrew PostgreSQL 16.14, which failed the existing 16.16 assertion. The rerun used checksum-verified upstream 16.16 with the same cases and assertions.",
+        "initialLogSha256": "60e6741a3adf6bdb824ee367ea8f614c6fcf93ace82580be9f7b94fe8e9217c2",
+        "result": "Synthetic checkout replay, exact credit accounting, hosted persistence, recovery and local database failure boundaries passed against a disposable loopback database. No Stripe or AI provider traffic. The database stopped cleanly."
+      }
     },
     "dec05OhioReviewMergePerformance": {
       "source": "eeb347afee778d30831edc0de742c7eaf7061595",

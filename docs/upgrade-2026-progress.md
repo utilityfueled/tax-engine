@@ -38,6 +38,24 @@ ARM64 run remains queued.
 [Ohio performance receipts](upgrade-2026-checkpoint.json),
 [GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47516017313).
 
+The protected Preview's covered stock-sale and unemployment recovery receipts
+use the same web workspace and dependency lockfile as current `main`. The
+newer Ohio PDF renderers still need native release evidence. The November
+scheduled Stripe retry used the same webhook handler and earlier billing
+and AI accounting code. A current hosted retry still needs staging evidence.
+[Source comparison](upgrade-2026-checkpoint.json),
+[November Stripe rehearsal](upgrade-2026-stripe-scheduled-retry-20261114.md).
+
+On `0345bb9ad`, all 325 focused billing, AI ledger, persistence and recovery
+checks passed with Node 26.13.1 and a disposable local PostgreSQL 16.16 server.
+The initial attempt hit the existing version check on Homebrew PostgreSQL
+16.14. The rerun used checksum-verified 16.16 with unchanged assertions and
+made zero Stripe or AI provider requests. The ARM64 recovery workflow and the
+AMD64 image workflow are still queued.
+[PostgreSQL source](https://www.postgresql.org/ftp/source/v16.16/),
+[Local check receipts](upgrade-2026-checkpoint.json),
+[AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47519503085).
+
 On December 5, the stock self-host and protected hosted Preview uploaded and
 confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The
 2026 estimate reopened with $19,900 taxable income, $2,071 tax, $2,000
