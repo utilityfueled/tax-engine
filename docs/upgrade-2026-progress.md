@@ -70,12 +70,22 @@ Managed Chromium on `c496dfe00` passed all nine batches with 676 active
 cases, five documented skips, zero failures and successful cleanup.
 [Browser receipt index](upgrade-2026-checkpoint.json).
 
+Local ARM64 Compose recovery passed on `ec708b0e3` against the previous schema
+revision `d32cb8cf3`. The rehearsal preserved exact billing cents and original
+documents through upgrade, database restart, dump and restore, rollback and
+re-upgrade. Encrypted recovery also passed in a fresh browser. The first attempt
+stopped before startup at the Compose adapter. The successful retry used the
+existing Podman socket with Docker Compose directly. The synthetic resources
+and inactive temporary checkouts were removed. The VM still had open handles
+on the separate source build contexts. [Recovery receipt index](upgrade-2026-checkpoint.json).
+
 An earlier native ARM64 archive and import passed. Strict native Chromium
 timed out in two Ohio school-district cases. A separate diagnostic reproduced
 both failures at two workers and passed all 19 registered cases at one worker
 with the original deadlines and zero retries. The fixed run order leaves
 warmup as a possible contributor. [Earlier native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47490148302).
-The current strict run targets `ec708b0e3` at the original settings. [Current native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47505429857).
+The current strict run targets `ec708b0e3` at the original settings and
+was queued when local recovery finished. [Current native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47505429857).
 
 December 5 agency readback confirmed the 2026 Form 1040 and tax and EIC
 tables. The current general instructions still show 2025. Pennsylvania's

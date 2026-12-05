@@ -18,7 +18,8 @@
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
         "passedManagedBrowserEvidence": "activeContinuation.dec05ReleaseCompanionRefresh.managedChromium",
-        "nativeEvidence": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis"
+        "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
+        "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis"
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
       "singleCoveredStockSaleEstimate": "activeContinuation.dec05SingleCoveredStockSaleEstimate",
@@ -29,8 +30,8 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Verify strict native distribution browser results and finish supported Ohio and Pennsylvania estimate journeys with original statements and save/reopen receipts.",
-        "Use final agency sources for applicable review downloads. Keep independent human tax and AI evaluation, runtime advisory disposition and any unverified hosted release checks open."
+        "Obtain the strict native browser result from run 47505429857 and the final image SBOMs, scans and advisory dispositions. The exact local ARM64 Compose upgrade, restore and rollback already passed.",
+        "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
     "dependentStudentPrintedNoEicEvidence": "activeContinuation.dec03DependentStudentPrintedNoEic",
@@ -711,6 +712,18 @@
       "result": "Optimized stock self-host with a simulated March 2027 filing-season date. Fictional single worker entered a real uploaded W-2 and one 1099-DIV with $600 qualified and $1,000 ordinary dividends. The estimate showed $35,000 wages, $16,100 standard deduction, $19,900 taxable, $2,071 tax, $2,000 withholding and $71 due. Removing the dividend original held the reopened estimate while its confirmation and the original W-2 hashes stayed equal. Both public filing endpoints returned 404, no external requests or page errors occurred, and the standalone clone was removed after exit.",
       "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
       "open": "Final general instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec05LocalArm64Recovery": {
+      "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+      "previousSource": "d32cb8cf3d607c643c4c7f7e1b845fcace61563f",
+      "candidateImageId": "6eb8c7782c9be695cbd707002361f18ba3109f4cfb09b77ce2a1a24f679b6215",
+      "previousImageId": "f400618fc6c6a58594ed130a216f283a9c91b541b9d911b35256d01037aabfb8",
+      "firstAttempt": ".local/upgrade-evidence/dec05-native-local-recovery.X5p79Q8m/rehearsal.log",
+      "firstAttemptSha256": "fa982d9b8ee857d0b2ac1d5ded22f425ae6eb9e7e4cfb2592725729588626aac",
+      "receipt": ".local/upgrade-evidence/dec05-native-compose-socket.nVyNUgiD/rehearsal.log",
+      "receiptSha256": "f76b558e9811aa9e080c720c38482de421c16a3d68e8a6fb38f808df7cd55c7b",
+      "strictNativeWorkflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47505429857",
+      "result": "The first local ARM64 attempt stopped before startup because the automatic Compose provider could not use its Podman connection. The retry used Docker Compose directly through the existing local Podman socket. The tracked rehearsal passed the previous image, upgrade, database restart, dump and restore, rollback and re-upgrade phases. It verified historical schema migration, exact billing cents, replay idempotence and encrypted recovery of original files in a fresh browser. Both runs' isolated containers, volumes, networks and owned image tags were absent after cleanup. The outer retry reported nonzero because the VM still had open handles on the source build contexts. Both inactive temporary checkouts were removed after checking for readers. The VM-held contexts were retained. The strict GitHub ARM64 job was still queued at closeout."
     },
     "dec05ContainerOpenSslUpdate": {
       "authority": "https://security-tracker.debian.org/tracker/DSA-6682-1",
