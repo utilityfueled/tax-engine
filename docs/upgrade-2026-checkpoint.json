@@ -12,11 +12,12 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingUnitSource": "b8241f8e7ee5a598afb8aa03856481bf43d7f847",
+        "latestPassingCoverageSource": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+        "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
-        "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
+        "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
-        "passedManagedBrowserEvidence": "activeContinuation.dec05FaqKeyboardReadiness.fullRerun",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05ReleaseCompanionRefresh.managedChromium",
         "nativeEvidence": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis"
       },
       "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
@@ -722,7 +723,13 @@
       "focusedChecks": ".local/upgrade-evidence/dec05-openssl-integration.8HrONnJ2/green.log",
       "nativePairSmoke": ".local/upgrade-evidence/dec05-openssl-integration.8HrONnJ2/arm64-pair.K40LLcb8/install.log",
       "nativePairSmokeSha256": "9baee66d71140880c26332e3a930e0ea0fab041928b2bba62f3f363119f15f02",
-      "result": "Pinned libssl3t64 and openssl-provider-legacy together at Debian trixie-security 3.5.10-1~deb13u1. All eight archive bodies and their named control records matched the signed indexes. The exact base provides 3.5.9 on AMD64 and ARM64 and 3.5.7 on PPC64LE and S390X. The container smoke check expects both upgrades and still verifies the rest of the package inventory. The eleven focused runtime contract tests, syntax checks, lint and independent comparison of all eight installer archive pins passed. A disposable network-disabled native ARM64 container installed the pair in one transaction, reported both fixed versions, passed dpkg audit and created its Node TLS context. The test container was removed. Rebuilt application-image inspection and final advisory acceptance remain pending."
+      "rebuiltApplicationImage": {
+        "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+        "smoke": ".local/upgrade-evidence/dec05-openssl-integration.8HrONnJ2/arm64-image.2x3c7nFc/smoke.log",
+        "smokeSha256": "88329ab25c7fffbef44af694a22a3dbf3c07d94e662108e4bc7c78178fce676e",
+        "result": "Built the tracked source with native ARM64 Podman. The stock image passed health, assets, 60 templates, self-host sign-in and read-only operation as UID 1001. Both OpenSSL packages were installed at 3.5.10-1~deb13u1 and dpkg audit was empty. The runner removed its image tag and temporary source after checking for readers."
+      },
+      "result": "Pinned libssl3t64 and openssl-provider-legacy together at Debian trixie-security 3.5.10-1~deb13u1. All eight archive bodies and their named control records matched the signed indexes. The exact base provides 3.5.9 on AMD64 and ARM64 and 3.5.7 on PPC64LE and S390X. The container smoke check expects both upgrades and still verifies the rest of the package inventory. The eleven focused runtime contract tests, syntax checks, lint and independent comparison of all eight installer archive pins passed. A disposable network-disabled native ARM64 container installed the pair in one transaction, reported both fixed versions, passed dpkg audit and created its Node TLS context. The test container was removed. Final image SBOMs, scans and advisory acceptance remain pending."
     },
     "dec05ReleaseCompanionRefresh": {
       "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
@@ -732,10 +739,44 @@
       "inventoryCheck": ".local/upgrade-evidence/dec05-exact-inventory.2o8InxPQ/check.log",
       "npmProductionAudit": ".local/upgrade-evidence/dec05-npm-advisory-refresh.NJGdeFhJ/npm-production-audit.json",
       "npmProductionAuditSha256": "6fcc111dec2dfd70251de6ec8d02da52d1cb895435e6fd58a15b242fda14f111",
+      "coverage": {
+        "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+        "log": ".local/upgrade-evidence/dec04-current-exact-release/coverage.6njT4UD7/coverage.log",
+        "logSha256": "af2cd9b1c5b7ccd410aa2d7101fabf7762041cd07b5f8a35cdab522b5a19f2bc",
+        "summary": ".local/upgrade-evidence/dec04-current-exact-release/coverage.6njT4UD7/coverage-summary.json",
+        "summarySha256": "711781cb41ee0aad7615bff28d9db385c71741d9e7d5999b666b27bbfcd2625c",
+        "passed": 34535,
+        "existingSkips": 101,
+        "statementsPercent": 91.80,
+        "branchesPercent": 88.85,
+        "functionsPercent": 90.13,
+        "linesPercent": 94.65
+      },
+      "unit": {
+        "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+        "log": ".local/upgrade-evidence/dec04-current-exact-release/unit.RLLvcgRA/unit.log",
+        "logSha256": "7171111a76251a6cd83a84ed16a03ddce12dde22ddf9a0fb93762af149837bc6",
+        "passedFiles": 2545,
+        "passed": 34535,
+        "existingSkips": 101,
+        "pythonPassed": 31
+      },
+      "managedChromium": {
+        "source": "c496dfe00296214f8484185abd4a720e59c94a93",
+        "summary": ".local/upgrade-evidence/dec04-current-exact-release/browser.Bl1xkOgI/test-results/rate-window-1796462563800-57147/summary.json",
+        "summarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+        "log": ".local/upgrade-evidence/dec04-current-exact-release/browser.Bl1xkOgI/browser.log",
+        "logSha256": "47ed58afa4f9ad55fa831448c67c6374d2f4d7fda8a4b7e9828a205213fceafb",
+        "batchesCompleted": 9,
+        "passed": 676,
+        "documentedSkips": 5,
+        "failed": 0,
+        "cleanup": true
+      },
       "priorCoverageSource": "c4e7c7374b897289470926ba6ff453bcbb8ef837",
       "priorCoverageLog": ".local/upgrade-evidence/dec04-current-exact-release/coverage.B18sSr1X/coverage.log",
       "priorCoverageLogSha256": "9f93bc83be040030907c1ed130667182a4e1b65deb695e795cf15e2863c4a8d4",
-      "result": "Type checks, spec validation, build, lint and the offline model check passed. Inventory check caught one missing generated reference block. The exact regenerated inventory passed, was committed separately, and preserved the pre-existing working-tree edits. The optimized web build passed for both stock distribution probes. Public npm production advisory inventory reported 457 dependencies and zero advisories. The prior Box 8 coverage run had 34,528 passes, 101 skips and one stale diagnostic SHA assertion. Commit 87c4e9e3d corrected the assertion input without changing the test or limits, and both diagnostic suites passed 28 and 38 checks. Replacement exact coverage and complete managed browser runs are pending."
+      "result": "Type checks, spec validation, build, lint and the offline model check passed. Inventory check caught one missing generated reference block. The exact regenerated inventory passed, was committed separately, and preserved the pre-existing working-tree edits. The optimized web build passed for both stock distribution probes. Public npm production advisory inventory reported 457 dependencies and zero advisories. The prior Box 8 coverage run had 34,528 passes, 101 skips and one stale diagnostic SHA assertion. Commit 87c4e9e3d corrected the assertion input without changing the test or limits, and both diagnostic suites passed 28 and 38 checks. The replacement application coverage, current full unit suite and all nine managed browser batches passed at their recorded revisions."
     },
     "dec05StockUnemploymentEncryptedRecovery": {
       "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",

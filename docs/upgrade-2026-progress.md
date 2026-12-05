@@ -56,20 +56,33 @@ the field withdrew the estimate again. The synthetic W-2 stayed outside the
 workspace, the filing endpoints returned 404, and both test drafts were
 removed. [Browser receipt index](upgrade-2026-checkpoint.json).
 
-Exclusive unit and coverage runs on `dac857796` each passed 34,526 cases,
-with 101 existing skips. Statements reached 91.80%, branches 88.85%, functions
-90.13% and lines 94.65%, above the unchanged thresholds. Earlier managed
-Chromium runs each passed 676 active cases. The native ARM64 archive and
-import passed. Strict native Chromium timed out in two Ohio school-district
-cases. A separate diagnostic reproduced both failures at two workers and
-passed all 19 registered cases at one worker with the original deadlines and
-zero retries. The fixed run order leaves warmup as a possible contributor.
-[Native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47490148302).
+The full unit suite on `ec708b0e3` and coverage on application revision
+`37414c948` each passed 34,535 cases with 101 existing skips. The unit run also
+passed 31 Python checks. Statements reached 91.80%, branches 88.85%, functions
+90.13% and lines 94.65%, above the unchanged thresholds. The application production
+dependency audit returned zero advisories across 457 dependencies. The rebuilt
+ARM64 self-host image at `ec708b0e3` passed its standard runtime smoke,
+including read-only operation, sign-in and all 60 templates, and reported both
+OpenSSL packages at the fixed Debian version. Final image inventories, scans
+and advisory dispositions remain open. [Debian advisory](https://security-tracker.debian.org/tracker/DSA-6682-1).
 
-December 4 agency readback confirmed the 2026 Form 1040 and tax and EIC
+Managed Chromium on `c496dfe00` passed all nine batches with 676 active
+cases, five documented skips, zero failures and successful cleanup.
+[Browser receipt index](upgrade-2026-checkpoint.json).
+
+An earlier native ARM64 archive and import passed. Strict native Chromium
+timed out in two Ohio school-district cases. A separate diagnostic reproduced
+both failures at two workers and passed all 19 registered cases at one worker
+with the original deadlines and zero retries. The fixed run order leaves
+warmup as a possible contributor. [Earlier native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47490148302).
+The current strict run targets `ec708b0e3` at the original settings. [Current native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47505429857).
+
+December 5 agency readback confirmed the 2026 Form 1040 and tax and EIC
 tables. The current general instructions still show 2025. Pennsylvania's
 current PA-40 is for 2025, and Ohio's 2026 booklet is marked draft.
-[Publication readback](upgrade-2026-form-source-refresh.json#L2).
+[IRS Form 1040 instructions](https://www.irs.gov/pub/irs-pdf/i1040gi.pdf),
+[Pennsylvania PA-40 listing](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax),
+[Ohio's 2026 draft](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf).
 
 Help and Support now describe the verified one-W-2 estimate and the selected
 Pennsylvania and Ohio draft scenarios. All 74 focused checks passed. Optimized
