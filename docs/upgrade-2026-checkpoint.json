@@ -55,6 +55,7 @@
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "stockHsaEstimateEvidence": "activeContinuation.dec04StockHsaEstimate",
     "stockW2SocialSecurityOriginalEvidence": "activeContinuation.dec04StockW2SocialSecurityOriginal",
+    "stockW2UnemploymentOriginalEvidence": "activeContinuation.dec04StockW2UnemploymentOriginalEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -594,6 +595,46 @@
         "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/companions.URQO5CWh/checks.txt",
         "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
       },
+      "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec04StockW2UnemploymentOriginalEstimate": {
+      "source": "7668d07d9920f877f153c6b2a9db8b954ca5b512",
+      "scope": "2026 single filer with one W-2, one uploaded Form 1099-G, federal withholding on both and the standard deduction.",
+      "result": "Both stock distributions reopened $35,000 wages, $2,500 unemployment, $21,400 taxable income, $2,323 tax, $2,250 withholding and $73 due. Both retained files matched their uploaded bytes. Removing only the synthetic 1099-G cache record held the estimate while preserving its saved confirmation and the W-2. Form 1040 and Schedule 1 filing routes returned 404. The protected session signed out and removed the synthetic return.",
+      "authorities": [
+        "https://www.irs.gov/pub/irs-pdf/f1099g.pdf",
+        "https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf",
+        "https://www.irs.gov/publications/p1040",
+        "https://www.irs.gov/taxtopics/tc418"
+      ],
+      "w2Sha256": "e0211380434ef575540189f7ad3f914b0b246a848322e3618de67bd9c9546738",
+      "form1099GSha256": "b0cf7118a139e92b9da21d184056d9aa591f316b17e24bf4049a8b4a6e316c32",
+      "focusedTests": 34,
+      "scopedSpecReferences": 4,
+      "hostedDeployment": "dpl_GdUu5LGFhLo379uXigzeav2mfBxT",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-stock-unemployment/optimized-local.XWVnsc3r/receipt.json",
+        "sha256": "23508b578005e06cf9c58ed69be318fee247d732f842e1d8fa49bc53f71a69db"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-stock-unemployment/hosted.ymxwq7ao/receipt.json",
+        "sha256": "5f659adbd5826591a074a73d60104f1fdf9ce83ab4ff051c25486777f3929ee4"
+      },
+      "anonymousGate": {
+        "file": ".local/upgrade-evidence/dec04-stock-unemployment/hosted.ymxwq7ao/anonymous-gate.json",
+        "sha256": "8538753b02ade387b0d41327731d38bcf3470a54141e5c6daa6563dabced1a6e"
+      },
+      "firstLocalAttempt": {
+        "file": ".local/upgrade-evidence/dec04-stock-unemployment/optimized-local.R7QnjVgs/receipt.json",
+        "sha256": "c57c7e7eab9433a0f9c08af5c7612634d1082be5a985d74d1bb871a61a1597e6",
+        "reason": "The driver checked the enabled state before entering the source year. The corrected driver passed on the same application."
+      },
+      "firstPreviewAttempt": "The readiness wait ended while the deployment was building. The test ran against the same deployment once it was ready.",
+      "releaseCompanions": {
+        "file": ".local/upgrade-evidence/dec04-stock-unemployment/companions.wxeAPlVc/checks.txt",
+        "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
+      },
+      "cleanup": "Removed the owned local build directory after the optimized test exited and the reader check was clear.",
       "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
     },
     "dec04StockHsaEstimate": {
