@@ -42,17 +42,18 @@ balance. [Homeowner source commit](https://github.com/utilityfueled/tax-engine/c
 Help and Support now explain the checked Form 1098 and covered stock-sale PDF
 options. The married student-spouse estimate now holds if any uploaded Form 1098-T
 Box 5 aid remains unexplained or is taxable. Sixty integrated checks passed,
-including a physical Copy B fixture and a changed-record test. The stock self-hosted
-app reopened at $2,457 and restored all three originals on a fresh browser. The
-protected Preview result remains pending. [Tuition change](https://github.com/utilityfueled/tax-engine/commit/1fb0e8447).
+including a physical Copy B fixture and a changed-record test. Both stock
+distributions reopened at $2,457 and restored all three originals on a fresh
+browser. [Tuition change](https://github.com/utilityfueled/tax-engine/commit/1fb0e8447).
 
 The completed-year Ohio reciprocal estimate now matches a Pennsylvania
 resident's printed Ohio W-2 wages and withholding, including a printed zero.
 The self-hosted test held a missing or replaced PDF and reopened at $1,000
 estimated overpayment after recovering the original. A fresh signed-in profile
 on Preview restored the exact W-2 through the direct control and reopened at the
-same amount. The Preview check for a missing original after recovery remains
-open. [Ohio source change](https://github.com/utilityfueled/tax-engine/commit/9642f6117).
+same amount. Removing the PDF withdrew the restored estimate. The hosted
+revision stayed unchanged throughout device recovery.
+[Ohio source change](https://github.com/utilityfueled/tax-engine/commit/9642f6117).
 
 The married one-earner return with a qualifying child restored the original
 W-2 on both distributions and reopened with $2,200 in child tax credit, $613

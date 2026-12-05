@@ -1001,7 +1001,7 @@
     },
     "dec05DirectHostedRecovery": {
       "source": "66cf04c8cc49e96c2f9d880afb09a08b29ee1666",
-      "result": "A reopened hosted return without a matching private browser copy now offers the existing encrypted restore control within the return. It imports as a separate local return. The control is omitted from new hosted returns. The regression first failed for the missing control. All 79 recovery tests passed, and both entry tests passed again after refining the notice. Independent static review confirmed the owned read and device-only import. The combined Ohio Preview recorded successful direct restoration and zero hosted writes from the second profile. Its subsequent missing-original test is still open.",
+      "result": "A reopened hosted return without a matching private browser copy now offers the existing encrypted restore control within the return. It imports as a separate local return. The control is omitted from new hosted returns. The regression first failed for the missing control. All 79 recovery tests passed, and both entry tests passed again after refining the notice. Independent static review confirmed the owned read and device-only import. The combined Ohio Preview passed direct restore, device-only verification after reopening, and replay with a missing original. It recorded zero hosted writes from the second profile.",
       "receipt": ".local/upgrade-evidence/dec05-hosted-workspace-direct-recovery.blucBYyT/green.log",
       "receiptSha256": "7c3d334edeb0ac756a981a7ea28b1d0af22085ecd0aba3f0cff5cb0f2259387d",
       "finalEntryReceiptSha256": "b8a7f5bd6e5dd5c24f935f01592a63ca2758dd2594e2b840add3b11c9931699c"
@@ -1009,7 +1009,7 @@
     "dec05OhioReciprocalPrintedW2": {
       "source": "9642f611799f7c3fe7cc440e947136952af5f505",
       "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
-      "result": "For an eligible full-year Pennsylvania resident with reciprocal Ohio wages, the completed-year estimate matches the printed 2026 W-2 employee identity, employer EIN and wages and withholding, including both printed state rows when present. A blank Box 17 is unknown and a printed zero is accepted. The optimized self-hosted fictional estimate returned $50,000 reciprocal wages, $0 Ohio tax, $1,000 Ohio withholding and $1,000 overpayment. It held a missing or replaced PDF, then matched the retained exact original again. Filing routes returned 404. The simulated completed-year date does not change customer eligibility. The protected rehearsal recorded successful recovery, with the later missing-original check still open.",
+      "result": "For an eligible full-year Pennsylvania resident with reciprocal Ohio wages, the completed-year estimate matches the printed 2026 W-2 employee identity, employer EIN and wages and withholding, including both printed state rows when present. A blank Box 17 is unknown and a printed zero is accepted. Both stock distributions returned $50,000 reciprocal wages, $0 Ohio tax, $1,000 Ohio withholding and $1,000 estimated overpayment. Self-host held a missing or replaced PDF, then matched the retained original. Preview restored the original in a fresh signed-in browser and held the estimate after the file was removed. Filing routes returned 404. The simulated completed-year date does not change customer eligibility.",
       "reviewedPatchSha256": "0022c493b9c676fa3d8470699d36ecefdbcc0d6dc4ee2c54c09c05ebfed347db",
       "selfHostBrowserReceipt": ".local/upgrade-evidence/dec05-oh-reciprocal-original-8d1678dcf/browser/optimized-local.Mbk9zDaV/receipt.json",
       "selfHostBrowserReceiptSha256": "06ceb645c1f80ece458e9d83485d77bd522a5ed022047afc7394c1f834b2d03d",
@@ -1023,7 +1023,10 @@
         "targetReceiptSha256": "8e5d0d9f1aa30f0f2df5420b2e700dfc90788e62d09da16a353d0407ca2bc43b",
         "initialReceipt": ".local/upgrade-evidence/dec05-oh-reciprocal-protected.6rIr7WRn/run.Q4p7J7/receipt.json",
         "initialReceiptSha256": "817ca9978d7b7ebb2a80cf989495261ed9c32006a320db3cb5080a47919376ed",
-        "result": "This exact Preview was Ready and Staged with no aliases and returned an anonymous 302. The original and reopened signed-in estimate matched $1,000 overpayment. A fresh signed-in profile restored the same original and all four amounts twice through the new direct device-only recovery control with zero hosted writes. Wrong password and filing closure passed. The driver stopped waiting for the expected message after evicting the restored original, so the complete rehearsal remains open. Both sessions signed out and the exercise removed its own local and hosted drafts."
+        "passedReceipt": ".local/upgrade-evidence/dec05-oh-reciprocal-protected.6rIr7WRn/run.Qwu8rL/receipt.json",
+        "passedReceiptSha256": "f761a354a5af58f4cecb43267fd6f890eeec6abe20e2c73a7d4842acc53da471",
+        "encryptedBackupSha256": "7e51f8e944528dabb9e7c23fc5bf8feeabe19e239441ea2b997af69e7be158ca",
+        "result": "This exact Preview was Ready and Staged with no aliases and returned an anonymous 302. A fresh signed-in profile restored the same original and all four amounts twice through direct device-only recovery with zero hosted writes. Wrong password and filing closure passed. The initial driver left State Return before the missing-original check and could not navigate back to the unfinished step. The corrected rerun verified actual cache eviction on the active State Return, the saved source proof, the absent estimate, and the unchanged hosted revision before cleanup. Both sessions signed out and the exercise removed its own local and hosted drafts."
       }
     },
     "dec05CommonReturnSupportDisclosure": {
@@ -1034,7 +1037,7 @@
     },
     "dec05JointStudentTuitionAidDisposition": {
       "source": "1fb0e8447cdc385570bd39071791a55c38dd95b4",
-      "result": "The joint W-2-only estimate requires a documented tax-free remainder when gross Box 5 exceeds the tuition allocation. Exact amounts must reconcile and a new reference or amount requires new answers. A positive unknown or taxable remainder holds after reopening. Equal and zero amounts keep their established behavior. The physical Copy B regression, independent code review and 60 integrated checks passed, along with web typecheck, spec validation and scope lint. Live Preview evidence on this specific patch is pending.",
+      "result": "The joint W-2-only estimate requires a documented tax-free remainder when gross Box 5 exceeds the tuition allocation. Exact amounts must reconcile and a new reference or amount requires new answers. A positive unknown or taxable remainder holds after reopening. Equal and zero amounts keep their established behavior. The physical Copy B regression, independent code review and 60 integrated checks passed, along with web typecheck, spec validation and scoped lint. Both stock distributions verified the estimate and exact original recovery.",
       "authority": "https://www.irs.gov/publications/p970",
       "receipt": ".local/upgrade-evidence/dec05-joint-tuition-integrated.VyrCnv66/test.log",
       "receiptSha256": "86344565f17d54031479c7485cba413c9baa41cc6d6930d67f89f57775254d4b",
@@ -1042,6 +1045,15 @@
         "result": "The optimized self-hosted journey held an unclassified and a taxable remainder, entered $100.75 from retained qualifying records, opened a $2,457 estimate and held it again after the record changed. A wrong backup password left no draft or cached document. Fresh recovery restored the exact two W-2s and Form 1098-T and reopened at $2,457. Filing stayed closed.",
         "receipt": ".local/upgrade-evidence/dec05-joint-tuition-grants.I6s2WPDY/artifacts/joint-student-aotc-box5-pr-77c91-erican-Opportunity-estimate-chromium/tuition-browser-receipt.json",
         "receiptSha256": "6acdc8c23d8597603dba64941c4fb2314f17c5551d46b90b8041307c2979935f"
+      },
+      "protectedPreview": {
+        "source": "9642f611799f7c3fe7cc440e947136952af5f505",
+        "deploymentId": "dpl_5jijEDMbTtahjK2CBCx4EWMFQKvR",
+        "result": "The same three physical PDFs reopened at $2,457 after the estimate reconciled $600.75 gross Box 5, $500 allocated tuition aid and $100.75 in documented tax-free aid for other qualifying expenses. The protected app held unknown and taxable aid and required fresh answers when the grant reference changed. A fresh browser with no app cookies recovered the same bytes only to its device. A wrong password left no draft or cache. Filing output stayed closed. The runner removed its own hosted return and signed out.",
+        "receipt": ".local/upgrade-evidence/dec05-joint-tuition-grants.I6s2WPDY/protected/run.rbBlqj/artifacts/tuition-holds-unresolved-o-25595-erican-Opportunity-estimate/tuition-browser-receipt.json",
+        "receiptSha256": "a8644fdf761ead388993aee97dd010519a50d354d1d9f65086e9f4181151d0a4",
+        "lifecycleSha256": "da3e7b6cb82713abfe142b4c920cae641e70ce724f8675903c6490fc56183d4b",
+        "initialStoppedRun": "run.GzCUHt stopped in Playwright collection because the private config could not resolve the app's installed package. The corrected runner passed offline collection before accessing the same Preview."
       }
     },
     "dec05IntegratedHomeownerAiArm64Checks": {
