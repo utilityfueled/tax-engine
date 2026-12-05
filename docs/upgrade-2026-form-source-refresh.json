@@ -1,4 +1,26 @@
 {
+  "december4CommonReturnSourceReadback": {
+    "observedOn": "2026-12-04 America/New_York",
+    "receipt": ".local/upgrade-evidence/dec04-current-exact-release/sources/readback.json",
+    "receiptSha256": "ba921364775e1ecdccc952608ca727d4f0e1218daa870181639e3d24d47ef9c9",
+    "coverYearReceiptSha256": "3d8531c5321d77d1e3126512a06faf74a325aa6f843569e061edfbf78e38cded",
+    "federal": {
+      "current2026": ["Form 1040", "Publication 1040 tax and EIC tables", "Form 8863", "Form 8889"],
+      "current2025": ["Form 1040 instructions", "Form 8863 instructions", "Form 8889 instructions", "Form 2441 and instructions", "Form 8962 and instructions"],
+      "repositoryBlankBytesMatched": ["Form 1040", "Form 8863", "Form 8889"],
+      "yearSpecific1040InstructionsHttpStatus": 404
+    },
+    "pennsylvania": {
+      "currentPrintedYear": 2025,
+      "pa40Revision": "MOD 04-25",
+      "yearSpecific2026Http404": ["PA-40", "PA-40 annual instructions"]
+    },
+    "ohio": {
+      "draftInstructionPrintedYear": 2026,
+      "yearSpecific2026Http404": ["IT 1040 bundle", "IT 1040 annual instructions", "IT NRC", "IT RC"]
+    },
+    "effect": "The sampled publications and endpoints supply the already recorded official inputs and leave the existing review and filing gates in place."
+  },
   "december1LeadFormIndependentReadback": {
     "observedOn": "2026-12-01",
     "pdfResponses": 15,

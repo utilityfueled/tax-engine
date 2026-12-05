@@ -10,6 +10,11 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+December 4 agency readback confirmed the 2026 Form 1040 and tax and EIC
+tables. The current general instructions still show 2025. Pennsylvania's
+current PA-40 is for 2025, and Ohio's 2026 booklet is marked draft.
+[Publication readback](upgrade-2026-form-source-refresh.json#L2).
+
 Help and Support now describe the verified one-W-2 estimate and the selected
 Pennsylvania and Ohio draft scenarios. All 74 focused checks passed. Optimized
 Chromium confirmed the disclosures on desktop and mobile, with both stock
