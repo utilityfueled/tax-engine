@@ -16,7 +16,7 @@ PDF cannot substitute for the required human work.
 ### Single W-2 with one additional income source or deduction
 
 Calculate each fictional return independently, then compare it with the
-expected values and the reopened stock estimate. All six cases start with
+expected values and the reopened stock estimate. Each case starts with
 $35,000 in W-2 wages and a single filer. Review source ownership and year,
 whole-dollar rounding, each form transfer, and the final single-filer
 tax-table row. The amounts below are software expectations awaiting human
@@ -30,14 +30,34 @@ review. [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf).
 | HSA | Twelve eligible months of self-only HDHP coverage, $900.35 in W-2 Code W and a separate $1,000.25 after-tax contribution. W-2 withholding is $2,000. | $1,000 HSA deduction, $17,900 taxable income, $1,903 tax and $97 overpayment. Check the coverage limit, separate treatment of the two contributions and rounding. |
 | Homeowner | One $250,000 loan balance, $15,000 mortgage interest, $6,100 real estate tax paid and $1,075 state income tax withheld. Federal withholding is $1,000. | $22,175 itemized deductions, $12,825 taxable income, $1,291 tax and $291 due. Check loan and ownership eligibility, actual property tax disbursement and the choice to itemize. |
 | Qualified overtime | W-2 Box 12 Code TT reports $1,000 of qualified overtime included in the $35,000 wages. W-2 withholding is $2,000. | $1,000 Schedule 1-A deduction, $17,900 taxable income, $1,903 tax and $97 overpayment. Check which part of overtime pay qualifies and the treatment of corrected employer reporting. |
+| One covered long-term stock sale | One 2026 Form 1099-B Copy B shows stock acquired November 3, 2023 and sold June 15, 2026. Gross proceeds are $50,000.42 and reported basis is $10,000.42. Basis was reported to the IRS. The fixture has no adjustments, broker withholding or other investment transactions. W-2 withholding is $2,000. | $40,000 long-term gain, $58,900 taxable income, $3,441 tax and $441 due. Check the direct Schedule D line 8a treatment, Form 1040 line 7a and the qualified-dividends and capital-gain tax worksheet. Record whether the annual instructions support the treatment. |
 
 Use the exact synthetic source and reopening receipts in the [checkpoint](upgrade-2026-checkpoint.json)
 under the `dec04StockW2BankOriginalEstimate`, `dec04StockW2UnemploymentOriginalEstimate`,
 `dec04StockW2SocialSecurityOriginal`, `dec04StockHsaEstimate`,
-`dec04StockW2HomeownerEstimate` and `dec04StockW2OvertimeEstimate` entries.
+`dec04StockW2HomeownerEstimate`, `dec04StockW2OvertimeEstimate` and
+`dec05UploadedCoveredStockSale` entries.
 The homeowner rehearsal used manually entered mortgage and property-tax records
 and an uploaded W-2. Record the authority and revision for each determination and
 flag any review that depends on a newer annual instruction.
+
+For the separately held W-2 Copy B, also check the case in which reported
+allocated tips are unknown, then knowingly zero. Confirm the difference
+between entering zero after checking Box 8 and leaving it unanswered. The
+synthetic W-2 already contains $35,000 in Box 1 and $2,000 in Box 2. With
+checked zero and the standard deduction, the software expects $2,023 of tax
+and $23 due. If actual tips were omitted from wages, review whether the facts
+instead require Form 4137. Both browsers held the estimate when Box 8 was
+unanswered after reopening. See `dec05SeparateW2AllocatedTips` in the
+[checkpoint](upgrade-2026-checkpoint.json). [W-2 instructions](https://www.irs.gov/instructions/iw2w3),
+[Form 4137](https://www.irs.gov/forms-pubs/about-form-4137).
+
+For the stock sale, the published 2026 broker instructions are available.
+The currently posted 2025 Schedule D and Form 8949 instructions identify the
+direct reporting exception. Verify their 2026 counterparts when released.
+[2026 Form 1099-B instructions](https://www.irs.gov/pub/irs-prior/i1099b--2026.pdf),
+[Schedule D instructions](https://www.irs.gov/instructions/i1040sd),
+[Form 8949 instructions](https://www.irs.gov/instructions/i8949).
 
 [Form 1099-INT instructions](https://www.irs.gov/instructions/i1099int),
 [2026 Schedule 1](https://www.irs.gov/pub/irs-prior/f1040s1--2026.pdf),
