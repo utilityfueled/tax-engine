@@ -12,7 +12,8 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingCoverageSource": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+        "latestPassingCoverageSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05ExactCandidateCoverage",
         "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
@@ -876,6 +877,23 @@
       "protectedPreviewReceipt": ".local/upgrade-evidence/dec05-hosted-separate-box8.DqTnelou/hosted.M4EpSye7/receipt.json",
       "protectedPreviewReceiptSha256": "9af5cbd8cacdc0ea104101a13d2eeec13e04fcb8ad21cb3879991aa862b6c1f2",
       "result": "The new regression first reproduced an accepted annual estimate despite unanswered Box 8 on a separately held 2026 Copy B. The fix requires an entered amount at confirmation and at replay, allows checked zero, and directs reported allocated tips to Form 4137 review. Both focused suites passed 63 tests. The broader 48-file guided and paper regression set passed 387 tests with the PDF test environment. Web typecheck, scoped lint, all spec references, and an exact two-pin audit source update passed. On both stock distributions an unanswered Box 8 held the estimate on confirmation and reopen, checked zero enabled and preserved $23 due, and clearing it withdrew the estimate after reopen. The synthetic Copy B was held separately throughout. Both filing routes returned 404, both test drafts were removed, and the protected test signed out after three saves with zero uploaded documents or transport errors. The first local driver reached the blank-field hold and stopped at a disabled review shortcut. Both completed runs followed the ordinary Continue buttons."
+    },
+    "dec05ExactCandidateCoverage": {
+      "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+      "command": "pnpm test:coverage --maxWorkers=3 --coverage.reporter=text-summary --coverage.reporter=json-summary",
+      "runtime": "Node 26.13.1 and pnpm 10.34.8; frozen dependencies and pinned IRS fixtures in a clean detached checkout.",
+      "passed": 34535,
+      "existingSkips": 101,
+      "branchThresholdPercent": 85,
+      "branchesPercent": 88.85,
+      "statementsPercent": 91.80,
+      "functionsPercent": 90.13,
+      "linesPercent": 94.65,
+      "log": ".local/upgrade-evidence/dec04-current-exact-release/coverage.bVscJ2sq/coverage.log",
+      "logSha256": "48c52709e491873b39e6de7da6f383fcabfe2bc289a6e30c5df961718cfcaef1",
+      "summary": ".local/upgrade-evidence/dec04-current-exact-release/coverage.bVscJ2sq/coverage-summary.json",
+      "summarySha256": "d8a03410124eb07b29b3b54aba87bc13b99f50bd03a8ab9ab1c71aadb14e5904",
+      "cleanup": "The 1.6 GiB temporary checkout and dependency caches were removed after the command ended and the reader check was clear. Receipts were retained."
     },
     "dec05NativeArm64BrowserIsolation": {
       "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",

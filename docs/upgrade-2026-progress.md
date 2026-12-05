@@ -11,6 +11,10 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+The exact December 5 application revision passed 34,535 coverage tests and
+measured 88.85% branch coverage against the 85% release threshold. The run
+recorded 101 existing skips. [Coverage receipts](upgrade-2026-checkpoint.json).
+
 The December 5 local native ARM64 browser run completed all nine batches with
 674 passes, five expected hosted-only skips and two railroad-retirement PDF
 failures. The Ohio school-district batch passed with two workers and the
