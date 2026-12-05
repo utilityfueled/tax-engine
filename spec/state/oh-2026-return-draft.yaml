@@ -104,13 +104,13 @@ lines:
     testRef: "tests/engine/state/oh-2026-return-draft.test.ts::observes actual wage and withholding dates for %s"
     testRefs:
       - "tests/engine/state/oh-2026-return-draft.test.ts::holds future actual filing while preserving a planned filing date"
-      - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds unobserved payroll and actual Ohio filing in the bank-interest method for %s"
-      - "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::holds unobserved payroll and actual Ohio filing in the %s method"
-      - "tests/engine/state/oh-2026-treasury-coupon-draft.test.ts::holds unobserved payroll and actual Ohio filing in the Treasury method"
-      - "tests/engine/state/oh-2026-unemployment-draft.test.ts::holds unobserved payroll and actual Ohio filing in the unemployment method"
-      - "tests/engine/state/oh-2026-reciprocal-return-draft.test.ts::holds unobserved payroll and actual Ohio filing in the %s reciprocity method"
+      - "tests/engine/state/oh-2026-bank-interest-draft.test.ts::holds unobserved accounts and actual Ohio filing in the bank-interest method for %s"
+      - "tests/engine/state/oh-2026-cash-dividend-draft.test.ts::holds unobserved accounts and actual Ohio filing in the %s method"
+      - "tests/engine/state/oh-2026-treasury-coupon-draft.test.ts::holds unobserved accounts and actual Ohio filing in the Treasury method"
+      - "tests/engine/state/oh-2026-unemployment-draft.test.ts::holds unobserved accounts and actual Ohio filing in the unemployment method"
+      - "tests/engine/state/oh-2026-reciprocal-return-draft.test.ts::holds unobserved accounts and actual Ohio filing in the %s reciprocity method"
       - "tests/engine/state/oh-2026-resident-credit-draft.test.ts::holds an unobserved filed Ohio return after observing the Virginia credit originals"
-      - "tests/engine/state/oh-2026-earned-school-draft.test.ts::holds unobserved payroll and actual Ohio filing in the earned-school state companion"
+      - "tests/engine/state/oh-2026-earned-school-draft.test.ts::holds unobserved accounts and actual Ohio filing in the earned-school state companion"
   - line: "actual-investment-receipt-observation"
     description: "Use only investment receipts that have occurred"
     formula: "For the existing ordinary cash methods, every dated bank interest credit, cash dividend credit, and Treasury coupon payment claimed as actual must be on or before the current local civil date. Continue to require actual availability or payment inside calendar 2026, matching original amounts, and the existing domicile allocations. Reject a mixed bank-and-dividend packet if either source contains a future actual credit. An actual credit or payment on the current date remains admissible."
@@ -591,6 +591,17 @@ lines:
     description: "Finish known ordinary settlement without fabricating penalties"
     formula: "Only admit source-complete calendar original returns with known timely-payment/filing facts. A documented timely filing remains timely if observed after the deadline. The filing must be known by observation, or, if still expected, on or after observation and no later than the deadline. Initial employee cohort uses actual Ohio compensation withholding at least current tax, no school tax, no other payments/refundable credits/use tax/amendment/carryforward/donations. Section5747.09 withholding is equal across installment dates absent actual-date election, covering required current installments; penalty0. Unknown dates/election or other payment methods require a separate current method. Refund=withheld-tax; no late interest if no unpaid tax, otherwise dated method required."
     testRef: "tests/engine/state/oh-2026-return-draft.test.ts::settles only complete current withholding-covered returns"
+  - line: "settlement-account-observation"
+    description: "Require completed-year Ohio account records actually observed by the calculation date"
+    formula: |
+      The actual account-record observation date must be on or after January 1,
+      2027 and on or before the current local civil day for every supported
+      residency, including withholding-only returns with no remaining tax. A
+      payroll date cutoff does not establish that account records were observed.
+      A same-day observation qualifies when the remaining dates and amounts
+      reconcile. A timely actual filing remains usable when observed later.
+      Preserve the 2025 path and the 2026 filing gate.
+    testRef: "tests/engine/state/oh-2026-return-draft.test.ts::requires an observed Ohio withholding-only account for %s"
   - line: "closed-gates"
     description: "Preserve all qualification boundaries"
     formula: "Return labeled draft taxYear2026 with independent current provenance, incomplete calculation and review status, filingQualified=false, no official2026 form/export qualification. Preserve historical numeric outputs and public unknown/unsupported gates; full selected-state completion stays false until remaining factual branches, human review, forms and operational evidence pass."

@@ -86,19 +86,19 @@ it('holds the Treasury coupon until its payment date occurs', () => {
   packet.sources.treasuryCouponOriginal.receipt.paidOn = '2026-12-31';
   vi.setSystemTime(new Date(2026, 11, 30, 12));
   expect(() => run(packet)).toThrow(/Treasury coupon payment.*future/i);
-  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  vi.setSystemTime(new Date(2027, 2, 1, 12));
   expect(run(packet).ohioAgi.toFixed()).toBe('50000');
 });
 
 describe('Ohio 2026 private direct Treasury coupon draft', () => {
-  it('holds unobserved payroll and actual Ohio filing in the Treasury method', () => {
+  it('holds unobserved accounts and actual Ohio filing in the Treasury method', () => {
     const p = treasuryFixture();
     const payments = p.input.ohioPayments;
     if (!payments) throw new Error('Complete Ohio payment originals required');
     try {
-      vi.setSystemTime(new Date(2026, 11, 30, 12));
-      expect.soft(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
       vi.setSystemTime(new Date(2026, 11, 31, 12));
+      expect.soft(() => run(p)).toThrow(/actual Ohio payment observation dated no later than today/);
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
       expect(run(p).ohioAgi.toFixed()).toBe('50000');
       payments.currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
       vi.setSystemTime(new Date(2027, 1, 28, 12));
@@ -257,7 +257,7 @@ describe('Ohio 2026 private direct Treasury coupon draft', () => {
 
   it('requires separate documentary evidence and leaves ordinary and historical routes unchanged', ({ onTestFinished }) => {
     onTestFinished(() => vi.useRealTimers());
-    vi.setSystemTime(new Date(2027, 0, 2, 12));
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
     const packet = treasuryFixture();
     const { methodId: _method, treasuryCouponOriginal: _proof, ...ordinarySources } = packet.sources;
     expect(() => calculateOhio2026TreasuryCouponReturnDraft(packet.input, { ...ordinarySources, methodId: _method })).toThrow(/complete confirmed current source packets/);

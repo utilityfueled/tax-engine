@@ -121,7 +121,7 @@ it('holds future cash dividend and combined investment packets', () => {
   expect(() => run(dividend)).toThrow(/cash dividend credit.*future/i);
   expect(() => run(mixedFutureBank)).toThrow(/bank credit.*future/i);
   expect(() => run(mixedFutureDividend)).toThrow(/cash dividend credit.*future/i);
-  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  vi.setSystemTime(new Date(2027, 2, 1, 12));
   expect(run(dividend).federalAgi.toFixed()).toBe('54000');
   expect(run(mixedFutureBank).federalAgi.toFixed()).toBe('58000');
   expect(run(mixedFutureDividend).federalAgi.toFixed()).toBe('58000');
@@ -131,14 +131,14 @@ describe('Ohio 2026 private ordinary cash dividend draft', () => {
   it.each([
     ['cash dividend', dividendFixture, '54000'],
     ['combined bank interest and dividend', combinedInvestmentFixture, '58000'],
-  ] as const)('holds unobserved payroll and actual Ohio filing in the %s method', (_label, fixture, agi) => {
+  ] as const)('holds unobserved accounts and actual Ohio filing in the %s method', (_label, fixture, agi) => {
     const p = fixture();
     const payments = p.input.ohioPayments;
     if (!payments) throw new Error('Complete Ohio payment originals required');
     try {
-      vi.setSystemTime(new Date(2026, 11, 30, 12));
-      expect.soft(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
       vi.setSystemTime(new Date(2026, 11, 31, 12));
+      expect.soft(() => run(p)).toThrow(/actual Ohio payment observation dated no later than today/);
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
       expect(run(p).federalAgi.toFixed()).toBe(agi);
       payments.currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
       vi.setSystemTime(new Date(2027, 1, 28, 12));

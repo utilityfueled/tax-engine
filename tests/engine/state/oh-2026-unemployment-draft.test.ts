@@ -91,13 +91,13 @@ describe('Ohio 2026 private ordinary Box 1 unemployment draft', () => {
     expect(draft).toThrow(/service wages differ from original W2/);
   });
 
-  it('holds unobserved payroll and actual Ohio filing in the unemployment method', () => {
+  it('holds unobserved accounts and actual Ohio filing in the unemployment method', () => {
     const { input, sources } = unemploymentFixture();
     const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
     try {
-      vi.setSystemTime(new Date(2026, 11, 30, 12));
-      expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
       vi.setSystemTime(new Date(2026, 11, 31, 12));
+      expect.soft(draft).toThrow(/actual Ohio payment observation dated no later than today/);
+      vi.setSystemTime(new Date(2027, 2, 1, 12));
       expect(draft().federalAgi.toFixed()).toBe('51000');
       current(input.ohioPayments).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
       vi.setSystemTime(new Date(2027, 1, 28, 12));

@@ -17,14 +17,14 @@ it('composes independent literal school and state drafts',()=>{const p=ohio2026E
 
 const run=(p:ReturnType<typeof ohio2026EarnedSchoolDraftFixture>)=>calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources});
 
-it('holds unobserved payroll and actual Ohio filing in the earned-school state companion', () => {
+it('holds unobserved accounts and actual Ohio filing in the earned-school state companion', () => {
   const p = ohio2026EarnedSchoolDraftFixture();
   const payments = p.input.ohioPayments;
   if (!payments) throw new Error('Complete Ohio payment originals required');
   try {
-    vi.setSystemTime(new Date(2026, 11, 30, 12));
-    expect.soft(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
     vi.setSystemTime(new Date(2026, 11, 31, 12));
+    expect.soft(() => run(p)).toThrow(/actual Ohio payment observation dated no later than today/);
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
     expect(run(p).state.withholding.toFixed()).toBe('1000');
     payments.currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
     rebindOhio2026EarnedSchoolDraft(p);
@@ -39,6 +39,8 @@ it('holds unobserved payroll and actual Ohio filing in the earned-school state c
 
 it('holds unobserved filed SD100 while retaining a planned school filing date', () => {
   const p = ohio2026EarnedSchoolDraftFixture();
+  present(p.input.ohioPayments).currentTiming.asOfDate = '2027-02-28';
+  rebindOhio2026EarnedSchoolDraft(p);
   const proof = p.sources.schoolPaymentSources;
   const sources = {
     ...p.sources,
@@ -174,7 +176,7 @@ it('keeps school withholding separate from state tax and rejects cross netting',
 it('rejects same cash stale originals and protects private source identities',()=>{const p=ohio2026EarnedSchoolDraftFixture(),before=JSON.stringify(p),r=run(p);const out=JSON.stringify(r);for(const secret of ['900-70-0901','907000901','PRIVATE-','101 Fictional','Fictional Corporation'])expect(out).not.toContain(secret);expect(JSON.stringify(p)).toBe(before);const c=calculateOhio2026EarnedSchoolEmployeeSource(p.input,p.sources);present(present(p.sources.employmentOriginals[0]).serviceRows[0]).wages='50000.00';expect(()=>readOhio2026OrdinarySource(c,p.input,p.sources)).toThrow(/current/);expect(()=>run(p)).toThrow(/employment/);const q=ohio2026EarnedSchoolDraftFixture();q.sources.schoolSources.sourceReference+='-CHANGED';expect(()=>run(q)).toThrow(/original/);});
 it('preserves original ordinary and school source-only gates', ({onTestFinished}) => {
  onTestFinished(() => vi.useRealTimers());
- vi.setSystemTime(new Date(2027, 0, 2, 12));
+ vi.setSystemTime(new Date(2027, 2, 1, 12));
  const p = ohio2026EarnedSchoolDraftFixture();
  expect(() => calculateOhio2026ReturnDraftFromSources({taxInput:p.input,sources:p.sources.schoolSources})).toThrow();
  expect(() => calculateOhio2026OrdinarySource(p.input,p.sources)).toThrow();

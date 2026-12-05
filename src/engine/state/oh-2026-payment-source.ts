@@ -46,7 +46,6 @@ export function validateOhio2026OrdinaryPaymentSources(input: TaxYearInput, fact
     || (timing.kind === 'filed' ? valuationDate > asOf : valuationDate < asOf)) {
     throw new Error('Ohio 2026 ordinary payment sources require actual timely current filing chronology');
   }
-
   if (facts.remainingTaxPayment.status === 'actual_payment') {
     validateOhio2026ActualBalancePaymentSources({ ...input, ohioPayments: facts });
   } else if (facts.paymentRows.length || facts.priorReturn.status !== 'no_return' || facts.priorCreditCarryforward.status !== 'none'
@@ -56,11 +55,14 @@ export function validateOhio2026OrdinaryPaymentSources(input: TaxYearInput, fact
   }
 
   const today = currentLocalCivilDate();
-  const observedThrough = asOf < today ? asOf : today;
-  if (timing.kind === 'filed' && valuationDate > observedThrough) {
+  if (timing.kind === 'filed' && valuationDate > today) {
     throw new Error('Ohio 2026 ordinary payment sources record an actual filed return date later than the current local observation');
   }
-  return observedThrough;
+  if (asOf > today) {
+    throw new Error('Use an actual Ohio payment observation dated no later than today.');
+  }
+
+  return asOf;
 }
 
 /** Called only after opaque current employee replay and independently computed tax/withholding. */

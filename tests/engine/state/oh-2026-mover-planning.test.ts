@@ -26,7 +26,10 @@ it.each([['800', '60'], ['700', '-40']])('estimates the two-job mover from actua
 it('requires both actual payrolls up to the observation and a confirmed unchanged rest of year', () => {
   const { input, sources } = records();
   expect(() => calculateOhio2026MoverEstimate(input, sources, assumptions, 'not-a-date')).toThrow();
-  for (const assumption of [{ ...assumptions, observedOn: '2026-11-01' }, { ...assumptions, observedOn: '2026-12-04' }, { ...assumptions, noMoreWagesOrChangesExpected: false }]) {
+  const beforeFinalPayroll = { ...assumptions, observedOn: '2026-11-01' };
+  expect(() => calculateOhio2026MoverEstimate(input, sources, beforeFinalPayroll, '2026-12-03'))
+    .toThrow(/actual payroll payment date.*observation/i);
+  for (const assumption of [{ ...assumptions, observedOn: '2026-12-04' }, { ...assumptions, noMoreWagesOrChangesExpected: false }]) {
     expect(() => calculateOhio2026MoverEstimate(input, sources, assumption, '2026-12-03')).toThrow();
   }
   const current = input.w2s[1];

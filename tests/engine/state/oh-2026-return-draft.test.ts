@@ -187,10 +187,11 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     ['nonresident', '10000', '186', '814'],
   ] as const)('observes actual wage and withholding dates for %s', (status, ohioWages, tax, refund) => {
     const p = ohio2026OrdinaryFixture(status, '50000', ohioWages);
+    payments(p).currentTiming.asOfDate = '2027-01-01';
     const before = JSON.stringify(p);
-    vi.setSystemTime(new Date(2026, 11, 30, 23, 30));
-    expect(() => run(p)).toThrow(/actual payroll payment date.*observation/i);
-    vi.setSystemTime(new Date(2026, 11, 31, 0, 30));
+    vi.setSystemTime(new Date(2026, 11, 31, 23, 30));
+    expect(() => run(p)).toThrow(/actual Ohio payment observation dated no later than today/);
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 30));
     const result = run(p);
     expect(result.federalAgi.toFixed()).toBe('50000');
     expect(result.incomeTax.toFixed()).toBe(tax);
@@ -528,6 +529,28 @@ describe('Ohio2026 current ordinary source-to-return draft', () => {
     w.stateLocalSources.originalW2 = structuredClone(original);
     rebindOhio2026Ordinary(p);
     expect(() => run(p)).toThrow(/withholding coverage/);
+  });
+
+  it.each([
+    ['full_year_resident', '50000', '68'],
+    ['part_year_resident', '30000', '441'],
+    ['nonresident', '10000', '814'],
+  ] as const)('requires an observed Ohio withholding-only account for %s', (status, ohioWages, refund) => {
+    const p = ohio2026OrdinaryFixture(status, '50000', ohioWages);
+    const accountDate = '2027-01-01';
+    payments(p).currentTiming = { kind: 'expected', expectedDate: '2027-04-15', asOfDate: accountDate };
+
+    vi.setSystemTime(new Date(2027, 0, 1, 12));
+    const observed = run(p);
+    expect(observed.refund.toFixed()).toBe(refund);
+    expect(observed.filingQualified).toBe(false);
+
+    vi.setSystemTime(new Date(2026, 11, 31, 12));
+    expect(() => run(p)).toThrow(/actual Ohio payment observation dated no later than today/);
+
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
+    payments(p).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-02' };
+    expect(() => run(p)).toThrow(/actual Ohio payment observation dated no later than today/);
   });
 
   it('keeps filing and historical gates intact', () => {

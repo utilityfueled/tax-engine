@@ -93,19 +93,19 @@ it('holds a bank credit until the credited date occurs', () => {
   packet.credits[1].creditedOn = '2026-12-31';
   vi.setSystemTime(new Date(2026, 11, 30, 12));
   expect(() => run(packet)).toThrow(/bank credit.*future/i);
-  vi.setSystemTime(new Date(2026, 11, 31, 12));
+  vi.setSystemTime(new Date(2027, 2, 1, 12));
   expect(run(packet).federalAgi.toFixed()).toBe('54000');
 });
 
 describe('Ohio 2026 private bank interest draft', () => {
   it.each(Object.keys(bankMethods) as Array<keyof typeof bankMethods>)(
-    'holds unobserved payroll and actual Ohio filing in the bank-interest method for %s', status => {
+    'holds unobserved accounts and actual Ohio filing in the bank-interest method for %s', status => {
       const { input, sources } = bankFixture(status);
       const draft = () => calculateOhio2026ReturnDraftFromSources({ taxInput: input, sources });
       try {
-        vi.setSystemTime(new Date(2026, 11, 30, 12));
-        expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
         vi.setSystemTime(new Date(2026, 11, 31, 12));
+        expect.soft(draft).toThrow(/actual Ohio payment observation dated no later than today/);
+        vi.setSystemTime(new Date(2027, 2, 1, 12));
         expect(draft()).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
         required(input.ohioPayments).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
         vi.setSystemTime(new Date(2027, 1, 28, 12));
@@ -398,7 +398,7 @@ describe('Ohio 2026 private bank interest draft', () => {
 
   it('keeps bank originals out of the wage-only method', ({ onTestFinished }) => {
     onTestFinished(() => vi.useRealTimers());
-    vi.setSystemTime(new Date(2027, 0, 2, 12));
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
     const ordinary = ohio2026OrdinaryFixture('part_year_resident', '50000', '30000');
     expect(calculateOhio2026ReturnDraftFromSources({ taxInput: ordinary.input, sources: ordinary.sources }).refund.toFixed()).toBe('441');
     const p = bankFixture();

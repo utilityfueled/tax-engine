@@ -226,15 +226,15 @@ it.each([
   ['full-year PA', ohio2026PaReciprocalFixture, '0'],
   ['part-year PA to OH', () => partYearFixture('PA to OH'), '40000'],
   ['part-year OH to PA', () => partYearFixture('OH to PA'), '40000'],
-] as const)('holds unobserved payroll and actual Ohio filing in the %s reciprocity method', (_label, fixture, ohioAgi) => {
+] as const)('holds unobserved accounts and actual Ohio filing in the %s reciprocity method', (_label, fixture, ohioAgi) => {
   const { input, sources } = fixture();
-  // Observe the supporting records first so the payroll cutoff is tested independently.
+  // Observe the supporting records first to isolate the account observation hold.
   for (const document of reciprocalDocuments(sources)) document.documentDate = '2026-12-30';
   const draft = () => reopenReciprocalObservation(input, sources);
   try {
-    vi.setSystemTime(new Date(2026, 11, 30, 12));
-    expect.soft(draft).toThrow(/actual payroll payment date.*observation/i);
     vi.setSystemTime(new Date(2026, 11, 31, 12));
+    expect.soft(draft).toThrow(/actual Ohio payment observation dated no later than today/);
+    vi.setSystemTime(new Date(2027, 2, 1, 12));
     expect(draft().ohioAgi.toFixed()).toBe(ohioAgi);
     current(input.ohioPayments).currentTiming = { kind: 'filed', filedDate: '2027-03-01', asOfDate: '2027-03-01' };
     vi.setSystemTime(new Date(2027, 1, 28, 12));

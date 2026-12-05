@@ -569,6 +569,13 @@
     ]
   },
   "activeContinuation": {
+    "dec05OhioObservedAccountDate": {
+      "base": "962a81b3c",
+      "spec": "spec/state/oh-2026-return-draft.yaml",
+      "tests": ".local/upgrade-evidence/dec05-oh-future-account-observation.JpRRjDe2/green-verified.log",
+      "testsSha256": "fe43541ee3e6c1198facc25bfa4324ca4f3db544bd5c2d7499016ae56d3ab564",
+      "result": "The shared exact 2026 Ohio engine requires actual account records observed by the current local civil date, including withholding-only returns. The regression failed for full-year, part-year and nonresident wage fixtures before the change. After the change, 638 tests passed across 14 suites, all 1,275 Ohio spec references validated, and scoped lint and the browser source audit passed. Valid same-day observations and timely actual filings observed later still qualify. Legacy companion tests now use dates their hypothetical filers could actually have observed while keeping monetary, payroll cutoff and wrong-source assertions. The year and filing gates retain their existing criteria."
+    },
     "dec05PaOhNonresidentRecovery": {
       "localSource": "84acc6480920cdfc8344740626110e8221b1f06a",
       "pennsylvania": {
