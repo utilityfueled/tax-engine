@@ -159,6 +159,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
+  const sideBusinessEstimate = experimentalEstimate && summary.business;
   const childHousehold = summary.headHousehold || summary.jointChild;
   const refundableFamily = Boolean(childHousehold && lines?.["28"] && lines["28"] !== "0");
   const eicWithFullCtc = experimentalEstimate && childHousehold
@@ -197,7 +198,11 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
             {ira && <div><dt>Taxable IRA distribution · line 4b</dt><dd>${lines["4b"]}</dd></div>}
             {summary.pension && !ira && <div><dt>Taxable pension · line 5b</dt><dd>${lines["5b"]}</dd></div>}
             {lines["6a"] && <><div><dt>Social Security benefits · line 6a</dt><dd>${lines["6a"]}</dd></div><div><dt>Taxable benefits · line 6b</dt><dd>${lines["6b"]}</dd></div></>}
-            {summary.business && <><div><dt>Business profit · Schedule C line 31</dt><dd>${lines["8"]}</dd></div><div><dt>Qualified business income deduction</dt><dd>${lines[state.taxYear===2025?"13a":"13b"]}</dd></div><div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div></>}
+            {summary.business && <div><dt>Business profit · Schedule C line 31</dt><dd>${lines["8"]}</dd></div>}
+            {sideBusinessEstimate && <>
+              <div><dt>Deductible part of self-employment tax · Schedule SE line 13</dt><dd>${lines["10"]}</dd></div>
+              <div><dt>Adjusted gross income · line 11b</dt><dd>${lines["11b"]}</dd></div>
+            </>}
             {summary.government && <div><dt>Unemployment compensation · Schedule 1 line 7 and Form 1040 line 8</dt><dd>${lines["8"]}</dd></div>}
             {summary.stockSale && <div><dt>Long-term capital {stockLoss ? "loss" : "gain"} · Schedule D and Form 1040 line 7a</dt><dd>{stockLoss ? `-$${lines["7a"]?.slice(1)}` : `$${lines["7a"]}`}</dd></div>}
             {lines["3a"] && <>
@@ -210,6 +215,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
               <div><dt>Adjusted gross income · line 11b</dt><dd>${lines["11b"]}</dd></div>
             </>}
             <div><dt>{deductionLabel} · line 12e</dt><dd>${lines["12e"]}</dd></div>
+            {summary.business && <div><dt>Qualified business income deduction</dt><dd>${lines[annualHold ? "13b" : "13a"]}</dd></div>}
             {lines["12f"] !== undefined && <div><dt>Cash gift deduction · line 12f</dt><dd>${lines["12f"]}</dd></div>}
             {summary.senior && <div><dt>Enhanced senior deduction · Schedule 1-A</dt><dd>${lines["13b"] ?? lines["13a"]}</dd></div>}
             {summary.overtime && <div><dt>Qualified overtime · Schedule 1-A</dt><dd>${lines["13b"] ?? lines["13a"]}</dd></div>}
@@ -220,7 +226,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
             {summary.daycare && <div><dt>Child and dependent care credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>}
             {lines["19"] && <div><dt>{eicWithFullCtc ? "Nonrefundable child tax credit" : "Child tax credit"} · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Taxable income · line 15</dt><dd>${lines["15"]}</dd></div>
-            <div><dt>Tax · line 16</dt><dd>${lines["16"]}</dd></div>
+            <div><dt>{sideBusinessEstimate ? "Income tax" : "Tax"} · line 16</dt><dd>${lines["16"]}</dd></div>
+            {summary.business && <div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div>}
+            {sideBusinessEstimate && <div><dt>Total tax · line 24a</dt><dd>${lines["24a"]}</dd></div>}
             {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
             {showEarnedIncomeCredit && <div><dt>{eicWithFullCtc ? "Earned income credit (refundable)" : "Earned income credit"} · line 27a</dt><dd>${lines["27a"]}</dd></div>}
             {summary.marketplace && <><div><dt>Net premium tax credit · line 31</dt><dd>${lines["31"] ?? "0"}</dd></div><div><dt>Excess advance premium tax credit repayment · line 17</dt><dd>${lines["17"] ?? "0"}</dd></div></>}

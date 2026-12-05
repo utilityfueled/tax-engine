@@ -1,6 +1,9 @@
 import {readFile} from "node:fs/promises";
+import {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
 import {printed1040Amount, printedRows} from "../../pdf/printed-page-text";
 import {PDFDocument} from "pdf-lib";
+import {OrdinaryW2FilingSummary} from "@/components/ordinary-w2-filing-summary";
 import {ensureWorkspace} from "@/lib/workspace-storage";
 import {calculateOrdinaryW2WithSideBusiness, digestOrdinarySideBusinessSources} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import {prepareSavedOrdinarySideBusinessPacket} from "@/lib/saved-ordinary-side-business-paper";
@@ -39,6 +42,40 @@ function entered(year:2025|2026, grossReceipts="6000", withholding="3000") {
   state.federalOrdinaryPaperDraft=confirmGuidedFederalOrdinaryPaperDraft(state,draft);
   return parseGuidedFlowState(JSON.stringify(state))!;
 }
+
+it("shows the complete 2026 side-business estimate after reopening", () => {
+  const state = entered(2026);
+  const workspace = ensureWorkspace({getItem:()=>null,setItem(){},removeItem(){}} as unknown as Storage, "side-business-estimate");
+  workspace.returnSummary.targetTaxYear = 2026;
+  workspace.documents = [];
+  const render = () => renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state, workspace}));
+  const amounts = {
+    "Business profit · Schedule C line 31": "5000",
+    "Deductible part of self-employment tax · Schedule SE line 13": "354",
+    "Adjusted gross income · line 11b": "39646",
+    "Qualified business income deduction": "929",
+    "Taxable income · line 15": "22617",
+    "Income tax · line 16": "2467",
+    "Self-employment tax · Schedule SE line 12": "707",
+    "Total tax · line 24a": "3174",
+    "W-2 withholding · line 25a": "3000",
+    "Amount due · line 37": "174",
+  };
+  const estimate = render();
+  expect(estimate).toContain('aria-label="Federal Form 1040 estimate"');
+  for (const [label, amount] of Object.entries(amounts)) {
+    expect(estimate).toContain(`<dt>${label}</dt><dd>$${amount}</dd>`);
+  }
+  expect(estimate).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+  const business = state.sectionData["income-self-employment"];
+  if (!business) throw new Error("Expected the reopened business interview.");
+  business.expenses.supplies = "1001";
+  const held = render();
+  expect(held).toContain("Confirm the original W-2, 1099-NEC and business ledger");
+  expect(held).not.toContain("Total tax · line 24a");
+  expect(held).not.toContain("Amount due · line 37");
+});
+
 it("prepares both annual side business packets and checks the actual Form 8995 income categories",async ()=>{
  for(const year of [2025,2026] as const){
   const state=entered(year);
