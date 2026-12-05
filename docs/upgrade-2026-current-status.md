@@ -33,12 +33,18 @@ Automatic production builds from `main` are disabled.
   filer with one W-2 and unreimbursed daycare also recovered the $1,050
   daycare credit and $2,099 estimated overpayment.
   [Journey receipts](upgrade-2026-checkpoint.json).
+- A single retiree aged 65 or older with an employer pension and Social
+  Security reopened a $71 federal refund estimate on self-host and protected
+  Preview. Self-host also verified recovery in a fresh browser.
+  [Retirement estimate receipts](upgrade-2026-checkpoint.json).
 - Unit and coverage both passed 34,572 tests on `b0156acf1` with 107 existing
   skips and 88.91% branch coverage against the 85% gate. The managed browser
   suite passed 679 tests with five existing skips on `1ada75f76`. The newer
   Ohio application revision `b5545b247` passed full coverage with the same
   counts and branch percentage. The `c23314d07` managed rerun also passed
-  679 tests with five existing skips and verified cleanup.
+  679 tests with five existing skips and verified cleanup. The repaired
+  `da96aa34c` source passed 34,576 tests with 107 existing skips and 88.91%
+  branch coverage.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery,
   previous-schema migration and six-phase rollback on the same PostgreSQL

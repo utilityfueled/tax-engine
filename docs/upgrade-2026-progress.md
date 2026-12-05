@@ -25,11 +25,24 @@ The unchanged five tests reproduced on the optimized stock build of
 against `da96aa34c`. The fix matches ownership by workspace, document and
 storage key, preserves the original bytes, and uses the stored upload time
 when Chromium supplies an invalid time. The independent code review and 147
-focused storage and recovery tests passed. Full native browser and image
-checks remain open for the repaired source.
+focused storage and recovery tests passed. In a separate browser upgrade,
+the old app saved a negatively timestamped W-2 and the new app reopened the
+same draft and removed it. A second draft still had its original 1099-INT
+with the same byte hash. Full native browser and image checks remain open
+for the repaired source.
 [Source commit](https://github.com/utilityfueled/tax-engine/commit/da96aa34c).
 
 ### Verified return journeys
+
+On optimized self-host and the protected Preview of `da96aa34c`, a single
+retiree aged 65 or over entered one fully taxable employer pension and
+Social Security, with no wages. Guide and Advanced showed a $71 federal
+refund estimate from $1,729 in tax and $1,800 withheld. Both apps reopened
+the saved estimate. Self-host also recovered it in a fresh browser from an
+encrypted backup and verified that an incorrect password restored nothing.
+Preview verified a redacted save, removed its synthetic return and signed
+out. Form 1040 and Schedule 1-A filing routes returned 404 throughout.
+[2026 IRS tax table, page 4](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4).
 
 The ordinary single W-2 estimate now checks the uploaded employee copy again
 after reopening. In the optimized self-hosted app, the fictional single return

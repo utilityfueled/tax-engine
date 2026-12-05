@@ -12,8 +12,8 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "b0156acf1bf335dd52896baeefa625268dc49074",
-        "latestPassingCoverageSource": "b5545b24732874a7fc87586733efab40eb75f8c8",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05OhioRevisionCoverage",
+        "latestPassingCoverageSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05OriginalDocumentEpochTimestamp.fullCoverage",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
@@ -54,6 +54,7 @@
       "ohioReciprocalOriginal": "activeContinuation.dec05OhioReciprocalPrintedW2",
       "ohioResidentWithPennsylvaniaWithholding": "activeContinuation.dec05OhioResidentPaWithholding",
       "headOfHouseholdUnreimbursedDaycare": "activeContinuation.dec05HeadOfHouseholdDaycare",
+      "singleSeniorPensionAndSocialSecurity": "activeContinuation.dec05SingleSeniorPensionAndSocialSecurity",
       "commonReturnSupportDisclosure": "activeContinuation.dec05CommonReturnSupportDisclosure",
       "homeownerOriginal": "activeContinuation.dec05HomeownerForm1098Original",
       "jointOneEarnerChildCreditsRecovery": "activeContinuation.dec05JointOneEarnerChildCreditsRecovery",
@@ -613,6 +614,41 @@
     ]
   },
   "activeContinuation": {
+    "dec05SingleSeniorPensionAndSocialSecurity": {
+      "scope": "2026 experimental federal estimate for a single retiree aged 65 or older, one fully taxable non-IRA Code 7 employer pension and one ordinary Social Security statement, with no wages. Confirmed manual facts.",
+      "source": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+      "officialSources": [
+        "https://uscode.house.gov/us/usc/119-120/t26/s86/",
+        "https://www.irs.gov/newsroom/working-families-tax-cuts-individuals-and-workers",
+        "https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4"
+      ],
+      "amounts": {
+        "pension": "31000",
+        "netSocialSecurity": "18000",
+        "taxableSocialSecurity": "9600",
+        "adjustedGrossIncome": "40600",
+        "taxableIncome": "16450",
+        "totalTax": "1729",
+        "federalWithholding": "1800",
+        "estimatedRefund": "71"
+      },
+      "stockSelfHost": {
+        "result": "Blank guided entry, Advanced estimate, saved reopen, wrong-password rejection, fresh encrypted recovery, second reopen and synthetic cleanup passed. Form 1040 and Schedule 1-A filing routes returned 404 before and after recovery.",
+        "receipt": ".local/upgrade-evidence/dec05-stock-federal-retiree.QQaSBcsE/run.CER78kPu/receipt.json",
+        "receiptSha256": "32edf9629ffcf84503e974fdfc0f4f17a084099e3c78da347cafa69e67cc7548",
+        "encryptedBackupSha256": "0238dc1eb045ff3daa8a3997dd9e7f32ffdc3cd2427b56ef986fd3d56e277ffe"
+      },
+      "protectedPreview": {
+        "deployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33",
+        "result": "Blank guided entry, Advanced detail, redacted save, dashboard reopen, repeated Advanced detail, synthetic cleanup and sign-out passed. The scoped hosted test covered save and reopen. Fresh encrypted recovery was exercised on self-host.",
+        "receipt": ".local/upgrade-evidence/dec05-federal-retiree-protected-da96-stock-mode.l9rQpYjO/run.IabbPa/receipt.json",
+        "receiptSha256": "a7d378e0f96dbe7c898b2abf5f93296f7a5f27946d92eb63bf9c49be84a2de17",
+        "earlierHeldRuns": [
+          ".local/upgrade-evidence/dec05-federal-retiree-protected.Oez6RbJV/run.Ifx5nS",
+          ".local/upgrade-evidence/dec05-federal-retiree-protected-da96.nuMDpRWA/run.2ReV39"
+        ]
+      }
+    },
     "dec05OriginalDocumentEpochTimestamp": {
       "fixCommit": "da96aa34c",
       "trigger": "Archived public PDF with physical mtime 0 yielded File.lastModified -11644473600000 in pinned Chromium. Exact storage identity had been coupled to timestamp validity.",
@@ -638,6 +674,13 @@
         "fixedLogSha256": "33e68bcaa716fec288f20dece198e0884613caab80d689f7416d51797bb3a27c",
         "chromiumProbeSha256": "8d24b61be1460eeafa5e3e1ec0d58683afa1446c291b29e12eee404f9d60b1fd"
       },
+      "existingBrowserProfileUpgrade": {
+        "chromium": "156.0.8078.4",
+        "legacyStoredModificationTime": -11644473600000,
+        "result": "One ordinary browser profile saved the public W-2 on c23314d07, then reopened its draft and removed the exact original on da96aa34c at the same origin. The independent draft retained its 1099-INT row and byte hash. The browser and both owned listeners closed after both synthetic drafts were deleted.",
+        "receipt": ".local/upgrade-evidence/dec05-real-epoch-cache-upgrade.LkopZsSB/run.UssmiWpH/receipt.json",
+        "receiptSha256": "fd2a1d116549b38829ae589cafb96f455e104ca2ec02d386de430415affa5e59"
+      },
       "validation": {
         "focusedPassed": 147,
         "newDeterministicRegressionsRedAndGreen": 4,
@@ -645,8 +688,18 @@
         "publicFixtureAuditChecksPassed": 2,
         "independentCodeReview": "Passed. Existing database mock does not reproduce the browser transaction, which was exercised by the paired browser run."
       },
+      "fullCoverage": {
+        "passed": 34576,
+        "existingSkips": 107,
+        "branchCoveragePercent": 88.91,
+        "minimumBranchCoveragePercent": 85,
+        "log": ".local/upgrade-evidence/dec05-epoch-file-green.M1ehXk9T/coverage.log",
+        "logSha256": "e6dd4d01b0bed38a849ebb75d0087cec1a7150532f8db49e88f8566c3b18c8b4",
+        "optimizedBuildLogSha256": "b4ffa9cb057e162042137ee5e37bc16b273bc2178a70245b840fa3793a7b8b91"
+      },
       "arm64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557962350",
-      "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363"
+      "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363",
+      "protectedDeployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33"
     },
     "dec05PensionOriginalReopen": {
       "baselineSource": "b579c92b7e10c05e54ec2a4c4d8f71241edf59ec",
