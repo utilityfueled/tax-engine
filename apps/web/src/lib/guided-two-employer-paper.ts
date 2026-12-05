@@ -18,6 +18,7 @@ import { isStartedW2 } from "./guided-w2-facts";
 import { dividendPaperDocuments } from "./federal-dividend-paper-original";
 import type { inspectFederalBankPaperOriginal } from "./federal-bank-paper-original";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
+import { isJointTuitionOriginalDocument } from "./guided-joint-aotc-original";
 
 export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
   return state.segmentation.filingStatus === "single" && ((state.segmentation.incomeTypes.length === 1 && state.segmentation.incomeTypes[0] === "w2-wages") || hasGuidedBankInterestPaperFacts(state))
@@ -96,7 +97,10 @@ export function bankPaperDocuments(workspace: ReturnWorkspaceRecord, year: numbe
     (doc.kind === "1099-int" || doc.kind === "unknown"));
 }
 
-export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: { taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>; originalBank?: FederalOrdinaryW2Attachment; originalDividendCopy?: FederalOrdinaryW2Attachment }) {
+export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord, paper: {
+  taxYear: number; originalW2s: ReadonlyArray<ReturnType<typeof inputs>["paper"]["originalW2s"][number]>;
+  originalBank?: FederalOrdinaryW2Attachment; originalDividendCopy?: FederalOrdinaryW2Attachment; originalTuition?: FederalOrdinaryW2Attachment;
+}, allowTuitionOriginal = false) {
   if (workspace.returnSummary.targetTaxYear !== paper.taxYear) return false;
   const selected = paper.originalW2s.flatMap(original => original.copyBDelivery === "uploaded-original" ? [original.copyBDocumentId] : []);
   const actual = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
@@ -105,7 +109,10 @@ export function workspaceMatchesTwoW2Originals(workspace: ReturnWorkspaceRecord,
   if (bank && !bankPaperDocuments(workspace, paper.taxYear).some(doc => doc.id === bank.documentId)) return false;
   const dividend = paper.originalDividendCopy;
   if (dividend && !dividendPaperDocuments(workspace, paper.taxYear).some(doc => doc.id === dividend.documentId)) return false;
-  const matches = [...selected, ...(bank ? [bank.documentId] : []), ...(dividend ? [dividend.documentId] : [])];
+  const tuition = paper.originalTuition;
+  if (tuition && (!allowTuitionOriginal || paper.taxYear !== 2026 ||
+      !actual.some(doc => doc.id === tuition.documentId && isJointTuitionOriginalDocument(doc)))) return false;
+  const matches = [...selected, ...[bank, dividend, tuition].flatMap(proof => proof ? [proof.documentId] : [])];
   const matched = new Set(matches);
   if (matched.size !== matches.length) return false;
   return matched.size === actual.length && actual.every(doc => matched.has(doc.id)) &&

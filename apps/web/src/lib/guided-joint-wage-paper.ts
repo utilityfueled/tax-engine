@@ -19,6 +19,7 @@ import type { GuidedFlowState } from "./guided-interview-flow";
 import { guidedSourceValuesSnapshot } from "./guided-source-confirmation";
 import { isStartedW2 } from "./guided-w2-facts";
 import { bankPaperDocuments, readVerifiedBankCopy, workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
+import { canSelectJointTuitionOriginal, readJointTuitionAttachment } from "./guided-joint-aotc-original";
 
 export interface JointChildDraft {
   ohioMiddleInitial?: string;
@@ -141,6 +142,11 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
   const uploaded = originalW2s.filter(original => original.copyBDelivery === "uploaded-original");
   if (new Set(uploaded.map(w2 => w2.copyBDocumentId)).size !== uploaded.length ||
       new Set(uploaded.map(w2 => w2.copyBDocumentSha256)).size !== uploaded.length) throw new Error("Select a distinct original for each wage earner.");
+  const tuitionAttachment = readJointTuitionAttachment(state, draft);
+  if (tuitionAttachment && uploaded.some(w2 =>
+    w2.copyBDocumentId === tuitionAttachment.documentId || w2.copyBDocumentSha256 === tuitionAttachment.sha256)) {
+    throw new Error("Select the original Form 1098-T separately from both W-2s.");
+  }
   const { originalW2: _first, jointDividend: dividend, ...identity } = first.paper;
   if (dividend && (!first.paper.originalDividendCopy ||
       first.paper.originalDividendCopy.documentId === uploaded[0]?.copyBDocumentId ||
@@ -216,7 +222,8 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
     noQualifyingEicChildConfirmed, noOtherTaxDeductionsCreditsOrPaymentsConfirmed, canonicalInputSha256:digestJointBankInterestSources(sources),
   } : { ...originals, ...(primaryPlan || spousePlan ? {retirementPlans: {primary: primaryPlan, spouse: spousePlan}} : {}), ...(noIncomeSpouse ? { noIncomeSpouse } : {}), jointWagesOnlyConfirmed: true, canonicalInputSha256: digestJointWageSources(sources), noQualifyingEicChildConfirmed,
     noOtherTaxDeductionsCreditsOrPaymentsConfirmed };
-  return { sources, workpaper, paper: { ...identity, originalW2s, dividendOriginal, ...(bankAttachment && { originalBank: bankAttachment }), spouse: {
+  return { sources, workpaper, paper: { ...identity, originalW2s, dividendOriginal, ...(bankAttachment && { originalBank: bankAttachment }),
+    ...(tuitionAttachment && { originalTuition: tuitionAttachment }), spouse: {
     firstName: spouse.firstName.trim(), middleInitial: middle, lastName: spouse.lastName.trim(), ssn: spouse.ssn.trim().replaceAll("-", ""),
     occupation: joint.spouseOccupation.trim(), presidentialElectionFund: joint.spouseCampaignFund, usMainHomeMoreThanHalfYear: joint.spouseMainHome,
     workAuthorizedAtFiling: joint.spouseWorkAuthorized, digitalAssetAnswer: false, ipPinAssigned: false,
@@ -288,7 +295,17 @@ export function confirmJointWagePaperDraft(
   state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, workspace?: ReturnWorkspaceRecord,
   reviewMode: "paper" | "estimate" = "paper",
 ) {
+  if (draft.tuitionCopyDocumentId || draft.tuitionAttachment) {
+    if (reviewMode !== "estimate" || !canSelectJointTuitionOriginal(state)) {
+      throw new Error("The uploaded Form 1098-T is available only for the 2026 estimate.");
+    }
+    if (!workspace) throw new Error("Match the original Form 1098-T to this workspace.");
+  }
   const current = state.segmentation.filingStatus === "hoh" ? headHouseholdPaperInputs(state, draft) : inputs(state, draft);
+  if (workspace && reviewMode === "estimate" && canSelectJointTuitionOriginal(state) &&
+      !workspaceMatchesTwoW2Originals(workspace, current.paper, true)) {
+    throw new Error("Match each uploaded document to its original W-2 or Form 1098-T before confirming this estimate.");
+  }
   if (workspace && canSelectJointBankOriginal(state) &&
       (draft.bankCopyDocumentId || bankPaperDocuments(workspace, state.taxYear).length) &&
       !workspaceMatchesTwoW2Originals(workspace, current.paper)) {

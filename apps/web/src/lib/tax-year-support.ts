@@ -6,6 +6,7 @@ export const commonW2Estimate2026Description =
   "Eligible single filers with no dependents whose only income is from two different employers can confirm both W-2s and estimate federal tax using the standard deduction. " +
   "Some single filers can include a fully taxable employer pension with one W-2, the standard deduction and no other income. " +
   "Some couples with two W-2s can include the American Opportunity Tax Credit. " +
+  "If the student is the spouse listed second on the return and each spouse has one W-2, you can verify the school’s Form 1098-T in the guided return. Use your own records to confirm tuition payments. " +
   "Eligible heads of household with one W-2 and one qualifying child can estimate the earned income credit when regular tax uses the full child tax credit. " +
   "Eligible joint filers with one qualifying child and one or two W-2s, with at most one per spouse, can estimate the earned income credit and child tax credit, including any additional child tax credit. " +
   "Some joint filers with two W-2s and one qualifying child can include the child and dependent care credit for daycare they paid for so both spouses could work, when they received no employer care benefits. " +

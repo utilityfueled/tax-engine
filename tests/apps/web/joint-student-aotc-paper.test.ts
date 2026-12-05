@@ -4,36 +4,20 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createElement} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
-import {expect,it} from "vitest";
+import {expect,it,vi} from "vitest";
 import {calculateOrdinaryEducationReturn} from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import {OrdinaryW2FilingSummary} from "@/components/ordinary-w2-filing-summary";
-import {jointWageInterview} from "../../fixtures/ordinary-joint-wages";
-import {emptyCreditsData,parseGuidedFlowState} from "@/lib/guided-interview-flow";
+import {couple,twoWageCouple} from "./joint-student-aotc-fixture";
+import {parseGuidedFlowState,setInterviewTaxYear,updateSectionData} from "@/lib/guided-interview-flow";
+import {guidedFlowForReviewPdfRequest} from "@/lib/guided-federal-ordinary-paper-sources";
+import {inspectJointTuitionOriginal} from "@/lib/guided-joint-aotc-original";
+import * as tuitionOriginalParser from "@/lib/federal-tuition-original";
 import {calculateGuidedJointReturn,confirmJointWagePaperDraft,prepareGuidedJointWageReturn} from "@/lib/guided-joint-wage-paper";
+import {workspaceMatchesTwoW2Originals} from "@/lib/guided-two-employer-paper";
 import {prepareSavedJointWagePacket} from "@/lib/saved-joint-wage-paper";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
 import {printed1040Amount,printedRows} from "../../pdf/printed-page-text";
 
-function couple(year:2025|2026) {
-  const {state,draft}=jointWageInterview(year);
-  state.sectionData["income-w2"]!.entries.splice(1);
-  const person=state.sectionData["personal-info"], w2=state.sectionData["income-w2"]?.entries[0]; assert.ok(person && w2);
-  assert.ok(person.spouse); person.spouse.dateOfBirth=(year-22)+"-05-04";person.spouse.tinIssuedByDueDate=true;
-  Object.assign(w2,{wages:"70000",federalWithheld:"4000",socialSecurityWages:"70000",socialSecurityWithheld:"4340",medicareWages:"70000",medicareWithheld:"1015"});
-  state.sectionData.credits={...emptyCreditsData,education:{
-    llcExpenses:"",llcStudents:[],claimedAsDependent:false,canBeClaimedAsDependent:false,nonresidentAlien:false,primaryTinEligible:true,
-    spouseSsnEligible:true,primarySsnEligible:true,possessionIncomeExclusion:"0",aocBanInEffect:false,form8862Required:false,aotcClaimantFactsTaxYear:year,
-    aocStudents:[{
-      name:"Casey River",studentRole:"spouse",studentTaxId:"234-56-7888",studentSsnEligible:true,studentTinEligible:true,
-      qualifiedExpenses:"4000",priorYearsClaimed:"1",completedFirstFourYearsBeforeYear:false,enrolledAtLeastHalfTime:true,pursuingDegreeOrCredential:true,
-      felonyDrugConviction:false,institutionEligible:true,expensesEligibilityConfirmed:true,form1098TRequirementMet:true,institutionEin:"12-3456789",
-      institutions:[{name:"Example College",address:"10 College St, Austin TX 78701",ein:"12-3456789",receivedCurrentYear1098T:true,receivedPriorYear1098TWithBox7:false}]}]}};
-  const tuition={kind:"american-opportunity" as const,schoolStatementReference:"My school 1098-T",paymentLedgerReference:"Fall tuition ledger",statementYear:String(year),
-    studentLastFour:"7888",statementSchoolEin:"12-3456789",ledgerPayments:"4500",annualPayments:"4500",scholarships:"500",otherAssistance:"0",refunds:"0",
-    otherBenefitExpenses:"0",paymentDate:year+"-09-02",termStart:year+"-09-10",priorAotcFourYears:false,halfTimeCredentialProgram:true,recordsConfirmed:true,
-    };
-  return {state,draft:{...draft,secondW2:undefined,ordinaryReturnConfirmed:null,tuition,jointWages:{...draft.jointWages,noIncomeSpouse:"spouse" as const,onlyWagesConfirmed:null,onlyWagesAndAotcConfirmed:true}}};
-}
 it.each([2025,2026] as const)("matches the joint filers and the actual student spouse on the filing copies for %i",async year=>{
   const {state,draft}=couple(year);state.federalOrdinaryPaperDraft=confirmJointWagePaperDraft(state,draft);
   const saved=parseGuidedFlowState(JSON.stringify(state));assert.ok(saved);
@@ -113,19 +97,6 @@ it("matches wages paid to the spouse and tuition paid for the primary filer",()=
   expect(result.form1040.lines).toMatchObject({"1a":"70000","29":"1000","34":"2457"});
 });
 
-function twoWageCouple(year: 2025 | 2026) {
-  const {state, draft} = couple(year);
-  const joint = jointWageInterview(year);
-  const wages = state.sectionData["income-w2"]?.entries;
-  const spouseWages = joint.state.sectionData["income-w2"]?.entries[1];
-  assert.ok(wages?.[0] && spouseWages);
-  Object.assign(wages[0], {wages:"50000", federalWithheld:"3000", socialSecurityWages:"50000",
-    socialSecurityWithheld:"3100", medicareWages:"50000", medicareWithheld:"725"});
-  wages.push({...spouseWages, wages:"20000", federalWithheld:"1000", socialSecurityWages:"20000",
-    socialSecurityWithheld:"1240", medicareWages:"20000", medicareWithheld:"290"});
-  return {state, draft:{...draft, secondW2:joint.draft.secondW2, jointWages:{...draft.jointWages, noIncomeSpouse:undefined}}};
-}
-
 it("reopens a 2026 estimate for two wage earners and one spouse student", () => {
   const {state, draft} = twoWageCouple(2026);
   state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft, undefined, "estimate");
@@ -170,4 +141,91 @@ it("holds a two-wage education estimate when original sources or scope conflict"
   expect(() => confirmJointWagePaperDraft(current.state, current.draft)).toThrow();
   const historical = twoWageCouple(2025);
   expect(() => confirmJointWagePaperDraft(historical.state, historical.draft, undefined, "estimate")).toThrow();
+});
+
+it("binds an uploaded tuition original only for the stock estimate and keeps the manual amounts", () => {
+  const {state, draft} = twoWageCouple(2026);
+  const documentId = "actual-tuition-original";
+  const proof = { documentId, sha256: "a".repeat(64) };
+  const workspace = createWorkspaceRecord("joint-education-upload");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const original = { id: documentId, name: "tuition.pdf", kind: "unknown" as const, taxYear: 2026,
+    uploadedAt: "2026-11-01T12:00:00.000Z", size: 1400, coverage: "needs-review" as const,
+    label: "Unclassified", notes: "Actual fictional original", matchedFixtureId: null, seededFactIds: [] };
+  workspace.documents = [original];
+  const selected = { ...draft, tuitionCopyDocumentId: documentId, tuitionPrintedBox5: "600.75" };
+  expect(() => confirmJointWagePaperDraft(state, selected, workspace, "estimate")).toThrow(/1098-T/i);
+  expect(() => confirmJointWagePaperDraft(state, { ...selected, tuitionAttachment: proof }, undefined, "estimate")).toThrow(/this workspace/i);
+  expect(() => confirmJointWagePaperDraft(state, { ...selected, tuitionAttachment: proof, tuitionPrintedBox5: "499.99" },
+    workspace, "estimate")).toThrow(/tax-free amount applied/i);
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, { ...selected, tuitionAttachment: proof }, workspace, "estimate");
+  const confirmed = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(confirmed);
+  const candidate = prepareGuidedJointWageReturn(confirmed);
+  assert.ok(candidate);
+  expect(candidate.paper).toMatchObject({ originalTuition: proof });
+  expect(workspaceMatchesTwoW2Originals(workspace, candidate.paper, true)).toBe(true);
+  expect(workspaceMatchesTwoW2Originals(workspace, candidate.paper)).toBe(false);
+  expect(calculateGuidedJointReturn(candidate.sources, candidate.workpaper, "2026-12-03", "estimate").lines)
+    .toMatchObject({ "16": "4043", "20": "1500", "29": "1000", "34": "2457" });
+  expect(guidedFlowForReviewPdfRequest(confirmed)).not.toHaveProperty("federalOrdinaryPaperDraft");
+  for (const document of [{ ...original, taxYear: 2025 }, { ...original, kind: "1098-e" as const }]) {
+    expect(workspaceMatchesTwoW2Originals({ ...workspace, documents: [document] }, candidate.paper, true)).toBe(false);
+  }
+  expect(workspaceMatchesTwoW2Originals({ ...workspace, documents: [...workspace.documents, { ...original, id: "extra-file" }] }, candidate.paper, true)).toBe(false);
+  const savedDraft = confirmed.federalOrdinaryPaperDraft;
+  assert.ok(savedDraft);
+  expect(() => confirmJointWagePaperDraft(state, savedDraft, workspace, "paper")).toThrow();
+});
+
+it("clears uploaded tuition proof after student, identity or tax-year changes", () => {
+  const {state, draft} = twoWageCouple(2026);
+  const documentId = "actual-tuition-original";
+  state.federalOrdinaryPaperDraft = { ...draft, tuitionCopyDocumentId: documentId, tuitionPrintedBox5: "500.00",
+    tuitionAttachment: { documentId, sha256: "a".repeat(64) }, confirmation: "confirmed" };
+  assert.ok(state.sectionData.credits && state.sectionData["personal-info"]?.spouse);
+  const { credits, "personal-info": personal } = state.sectionData;
+  const changedInstitution = updateSectionData(state, "credits", { ...credits, education: { ...credits.education,
+    aocStudents: credits.education.aocStudents.map(student => ({ ...student,
+      institutions: student.institutions?.map(school => ({ ...school, name: "Different College" })),
+    })),
+  } });
+  const changedIdentity = updateSectionData(state, "personal-info", { ...personal, spouse: { ...personal.spouse, lastName: "Other" } });
+  for (const changed of [changedInstitution, changedIdentity]) {
+    expect(changed.federalOrdinaryPaperDraft?.tuitionAttachment).toBeUndefined();
+    expect(changed.federalOrdinaryPaperDraft?.confirmation).toBeUndefined();
+    expect(changed.federalOrdinaryPaperDraft?.tuitionCopyDocumentId).toBe(documentId);
+  }
+  expect(setInterviewTaxYear(state, 2026)).toBe(state);
+  const restored = setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026);
+  expect(restored.federalOrdinaryPaperDraft?.tuitionAttachment).toBeUndefined();
+  expect(restored.federalOrdinaryPaperDraft?.tuitionCopyDocumentId).toBeUndefined();
+  expect(restored.federalOrdinaryPaperDraft?.tuitionPrintedBox5).toBeUndefined();
+  expect(restored.federalOrdinaryPaperDraft?.tuition).toEqual(draft.tuition);
+});
+
+it("checks the joint student's printed amounts independently of allocated assistance", async () => {
+  const {state, draft} = twoWageCouple(2026);
+  const documentId = "actual-tuition-original";
+  const proof = { documentId, sha256: "c".repeat(64) };
+  const workspace = createWorkspaceRecord("joint-tuition-check");
+  workspace.documents = [{ id: documentId, name: "tuition.pdf", kind: "unknown", taxYear: 2026,
+    uploadedAt: "2026-11-01T12:00:00.000Z", size: 1400, coverage: "needs-review",
+    label: "Unclassified", notes: "Actual fictional original", matchedFixtureId: null, seededFactIds: [] }];
+  const verify = vi.spyOn(tuitionOriginalParser, "verifyTuitionOriginal2026").mockResolvedValue(proof);
+  const selected = { ...draft, tuitionCopyDocumentId: documentId, tuitionPrintedBox5: "600.75",
+    tuition: { ...draft.tuition, termStart: "2027-01-15" } };
+  try {
+    await expect(inspectJointTuitionOriginal(state, workspace, "private-cache", draft)).resolves.toBeUndefined();
+    await expect(inspectJointTuitionOriginal(state, workspace, "private-cache", selected)).resolves.toEqual(proof);
+    expect(verify).toHaveBeenCalledExactlyOnceWith("private-cache", documentId, {
+      institutionName: "Example College", institutionEin: "12-3456789", studentName: "Casey J River", studentTin: "234567888",
+      alternateStudentName: "Casey River",
+      box1: "4500", box5: "600.75", box7: true, box8: true,
+    });
+    expect(selected.tuition.scholarships).toBe("500");
+    workspace.documents[0].taxYear = null;
+    await expect(inspectJointTuitionOriginal(state, workspace, "private-cache", selected)).rejects.toThrow(/confirmed 2026 document year/i);
+    expect(verify).toHaveBeenCalledTimes(1);
+  } finally { verify.mockRestore(); }
 });

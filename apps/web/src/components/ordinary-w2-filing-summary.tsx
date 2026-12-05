@@ -27,6 +27,7 @@ import {calculateOrdinaryW2WithRetirementBenefits} from "@/engine/forms/form-104
 import { calculateOrdinaryW2WithSideBusiness } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedSideBusinessPaperFacts, prepareGuidedFederalSideBusinessReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateGuidedJointReturn, hasHouseholdWagePaperFacts, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
+import { isJointTuitionOriginalDocument, tuitionOriginalHold } from "@/lib/guided-joint-aotc-original";
 import { hasTwoEmployerPaperFacts, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { hasGuidedSeniorPaperFacts } from "@/lib/guided-senior-paper";
 import { hasGuidedOvertimePaperFacts } from "@/lib/guided-overtime-paper";
@@ -68,11 +69,12 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const statementRequests = useMemo(() => {
     if (!cacheWorkspaceId || !confirmedEstimateDraft) return [];
-    const { governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, pension } = confirmedEstimateDraft;
-    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment]
+    const { governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, pension } = confirmedEstimateDraft;
+    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment]
       .filter(proof => proof !== undefined);
     if (proofs.length) return proofs
-      .filter(proof => workspace.documents.some(document => document.id === proof.documentId))
+      .filter(proof => workspace.documents.some(document => document.id === proof.documentId &&
+        (proof !== tuitionAttachment || isJointTuitionOriginalDocument(document))))
       .map(proof => ({ ...proof, cacheWorkspaceId }));
     const pensionDigest = pension?.copyBDelivery === "local-copy-b" ? pension.copyBSha256 : undefined;
     return pensionDigest ? [{ cacheWorkspaceId, documentId: pensionCopyBDocumentId(pensionDigest), sha256: pensionDigest }] : [];
@@ -105,7 +107,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     const joint = hasHouseholdWagePaperFacts(state);
     if (joint || hasTwoEmployerPaperFacts(state)) {
       const inputs = joint ? prepareGuidedJointWageReturn(state) : prepareGuidedTwoEmployerPaperReturn(state);
-      if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper)) {
+      const tuitionOriginal = inputs && "originalTuition" in inputs.paper ? inputs.paper.originalTuition : undefined;
+      if (experimentalEstimate && tuitionOriginal && !isVerified(tuitionOriginal)) return { message: tuitionOriginalHold };
+      if (!inputs || !workspaceMatchesTwoW2Originals(workspace, inputs.paper, experimentalEstimate)) {
         if (state.segmentation.filingStatus === "hoh") {
           return { message: "Confirm your original W-2 and your household and child details in the guided interview." };
         }

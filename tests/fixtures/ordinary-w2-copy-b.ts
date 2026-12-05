@@ -12,7 +12,7 @@ export async function ordinaryW2CopyB(year: 2025 | 2026, overrides: Partial<{
     socialSecurityWages: "35000.22", socialSecurityWithheld: "2170.01", medicareWages: "35000.22", medicareWithheld: "507.50", ...overrides };
   const box12 = overrides.box12 ?? [];
   if (box12.length > 4) throw new Error("W-2 Box 12 supports four code and amount pairs");
-  const original = await PDFDocument.load(await readFile(`sample-documents/downloads/irs-w2-${year}.pdf`));
+  const original = await PDFDocument.load(await readFile(new URL(`../../sample-documents/downloads/irs-w2-${year}.pdf`, import.meta.url)));
   if (year === 2025) {
     const pdf = await PDFDocument.create();
     const [copyB] = await pdf.copyPages(original, [3]);

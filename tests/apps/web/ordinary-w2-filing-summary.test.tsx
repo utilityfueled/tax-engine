@@ -26,6 +26,7 @@ import { confirmTwoEmployerPaperDraft } from "@/lib/guided-two-employer-paper";
 import { completeDividendEntry } from "../../guided-interview/complete-facts";
 import { confirmedQualifiedDividend2026 } from "../../fixtures/qualified-dividend-2026";
 import { mountGuidedPanel } from "./guided-panel-dom";
+import { twoWageCouple } from "./joint-student-aotc-fixture";
 
 vi.mock("@/lib/workspace-document-file-cache", async load => ({
   ...await load<typeof import("@/lib/workspace-document-file-cache")>(),
@@ -36,6 +37,75 @@ const original: WorkspaceDocumentRecord = {
   id: "uploaded-original", taxYear: 2025, name: "employee.pdf", size: 1, uploadedAt: "2025-01-01",
   kind: "w2", coverage: "supported", label: "W-2", notes: "", matchedFixtureId: null, seededFactIds: [],
 };
+
+/** Spec: spec/federal/ordinary-joint-student-aotc.yaml. */
+it("requires the saved 1098-T bytes in both Review and the Advanced estimate", async () => {
+  const {state, draft} = twoWageCouple(2026);
+  const workspace = ensureWorkspace(localStorage, "saved-2026-joint-tuition");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const cacheWorkspaceId = "saved-2026-joint-tuition-cache";
+  const document = { ...original, id: "joint-tuition-original", taxYear: 2026, name: "tuition-2026.pdf", kind: "unknown" as const };
+  workspace.documents = [document];
+  const originalBytes = new TextEncoder().encode("previously checked tuition statement bytes");
+  const file = (bytes: Uint8Array<ArrayBuffer>) => Object.assign(new File([bytes], document.name), {
+    arrayBuffer: async () => bytes.buffer,
+  });
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, {
+    ...draft, tuitionCopyDocumentId: document.id, tuitionPrintedBox5: "500",
+    tuitionAttachment: { documentId: document.id, sha256: createHash("sha256").update(originalBytes).digest("hex") },
+  }, workspace, "estimate");
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  const reopen = async (screen: "review" | "advanced", check: (text: string) => void, privatePaperRehearsal = false) => {
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    if (!reopened) throw new Error("Expected saved tuition return");
+    const panel = await mountGuidedPanel(screen === "review" ? (
+      <FederalOrdinaryPaperSourceDetails state={reopened} workspace={workspace} documentCacheWorkspaceId={cacheWorkspaceId}
+        onStateChange={() => {}} privatePaperRehearsal={privatePaperRehearsal} />
+    ) : (
+      <OrdinaryW2FilingSummary state={reopened} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId}
+        privatePaperRehearsal={privatePaperRehearsal} />
+    ));
+    try {
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        check(panel.container.textContent ?? "");
+      });
+    } finally { await panel.dispose(); }
+  };
+
+  try {
+    cached.mockResolvedValue(file(originalBytes));
+    await reopen("review", verified => expect(verified).toContain("Federal estimate details confirmed."));
+    await reopen("advanced", verified => {
+      expect(verified).toContain("Overpayment · line 34$2457");
+      expect(verified).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+    });
+    for (const unavailable of [null, file(new TextEncoder().encode("changed bytes under the same ID"))]) {
+      cached.mockClear();
+      cached.mockResolvedValue(unavailable);
+      await reopen("review", held => {
+        expect(held).toContain("Restore the confirmed original Form 1098-T in this browser");
+        expect(held).not.toContain("Federal estimate details confirmed.");
+      });
+      await reopen("advanced", held => {
+        expect(cached).toHaveBeenCalledTimes(2);
+        expect(held).toContain("Restore the confirmed original Form 1098-T in this browser");
+        expect(held).not.toContain("Overpayment · line 34");
+      });
+    }
+    expect(cached).toHaveBeenCalledWith(cacheWorkspaceId, document.id);
+    cached.mockClear();
+    await reopen("advanced", paper => expect(paper).not.toContain("Overpayment · line 34"), true);
+    expect(cached).not.toHaveBeenCalled();
+    workspace.documents = [];
+    state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft, workspace, "estimate");
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    await reopen("review", separatePapers => expect(separatePapers).toContain("Federal estimate details confirmed."));
+    await reopen("advanced", separatePapers => expect(separatePapers).toContain("Overpayment · line 34$2457"));
+    expect(cached).not.toHaveBeenCalled();
+  } finally { cached.mockReset(); }
+});
 
 /** Spec: spec/federal/ordinary-w2-social-security.yaml#uploaded-ssa-1099-in-the-2026-stock-estimate. */
 it("rechecks the confirmed SSA-1099 bytes before showing a reopened stock 2026 estimate", async () => {

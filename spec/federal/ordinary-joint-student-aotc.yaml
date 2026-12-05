@@ -3,6 +3,8 @@ taxYear: 2026
 description: "A married couple who elect a joint return and claim AOTC for one spouse in a first degree. The 2026 stock estimate can use one ordinary W-2 from each spouse. The paper path uses one W-2 and confirmation that the other spouse had no income."
 irsReference: "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 8863 instructions and Schedule 3-A pending."
 irs_instructions:
+  - https://www.irs.gov/pub/irs-pdf/f1098t.pdf#page=3
+  - https://www.irs.gov/instructions/i1098et
   - https://www.irs.gov/instructions/i8863
   - https://www.irs.gov/tax-professionals/eitc-central/new-social-security-number-requirements-for-education-tax-credits
   - https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
@@ -30,3 +32,10 @@ lines:
   - line: "2026 estimate confirmation and annual limits"
     formula: "Reject duplicate wage ownership, absent or misaligned originals, a prior no-income answer, a tuition reference reused for either W-2, dependents or another return scope. Any edited facts invalidate confirmation. Two wages qualify only for the 2026 estimate."
     testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::holds a two-wage education estimate when original sources or scope conflict"
+  - line: "2026 recipient Form 1098-T original"
+    formula: "Verify one upright flattened, selectable 2026 IRS-layout Copy B against the named domestic institution and student, the complete institution EIN, the visible student TIN (entire TIN or a valid masked prefix with matching last four), and the exact printed Boxes 1 and 5. A blank Box 5 counts as zero only when the entered printed total is zero. Hold a corrected copy, nonzero Boxes 4, 6 or 10, a graduate-student mark, or an unreadable or conflicting checkbox. Match Boxes 7 and 8 to the entered coverage and enrollment evidence. Either the exact validated student name in Credits or the exact name used for Form 8863 can match the printed copy, with the student TIN still required. Keep the independently confirmed tuition ledger, aid allocations and credit eligibility separate from the gross amounts and statuses printed on Form 1098-T. The tax-free Box 5 aid allocated to this tuition cannot exceed the gross printed Box 5 amount. Return the browser cache document ID and SHA-256 of the verified bytes. Before accepting a retained digest, reject a missing or changed original, and independently reconcile the printed facts again. This reader does not enable filing."
+    testRef: "tests/apps/web/federal-tuition-original.test.ts::binds the actual school and student to the exact visible 2026 tuition boxes"
+    testRefs:
+      - "tests/apps/web/federal-tuition-original.test.ts::matches either exact validated student name while still checking the TIN"
+      - "tests/apps/web/federal-tuition-original.test.ts::holds conflicting, obscured or unsupported statements"
+      - "tests/apps/web/federal-tuition-original.test.ts::returns only local custody proof and holds a missing or changed original"

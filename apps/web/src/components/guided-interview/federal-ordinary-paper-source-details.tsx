@@ -4,6 +4,7 @@ import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-o
 import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments } from "@/lib/federal-student-loan-original";
 import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { matchesCachedOrdinaryStatementOriginal } from "@/lib/ordinary-statement-original-bytes";
+import { canSelectJointTuitionOriginal, inspectJointTuitionOriginal, isJointTuitionOriginalDocument, tuitionOriginalHold } from "@/lib/guided-joint-aotc-original";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
@@ -95,6 +96,21 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const marketplaceProof = state.taxYear === 2026 && draft?.confirmation ? draft.marketplaceAttachment : undefined;
   const marketplaceVerified = useVerifiedMarketplaceOriginal(cache, marketplaceProof);
   const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
+  const canSelectTuition = experimentalEstimate && canSelectJointTuitionOriginal(state);
+  const tuitionProof = canSelectTuition && draft?.confirmation ? draft.tuitionAttachment : undefined;
+  const tuitionCheck = useMemo(() => tuitionProof && cache && workspace.documents.some(
+    document => document.id === tuitionProof.documentId && isJointTuitionOriginalDocument(document))
+    ? { proof: tuitionProof, cache, documents: workspace.documents } : null, [cache, tuitionProof, workspace.documents]);
+  const [checkedTuition, setCheckedTuition] = useState<{ request: NonNullable<typeof tuitionCheck>; verified: boolean } | null>(null);
+  useEffect(() => {
+    if (!tuitionCheck) return;
+    let current = true;
+    void matchesCachedOrdinaryStatementOriginal(tuitionCheck.cache, tuitionCheck.proof).catch(() => false).then(verified => {
+      if (current) setCheckedTuition({ request: tuitionCheck, verified });
+    });
+    return () => { current = false; };
+  }, [tuitionCheck]);
+  const tuitionVerification = checkedTuition?.request === tuitionCheck ? checkedTuition : null;
   const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
@@ -156,7 +172,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   );
 
   const edit = (patch: Partial<GuidedFederalOrdinaryPaperDraft>) => {
-    save({ ...draft, ...patch, confirmation: undefined, attachment: undefined, marketplaceAttachment: undefined, studentLoanAttachment: undefined });
+    save({ ...draft, ...patch, confirmation: undefined, attachment: undefined, marketplaceAttachment: undefined,
+      studentLoanAttachment: undefined, tuitionAttachment: undefined });
   };
 
   async function confirm(paper: GuidedFederalOrdinaryPaperDraft) {
@@ -175,9 +192,10 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
         const bankAttachment = jointBank ? await inspectJointBankOriginal(state, workspace, cache, originals)
           : two && !joint ? await inspectTwoEmployerBankOriginal(state, workspace, cache, originals) : undefined;
         const dividendAttachment = jointDividend ? await inspectJointDividendOriginal(state, workspace, cache, originals) : undefined;
+        const tuitionAttachment = canSelectTuition ? await inspectJointTuitionOriginal(state, workspace, cache, originals) : undefined;
         if (currentProbe.current !== probe) return;
         const withBank = { ...originals, ...(bankAttachment && { bankAttachment }) };
-        save(joint ? confirmJointWagePaperDraft(state, { ...withBank, ...(dividendAttachment && { dividendAttachment }) },
+        save(joint ? confirmJointWagePaperDraft(state, { ...withBank, ...(dividendAttachment && { dividendAttachment }), tuitionAttachment },
           workspace, experimentalEstimate ? "estimate" : "paper")
           : confirmTwoEmployerPaperDraft(state, withBank, workspace));
         return;
@@ -273,7 +291,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const studentLoanOriginals = experimentalEstimate && sources?.studentLoan ? studentLoanOriginalDocuments(workspace) : [];
   const studentLoanReady = studentLoanOriginals.length || loanProof
     ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
-  const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && studentLoanReady &&
+  const tuitionOriginals = canSelectTuition ? workspace.documents.filter(isJointTuitionOriginalDocument) : [];
+  const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper, experimentalEstimate) &&
+    (!tuitionProof || tuitionVerification?.verified === true) : sources && studentLoanReady &&
     (combinedStatementSelection ? matchingInvestmentDocuments && (!investmentCheck || investmentVerification?.missingForm === null) :
       sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
       (sources.bankInterest && !sources.dividend) || (experimentalEstimate && sources.stockSale)
@@ -360,7 +380,23 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               <BooleanFact label="We checked the original 2025 W-2 and Form 1099-DIV for both spouses. We are preparing our original return using the standard deduction. These are our only income and withholding, and we have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({ dividendReturnConfirmed })} />
             </>}
-              {hasGuidedAotc(state) && <OrdinaryLlcPaperFields degree joint year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:"american-opportunity"}})}/>}</> : two && hasGuidedBankInterestPaperFacts(state) ? <>
+              {hasGuidedAotc(state) && <OrdinaryLlcPaperFields degree joint year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:"american-opportunity"}})}/>}
+              {canSelectTuition && <>
+                <p className="guided-hint">Use the Form 1098-T you keep separately, or upload it in Your Documents and confirm the year printed on it.</p>
+                {(tuitionOriginals.length > 0 || draft.tuitionCopyDocumentId) && <label className="guided-field">
+                  <span className="guided-field-label">Original Form 1098-T PDF</span>
+                  <select className="guided-input" value={draft.tuitionCopyDocumentId ?? ""} onChange={event => edit({
+                    tuitionCopyDocumentId: event.target.value || undefined, tuitionPrintedBox5: undefined,
+                  })}>
+                    <option value="">My original is outside this workspace</option>
+                    {draft.tuitionCopyDocumentId && !tuitionOriginals.some(document => document.id === draft.tuitionCopyDocumentId) &&
+                      <option value={draft.tuitionCopyDocumentId}>Previously selected original is unavailable</option>}
+                    {tuitionOriginals.map(document => <option key={document.id} value={document.id}>{document.name}</option>)}
+                  </select>
+                </label>}
+                {draft.tuitionCopyDocumentId && <TextFact label="Gross scholarships or grants printed on Form 1098-T Box 5"
+                  value={draft.tuitionPrintedBox5 ?? ""} onChange={tuitionPrintedBox5 => edit({ tuitionPrintedBox5 })} />}
+              </>}</> : two && hasGuidedBankInterestPaperFacts(state) ? <>
               <BooleanFact label="I checked both original W-2s from different employers. These W-2s and one domestic bank Form 1099-INT are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.twoEmployersConfirmed} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
               {bankSelection}
@@ -575,7 +611,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       )}
       {confirmed && <p role="status">{experimentalEstimate ? "Federal estimate details confirmed."
         : "Federal paper sources confirmed. Sign and date the printed return when the paper filing path is available."}</p>}
-      {!confirmed && draft.confirmation && <p role="status">{investmentVerification?.missingForm
+      {!confirmed && draft.confirmation && <p role="status">{tuitionProof && !tuitionVerification?.verified
+        ? tuitionCheck && !tuitionVerification ? "Checking the saved Form 1098-T…" : tuitionOriginalHold
+        : investmentVerification?.missingForm
         ? `Restore the confirmed original ${investmentVerification.missingForm} in this browser or confirm the current statement again.`
         : investmentCheck && !investmentVerification ? "Checking the saved investment originals…"
           : experimentalEstimate ? "Review the saved documents against your current answers before confirming the estimate details."

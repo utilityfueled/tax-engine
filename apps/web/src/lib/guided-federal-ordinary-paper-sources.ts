@@ -98,6 +98,9 @@ export interface GuidedFederalOrdinaryPaperDraft {
   marketplacePaper?: MarketplacePaperDraft;
   marketplaceAttachment?: MarketplaceOriginal2026;
   tuition?: TuitionDraft;
+  tuitionCopyDocumentId?: string;
+  tuitionPrintedBox5?: string;
+  tuitionAttachment?: FederalOrdinaryW2Attachment;
   saverCredit?: GuidedOrdinarySaverCreditDraft;
   noOtherItemsExceptSaverCreditConfirmed?: boolean | null;
   household?: import("./guided-head-household-child").HeadHouseholdDraft;
