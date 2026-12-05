@@ -96,9 +96,9 @@ lines:
   - line: "Public capability disclosure"
     formula: |
       Help and the 2026 federal support table describe the provisional
-      estimate for eligible joint filers with only one W-2 and one domestic
-      Form 1099-DIV reporting qualified dividends, using the standard
-      deduction. The support table requires reconciling both spouses’ original
-      records through an actual date. Public full-return calculations,
+      estimate for eligible single and joint filers with only one W-2 and one
+      domestic Form 1099-DIV reporting qualified dividends, using the standard
+      deduction. Joint filers must confirm both spouses’ original records.
+      Public full-return calculations,
       review PDFs and filing exports stay unavailable.
-    testRef: "tests/apps/web/tax-year-support.test.tsx::describes the dated joint wage and dividend estimate on public help and support pages"
+    testRef: "tests/apps/web/tax-year-support.test.tsx::describes single and joint wage and dividend estimates on public help and support pages"

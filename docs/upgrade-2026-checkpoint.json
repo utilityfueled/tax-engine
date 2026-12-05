@@ -690,6 +690,10 @@
       "exclusiveCoverageSummary": ".local/upgrade-evidence/dec04-current-exact-release/coverage.KKScG4oa/coverage-summary.json",
       "exclusiveCoverageSummarySha256": "8eb3c2d7c2ff00a3e447b5864301429402867ca14c62438c528ae6826d608c14",
       "coverageResult": "34,526 passed and 101 documented skips. Statements 91.80%, branches 88.85%, functions 90.13%, and lines 94.65% passed the unchanged 90/85/90/90 gates.",
+      "dec05LaterCoverageSource": "dbca40edbcda12f251c3bcf11f205df4dfc70f4d",
+      "dec05LaterCoverageLog": ".local/upgrade-evidence/dec04-current-exact-release/coverage.nWLnLnDe/coverage.log",
+      "dec05LaterCoverageLogSha256": "6cea20d42baf0a064707c24ce6ec38e777f82f301a8c56e341cbce0b9f58d477",
+      "dec05LaterCoverageResult": "34,527 passed and 101 documented skips. One test correctly failed because a spec testRef still named the previous disclosure test. The source reference was updated to match the renamed test. A successful coverage rerun is still required.",
       "result": "Both managed Chromium runs passed all 676 active cases across nine batches, with five documented skips and verified cleanup. The later browser source is the companion revision, also the source of the optimized web build and stock HSA recovery. Three type checks, spec validation, the frozen coverage inventory, the engine build, lint and model catalog validation passed. A concurrent unit run timed out on one existing five-second CLI case. The exclusive rerun passed all 34,526 active tests with 101 documented skips, including that same CLI case with its original deadline."
     },
     "dec05SingleQualifiedDividendEstimate": {
@@ -744,6 +748,8 @@
       "optimizationUnitResult": "34,527 passed and 101 documented skips on exact b8241f8e7.",
       "optimizationCodeReview": "Independent read-only source review found the pending-edit condition preserves confirmation transitions, dependent Ohio invalidation, and replay of the legacy Schedule A payment hold. The strict ARM64 timing gate remains separate.",
       "strictRerun": "https://github.com/utilityfueled/tax-engine/actions/runs/47497604695",
+      "supersededStrictRerun": "Canceled while queued after offline verification proved its exact tracked source would fail before browser collection. One audited source fingerprint was stale in b8241f8e7.",
+      "strictBrowserSourceAuditRebind": "Validated all 2,488 audited inputs on the subsequent published source. Rebound only three changed source hashes. The audit's source membership, all request limits, fixture inputs, browser assertions, worker count and deadlines were retained.",
       "result": "The strict gate returned 674 active passes, two Ohio school-district timeouts, five documented skips and verified cleanup. Runtime archive import passed. The nonqualifying diagnostic reproduced both failures at two workers and passed all 19 registered cases at one worker. Both diagnostic legs used zero retries and identical 30-second deadlines. The fixed two-then-one order does not isolate warmup. The strict result remains in force."
     },
     "dec05Arm64StrictBrowser": {
