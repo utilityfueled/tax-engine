@@ -377,7 +377,10 @@ table row and the resulting overpayment. Check how Copy B Box 2 affects the
 interest records and what evidence is needed to exclude overlapping benefits.
 Then compare the result with the saved and reopened estimate on protected
 Preview and optimized self-host, including the hold after removal of the
-confirmed original. [2026 Form 1098-E](https://www.irs.gov/pub/irs-pdf/f1098e.pdf) ·
+confirmed original on self-host. The current recovery receipts for both
+distributions and the software cross-check are in the checkpoint under
+`dec05StudentLoanColdRecovery`.
+[2026 Form 1098-E](https://www.irs.gov/pub/irs-pdf/f1098e.pdf) ·
 [IRS student loan interest guidance](https://www.irs.gov/taxtopics/tc456) ·
 [2026 IRS Tax Table](https://www.irs.gov/publications/p1040).
 

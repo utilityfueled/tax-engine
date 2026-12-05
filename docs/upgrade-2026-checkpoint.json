@@ -38,6 +38,7 @@
       "separateW2AllocatedTips": "activeContinuation.dec05SeparateW2AllocatedTips",
       "uploadedCoveredStockSale": "activeContinuation.dec05UploadedCoveredStockSale",
       "unemploymentRecovery": "activeContinuation.dec05StockUnemploymentEncryptedRecovery",
+      "studentLoanColdRecovery": "activeContinuation.dec05StudentLoanColdRecovery",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "pennsylvaniaFullYearRecovery": "activeContinuation.dec05PaFullYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
@@ -615,6 +616,43 @@
     ]
   },
   "activeContinuation": {
+    "dec05StudentLoanColdRecovery": {
+      "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+      "scope": "Fictional 2026 single worker with one W-2, a qualified student loan, one 1098-E Copy B and the standard deduction. The browser used the ordinary guided source controls.",
+      "figures": {
+        "wages": "35000",
+        "reportedInterest": "1200",
+        "excludedEmployerAssistance": "200",
+        "studentLoanInterestDeduction": "1000",
+        "taxableIncome": "17900",
+        "federalTax": "1903",
+        "federalWithholding": "2000",
+        "estimatedOverpayment": "97"
+      },
+      "selfHost": {
+        "buildId": "BKo96K1PH9bAOa7HB54HX",
+        "result": "Saved and reopened the confirmed estimate. A wrong backup password left a fresh 390 by 844 profile empty. Correct import restored both byte-identical original PDFs, and the estimate matched on re-opening. Removing the 1098-E cleared the deduction. Both filing-copy URLs returned 404, both drafts were removed and the local listener was stopped.",
+        "receipt": ".local/upgrade-evidence/dec05-student-loan-cold-stock.wJOGbDfK/run.2npyipal/receipt.json",
+        "receiptSha256": "dfe98a65f31cee77b6085234b54a9fc25e8582f9d0c4d0c2d85e89559ae30313"
+      },
+      "protectedPreview": {
+        "deployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33",
+        "result": "The same two document hashes and figures matched at initial estimate, dashboard reopen and encrypted recovery in a fresh 390 by 844 profile. Wrong-password import left the profile empty. The hosted shell stayed redacted and unchanged, and the app showed estimate-only. Both test drafts were removed and both sessions signed out.",
+        "distinctSyntheticAccounts": 1,
+        "coldHostedSaves": 0,
+        "receipt": ".local/upgrade-evidence/dec05-student-loan-cold-protected.fYgtI4Lx/run.RPMItQ/receipt.json",
+        "receiptSha256": "861f9539b23bee63e53656e3737b5d5644455547aec5bf90bc53a771c19f30cb",
+        "retainedHarnessHolds": [
+          ".local/upgrade-evidence/dec05-student-loan-cold-protected.fYgtI4Lx/run.aciCbh/receipt.json",
+          ".local/upgrade-evidence/dec05-student-loan-cold-protected.fYgtI4Lx/run.Dt1UOf/receipt.json"
+        ]
+      },
+      "calculationCrossCheck": {
+        "receipt": ".local/upgrade-evidence/dec05-student-loan-cold-stock.wJOGbDfK/run.2npyipal/decimal-worksheet.json",
+        "receiptSha256": "b70f23d292ace52d46a5048e44688adc897ea0288999f0ae97941a90ade4355d",
+        "qualifiedHumanReview": "pending"
+      }
+    },
     "dec05DefaultSourceEntryTests": {
       "testCommit": "eb66ca7e8381d3bab82f95466b88604bc43e43f2",
       "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",

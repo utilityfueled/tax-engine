@@ -11,6 +11,29 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 original student-loan statement recovery
+
+A single worker with $35,000 in wages and one qualified student loan
+confirmed their W-2 and Form 1098-E in ordinary guided entry. The optimized
+self-host build saved and reopened a $1,000 student loan interest deduction,
+$1,903 tax and a $97 estimated overpayment after $2,000 in federal
+withholding. A fresh mobile browser rejected the wrong backup password,
+then restored and reopened both byte-identical originals and the same
+estimate. Removing the original 1098-E cleared the deduction. Both filing
+routes stayed closed, both test drafts were removed, and the local listener
+was stopped. The Decimal cross-check used the $17,900 taxable-income row.
+[26 U.S.C. § 221](https://uscode.house.gov/us/usc/119-124/t26/s221/) ·
+[IRS inflation adjustments](https://www.irs.gov/irb/2025-45_IRB) ·
+[2026 IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4).
+
+The exact protected Preview opened the same $97 estimate with both originals
+and recovered it from an encrypted backup in a fresh mobile profile. The
+first two trials stopped at test-harness errors and cleaned up their drafts.
+The successful trial used one synthetic account across two profiles. The
+wrong password created no local draft, the restored copy made no hosted
+saves, the hosted shell stayed redacted, and both synthetic drafts and
+sessions were closed. The app identified the result as an estimate.
+
 ### December 5 default test run and mobile retiree recovery
 
 The test-only `eb66ca7e8` revision passed plain `pnpm test` and

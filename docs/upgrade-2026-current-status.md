@@ -40,6 +40,12 @@ Automatic production builds from `main` are disabled.
   an incorrect backup password, then restored and reopened the estimate
   without saving private facts to the server.
   [Retirement estimate receipts](upgrade-2026-checkpoint.json).
+- A single worker with a W-2 and a qualified student loan restored both
+  original PDFs and reopened a $97 estimated overpayment in a fresh mobile
+  browser on self-host and protected Preview. Removing the original 1098-E
+  on self-host cleared the deduction. The Preview recovery made no hosted
+  saves.
+  [Student loan recovery evidence](upgrade-2026-progress.md#december-5-original-student-loan-statement-recovery).
 - Unit and coverage both passed 34,572 tests on `b0156acf1` with 107 existing
   skips and 88.91% branch coverage against the 85% gate. The managed browser
   suite passed 679 tests with five existing skips on `1ada75f76`. The newer
