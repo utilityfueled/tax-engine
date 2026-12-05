@@ -178,3 +178,20 @@ remain open.
 [Google lifecycle](https://aistudio.google.com/docs/deprecations).
 
 The local task registry and evaluation runner passed 85 tests.
+
+## December 4 public model and offline evaluator checks
+
+The public Standard rates above still match the configured Luna and
+Sol models and the current and January Gemini 3.8 Flash prices. OpenAI lists
+GPT-6.1 Terra as the GPT-5 Mini successor for the December 11 shutdown.
+[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) ·
+[Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) ·
+[OpenAI lifecycle and successor](https://developers.openai.com/api/docs/deprecations) ·
+[Gemini pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash).
+
+The local evaluator, transport, CLI and model artifact suites passed 232
+tests, and the generated evaluation artifacts were current. Provider account
+availability, a matched live comparison and independent human review remain
+open. This check sent zero provider requests and changed no model settings.
+Terra evaluation requires a catalog version that preserves existing approved
+plan digests and archived usage verification.

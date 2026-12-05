@@ -51,6 +51,7 @@
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "stockSideBusinessEstimateEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
+    "providerPublicCatalogEvidence": "activeContinuation.dec04ProviderPublicCatalog",
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
@@ -543,6 +544,22 @@
       },
       "arm64": "passed",
       "amd64": "queued when checked on 2026-12-04"
+    },
+    "dec04ProviderPublicCatalog": {
+      "publicDocumentation": "docs/upgrade-2026-provider-catalog-20261117.md#december-4-public-model-and-offline-evaluator-checks",
+      "scope": "Public rates and retirement notice checked. GPT-6.1 Terra is the listed GPT-5 Mini successor for December 11. The January 1 Gemini pricing transition remains published.",
+      "offlineTests": 232,
+      "modelArtifacts": "current",
+      "providerRequests": 0,
+      "offlineTestReceipt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/provider-offline.log",
+        "sha256": "60ab41c89a2487a985bd7b5b43ec8a4550aa6724e91d219afbac2b441f6928da"
+      },
+      "artifactCheckReceipt": {
+        "file": ".local/upgrade-evidence/dec04-two-wage-aotc/provider-artifacts.log",
+        "sha256": "a1d6ef070e308aae3b9befce910ac6da19f29bc0ce9d1e7a5f18b3fd27b09b6c"
+      },
+      "open": "Account availability, exact live comparison and independent human review. Use versioned evaluation catalogs to preserve approved plan digests and archived usage verification before adding Terra."
     },
     "dec04StockJointTwoWageEducationEstimate": {
       "source": "390f6f0f48663aca5496edd5fa8d3abd4c5bd579",
