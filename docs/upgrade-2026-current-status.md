@@ -19,9 +19,10 @@ Automatic production builds from `main` are disabled.
 - Unit and coverage both passed 34,508 tests with 101 documented skips on
   `8f063426e`, with 88.85% branch coverage against the 85% gate. The Help FAQ
   keyboard test now waits for the page to render. All 676 active managed
-  Chromium cases passed on `d80eecc41`, with five documented skips. Follow
-  the strict native results in the
-  [release checklist](upgrade-2026-checkpoint.json).
+  Chromium cases passed on `d80eecc41`, with five documented skips. On native
+  Linux ARM64, image smoke and archive import passed. Strict Chromium finished
+  with 664 passes, five documented skips and 12 Ohio timeouts at the 30-second
+  deadline. [Native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47483018614).
 - The published Pennsylvania PA-40 and IRS general Form 1040 instructions
   still show 2025. Ohio's 2026 instructions are marked draft. Qualified
   independent tax and AI review, runtime advisory dispositions and strict

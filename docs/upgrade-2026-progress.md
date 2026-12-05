@@ -146,6 +146,14 @@ rejected, the restore made zero hosted writes and both filing routes stayed
 closed. Both synthetic drafts were removed and the account signed out.
 [Receipt and hashes](upgrade-2026-checkpoint.json).
 
+A native Linux ARM64 run on `5f4b103ad` passed candidate image smoke and
+verified archive import and cleanup. Strict Chromium completed all nine
+batches with 664 passes, five documented skips and 12 Ohio timeouts at the
+30-second deadline. The cases cover part-year business income, reciprocal
+wages, resident credit and school districts. The optional worker comparison
+reported unavailable. Native Chromium qualification remains open.
+[Workflow and artifacts](https://github.com/utilityfueled/tax-engine/actions/runs/47483018614).
+
 A single full-year Ohio resident outside a taxing school district reopened
 the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
 optimized self-host run. The test prefilled fictional identity and unconfirmed

@@ -569,6 +569,18 @@
     ]
   },
   "activeContinuation": {
+    "dec05Arm64StrictBrowser": {
+      "source": "5f4b103ad21a17bb3a194417e5dc9ff6ee772a31",
+      "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47483018614",
+      "jobId": "145558133498",
+      "imageId": "sha256:86d0962089e3fb09031abe9fa9601706cf7310277eb9df852214964a31f60e19",
+      "timingReceipt": ".local/upgrade-evidence/dec05-arm64-47483018614.t4WWTMgy/native-arm64-browser-timing/arm64-browser-observation.json",
+      "timingReceiptSha256": "ffd5915371ebfb0cf1427d363ed92fe3c75c6b8cb1be409c7469f7153c5353a9",
+      "archiveReceipt": ".local/upgrade-evidence/dec05-arm64-47483018614.t4WWTMgy/native-arm64-archive-evidence/container-archive-verification.json",
+      "archiveReceiptSha256": "48003784dfc5a4bc5560ac461f5d2fa023f40ab14bb8be98095c46428ceb26b4",
+      "result": "Candidate smoke and archive import passed and cleanup was verified. Strict Chromium finished all nine batches with 664 passes, five documented skips and 12 timeouts at the 30-second deadline. The timeouts affected Ohio business part-year, reciprocal wages, resident credit and school district journeys. The optional worker comparison reported unavailable and produced no paired evidence.",
+      "open": "Strict native Chromium remains open. The candidate recorded 199 scanner findings, including 70 High and zero Critical. Finding dispositions remain open."
+    },
     "dec04BoundRuntimeAdvisoryReview": {
       "scope": "Offline completeness check for advisory review records tied to the native application image scan and archive import receipt. No scanner, release or production settings were changed.",
       "source": "db1cf87586fbfe711087ed3847c631a3234f839e",
