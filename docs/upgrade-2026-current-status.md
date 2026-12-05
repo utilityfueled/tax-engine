@@ -18,8 +18,12 @@ Preview rehearsals use synthetic returns. Automatic production builds from
   packets and independent tax review remain open.
 - The December 4 candidate passed all 11 required local checks, including
   34,501 unit tests, 88.85% branch coverage and 676 active Chromium cases.
-  Exact-source GitHub CI, Web, Docker and native ARM64 were queued at the
-  final check. [Verification results](upgrade-2026-progress.md#december-4-combined-experimental-estimate-checks).
+  Exact-source GitHub CI, Web and Docker remain queued.
+  [Verification results](upgrade-2026-progress.md#december-4-combined-experimental-estimate-checks).
+- Exact-source native ARM64 passed image import and recovery. Its strict
+  browser run passed 665 cases and retained five documented skips. Eleven
+  Ohio cases reached the 30-second deadline. Native browser qualification
+  remains open. [Native results](upgrade-2026-progress.md#december-4-arm64-release-rehearsal).
 - Use the `resume` keys in the [checkpoint](upgrade-2026-checkpoint.json)
   for exact release checks and receipts. Review current hosted and native
   recovery evidence, unresolved image advisory dispositions, independent

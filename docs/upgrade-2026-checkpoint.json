@@ -432,7 +432,7 @@
     "ohioBankInterestResidencyEvidenceKey": "activeContinuation.nov26OhioBankInterestAllResidency",
     "latestExactLinuxResultsEvidenceKey": "activeContinuation.nov26LocalReturnReopening",
     "latestLinuxQueueEvidenceKey": "activeContinuation.nov28CombinedNativeQueue",
-    "currentArm64DispatchEvidenceKey": "activeContinuation.dec01Form8959PhysicalDrafts.arm64Dispatch",
+    "currentArm64DispatchEvidenceKey": "activeContinuation.dec04ExactNativeArm64",
     "latestSchedule8812AndNativeTimingEvidenceKey": "activeContinuation.nov26Schedule8812AndNativeTiming",
     "ohioUnemploymentEducatorHoursAndForm4137EvidenceKey": "activeContinuation.nov26OhioUnemploymentEducatorHoursAndForm4137",
     "latestFederalAnnualSourceEvidenceKey": "activeContinuation.nov25FederalAnnualSourceRefresh",
@@ -539,6 +539,54 @@
     ]
   },
   "activeContinuation": {
+    "dec04ExactNativeArm64": {
+      "applicationCommit": "db1cf87586fbfe711087ed3847c631a3234f839e",
+      "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47464707753",
+      "jobId": 145498534015,
+      "result": "failed_strict_browser_deadlines",
+      "runtimeImageId": "sha256:4bc947376b9a72c3f0e243a13ea8e5bf802a7e514e08e7f1fe1df46ed63f9732",
+      "verified": [
+        "Native image build and smoke",
+        "Isolated Compose upgrade, encrypted recovery and rollback",
+        "Independent archive reimport with the same image ID",
+        "Both SBOMs and the scan bound to the same image",
+        "Browser archive scratch cleanup"
+      ],
+      "browser": {
+        "selected": 681,
+        "passed": 665,
+        "documentedSkips": 5,
+        "deadlineFailures": 11,
+        "caseDeadlineMs": 30000,
+        "batchesCompleted": 9,
+        "cleanupPassed": true,
+        "deadlinesByScenario": {
+          "ohioPartYearBusiness": 1,
+          "ohioReciprocalWages": 2,
+          "ohioResidentCredit": 4,
+          "ohioPartYearSchoolDistrict": 4
+        },
+        "deadlinesByOperation": {
+          "waitForResponse": 4,
+          "fillHeader": 2,
+          "postFilingRejectionRequest": 5
+        }
+      },
+      "scanFindings": { "critical": 0, "high": 70, "medium": 64, "low": 11, "negligible": 51, "unknown": 3 },
+      "artifactEvidence": [
+        {
+          "id": 15912688894,
+          "name": "browser timing",
+          "sha256": "b55e06511bd9584a0e5ef8e2008d11a97aa164434bbed807a1a921b30d1aa64a"
+        },
+        {
+          "id": 15912793961,
+          "name": "archive and scan",
+          "sha256": "a8b7b7ae2738cee1cbc08465d254c090898600b0f8b6c9178eaf26dddc571e4a"
+        }
+      ],
+      "open": "Native browser qualification, cause of the deadline failures and image advisory dispositions. At the follow-up check exact-source CI, Web and Docker and the preceding AMD64 one-W-2 recovery job remained queued."
+    },
     "dec04StockJointWageDividendActualIntake": {
       "scope": "New unseeded married joint return through the stock interview with one W-2, the spouse's continuous-use Form 1099-DIV recipient copy, one documented qualified stock lot and the standard deduction. The protected driver created an empty owned return through the workspace API before using the interview.",
       "observedThrough": "2026-12-03",

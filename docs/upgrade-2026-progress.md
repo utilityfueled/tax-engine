@@ -434,6 +434,25 @@ passed on its own revision. The AMD64 job in that earlier run was still queued.
 
 ## December 4 ARM64 release rehearsal
 
+The exact `db1cf8758` native ARM64 run passed image build and smoke,
+isolated Compose upgrade and rollback, encrypted recovery and reimport
+in an independent container store. Both GitHub artifact digests matched.
+The archive, browser run, SBOMs and final scan bind to the same image.
+The runtime scan reported zero Critical and 70 High findings. Advisory
+dispositions remain open.
+
+The strict Chromium step failed. Of 681 selected cases, 665 passed,
+five retained their documented skips and 11 reached the existing
+30-second deadline. All nine batches ran and cleanup passed. The
+timeouts covered the Ohio part-year business case, two reciprocal
+wage cases, four resident-credit cases and four part-year
+school-district cases. The browser was waiting for a response in four
+cases, filling a header field in two and posting the filing-rejection
+request in five. Earlier exact-source managed Chromium passed all
+676 active cases. The timing locates where the deadlines expired
+and leaves the underlying cause unconfirmed.
+[Exact-source native run](https://github.com/utilityfueled/tax-engine/actions/runs/47464707753).
+
 The separately queued native run on `da54d39fc` passed on Linux ARM64.
 Its artifact matched the GitHub digest. Stock estimates reopened $35,000
 wages, $2,023 tax and $23 due. The private due, refund and zero-balance
