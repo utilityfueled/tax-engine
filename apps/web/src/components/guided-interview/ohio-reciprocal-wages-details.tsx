@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import type { WorkspaceDocumentRecord } from '@tax-engine/contracts';
 import type {TaxYearInput} from '@/models/inputs';
 import type {OhioResidencyDraft} from '@/lib/guided-ohio-residency-facts';
@@ -14,8 +14,13 @@ type Path=Array<string|number>;
 function read(value:unknown,path:Path):unknown{let current=value;for(const key of path){if(!current||typeof current!=='object')return undefined;current=Reflect.get(current,key);}return current;}
 function write(value:OhioReciprocalWagesDraft,path:Path,next:unknown){let current:object=value;for(const key of path.slice(0,-1)){const child:unknown=Reflect.get(current,key);if(!child||typeof child!=='object')throw Error('Actual source record is unavailable.');current=child;}const key=path.at(-1);if(key===undefined)throw Error('An actual source field is required.');Reflect.set(current,key,next);}
 const owners=[['primary','Primary taxpayer'],['spouse','Spouse — separate method']]as const;
-export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResidency,ohioPayments,taxYear,reciprocalDisplayObservation,state2026,documents}:{data:OhioReciprocalWagesDraft|undefined;onChange:(draft:OhioReciprocalWagesDraft|undefined)=>void;originalInput:TaxYearInput|null;ohioResidency:OhioResidencyDraft|undefined;ohioPayments:OhioPaymentDraft|undefined;taxYear:number|null|undefined;reciprocalDisplayObservation?:unknown;state2026?:StateReturnData;documents?:readonly WorkspaceDocumentRecord[]}){
+export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResidency,ohioPayments,taxYear,reciprocalDisplayObservation,state2026,documents,cacheWorkspaceId,originalVerified}:{data:OhioReciprocalWagesDraft|undefined;onChange:(draft:OhioReciprocalWagesDraft|undefined)=>void;originalInput:TaxYearInput|null;ohioResidency:OhioResidencyDraft|undefined;ohioPayments:OhioPaymentDraft|undefined;taxYear:number|null|undefined;reciprocalDisplayObservation?:unknown;state2026?:StateReturnData;documents?:readonly WorkspaceDocumentRecord[];cacheWorkspaceId?:string|null;originalVerified?:boolean}){
  const[error,setError]=useState<string|null>(null),d=data??emptyGuidedOhioReciprocalWages();
+ const [isConfirming, setIsConfirming] = useState(false);
+ const confirmationContext = useMemo(() => ({ originalInput, data, state2026, documents, cacheWorkspaceId }),
+  [originalInput, data, state2026, documents, cacheWorkspaceId]);
+ const pendingConfirmation = useRef<typeof confirmationContext | null>(null);
+ useEffect(() => () => { pendingConfirmation.current = null; }, [confirmationContext]);
  const stock2026 = taxYear === 2026 && state2026 !== undefined;
  function edit(path:Path,next:unknown){const copy=structuredClone(d);write(copy,path,next);copy.sourceFactsConfirmed=null;setError(null);onChange(copy);}
  function text(label:string,path:Path,type:'text'|'date'='text'){const v=read(d,path);return <TextFact key={path.join('.')} label={label} type={type} value={typeof v==='string'?v:''} onChange={next=>edit(path,next)}/>;}
@@ -32,25 +37,47 @@ export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResi
  function choice(label:string,path:Path,options:ReadonlyArray<readonly[string,string]>){const v=read(d,path);return <label key={path.join('.')} className="guided-field"><span className="guided-field-label">{label}</span><select className="guided-input" value={typeof v==='string'?v:''} onChange={event=>edit(path,event.target.value)}><option value="">Choose from actual records</option>{options.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>;}
  function period(prefix:string,path:Path){return <>{text(`${prefix} period begins`,[...path,'from'],'date')}{text(`${prefix} period ends`,[...path,'to'],'date')}{text(`${prefix} document date`,[...path,'documentDate'],'date')}</>;}
  let confirmed=false;
+ let replayError: string | undefined;
  let estimate: ReturnType<typeof reviewGuidedOhio2026ReciprocalEstimate> | undefined;
  if(data?.sourceFactsConfirmed===true&&originalInput){
   if (stock2026 && documents) {
-   try { estimate = reviewGuidedOhio2026ReciprocalEstimate(originalInput, state2026, documents); confirmed = true; }
-   catch { /* Retained confirmation cannot stand in for current source replay. */ }
+   if (!data.completed2026Original || originalVerified !== undefined) {
+    try { estimate = reviewGuidedOhio2026ReciprocalEstimate(originalInput, state2026, documents, originalVerified === true); confirmed = true; }
+    catch (cause) {
+     if (data.completed2026DocumentId && cause instanceof Error) replayError = cause.message;
+    }
+   }
   } else if (taxYear !== 2026) {
    confirmed=matchesGuidedOhioReciprocalDisplayObservation(reciprocalDisplayObservation,originalInput,data,ohioResidency,ohioPayments);
    if(!confirmed)try{buildGuidedOhioReciprocalWages(originalInput,data,ohioResidency,ohioPayments);confirmed=true;}catch{/* Retained confirmation cannot stand in for current source replay. */}
   }
  }
- function confirm() {
-  if (!originalInput) return;
+ async function confirm() {
+  if (!originalInput || pendingConfirmation.current) return;
+  let asynchronous = false;
   try {
    if (taxYear === 2026 && (!stock2026 || !documents)) throw new Error('Open the current return to review the uploaded tax documents.');
-   const candidate = stock2026 && documents ? confirmGuidedOhio2026ReciprocalWages(originalInput, state2026, d, documents)
-    : confirmGuidedOhioReciprocalWages(originalInput, d, ohioResidency, ohioPayments);
-   setError(null);
-   onChange(candidate);
-  } catch (error) { setError(error instanceof Error ? error.message : 'Complete and review the actual reciprocal originals.'); }
+   if (stock2026 && documents) {
+    asynchronous = true;
+    pendingConfirmation.current = confirmationContext;
+    setIsConfirming(true);
+    const candidate = await confirmGuidedOhio2026ReciprocalWages(originalInput, state2026, d, documents, cacheWorkspaceId ?? null);
+    if (pendingConfirmation.current !== confirmationContext) return;
+    setError(null);
+    onChange(candidate);
+   } else {
+    const candidate = confirmGuidedOhioReciprocalWages(originalInput, d, ohioResidency, ohioPayments);
+    setError(null);
+    onChange(candidate);
+   }
+  } catch (cause) {
+   if (!asynchronous || pendingConfirmation.current === confirmationContext) {
+    setError(cause instanceof Error ? cause.message : 'Complete and review the actual reciprocal originals.');
+   }
+  } finally {
+   if (pendingConfirmation.current === confirmationContext) pendingConfirmation.current = null;
+   if (asynchronous) setIsConfirming(false);
+  }
  }
  return <section className="guided-card space-y-4" aria-label="Actual Ohio reciprocal employee originals"><h3 className="guided-card-title">Pennsylvania employee reciprocity</h3>
  <p>Use this section if your actual Pennsylvania domicile and ordinary employee originals support an Ohio reciprocal wage deduction. Your mailing address alone does not establish domicile. Enter documentary identities, service periods and payroll records from the originals.</p>
@@ -74,7 +101,7 @@ export function OhioReciprocalWagesDetails({data,onChange,originalInput,ohioResi
     onChange({ ...d, completed2026: { ...d.completed2026, [key]: answer }, sourceFactsConfirmed: null });
    }} />)}
  </fieldset>}
- <p role="status">{confirmed?'Actual reciprocal wage sources explicitly confirmed.':'Reciprocal wage sources require current explicit confirmation.'}</p><button type="button" className="utility-button" disabled={!originalInput||!ohioResidency||!ohioPayments} onClick={confirm}>Confirm actual Ohio reciprocal wage originals after the last edit</button>{error&&<p role="alert">{error}</p>}
+ <p role="status">{confirmed?'Actual reciprocal wage sources explicitly confirmed.':'Reciprocal wage sources require current explicit confirmation.'}</p><button type="button" className="utility-button" disabled={isConfirming||!originalInput||!ohioResidency||!ohioPayments} onClick={confirm}>Confirm actual Ohio reciprocal wage originals after the last edit</button>{(error||replayError)&&<p role="alert">{error??replayError}</p>}
  {estimate && <section aria-label="2026 Ohio reciprocal wage estimate">
   <h4>2026 Ohio reciprocal wage estimate</h4>
   <dl>

@@ -55,6 +55,13 @@ export type W2Box12Entry = {code: string; amount: string};
 type PdfPageSurface = {canvas: HTMLCanvasElement; context: CanvasRenderingContext2D};
 type PdfSurfaceFactory = {create: (width:number,height:number) => PdfPageSurface; destroy: (surface:PdfPageSurface) => void};
 type W2Box12 = {entries: W2Box12Entry[]; blankCells: PdfRectangle[]};
+type OhioReciprocalStateRow = {
+  printedRow: 1 | 2;
+  state: "OH" | "PA";
+  employerStateId?: string;
+  wages: string;
+  withheld: string;
+};
 type W2PayrollAmount = { amount: string | null; blankCell?: PdfRectangle };
 type W2CopyB = {
   taxYear: 2025 | 2026;
@@ -71,6 +78,7 @@ type W2CopyB = {
   federalIdentity?: FederalW2Identity;
   informationalPacket?: boolean;
   stateOriginal?: StateW2CopyB;
+  ohioReciprocalStateRows?: OhioReciprocalStateRow[];
 };
 type PdfRectangle = readonly [number, number, number, number];
 type PdfAnnotation = {
@@ -481,8 +489,45 @@ function readFederalW2Identity(positioned: ReturnType<typeof positionW2CopyB>, a
   return { firstNameAndInitial, lastName, employeeSsn, employerEin };
 }
 
+// Reconcile every printed state row on the occupied 2026 Copy B panel.
+function read2026OhioReciprocalStateRows(positioned: ReturnType<typeof positionW2CopyB>, annotations: PdfAnnotation[],
+  prefix: string, bottomPanel: boolean): OhioReciprocalStateRow[] | undefined {
+  const offset = bottomPanel ? 396 : 0;
+  const read = (path: string, slot: number, rect: PdfRectangle, parse: NecFieldParser) => {
+    const [left, low, right, high] = rect;
+    const bounds: PdfRectangle = [left, low - offset, right, high - offset];
+    const field = prefix + path + "f2_" + (slot + (bottomPanel ? 44 : 0)) + "[0]";
+    const printed = readW2CopyBPrintedAmount(positioned, bounds, parse);
+    const widget = readTextWidget(annotations, field, bounds, parse);
+    return printed === undefined && widget === undefined ? undefined : agreeNecCopyBField(printed, widget);
+  };
+  const text = (value: string) => value.trim().normalize("NFKC").replace(/\s+/gu, " ").toUpperCase() || null;
+  const money = parseNecCopyBWidgetAmount;
+  const rows: OhioReciprocalStateRow[] = [];
+  for (const [printedRow, bottom, top, idBottom, idTop, statePath, slot] of [
+    [1, 480.002, 492.001, 480.002, 492.001, "Boxes15_ReadOrder[0].Box15_ReadOrder[0].", 31],
+    [2, 455.998, 467.999, 456.001, 468, "Boxes15_ReadOrder[0].", 33],
+  ] as const) {
+    const state = read(statePath, slot, [38, bottom, 63.8, top], text);
+    const employerStateId = read("Boxes15_ReadOrder[0].", slot + 1, [65.8, idBottom, 193.4, idTop], text);
+    const wages = read("Box16_ReadOrder[0].", printedRow + 34, [195.4, bottom, 279.8, top], money);
+    const withheld = read("Box17_ReadOrder[0].", printedRow + 36, [281.8, bottom, 359, top], money);
+    const local = [
+      read("Box18_ReadOrder[0].", printedRow + 38, [361, bottom, 445.4, top], money),
+      read("Box19_ReadOrder[0].", printedRow + 40, [447.4, bottom, 524.6, top], money),
+      read("", printedRow + 42, [526.6, bottom, 574, top], text),
+    ];
+    if (local.some(value => value !== undefined)) return undefined;
+    if ([state, employerStateId, wages, withheld].every(value => value === undefined)) continue;
+    if ((state !== "OH" && state !== "PA") || employerStateId === null || !wages || !withheld) return undefined;
+    rows.push({ printedRow, state, employerStateId, wages, withheld });
+  }
+  return rows.some(row => row.state === "OH") ? rows : undefined;
+}
+
 async function read2026W2CopyB(
-  items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>, inspectFederal = false,
+  items: ExtractedTextItem[], singleUprightLetterPage: boolean, readAnnotations: () => Promise<PdfAnnotation[]>,
+  inspectFederal = false, inspectOhioState = false,
 ): Promise<W2CopyB | null> {
   const panels = [
     { name: "Top", offset: 396, firstText: 1, firstCheck: 2, wageField: "f2_09[0]", withheldField: "f2_10[0]" },
@@ -522,7 +567,8 @@ async function read2026W2CopyB(
   }
   if (occupied.length !== 1) return manual;
   const [{ name, offset, wageField, withheldField }] = occupied;
-  const prefix = `topmostSubform[0].CopyB[0].CopyB_${name}[0].Col_Right[0].`;
+  const panelPrefix = `topmostSubform[0].CopyB[0].CopyB_${name}[0].`;
+  const prefix = panelPrefix + "Col_Right[0].";
   const readAmount = (field: string, left: number, right: number) => {
     const rect: PdfRectangle = [left, 312.001 + offset, right, 324 + offset];
     const amount = readTextWidget(annotations, prefix + field, rect, parseNecCopyBWidgetAmount);
@@ -531,9 +577,9 @@ async function read2026W2CopyB(
   };
   return {
     taxYear: 2026,
-    ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations,
-      `topmostSubform[0].CopyB[0].CopyB_${name}[0].`, name === "Bottom"),
+    ...(inspectFederal ? { federalIdentity: readFederalW2Identity(positioned, annotations, panelPrefix, name === "Bottom"),
       ...readW2PayrollCells(positioned, annotations, prefix, 2026, name === "Bottom") } : {}),
+    ...(inspectOhioState ? { ohioReciprocalStateRows: read2026OhioReciprocalStateRows(positioned, annotations, panelPrefix, name === "Bottom") } : {}),
     box12: readW2Box12Entries(positioned, annotations, prefix, name === "Bottom"),
     wages: readAmount("Box1_ReadOrder[0]." + wageField, 333.2, 451.6),
     withheld: readAmount(withheldField, 455.6, 574),
@@ -607,7 +653,7 @@ async function readPdf(file: File, detectOriginal: boolean, inspectState: false 
             : statement;
         }
         if (items.some(({ str }) => str === w2CopyBLabel)) {
-          w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal)
+          w2CopyB ??= await read2026W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectFederal, inspectState === "OH")
             ?? await read2025W2CopyB(items, singleUprightLetterPage, readAnnotations, inspectState, inspectFederal);
           if (inspectFederal && w2CopyB?.statutoryEmployee) {
             // Flattened images and outlines may report payroll amounts without a text or widget value.
@@ -682,6 +728,14 @@ export async function inspectDelawareW2PaperOriginal(file: File) {
   const { statePrintedRow, ...original } = w2CopyB.stateOriginal;
   if (statePrintedRow || original.otherStateRows.length || original.localRows.length) return null;
   return { ...original, wages: w2CopyB.wages, federalWithholding: w2CopyB.withheld };
+}
+
+/** Read private identity and the complete annual state rows for the Ohio reciprocal estimate. */
+export async function inspectOhio2026ReciprocalW2Original(file: File) {
+  const { w2CopyB } = await readPdf(file, true, "OH", true);
+  if (w2CopyB?.taxYear !== 2026 || !w2CopyB.federalIdentity || !w2CopyB.wages || !w2CopyB.withheld) return null;
+  return { ...w2CopyB.federalIdentity, wages: w2CopyB.wages, federalWithheld: w2CopyB.withheld,
+    rows: w2CopyB.ohioReciprocalStateRows };
 }
 
 /** Read a sole Ohio row for school withholding, or the complete Ohio–Pennsylvania pair for a resident refund. */

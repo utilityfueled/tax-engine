@@ -1112,6 +1112,12 @@ export function guidedFlowForReviewPdfRequest(state: GuidedFlowState | null): Gu
     const { ohio2026SchoolSources: _privateSchool, ...otherStateFacts } = stateReturn;
     sections["state-return"] = otherStateFacts;
   }
+  const reciprocal = stateReturn?.ohioReciprocalWages;
+  if (reciprocal?.completed2026Original) {
+    const { completed2026Original: _privateOriginal, ...facts } = reciprocal;
+    const projectedStateReturn = sections["state-return"];
+    if (projectedStateReturn) sections["state-return"] = { ...projectedStateReturn, ohioReciprocalWages: facts };
+  }
   return { ...review, sectionData: sections };
 }
 

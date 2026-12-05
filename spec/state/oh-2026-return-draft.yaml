@@ -47,16 +47,29 @@ lines:
       reopening. Check the live uploaded-original inventory at confirmation and
       replay, including navigation out of State Return. A second current W-2,
       an unresolved current source, or uploaded data that disagrees with the
-      reviewed W-2 holds the estimate. Require new confirmation after removing
-      or replacing the reviewed upload. Ignore
-      synthetic and known prior-year records and allow manual entry with no
-      current upload. Show the reciprocal exclusion, zero Ohio income tax, actual
+      reviewed W-2 holds the estimate. Confirm an uploaded W-2 against its
+      current device-cached Copy B. Match printed employee name and SSN,
+      employer EIN, and Boxes 1–2 against the entered employee and W-2.
+      Reconcile each printed state row with the confirmed Ohio and optional
+      Pennsylvania rows, including state employer ID and exact Boxes 16–17.
+      An absent or incomplete state row does not establish Ohio withholding;
+      printed zero is a known amount. Reject extra state or local rows and
+      bind the exact verified bytes with a SHA-256 digest.
+      Recheck those bytes before showing the estimate on reopen and before
+      continuing from State Return. Missing or changed bytes hold the estimate
+      even when the uploaded-document record is unchanged. The same bytes in an
+      encrypted recovery can satisfy the check. A migrated uploaded confirmation
+      with no digest needs explicit confirmation again. Keep the original and
+      its digest out of the review PDF request. Ignore synthetic and known
+      prior-year records and allow manual entry with no current upload. Show the reciprocal exclusion, zero Ohio income tax, actual
       withholding and the Ohio estimated overpayment separately. Federal and
       Ohio filing qualification and the 2025 path keep their separate gates.
     testRef: "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::shows and reopens the completed Ohio reciprocal wage estimate"
     testRefs:
       - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::keeps missing withholding and conflicting or future evidence on hold"
       - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::holds a restored reciprocal estimate with an extra actual current W-2"
+      - "tests/apps/web/oh-2026-reciprocal-estimate.test.tsx::rechecks the exact device W-2 before showing or leaving the reciprocal estimate"
+      - "tests/apps/web/oh-2026-reciprocal-original.test.ts::requires printed identity and complete annual Ohio and optional Pennsylvania wage rows"
   - line: "actual-w2-original-identity"
     description: "Count each documented W-2 original once"
     formula: >-

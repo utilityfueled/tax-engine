@@ -17,6 +17,7 @@ import {assertGuidedOhioOrdinaryPaymentDraft,buildGuidedOhioPaymentFacts,type Oh
 import { ohio2026EmployeeEngineOriginals } from './guided-ohio-2026-ordinary-employment';
 import type { StateReturnData } from './guided-interview-flow';
 import { isGuidedSyntheticDocument } from './workspace-status-copy';
+import { matchesCachedOrdinaryStatementOriginal, readCachedOrdinaryStatementOriginal } from './ordinary-statement-original-bytes';
 type Entered<T>={[K in keyof T]:T[K] extends boolean?boolean|null:T[K] extends number?number|null:T[K] extends string?string:T[K]};
 export interface OhioReciprocalWagesDraft {
  sourceTaxYear:number|null;sourceReference:string;sourceFactsConfirmed:boolean|null;
@@ -30,6 +31,7 @@ export interface OhioReciprocalWagesDraft {
  completed2026?: Partial<Record<OhioReciprocal2026Answer, boolean | null>>;
  completed2026Confirmation?: string;
  completed2026DocumentId?: string | null;
+ completed2026Original?: { documentId: string; sha256: string };
 }
 export const ohioReciprocal2026Questions = {
  noQualifyingEitcChildrenConfirmed: 'No qualifying children for the earned income credit',
@@ -67,6 +69,7 @@ function canonical(draft:OhioReciprocalWagesDraft, completed2026 = false):OhioRe
   delete source.completed2026;
   delete source.completed2026Confirmation;
   delete source.completed2026DocumentId;
+  delete source.completed2026Original;
  }
  return OhioReciprocalWageSourcesSchema.parse(source);
 }
@@ -157,7 +160,11 @@ function calculateCompletedReciprocal(input: TaxYearInput, data: StateReturnData
 
 const reciprocalDocumentHold = 'This estimate requires one matching current-year W-2 and no other current-year tax documents. Review the uploaded originals and entered wages.';
 
-function uploadedReciprocalW2(input: TaxYearInput, documents: readonly WorkspaceDocumentRecord[]): string | null {
+export const ohioReciprocalOriginalUnavailable = 'The confirmed original W-2 is missing or changed on this device. Restore the same PDF or upload the correct original again.';
+
+const normalizeName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/gu, ' ').toUpperCase();
+
+function uploadedReciprocalW2(input: TaxYearInput, documents: readonly WorkspaceDocumentRecord[]): WorkspaceDocumentRecord | null {
  const actual = documents.filter(document => !isGuidedSyntheticDocument(document) && document.matchedFixtureId == null &&
    document.kind !== 'training-scenario' && (document.taxYear == null || document.taxYear === 2026));
  if (actual.length === 0) return null; // A manually checked W-2 remains eligible.
@@ -168,7 +175,6 @@ function uploadedReciprocalW2(input: TaxYearInput, documents: readonly Workspace
  const detected = document.detectedFacts?.flatMap(fact => fact.machineValue?.entryKind === 'w2-summary' ? [fact.machineValue] : []) ?? [];
  const moneyMatches = (amount: string | undefined, expected: string | undefined) => amount != null && expected != null &&
    /^\d+(?:\.\d{1,2})?$/u.test(amount) && d(amount).eq(d(expected));
- const normalizeName = (name: string) => name.normalize('NFKC').trim().replace(/\s+/gu, ' ').toUpperCase();
  if (!detected.length || !detected.every(summary => {
   const state = summary.state?.trim().toUpperCase();
   const stateRow = w2.stateLocalSources?.stateRows.find(row => row.state === state);
@@ -179,34 +185,85 @@ function uploadedReciprocalW2(input: TaxYearInput, documents: readonly Workspace
    (!state || (stateRow && (summary.stateWages === undefined || moneyMatches(summary.stateWages, stateRow.wages)) &&
      (summary.stateWithheld === undefined || moneyMatches(summary.stateWithheld, stateRow.withheld))));
  })) throw new Error(reciprocalDocumentHold);
- return document.id;
+ return document;
 }
 
-export function confirmGuidedOhio2026ReciprocalWages(input: TaxYearInput, data: StateReturnData, draft: OhioReciprocalWagesDraft,
- documents: readonly WorkspaceDocumentRecord[]) {
- const completed2026DocumentId = uploadedReciprocalW2(input, documents);
+async function verifyPrintedOhioReciprocalW2(file: File, input: TaxYearInput) {
+ const { inspectOhio2026ReciprocalW2Original } = await import('./uploaded-document-detection');
+ const printed = await inspectOhio2026ReciprocalW2Original(file).catch(() => null);
+ const employee = input.taxpayer.primary;
+ const [w2] = input.w2s;
+ if (!printed || !w2 || printed.employeeSsn !== employee.ssn.replaceAll('-', '') ||
+   printed.firstNameAndInitial !== normalizeName(employee.firstName) || printed.lastName !== normalizeName(employee.lastName)) {
+  throw new Error('Check the printed employee identity on the 2026 W-2 Copy B against the current taxpayer.');
+ }
+ if (printed.employerEin !== w2.employer.ein.replaceAll('-', '') || !d(printed.wages).eq(w2.wages) ||
+   !d(printed.federalWithheld).eq(w2.federalWithheld)) {
+  throw new Error('Match the printed employer EIN and Boxes 1–2 to the current W-2 values.');
+ }
+ const expected = w2.stateLocalSources?.stateRows;
+ if (!printed.rows || !expected || printed.rows.length !== expected.length || !printed.rows.every(row => {
+  const entered = expected.find(candidate => candidate.printedRow === row.printedRow && candidate.state === row.state);
+  return entered && (row.employerStateId === undefined
+    ? entered.employerStateIDStatus === 'blank_original'
+    : entered.employerStateIDStatus === 'reported' && row.employerStateId === normalizeName(entered.employerStateID)) &&
+    d(row.wages).eq(entered.wages) && d(row.withheld).eq(entered.withheld);
+ })) {
+  throw new Error('Match the complete printed Ohio and any Pennsylvania Boxes 15–17 to the current W-2. Confirm any zero as printed.');
+ }
+}
+
+export async function confirmGuidedOhio2026ReciprocalWages(input: TaxYearInput, data: StateReturnData, draft: OhioReciprocalWagesDraft,
+ documents: readonly WorkspaceDocumentRecord[], cacheWorkspaceId: string | null) {
+ const uploaded = uploadedReciprocalW2(input, documents);
  const { candidate, parents } = captureParents(input, draft, data.ohioResidency, data.ohioPayments);
  const { confirmation } = calculateCompletedReciprocal(input, data, candidate, parents);
- return { ...candidate, completed2026Confirmation: confirmation, completed2026DocumentId };
+ let original: OhioReciprocalWagesDraft['completed2026Original'];
+ if (uploaded) {
+  const cached = await readCachedOrdinaryStatementOriginal(cacheWorkspaceId, uploaded.id);
+  if (!cached || (draft.completed2026Original?.documentId === uploaded.id && draft.completed2026Original.sha256 !== cached.digest)) {
+   throw new Error(ohioReciprocalOriginalUnavailable);
+  }
+  await verifyPrintedOhioReciprocalW2(cached.file, input);
+  original = { documentId: uploaded.id, sha256: cached.digest };
+ }
+ return { ...candidate, completed2026Confirmation: confirmation, completed2026DocumentId: uploaded?.id ?? null, completed2026Original: original };
 }
 
-function replayGuidedOhio2026ReciprocalEstimate(input: TaxYearInput, data: StateReturnData) {
+export function verifyGuidedOhioReciprocalOriginal(cacheWorkspaceId: string | null,
+ proof: NonNullable<OhioReciprocalWagesDraft['completed2026Original']>): Promise<boolean> {
+ return cacheWorkspaceId ? matchesCachedOrdinaryStatementOriginal(cacheWorkspaceId, proof).catch(() => false) : Promise.resolve(false);
+}
+
+export function clearGuidedOhio2026ReciprocalConfirmation(draft: OhioReciprocalWagesDraft): OhioReciprocalWagesDraft {
+ const { completed2026Confirmation: _confirmation, completed2026DocumentId: _document, completed2026Original: _proof, ...facts } = draft;
+ return { ...facts, sourceFactsConfirmed: null };
+}
+
+function replayGuidedOhio2026ReciprocalEstimate(input: TaxYearInput, data: StateReturnData, documents?: readonly WorkspaceDocumentRecord[]) {
+ const savedId = data.ohioReciprocalWages?.completed2026DocumentId;
+ if (documents && savedId !== (uploadedReciprocalW2(input, documents)?.id ?? null)) {
+  throw new Error('The uploaded W-2 changed. Confirm the current Ohio reciprocal wage originals again.');
+ }
  const { draft, parents } = replayParents(input, data.ohioReciprocalWages, data.ohioResidency, data.ohioPayments);
  const { result, confirmation } = calculateCompletedReciprocal(input, data, draft, parents);
- if (draft.completed2026Confirmation !== confirmation || draft.completed2026DocumentId === undefined) {
+ if (draft.completed2026Confirmation !== confirmation || savedId === undefined) {
   throw new Error('The saved reciprocal wage or Ohio account records changed. Confirm the current originals again.');
+ }
+ if (savedId !== null && (draft.completed2026Original?.documentId !== savedId || !/^[0-9a-f]{64}$/u.test(draft.completed2026Original.sha256))) {
+  throw new Error('Confirm the current original W-2 again on this device to review the saved Ohio estimate.');
  }
  return result;
 }
 
-export function validateGuidedOhio2026ReciprocalSourceFacts(input: TaxYearInput, data: StateReturnData) {
- replayGuidedOhio2026ReciprocalEstimate(input, data);
+export function validateGuidedOhio2026ReciprocalSourceFacts(input: TaxYearInput, data: StateReturnData,
+ documents?: readonly WorkspaceDocumentRecord[]) {
+ replayGuidedOhio2026ReciprocalEstimate(input, data, documents);
 }
 
 export function reviewGuidedOhio2026ReciprocalEstimate(input: TaxYearInput, data: StateReturnData,
- documents: readonly WorkspaceDocumentRecord[]) {
- if (data.ohioReciprocalWages?.completed2026DocumentId !== uploadedReciprocalW2(input, documents)) {
-  throw new Error('The uploaded W-2 changed. Confirm the current Ohio reciprocal wage originals again.');
- }
- return replayGuidedOhio2026ReciprocalEstimate(input, data);
+ documents: readonly WorkspaceDocumentRecord[], originalVerified: boolean) {
+ const result = replayGuidedOhio2026ReciprocalEstimate(input, data, documents);
+ if (data.ohioReciprocalWages?.completed2026DocumentId && !originalVerified) throw new Error(ohioReciprocalOriginalUnavailable);
+ return result;
 }

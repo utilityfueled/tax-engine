@@ -127,6 +127,7 @@ import { OhioSeniorRetireeDistrictDetails } from "./ohio-senior-retiree-district
 import { PA2026RetirementEstimate } from "./pa-2026-retirement-estimate";
 import { hasGuidedPA2026Retirement } from "@/lib/guided-pa-2026-retirement";
 import { Ohio2026RetireeEstimate } from "./ohio-2026-retiree-estimate";
+import { verifyGuidedOhioReciprocalOriginal } from "@/lib/guided-oh-reciprocal-wages";
 import { hasGuidedOhio2026Retirement } from "@/lib/guided-ohio-2026-retirement";
 import { hasGuidedSingleSeniorRetiree } from "@/lib/guided-single-senior-retiree";
 import { FederalOrdinaryPaperSourceDetails } from "./federal-ordinary-paper-source-details";
@@ -519,6 +520,7 @@ function SectionContent({
   state,
   workspace,
   documentCacheWorkspaceId,
+  reciprocalOriginalVerified,
   documentAnalysisOwnerScopeKey,
   privatePaperRehearsal,
   onUploadDocuments,
@@ -533,6 +535,7 @@ function SectionContent({
   state: GuidedFlowState;
   workspace: ReturnWorkspaceRecord;
   documentCacheWorkspaceId?: string | null;
+  reciprocalOriginalVerified?: boolean;
   documentAnalysisOwnerScopeKey?: string | null;
   privatePaperRehearsal?: boolean;
   onUploadDocuments?: (files: File[]) => Promise<string>;
@@ -882,6 +885,8 @@ function SectionContent({
           primaryName={state.sectionData['personal-info']}
           schoolDisplayObservation={stateProjection.schoolDisplayObservation}
           reciprocalDisplayObservation={stateProjection.reciprocalDisplayObservation}
+          documentCacheWorkspaceId={documentCacheWorkspaceId ?? null}
+          reciprocalOriginalVerified={reciprocalOriginalVerified}
           workspaceDocuments={workspace.documents}
           taxYear={state.taxYear}
           filingStatus={state.segmentation.filingStatus ? mapFilingStatus(state.segmentation.filingStatus) : null}
@@ -945,6 +950,31 @@ function InterviewPhase({
   const sectionRef = useRef<HTMLDivElement>(null);
   const prevSectionIndex = useRef(state.currentSectionIndex);
   const [skipPromptOpen, setSkipPromptOpen] = useState(false);
+  const reciprocalProof = currentSection?.id === "state-return" && state.taxYear === 2026
+    ? state.sectionData["state-return"]?.ohioReciprocalWages?.completed2026Original : undefined;
+  const reciprocalRequest = useMemo(() => reciprocalProof ? { proof: reciprocalProof, cache: documentCacheWorkspaceId ?? null } : null,
+    [reciprocalProof, documentCacheWorkspaceId]);
+  const [reciprocalVerification, setReciprocalVerification] = useState<{ request: typeof reciprocalRequest; matches: boolean }>();
+  const reciprocalOriginalVerified = reciprocalVerification?.request === reciprocalRequest ? reciprocalVerification?.matches : undefined;
+  useEffect(() => {
+    if (!reciprocalRequest) return;
+    let check = 0;
+    const verify = async () => {
+      const current = ++check;
+      const matches = await verifyGuidedOhioReciprocalOriginal(reciprocalRequest.cache, reciprocalRequest.proof);
+      if (current === check) setReciprocalVerification({ request: reciprocalRequest, matches });
+    };
+    void verify();
+    window.addEventListener("focus", verify);
+    return () => {
+      check++;
+      window.removeEventListener("focus", verify);
+    };
+  }, [reciprocalRequest]);
+
+  const advanceContext = useMemo(() => ({ state, documents: workspace.documents, reciprocalRequest }), [state, workspace.documents, reciprocalRequest]);
+  const advancing = useRef<typeof advanceContext | null>(null);
+  useEffect(() => () => { advancing.current = null; }, [advanceContext]);
   const skipPrompt = skipPromptOpen ? shouldPromptBeforeAdvance(state, workspace.documents) : null;
   const skipPromptDisplay = useMemo(() => {
     if (!skipPrompt) {
@@ -1006,7 +1036,7 @@ function InterviewPhase({
     }
   }, [skipPromptOpen, skipPrompt]);
 
-  function handleAdvance() {
+  async function handleAdvance() {
     if (currentSection?.id === "final-review") {
       setSkipPromptOpen(false);
       onFinish();
@@ -1017,6 +1047,15 @@ function InterviewPhase({
     if (validation) {
       setSkipPromptOpen(true);
       return;
+    }
+    if (reciprocalRequest) {
+      if (advancing.current === advanceContext) return;
+      advancing.current = advanceContext;
+      const matches = await verifyGuidedOhioReciprocalOriginal(reciprocalRequest.cache, reciprocalRequest.proof);
+      if (advancing.current !== advanceContext) return;
+      advancing.current = null;
+      setReciprocalVerification({ request: reciprocalRequest, matches });
+      if (!matches) return;
     }
     setSkipPromptOpen(false);
     onStateChange(goToNextSection(state));
@@ -1049,7 +1088,7 @@ function InterviewPhase({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [state, onStateChange, skipPrompt, workspace.documents]);
+  }, [state, onStateChange, skipPrompt, workspace.documents, advanceContext, reciprocalRequest]);
 
   function handleJump(sectionId: InterviewSectionId) {
     setSkipPromptOpen(false);
@@ -1072,6 +1111,7 @@ function InterviewPhase({
             state={state}
             workspace={workspace}
             documentCacheWorkspaceId={documentCacheWorkspaceId}
+            reciprocalOriginalVerified={reciprocalOriginalVerified}
             documentAnalysisOwnerScopeKey={documentAnalysisOwnerScopeKey}
             privatePaperRehearsal={privatePaperRehearsal}
             onUploadDocuments={onUploadDocuments}

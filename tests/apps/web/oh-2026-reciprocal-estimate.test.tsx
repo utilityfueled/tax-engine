@@ -1,22 +1,25 @@
 // @vitest-environment jsdom
 /** Spec: state/oh-2026-return-draft.yaml#guided-completed-pa-reciprocal-estimate */
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { WorkspaceDocumentRecord } from '@tax-engine/contracts';
 import { GuidedInterviewShell } from '@/components/guided-interview/guided-interview-shell';
-import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
-import { buildSectionRoute, loadGuidedFlowState, saveGuidedFlowState, validateSection } from '@/lib/guided-interview-flow';
-import { confirmGuidedOhioPaymentFacts, emptyOhioPaymentDraft } from '@/lib/guided-ohio-payment-facts';
-import { confirmGuidedOhioResidencyFacts } from '@/lib/guided-ohio-residency-facts';
+import { loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, validateSection } from '@/lib/guided-interview-flow';
 import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
-import { confirmGuidedW2StateLocalSources } from '@/lib/guided-w2-state-local-facts';
-import { TaxYearInputSchema } from '@/models/inputs';
-import { ohio2026PaReciprocalFixture } from '../../fixtures/oh-2026-pa-reciprocal-return';
-import { stateOriginalsReviewWorkspace } from '../../fixtures/guided-state-originals';
+import { guidedFlowForReviewPdfRequest } from '@/lib/guided-federal-ordinary-paper-sources';
+import { cacheWorkspaceDocumentFiles, deleteCachedWorkspaceDocumentFiles } from '@/lib/workspace-document-file-cache';
 import {
   reciprocalConfirmLabel, reciprocalNativeFields, reciprocalPayrollNativeFields, reciprocalRequired as required,
 } from '../../fixtures/guided-oh-reciprocal-wages-complete';
-import { completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
+import { inspectOhio2026ReciprocalW2Original } from '@/lib/uploaded-document-detection';
+import { ohioReciprocalUpload, setupOhioReciprocalEstimate } from '../../fixtures/guided-oh-2026-reciprocal';
 import { mountGuidedPanel } from './guided-panel-dom';
+
+vi.mock('@/lib/uploaded-document-detection', async original => ({
+  ...await original<typeof import('@/lib/uploaded-document-detection')>(),
+  inspectOhio2026ReciprocalW2Original: vi.fn(),
+}));
 
 const estimate = '[aria-label="2026 Ohio reciprocal wage estimate"]';
 const scrollTo = HTMLElement.prototype.scrollTo;
@@ -24,70 +27,28 @@ const scrollTo = HTMLElement.prototype.scrollTo;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2027, 2, 2, 12));
+  vi.stubGlobal('File', NodeFile);
+  vi.stubGlobal('Blob', NodeBlob);
   vi.stubGlobal('scrollTo', () => {});
   HTMLElement.prototype.scrollTo = () => {};
 });
-afterEach(() => {
+afterEach(async () => {
+  await deleteCachedWorkspaceDocumentFiles('fictional-2026-ohio-reciprocal');
+  vi.mocked(inspectOhio2026ReciprocalW2Original).mockReset();
   window.localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   HTMLElement.prototype.scrollTo = scrollTo;
 });
 
-function setup(withholding = '1000') {
-  const packet = ohio2026PaReciprocalFixture(withholding);
-  const state = startCompleteInterview({
-    filingStatus: 'single', stateCode: 'OH', incomeTypes: ['w2-wages'], lifeEvents: [],
-  }, 2026);
-  const person = packet.input.taxpayer.primary;
-  Object.assign(required(state.sectionData['personal-info']), {
-    firstName: person.firstName, lastName: person.lastName, ssn: person.ssn, dateOfBirth: person.dateOfBirth,
-    stateResidency: 'nonresident', state: 'PA',
-  });
-  const w2 = required(packet.input.w2s[0]);
-  const row = {
-    ...completeW2Entry, sourceTaxYear: '2026', accountHolder: w2.accountHolder,
-    employerName: w2.employer.name, employerEin: w2.employer.ein,
-    wages: w2.wages, federalWithheld: w2.federalWithheld, socialSecurityWages: w2.socialSecurityWages,
-    socialSecurityWithheld: w2.socialSecurityWithheld, medicareWages: w2.medicareWages, medicareWithheld: w2.medicareWithheld,
-    allocatedTips: '0', box12CodeD: '0', box12CodeE: '0', box12CodeF: '0', box12CodeG: '0', box12CodeH: '0',
-    box12CodeS: '0', box12CodeAA: '0', box12CodeBB: '0', box12CodeEE: '0', box12CodeT: '0',
-    stateTaxReporting: 'single' as const, state: 'OH', stateWages: w2.stateWages, stateWithheld: w2.stateTaxWithheld,
-    localWages: '0', localTaxWithheld: '0', localityName: '',
-  };
-  state.sectionData['income-w2'] = { entries: [row] };
-  const before = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
-  state.sectionData['income-w2'] = { entries: [{ ...row,
-    stateLocalSources: confirmGuidedW2StateLocalSources(before, 0, w2.stateLocalSources),
-  }] };
-  const input = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state));
-  const { reciprocalWageSources: _reciprocal, ...residency } = required(packet.input.ohioResidency);
-  const payments = required(packet.input.ohioPayments);
-  state.sectionData['state-return'] = {
-    stateEstimatedPayments: [], additionalStateWithholding: '',
-    ohioResidency: confirmGuidedOhioResidencyFacts(input, { ...residency, taxYear: '2026' }),
-    ohioPayments: confirmGuidedOhioPaymentFacts(input, {
-      ...emptyOhioPaymentDraft, taxYear: '2026', sourceReference: payments.sourceReference,
-      calendarYearConfirmed: true, allPaymentsIncludedConfirmed: true, priorReturn: payments.priorReturn,
-      priorCreditCarryforward: payments.priorCreditCarryforward, remainingTaxPayment: payments.remainingTaxPayment,
-      currentTiming: payments.currentTiming, filingExtension: payments.filingExtension, paymentExtension: payments.paymentExtension,
-      returnKind: payments.returnKind, balanceFacts: payments.balanceFacts,
-      specialFacts: { farmingFishingIncome: 'known_none', militaryDisasterRelief: 'known_none' },
-    }),
-  };
-  const route = buildSectionRoute(state.segmentation);
-  state.currentSectionIndex = route.findIndex(section => section.id === 'state-return');
-  state.completedSections = route.slice(0, state.currentSectionIndex).map(section => section.id);
-  const workspace = stateOriginalsReviewWorkspace();
-  workspace.id = 'fictional-2026-ohio-reciprocal';
-  workspace.seededReturn.taxYearHints = [2026];
-  workspace.returnSummary.targetTaxYear = 2026;
-  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
-  return { workspace, draft: { ...packet.sources.reciprocalWageSources, w2OriginalsCheckedConfirmed: true } };
+function setup(withholding?: string) {
+  const fixture = setupOhioReciprocalEstimate(withholding);
+  expect(saveGuidedFlowState(window.localStorage, fixture.workspace.id, fixture.state)).toBe(true);
+  return fixture;
 }
 
 function open(workspace: ReturnType<typeof setup>['workspace']) {
-  return mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId="state-return" />);
+  return mountGuidedPanel(<GuidedInterviewShell workspace={workspace} documentCacheWorkspaceId={workspace.id} onExitGuided={() => {}} resumeSectionId="state-return" />);
 }
 
 async function enter(dom: Awaited<ReturnType<typeof open>>, fixture: ReturnType<typeof setup>) {
@@ -178,23 +139,38 @@ it('keeps missing withholding and conflicting or future evidence on hold', async
   finally { await conflict.dispose(); }
 });
 
+
+function checkedSourceFile(fixture: ReturnType<typeof setup>, document: WorkspaceDocumentRecord) {
+  const person = fixture.input.taxpayer.primary;
+  const w2 = required(fixture.input.w2s[0]);
+  const row = required(required(w2.stateLocalSources).stateRows[0]);
+  const content = 'fictional W-2 original for the guided controls';
+  vi.mocked(inspectOhio2026ReciprocalW2Original).mockImplementation(async file =>
+    await file.text() === content ? {
+      firstNameAndInitial: person.firstName.toUpperCase(), lastName: person.lastName.toUpperCase(),
+      employeeSsn: person.ssn.replaceAll('-', ''), employerEin: w2.employer.ein.replaceAll('-', ''),
+      wages: w2.wages, federalWithheld: w2.federalWithheld,
+      rows: [{ printedRow: 1, state: 'OH', employerStateId: row.employerStateID, wages: row.wages, withheld: row.withheld }],
+    } : null);
+  return new File([content], document.name, { type: 'application/pdf' });
+}
+
+async function cacheOriginal(workspaceId: string, document: WorkspaceDocumentRecord, file: File) {
+  await cacheWorkspaceDocumentFiles(workspaceId, [{ documentId: document.id, file }]);
+}
+
 it('holds a restored reciprocal estimate with an extra actual current W-2', async () => {
   const fixture = setup();
-  const { workspace, draft } = fixture;
-  const original = required(workspace.documents[0]);
-  const uploaded = (id: string, taxYear: number | null, federalWithheld = '0'): WorkspaceDocumentRecord => ({ ...original, id, taxYear,
-    matchedFixtureId: null, name: `${id}.pdf`, detectedFacts: [{ idSuffix: 'wages', factId: 'wages', label: 'Wages', value: '50000',
-      confidence: 'high', machineValue: { entryKind: 'w2-summary', employerName: draft.employerEntityOriginal.employerName,
-        employerEin: draft.employerEntityOriginal.employerTin, wages: '50000.00', federalWithheld,
-        state: 'OH', stateWages: '50000', stateWithheld: '1000.00' } }],
-  });
+  const { workspace } = fixture;
+  const uploaded = ohioReciprocalUpload(fixture);
   const first = uploaded('actual-2026-ohio-w2', 2026);
   const historical = uploaded('actual-2025-w2', 2025);
+  await cacheOriginal(workspace.id, first, checkedSourceFile(fixture, first));
   const dom = await open({ ...workspace, documents: [first, historical] });
   try {
     await enter(dom, fixture);
     await dom.click(reciprocalConfirmLabel);
-    expect(shown(dom.container)['Estimated Ohio overpayment']).toBe('$1,000');
+    expect(shown(dom.container)['Estimated Ohio overpayment'], dom.container.querySelector('[role=alert]')?.textContent ?? 'No state return alert').toBe('$1,000');
   } finally { await dom.dispose(); }
 
   const restored = await open({ ...workspace, documents: [first, historical, uploaded('additional-2026-w2', 2026)] });
@@ -220,4 +196,73 @@ it('holds a restored reciprocal estimate with an extra actual current W-2', asyn
     await checkedAgain.click(reciprocalConfirmLabel);
     expect(shown(checkedAgain.container)['Estimated Ohio overpayment']).toBe('$1,000');
   } finally { await checkedAgain.dispose(); }
+});
+
+it('rechecks the exact device W-2 before showing or leaving the reciprocal estimate', async () => {
+  const fixture = setup();
+  const document = ohioReciprocalUpload(fixture)('actual-2026-ohio-w2', 2026);
+  const workspace = { ...fixture.workspace, documents: [document] };
+  const original = checkedSourceFile(fixture, document);
+  const dom = await open(workspace);
+  try {
+    await enter(dom, fixture);
+    await dom.click(reciprocalConfirmLabel);
+    expect(dom.container.querySelector(estimate)).toBeNull();
+    expect(dom.container.textContent).toMatch(/original W-2.*device/i);
+
+    await cacheOriginal(workspace.id, document, original);
+    await dom.click(reciprocalConfirmLabel);
+    expect(shown(dom.container)['Estimated Ohio overpayment'], dom.container.querySelector('[role=alert]')?.textContent ?? 'No state return alert').toBe('$1,000');
+    const saved = required(loadGuidedFlowState(window.localStorage, workspace.id));
+    const savedData = required(saved.sectionData['state-return']);
+    const savedDraft = required(savedData.ohioReciprocalWages);
+    const proof = { documentId: document.id, sha256: createHash('sha256').update(new Uint8Array(await original.arrayBuffer())).digest('hex') };
+    expect(savedDraft.completed2026Original).toEqual(proof);
+    const projected = required(guidedFlowForReviewPdfRequest(saved)).sectionData['state-return']?.ohioReciprocalWages;
+    expect(projected?.completed2026Original).toBeUndefined();
+    expect(projected?.sourceReference).toBe(savedDraft.sourceReference);
+    expect(setInterviewTaxYear(saved, 2026)).toBe(saved);
+    const returned = setInterviewTaxYear(setInterviewTaxYear(saved, 2025), 2026);
+    expect(returned.sectionData['state-return']?.ohioReciprocalWages).toMatchObject({ sourceReference: savedDraft.sourceReference });
+    expect(returned.sectionData['state-return']?.ohioReciprocalWages?.completed2026Original).toBeUndefined();
+
+    await deleteCachedWorkspaceDocumentFiles(workspace.id);
+    await dom.click('Continue');
+    expect(required(loadGuidedFlowState(window.localStorage, workspace.id)).currentSectionIndex).toBe(saved.currentSectionIndex);
+    expect(dom.container.querySelector(estimate)).toBeNull();
+  } finally { await dom.dispose(); }
+
+  const missing = await open(workspace);
+  try { expect(missing.container.querySelector(estimate)).toBeNull(); }
+  finally { await missing.dispose(); }
+
+  const replacement = new File([await original.arrayBuffer(), '\n% fictional copy with different bytes\n'],
+    original.name, { type: original.type });
+  await cacheOriginal(workspace.id, document, replacement);
+  const replaced = await open(workspace);
+  try {
+    expect(replaced.container.querySelector(estimate)).toBeNull();
+    await replaced.click(reciprocalConfirmLabel);
+    expect(replaced.container.querySelector(estimate)).toBeNull();
+  } finally { await replaced.dispose(); }
+
+  await cacheOriginal(workspace.id, document, original);
+  const recovered = await open(workspace);
+  try {
+    expect(shown(recovered.container)['Estimated Ohio overpayment']).toBe('$1,000');
+    const atStateReturn = required(loadGuidedFlowState(window.localStorage, workspace.id)).currentSectionIndex;
+    await recovered.click('Continue');
+    expect(required(loadGuidedFlowState(window.localStorage, workspace.id)).currentSectionIndex).toBeGreaterThan(atStateReturn);
+  }
+  finally { await recovered.dispose(); }
+
+  const old = required(loadGuidedFlowState(window.localStorage, workspace.id));
+  delete required(old.sectionData['state-return']?.ohioReciprocalWages).completed2026Original;
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, old)).toBe(true);
+  const migrated = await open(workspace);
+  try {
+    expect(migrated.container.querySelector(estimate)).toBeNull();
+    await migrated.click(reciprocalConfirmLabel);
+    expect(shown(migrated.container)['Estimated Ohio overpayment']).toBe('$1,000');
+  } finally { await migrated.dispose(); }
 });
