@@ -624,6 +624,13 @@ a strict browser failure.
 Help and Support describe the verified one-child estimate paths as of
 `fef7bd05b`. The change passed 53 focused tests and web typecheck.
 
+The full Chromium run on `5880ba6b3` timed out in the Help FAQ keyboard
+test. A focused repeat reached the page's loading state before the FAQ
+rendered. Waiting for the FAQ heading and checking the actual focused element
+passed all six keyboard cases, including opening and closing the answer with
+Enter. The original assertions and deadline stayed in place. The checkpoint
+binds the focused result to the tested patch.
+
 ## December 4 ARM64 release rehearsal
 
 The exact `db1cf8758` native ARM64 run passed image build and smoke,

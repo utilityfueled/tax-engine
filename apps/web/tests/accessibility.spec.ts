@@ -343,16 +343,16 @@ test.describe("Keyboard navigation", () => {
 
   test("FAQ details elements are keyboard accessible", async ({ page }) => {
     await page.goto("/help");
+    await expect(page.getByRole("heading", { name: "Frequently Asked Questions", exact: true })).toBeVisible();
 
     let foundSummary = false;
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press("Tab");
-      const focused = page.locator(":focus");
-      const tagName = await focused.evaluate((el) => el.tagName.toLowerCase()).catch(() => "");
-      if (tagName === "summary") {
+      const isFocusedSummary = await page.evaluate(() => document.activeElement?.matches("summary:focus") ?? false);
+      if (isFocusedSummary) {
         foundSummary = true;
 
-        const details = focused.locator("..");
+        const details = page.locator("details:has(> summary:focus)");
         const answer = details.locator("p.help-faq-answer");
 
         await expect(answer).not.toBeVisible();

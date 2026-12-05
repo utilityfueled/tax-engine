@@ -663,7 +663,7 @@
     "apps/web/src/middleware.ts": "131c2b0327b8f937a08b11ebd3a94c3d5ff68f01fa6561daf1196dd2a9ede05e",
     "apps/web/src/sentry.edge.config.ts": "0a8b2bfcae20d71760e166270a2a973bdaf73dbca94bc25a7392918e11062030",
     "apps/web/src/sentry.server.config.ts": "0a8b2bfcae20d71760e166270a2a973bdaf73dbca94bc25a7392918e11062030",
-    "apps/web/tests/accessibility.spec.ts": "e0ef9f1cdadbb769e2e96006b6d5eb6d9f2398f06bb9cbe847057a7e2462b001",
+    "apps/web/tests/accessibility.spec.ts": "bc1c7966bcec6b9cc7bd8ffd83a2c8f891f443b7f2003e57e2314f6e04df5770",
     "apps/web/tests/account-recovery.spec.ts": "5cf1e6e07f975cdad9d7973f3ac5e532215d47f6ec5ee7c97e9eae6605c17ce7",
     "apps/web/tests/ai-calculation-consent.spec.ts": "9cd324414330bf43383cb5db80826ab0615ef4e33c0dc36ad72e0d8f319af21f",
     "apps/web/tests/alternative-charitable-nol.spec.ts": "4e00fffce85261d9f1df9204b6c91ac20cf626246209ab68e1e2dabe6f66a26a",

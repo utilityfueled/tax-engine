@@ -655,6 +655,14 @@
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
     },
+    "dec05FaqKeyboardReadiness": {
+      "sourceBase": "0e23d67ce58942c712ffe16988534656acaffd62",
+      "baseline": ".local/upgrade-evidence/dec04-current-exact-release/browser.ilTpshfg/browser.log",
+      "changedSourcePatchSha256": "8d1aa89d6e5cad82a549cfad5e61cbbace7fa42f4d2393bce8119f1a5e70217a",
+      "focusedReceipt": ".local/upgrade-evidence/dec05-faq-keyboard.4hwRR0Hq/browser.T4jOzdQw/test-results/rate-window-1796449780410-26117/summary.json",
+      "focusedReceiptSha256": "b96db32187206971cf0b8021a945db011e11ec88cd728aa26f37d7b6038e309c",
+      "result": "The prior full Chromium run timed out in the Help FAQ keyboard check. A focused repeat showed the route still rendered Loading while the test tabbed. An isolated trace reached the first real FAQ on Tab six after Help rendered. Waiting for that heading and reading the current active element directly passed all six keyboard cases, including Enter opening and closing the answer, with zero skips and verified cleanup. The existing deadline, Tab bound and assertions were retained."
+    },
     "dec05OhPartYearRecovery": {
       "source": "90ef9e0a328556bac93a21d103e5f616fc5a5f74",
       "receipt": ".local/upgrade-evidence/dec05-oh-part-year-recovery.s2XvEIbr/receipt.json",
