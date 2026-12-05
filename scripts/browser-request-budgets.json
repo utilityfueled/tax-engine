@@ -308,7 +308,7 @@
     "apps/web/src/components/refund-ticker.tsx": "9db498beda3de5f408aa998287af41e0bbf2c8dbd538302f1f4d53ecf1faf765",
     "apps/web/src/components/retro-shell.tsx": "5d8538ca08cecbe51b45b6e7d7573a89a504e97e038f1703ee5ab4cb6e42d9c2",
     "apps/web/src/components/return-help-dock.tsx": "11273827014169b2e9c28a56a00c5fe43cb009f3f52ee3c9ffee24fde9bb7267",
-    "apps/web/src/components/return-workspace-screen.tsx": "06f5bcc3b6f7f536da154ff2614f00cd790934132a0630fa7e52494fba5b5068",
+    "apps/web/src/components/return-workspace-screen.tsx": "eabe87d984fffc9728863375519a50819dc346a432f4a94c81d7e39d881eb6e1",
     "apps/web/src/components/site-footer.tsx": "cb86ba68290eb6d1aa61a4f3593544a9f3a2d4ac90332322301986116b385871",
     "apps/web/src/components/start-workspace-button.tsx": "4f78c8ff61ff5d0b2d9eaeee12548204a2e6c660e5ff5b3977ae08d41a7c0399",
     "apps/web/src/components/workspace-recovery-controls.tsx": "4a37c57c7c61152ba6c7b732da16b221b8e9759aeffedaeee93c5cd7730f01d8",

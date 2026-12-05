@@ -1116,15 +1116,25 @@ export function ReturnWorkspaceScreen({
   const hostedLocalSaveWarning = hostedLocalSaveFailed ? (
     <p role="alert">The account copy was saved. This browser could not save the private local copy. Keep this page open until you have backed up your work.</p>
   ) : null;
-  const hostedBackup = ownerScopeKey && workspaceRevision && hasPrivateSnapshot ? (
-    <WorkspaceRecoveryControls workspaceId={workspaceId} hosted={{ ownerScopeKey, current: { workspace, revision: workspaceRevision } }} />
-  ) : null;
+  let hostedRecovery = null;
+  if (ownerScopeKey && workspaceRevision) {
+    if (hasPrivateSnapshot) {
+      hostedRecovery = <WorkspaceRecoveryControls workspaceId={workspaceId} hosted={{ ownerScopeKey, current: { workspace, revision: workspaceRevision } }} />;
+    } else if (!createIfMissing) {
+      hostedRecovery = (
+        <section className="panel" aria-label="Restore private return details">
+          <p className="answer-note">This browser could not load the private copy of this hosted return.</p>
+          <WorkspaceRecoveryControls />
+        </section>
+      );
+    }
+  }
 
   if (guidedMode) {
     return (
       <div className="workspace-grid">
         {hostedLocalSaveWarning}
-        {hostedBackup}
+        {hostedRecovery}
         <GuidedInterviewShell
           workspace={workspace}
           guidedDraft={guidedDraft}
@@ -1644,7 +1654,7 @@ export function ReturnWorkspaceScreen({
   return (
     <div className="workspace-grid">
       {hostedLocalSaveWarning}
-      {hostedBackup}
+      {hostedRecovery}
       <div className="guided-mode-toggle" style={{ justifyContent: "flex-start" }}>
         <button
           className="utility-button utility-button-small"
