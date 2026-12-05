@@ -121,6 +121,15 @@ lines:
       Show the tax table revision and outstanding filing qualification.
     irsRef: "https://www.irs.gov/pub/irs-prior/i1040gi--2025.pdf"
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::reconciles the reopened return to the original W-2 before showing its tax and settlement"
+  - line: "2026 stock one-W-2 estimate after reopening"
+    description: "Keep the confirmed uploaded employee Copy B tied to the actual bytes saved in this browser."
+    formula: >-
+      Before showing confirmed estimate details in Review or calculated amounts in Advanced,
+      check the current browser's same-year uploaded Form W-2 Copy B bytes against the confirmed
+      SHA-256. If the file is missing or different, ask the taxpayer to restore the confirmed
+      original or confirm the current statement again. A restored byte-identical original resumes
+      the estimate. Continue to accept a separately held and manually confirmed paper Copy B.
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::checks the uploaded W-2 bytes when reopening the ordinary 2026 estimate in %s"
   - line: "paper return assembly after preparing the federal forms"
     description: "List the generated schedules and forms in the IRS attachment sequence."
     formula: >-

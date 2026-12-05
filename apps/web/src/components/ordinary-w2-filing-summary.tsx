@@ -46,6 +46,7 @@ import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import {
   prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, canCollectGuidedFederalOrdinaryPaperSources,
   prepareGuidedFederalQualifiedDividendReturn, prepareGuidedFederalBankInterestReturn, prepareGuidedFederalOrdinaryPaperReturn, hasGuidedStudentLoanPaperFacts, prepareGuidedFederalStudentLoanReturn, hasGuidedEducatorPaperFacts, prepareGuidedFederalEducatorPaperReturn,
+  confirmedOrdinaryW2EstimateOriginal, federalOrdinaryW2CopyBDocuments, ordinaryW2OriginalHold,
 } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { calculateOrdinaryW2WithStudentLoan } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -65,12 +66,15 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const experimentalEstimate = annualHold && !privatePaperRehearsal;
   const confirmedEstimateDraft = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
     ? state.federalOrdinaryPaperDraft : undefined;
+  const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
   const loanProof = confirmedEstimateDraft?.studentLoanAttachment;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const statementRequests = useMemo(() => {
     if (!cacheWorkspaceId || !confirmedEstimateDraft) return [];
     const { governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, pension } = confirmedEstimateDraft;
-    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment]
+    const wageOriginal = wageProof && federalOrdinaryW2CopyBDocuments(workspace, 2026)
+      .some(document => document.id === wageProof.documentId) ? wageProof : undefined;
+    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, wageOriginal]
       .filter(proof => proof !== undefined);
     if (proofs.length) return proofs
       .filter(proof => workspace.documents.some(document => document.id === proof.documentId &&
@@ -78,7 +82,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
       .map(proof => ({ ...proof, cacheWorkspaceId }));
     const pensionDigest = pension?.copyBDelivery === "local-copy-b" ? pension.copyBSha256 : undefined;
     return pensionDigest ? [{ cacheWorkspaceId, documentId: pensionCopyBDocumentId(pensionDigest), sha256: pensionDigest }] : [];
-  }, [cacheWorkspaceId, confirmedEstimateDraft, workspace.documents]);
+  }, [cacheWorkspaceId, confirmedEstimateDraft, wageProof, workspace]);
   const [statementVerification, setStatementVerification] = useState<{
     requests: typeof statementRequests;
     matches: typeof statementRequests;
@@ -183,6 +187,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (!workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
+    if (wageProof && !isVerified(wageProof)) return { message: ordinaryW2OriginalHold };
     if (experimentalEstimate) {
       const { originalGovernmentCopy, originalSsa, originalBank, originalDividendCopy, originalCoveredStockSaleCopy } = inputs.paper;
       for (const [proof, form] of [
@@ -220,7 +225,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, verifiedStatements, workspace]);
+  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, verifiedStatements, wageProof, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const sideBusinessEstimate = experimentalEstimate && summary.business;

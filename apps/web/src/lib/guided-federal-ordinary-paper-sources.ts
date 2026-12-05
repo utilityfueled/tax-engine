@@ -729,10 +729,22 @@ function hasAdditionalFederalPaperFacts(state: GuidedFlowState) {
   return Boolean(state.sectionData.credits?.premiumTaxCredit) || hasGuidedEducationPaper(state) || hasGuidedEmployerHsa(state) || hasGuidedEmployerPension(state) || hasGuidedHomeowner(state) || hasGuidedOrdinaryCashGift(state) || hasGuidedRetirementBenefits(state) || hasGuidedSideBusinessPaperFacts(state) || hasGuidedStudentLoanPaperFacts(state) || hasGuidedSeniorPaperFacts(state) || hasGuidedOvertimePaperFacts(state) || hasGuidedEducatorPaperFacts(state) || hasGuidedCoveredStockSale(state) || hasGuidedQualifiedDividendPaperFacts(state) || hasGuidedBankInterestPaperFacts(state) || hasGuidedUnemploymentPaperFacts(state) || hasGuidedSaverCreditPaperFacts(state) || hasGuidedChildlessEicPaperFacts(state);
 }
 
-export function canChoosePrivatePrimaryIpPin(state: GuidedFlowState): boolean {
+function hasSingleOrdinaryW2PaperFacts(state: GuidedFlowState): boolean {
   const wages = state.sectionData["income-w2"]?.entries.filter(isStartedW2);
   return state.segmentation.filingStatus === "single" && wages?.length === 1 && !hasAdditionalFederalPaperFacts(state)
     && !hasGuidedDependentStudentFacts(state) && !state.federalOrdinaryPaperDraft?.traditional401k && !state.federalOrdinaryPaperDraft?.minimumTax;
+}
+
+export function canChoosePrivatePrimaryIpPin(state: GuidedFlowState): boolean {
+  return hasSingleOrdinaryW2PaperFacts(state);
+}
+
+export const ordinaryW2OriginalHold = "Restore the confirmed original W-2 Copy B in this browser or confirm the current statement again.";
+
+export function confirmedOrdinaryW2EstimateOriginal(state: GuidedFlowState) {
+  const draft = state.federalOrdinaryPaperDraft;
+  return state.taxYear === 2026 && draft?.confirmation && draft.copyBDelivery === "uploaded-original" &&
+    hasSingleOrdinaryW2PaperFacts(state) ? draft.attachment : undefined;
 }
 
 export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined, privateFederalFilingCopy = false) {

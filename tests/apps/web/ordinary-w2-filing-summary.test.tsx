@@ -643,6 +643,64 @@ it("guides the taxpayer to confirm the bank document year before offering the or
   }
 });
 
+it.each(["review", "advanced"] as const)("checks the uploaded W-2 bytes when reopening the ordinary 2026 estimate in %s", async screen => {
+  const state = ordinaryW2Interview(2026);
+  const workspace = ensureWorkspace(localStorage, `saved-ordinary-2026-original-check-${screen}`);
+  workspace.returnSummary.targetTaxYear = 2026;
+  const cacheWorkspaceId = "saved-ordinary-2026-original-check-files";
+  const uploaded = { ...original, taxYear: 2026 };
+  workspace.documents = [uploaded];
+  const bytes = new TextEncoder().encode("verified ordinary W-2 source bytes");
+  const file = (contents: Uint8Array<ArrayBuffer>) => Object.assign(new File([contents], uploaded.name), {
+    arrayBuffer: async () => contents.buffer,
+  });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...ordinaryW2PaperFacts(2026), copyBDelivery: "uploaded-original", copyBDocumentId: uploaded.id,
+  }, { documentId: uploaded.id, sha256: createHash("sha256").update(bytes).digest("hex") }, workspace);
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  const reopen = async (check: (text: string) => void) => {
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    if (!reopened) throw new Error("Expected the saved single W-2 estimate");
+    const panel = await mountGuidedPanel(screen === "review" ? (
+      <FederalOrdinaryPaperSourceDetails state={reopened} workspace={workspace}
+        documentCacheWorkspaceId={cacheWorkspaceId} onStateChange={() => {}} />
+    ) : <OrdinaryW2FilingSummary state={reopened} workspace={workspace} cacheWorkspaceId={cacheWorkspaceId} />);
+    try {
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        check(panel.container.textContent ?? "");
+      });
+    } finally { await panel.dispose(); }
+  };
+  const confirmed = "Federal estimate details confirmed.";
+  const due = "Amount due · line 37$23";
+  const hold = "Restore the confirmed original W-2 Copy B in this browser or confirm the current statement again.";
+  try {
+    for (const unavailable of [null, file(new TextEncoder().encode("changed ordinary W-2 content"))]) {
+      cached.mockClear();
+      cached.mockResolvedValue(unavailable);
+      await reopen(text => {
+        expect(text).toContain(hold);
+        expect(cached).toHaveBeenCalledExactlyOnceWith(cacheWorkspaceId, uploaded.id);
+        expect(text).not.toContain(screen === "review" ? confirmed : due);
+      });
+    }
+    cached.mockResolvedValue(file(bytes));
+    await reopen(text => {
+      if (screen === "review") {
+        expect(text).toContain(confirmed);
+      } else {
+        expect(text).toContain("Wages · line 1a$35000");
+        expect(text).toContain("W-2 withholding · line 25a$2000");
+        expect(text).toContain("Tax · line 16$2023");
+        expect(text).toContain(due);
+      }
+    });
+    expect(cached).toHaveBeenCalledWith(cacheWorkspaceId, uploaded.id);
+  } finally { cached.mockReset(); }
+});
+
 it("reconciles the reopened return to the original W-2 before showing its tax and settlement", () => {
   for (const year of [2025, 2026] as const) {
     const state = ordinaryW2Interview(year);
@@ -706,7 +764,8 @@ it("reconciles the reopened return to the original W-2 before showing its tax an
     if (year === 2025) {
       expect(attachedHtml).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");
     } else {
-      expect(attachedHtml).toContain("Keep your original tax documents with your records.");
+      expect(attachedHtml).toContain("Restore the confirmed original W-2 Copy B in this browser");
+      expect(attachedHtml).not.toContain("Amount due · line 37");
       expect(attachedHtml).not.toContain("Print your uploaded W-2 Copy B");
       const attachedSummary = new DOMParser().parseFromString(render(true), "text/html");
       expect(attachedSummary.querySelector("details:not([open])")?.textContent).toContain("Sign and date Form 1040. Print your uploaded W-2 Copy B and attach it to the front of the return.");

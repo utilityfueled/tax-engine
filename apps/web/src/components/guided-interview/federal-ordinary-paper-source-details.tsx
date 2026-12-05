@@ -58,6 +58,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import {
   canChoosePrivatePrimaryIpPin, canCollectGuidedFederalOrdinaryPaperSources, confirmGuidedFederalOrdinaryPaperDraft,
+  confirmedOrdinaryW2EstimateOriginal, ordinaryW2OriginalHold,
   emptyGuidedFederalOrdinaryPaperDraft, federalOrdinaryW2CopyBDocuments, guidedFederalOrdinaryMainHome,
   hasGuidedStudentLoanPaperFacts, hasGuidedEducatorPaperFacts, inspectGuidedFederalOrdinaryW2Attachment, readConfirmedGuidedFederalPaperSources,
   type GuidedFederalOrdinaryPaperDraft,
@@ -98,19 +99,30 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
   const canSelectTuition = experimentalEstimate && canSelectJointTuitionOriginal(state);
   const tuitionProof = canSelectTuition && draft?.confirmation ? draft.tuitionAttachment : undefined;
-  const tuitionCheck = useMemo(() => tuitionProof && cache && workspace.documents.some(
-    document => document.id === tuitionProof.documentId && isJointTuitionOriginalDocument(document))
-    ? { proof: tuitionProof, cache, documents: workspace.documents } : null, [cache, tuitionProof, workspace.documents]);
-  const [checkedTuition, setCheckedTuition] = useState<{ request: NonNullable<typeof tuitionCheck>; verified: boolean } | null>(null);
+  const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
+  const estimateOriginal = tuitionProof ?? wageProof;
+  const estimateOriginalCheck = useMemo(() => {
+    if (!estimateOriginal || !cache) return null;
+    const originals = tuitionProof ? workspace.documents.filter(isJointTuitionOriginalDocument)
+      : federalOrdinaryW2CopyBDocuments(workspace, 2026);
+    return originals.some(document => document.id === estimateOriginal.documentId) ? { proof: estimateOriginal, cache } : null;
+  }, [cache, estimateOriginal, tuitionProof, workspace]);
+  const [checkedEstimateOriginal, setCheckedEstimateOriginal] = useState<{
+    request: NonNullable<typeof estimateOriginalCheck>; verified: boolean;
+  } | null>(null);
   useEffect(() => {
-    if (!tuitionCheck) return;
+    if (!estimateOriginalCheck) return;
     let current = true;
-    void matchesCachedOrdinaryStatementOriginal(tuitionCheck.cache, tuitionCheck.proof).catch(() => false).then(verified => {
-      if (current) setCheckedTuition({ request: tuitionCheck, verified });
+    void matchesCachedOrdinaryStatementOriginal(estimateOriginalCheck.cache, estimateOriginalCheck.proof).catch(() => false).then(verified => {
+      if (current) setCheckedEstimateOriginal({ request: estimateOriginalCheck, verified });
     });
     return () => { current = false; };
-  }, [tuitionCheck]);
-  const tuitionVerification = checkedTuition?.request === tuitionCheck ? checkedTuition : null;
+  }, [estimateOriginalCheck]);
+  const estimateOriginalVerification = checkedEstimateOriginal?.request === estimateOriginalCheck ? checkedEstimateOriginal : null;
+  const estimateOriginalReady = !estimateOriginal || estimateOriginalVerification?.verified === true;
+  const estimateOriginalStatus = estimateOriginalCheck && !estimateOriginalVerification
+    ? tuitionProof ? "Checking the saved Form 1098-T…" : "Checking the saved W-2 Copy B…"
+    : tuitionProof ? tuitionOriginalHold : ordinaryW2OriginalHold;
   const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
@@ -292,13 +304,13 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const studentLoanReady = studentLoanOriginals.length || loanProof
     ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
   const tuitionOriginals = canSelectTuition ? workspace.documents.filter(isJointTuitionOriginalDocument) : [];
-  const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper, experimentalEstimate) &&
-    (!tuitionProof || tuitionVerification?.verified === true) : sources && studentLoanReady &&
+  const confirmed = estimateOriginalReady && (combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper, experimentalEstimate)
+    : sources && studentLoanReady &&
     (combinedStatementSelection ? matchingInvestmentDocuments && (!investmentCheck || investmentVerification?.missingForm === null) :
       sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
       (sources.bankInterest && !sources.dividend) || (experimentalEstimate && sources.stockSale)
         ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
-      sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
+      sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId)));
 
   const dividendFields = <>
     <p className="guided-hint">If taxable interest or ordinary dividends exceed $1,500, answer the annual foreign account and trust questions for Schedule B on this review screen.</p>
@@ -611,8 +623,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       )}
       {confirmed && <p role="status">{experimentalEstimate ? "Federal estimate details confirmed."
         : "Federal paper sources confirmed. Sign and date the printed return when the paper filing path is available."}</p>}
-      {!confirmed && draft.confirmation && <p role="status">{tuitionProof && !tuitionVerification?.verified
-        ? tuitionCheck && !tuitionVerification ? "Checking the saved Form 1098-T…" : tuitionOriginalHold
+      {!confirmed && draft.confirmation && <p role="status">{!estimateOriginalReady ? estimateOriginalStatus
         : investmentVerification?.missingForm
         ? `Restore the confirmed original ${investmentVerification.missingForm} in this browser or confirm the current statement again.`
         : investmentCheck && !investmentVerification ? "Checking the saved investment originals…"
