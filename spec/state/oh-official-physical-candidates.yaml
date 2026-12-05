@@ -49,7 +49,7 @@ lines:
   - line: "grouped-status"
     description: "Actual status on-values survive save for each owner"
     formula: "Explicit widget1/2/3 state, exactly one selected; never boolean checkbox inference"
-    testRef: "tests/pdf/oh-official-physical-candidates.test.ts::Ohio physical status groups preserve each actual on-value after save"
+    testRef: "tests/pdf/oh-official-physical-candidates.test.ts::Ohio physical status groups preserve actual on-value %s after save"
   - line: "diagnostic-save"
     description: "Saved exact-cell probes remain review-only on every page"
     formula: "Save/read exact synthetic source-cell values; all pages retain review-only notice"

@@ -94,32 +94,30 @@ describe("Actual2025 Ohio inactive physical candidates", () => {
     expect(nrc.scope).toBe("SectionI only; SectionsII/III require separate source maps");
   });
 
-  it("Ohio physical status groups preserve each actual on-value after save", async () => {
-    for (const selected of ["1", "2", "3"]) {
-      const pdf = await PDFDocument.load(await readFile("forms/blank/2025/oh-it1040-bundle.pdf"));
-      for (const name of [it1040.fields.primaryResidency, it1040.fields.spouseResidency, it1040.fields.filingStatus]) {
-        const field = pdf.getForm().getField(name);
-        // The actual grouped /Btn fields do not have the radio flag. Do not use boolean check().
-        field.acroField.dict.set(PDFName.of("V"), PDFName.of(selected));
-        for (const widget of field.acroField.getWidgets()) {
-          const normal = widget.getAppearances()?.normal;
-          expect(normal).toBeInstanceOf(PDFDict);
-          widget.setAppearanceState((normal as PDFDict).has(PDFName.of(selected)) ? PDFName.of(selected) : PDFName.of("Off"));
-        }
+  it.each(["1", "2", "3"])("Ohio physical status groups preserve actual on-value %s after save", async selected => {
+    const pdf = await PDFDocument.load(await readFile("forms/blank/2025/oh-it1040-bundle.pdf"));
+    for (const name of [it1040.fields.primaryResidency, it1040.fields.spouseResidency, it1040.fields.filingStatus]) {
+      const field = pdf.getForm().getField(name);
+      // The actual grouped /Btn fields do not have the radio flag. Do not use boolean check().
+      field.acroField.dict.set(PDFName.of("V"), PDFName.of(selected));
+      for (const widget of field.acroField.getWidgets()) {
+        const normal = widget.getAppearances()?.normal;
+        expect(normal).toBeInstanceOf(PDFDict);
+        widget.setAppearanceState((normal as PDFDict).has(PDFName.of(selected)) ? PDFName.of(selected) : PDFName.of("Off"));
       }
-      await markReviewPdf(pdf);
-      const bytes = await pdf.save({ updateFieldAppearances: false });
-      const saved = await PDFDocument.load(bytes);
-      for (const name of [it1040.fields.primaryResidency, it1040.fields.spouseResidency, it1040.fields.filingStatus]) {
-        const field = saved.getForm().getField(name);
-        expect(field.acroField.dict.get(PDFName.of("V"))?.toString()).toBe(`/${selected}`);
-        const states = field.acroField.getWidgets().map(w => w.getAppearanceState()?.asString());
-        expect(states).toEqual(["1", "2", "3"].map(value => value === selected ? `/${value}` : "/Off"));
-      }
-      if (process.env.TAX_CANDIDATE_ARTIFACT_DIR) {
-        await mkdir(process.env.TAX_CANDIDATE_ARTIFACT_DIR, { recursive: true });
-        await writeFile(join(process.env.TAX_CANDIDATE_ARTIFACT_DIR, `oh-status-${selected}-diagnostic.pdf`), bytes);
-      }
+    }
+    await markReviewPdf(pdf);
+    const bytes = await pdf.save({ updateFieldAppearances: false });
+    const saved = await PDFDocument.load(bytes);
+    for (const name of [it1040.fields.primaryResidency, it1040.fields.spouseResidency, it1040.fields.filingStatus]) {
+      const field = saved.getForm().getField(name);
+      expect(field.acroField.dict.get(PDFName.of("V"))?.toString()).toBe(`/${selected}`);
+      const states = field.acroField.getWidgets().map(w => w.getAppearanceState()?.asString());
+      expect(states).toEqual(["1", "2", "3"].map(value => value === selected ? `/${value}` : "/Off"));
+    }
+    if (process.env.TAX_CANDIDATE_ARTIFACT_DIR) {
+      await mkdir(process.env.TAX_CANDIDATE_ARTIFACT_DIR, { recursive: true });
+      await writeFile(join(process.env.TAX_CANDIDATE_ARTIFACT_DIR, `oh-status-${selected}-diagnostic.pdf`), bytes);
     }
   });
 
