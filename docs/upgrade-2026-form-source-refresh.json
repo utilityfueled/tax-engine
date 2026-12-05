@@ -120,6 +120,24 @@
     "evidenceSha256": "fbe77e92128352a0204cc9e6e6a2497fc783ee10b0e173cd36d2195d6c4caa8a",
     "scope": "The current final form URLs returned 2025 PDFs. Four private draft copies preserve native fields and original page streams and marks. Draft Form 8839 Part II and Schedule 3 line 6c were reopened and visually checked for full and partial use. Final form maps, Part I, the remaining parent transfer and filing qualification remain open."
   },
+  "december4HealthSavingsAndSocialSecurityReadback": {
+    "localEvidence": ".local/upgrade-evidence/dec04-stock-w2-hsa/source-refresh/receipt.json",
+    "receiptSha256": "e1ce51a19d449bb845eb288450d25cee405abb1216c533577e317c37aa905b75",
+    "form8889": {
+      "printedYear": 2026,
+      "currentUrl": "https://www.irs.gov/pub/irs-pdf/f8889.pdf",
+      "annualUrl": "https://www.irs.gov/pub/irs-prior/f8889--2026.pdf",
+      "trackedBlankSha256": "e206d84f0ce3b2a4add7a97e5de8f873b11bd0a16e34e7cd98f9c4dcc87a178d",
+      "currentInstructions": "https://www.irs.gov/pub/irs-pdf/i8889.pdf",
+      "currentInstructionsPrintedYear": 2025
+    },
+    "publication915": {
+      "printedYear": 2026,
+      "source": "https://www.irs.gov/pub/irs-pdf/p915.pdf",
+      "sha256": "96379c9698f185cced2107ce22bb7ed27da5a974e3ef7bca5df2d75e62f6d65a"
+    },
+    "scope": "The 2026 Form 8889 current and annual downloads match the tracked 2026 blank. The annual instructions current download prints 2025. The current Publication 915 cover prints 2026. The check records IRS source availability for experimental estimates."
+  },
   "december4StateAnnualReadback": {
     "observedAt": "2026-12-04T19:15:24.742394-05:00",
     "directReadback": {
