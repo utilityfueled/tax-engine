@@ -5,6 +5,7 @@ import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments, stude
 import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
 import { matchesCachedOrdinaryStatementOriginal } from "@/lib/ordinary-statement-original-bytes";
+import { pensionCopyBDocumentId } from "@/lib/workspace-document-file-cache";
 import Decimal from "decimal.js";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -67,10 +68,15 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const statementProof = confirmedEstimateDraft?.governmentAttachment ?? confirmedEstimateDraft?.ssaAttachment ?? confirmedEstimateDraft?.bankAttachment;
   const statementDocument = workspace.documents.find(document => document.id === statementProof?.documentId);
-  const statementDigest = statementProof?.sha256;
-  const statementRequest = useMemo(() => cacheWorkspaceId && statementDocument && statementDigest
-    ? { cacheWorkspaceId, documentId: statementDocument.id, sha256: statementDigest } : null,
-  [cacheWorkspaceId, statementDocument, statementDigest]);
+  const pensionCopy = confirmedEstimateDraft?.pension;
+  const pensionDigest = pensionCopy?.copyBDelivery === "local-copy-b" ? pensionCopy.copyBSha256 : undefined;
+  const pensionSideKey = !statementProof && pensionDigest ? pensionCopyBDocumentId(pensionDigest) : undefined;
+  const statementDigest = statementProof?.sha256 ?? pensionDigest;
+  const statementRequest = useMemo(() => {
+    const documentId = statementDocument?.id ?? pensionSideKey;
+    return cacheWorkspaceId && documentId && statementDigest
+      ? { cacheWorkspaceId, documentId, sha256: statementDigest } : null;
+  }, [cacheWorkspaceId, statementDocument, pensionSideKey, statementDigest]);
   const [verifiedRequest, setVerifiedRequest] = useState<typeof statementRequest>(null);
   useEffect(() => {
     if (!statementRequest) return;
@@ -170,6 +176,12 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
       if (originalStatement === inputs.paper.originalBank) return { message: bankOriginalHold };
       const form = inputs.paper.originalGovernmentCopy ? "Form 1099-G" : "SSA-1099";
       return { message: `Restore the confirmed original ${form} in this browser or confirm the current statement again.` };
+    }
+    const pensionEvidence = inputs.paper.pension?.evidence;
+    if (experimentalEstimate && pensionEvidence?.copyBDelivery === "local-copy-b" &&
+        (!pensionEvidence.copyBSha256 || verifiedStatement?.documentId !== pensionCopyBDocumentId(pensionEvidence.copyBSha256) ||
+          verifiedStatement.sha256 !== pensionEvidence.copyBSha256)) {
+      return { message: "Restore the confirmed original Form 1099-R Copy B in this browser or confirm the current statement again." };
     }
     try {
       const observedThrough = currentLocalCivilDate();

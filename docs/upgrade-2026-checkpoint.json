@@ -569,6 +569,13 @@
     ]
   },
   "activeContinuation": {
+    "dec05PensionOriginalReopen": {
+      "baselineSource": "b579c92b7e10c05e54ec2a4c4d8f71241edf59ec",
+      "baselineBrowser": ".local/upgrade-evidence/dec05-pension-cache-reopen.u6xepjiv/optimized-local.NjIYWWmn/receipt.json",
+      "baselineBrowserSha256": "11e8bbd8e7ee96f2998902ca09baf79e01caf7068ad6b980b6d6da4f1acb0bb8",
+      "focusedTests": ".local/upgrade-evidence/dec05-pension-estimate-original.TAedlk9C/green.log",
+      "result": "A stock self-host browser on the baseline still displayed $23 due after the selected uploaded pension Copy B was removed while the W-2 and saved confirmation remained intact. The 2026 stock summary now checks the selected browser copy by digest and holds the estimate if it cannot verify the original bytes. The change preserves separately retained originals and the 2025 and private rehearsal paths. Sixteen focused tests, web typecheck and the source audit passed."
+    },
     "dec05AccentedW2Regression": {
       "earlierExactSource": "84acc6480920cdfc8344740626110e8221b1f06a",
       "earlierUnit": ".local/upgrade-evidence/dec04-current-exact-release/unit.0zu1By8G/unit.log",

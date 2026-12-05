@@ -13,9 +13,9 @@ import { ensureWorkspace } from "@/lib/workspace-storage";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
-import { getCachedWorkspaceDocumentFile } from "@/lib/workspace-document-file-cache";
+import { getCachedWorkspaceDocumentFile, pensionCopyBDocumentId } from "@/lib/workspace-document-file-cache";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { completeInterestSource } from "../../guided-interview/complete-facts";
+import { completeInterestSource, completeRetirementSource } from "../../guided-interview/complete-facts";
 import { unemploymentSource } from "../../fixtures/guided-government-uc-original";
 import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
 import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundable";
@@ -163,6 +163,103 @@ it("rechecks the confirmed Form 1099-G bytes before showing a reopened stock 202
     expect(cached).not.toHaveBeenCalled();
   } finally {
     cached.mockReset();
+  }
+});
+
+/** Spec: spec/federal/ordinary-w2-employer-pension.yaml#uploaded-form-1099-r-copy-b-in-the-2026-stock-estimate. */
+it("rechecks the confirmed Form 1099-R Copy B bytes before showing a reopened stock 2026 estimate", async () => {
+  const workspace = ensureWorkspace(localStorage, "saved-2026-wage-pension");
+  const cacheWorkspaceId = "private-saved-2026-wage-pension";
+  const makeFixture = (year: 2025 | 2026) => {
+    workspace.returnSummary.targetTaxYear = year;
+    const wage = { ...original, taxYear: year };
+    workspace.documents = [wage];
+    const state = ordinaryW2Interview(year);
+    state.sectionData.review = { qof2026Disclosure: false };
+    state.segmentation.incomeTypes.push("retirement");
+    Object.assign(state.sectionData["personal-info"] ?? {}, { dateOfBirth: "1963-01-14" });
+    Object.assign(state.sectionData["income-w2"]!.entries[0], {
+      wages: "35000", federalWithheld: "2200", socialSecurityWages: "35000", socialSecurityWithheld: "2170",
+      medicareWages: "35000", medicareWithheld: "507.50",
+    });
+    const pension = { ...completeRetirementSource, sourceTaxYear: String(year), payer: "Sample Pension Plan",
+      payerTin: "12-3456789", accountReference: "PEN-4490", grossDistribution: "10000",
+      taxableAmount: "10000", federalWithheld: "1000" };
+    state.sectionData["income-retirement"] = { entries: [pension] };
+    const draft = { ...ordinaryW2PaperFacts(year), ordinaryReturnConfirmed: null,
+      copyBDelivery: "uploaded-original" as const, copyBDocumentId: wage.id, sourceReference: `workspace-copy-b:${wage.id}`,
+      pension: { recipientName: "Jordan A Example", recipientTinLast4: "3333", sourceReference: "Sample Pension Plan statement 4490",
+        firstPaymentDate: `${year}-01-31`, lastPaymentDate: `${year}-10-31`, ownPeriodicEmployerPensionConfirmed: true,
+        noAfterTaxInvestmentOrRolloverConfirmed: true, otherBoxesAndItemsConfirmed: true, copyBDelivery: "separate-paper" as const } };
+    return { state, draft, pension, wageProof: { documentId: wage.id, sha256: "0".repeat(64) } };
+  };
+  const save = (fixture: ReturnType<typeof makeFixture>, pension: NonNullable<Parameters<typeof confirmGuidedFederalOrdinaryPaperDraft>[1]["pension"]>) => {
+    fixture.state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(
+      fixture.state, { ...fixture.draft, pension }, fixture.wageProof, workspace,
+    );
+    expect(saveGuidedFlowState(localStorage, workspace.id, fixture.state)).toBe(true);
+  };
+  const bytes = new TextEncoder().encode("previously verified Form 1099-R Copy B bytes");
+  const copyBSha256 = createHash("sha256").update(bytes).digest("hex");
+  const makeFile = (data: Uint8Array<ArrayBuffer>) => Object.assign(new File([data], "pension.pdf"), {
+    arrayBuffer: async () => data.buffer,
+  });
+  const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const reopen = async (privatePaperRehearsal = false, browserCache: string | null = cacheWorkspaceId) => {
+    const state = loadGuidedFlowState(localStorage, workspace.id);
+    if (!state) throw new Error("Expected saved wage and pension return");
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={state} workspace={workspace}
+      cacheWorkspaceId={browserCache} privatePaperRehearsal={privatePaperRehearsal} />);
+    try { return panel.container.textContent ?? ""; }
+    finally { await panel.dispose(); }
+  };
+  const fixture = makeFixture(2026);
+  const pensionLine = "Taxable pension · line 5b$10000";
+  const hold = "Restore the confirmed original Form 1099-R Copy B in this browser";
+  try {
+    save(fixture, { ...fixture.draft.pension, copyBDelivery: "local-copy-b", copyBSha256 });
+    cache.mockResolvedValue(makeFile(bytes));
+    const positive = await reopen();
+    expect(positive).toContain(pensionLine);
+    expect(positive).toContain("Pension withholding · line 25b$1000");
+    expect(positive).toContain("Total withholding · line 25d$3200");
+    expect(positive).toContain("Tax · line 16$3223");
+    expect(positive).toContain("Amount due · line 37$23");
+    expect(positive).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+    for (const unavailable of [null, makeFile(new TextEncoder().encode("different bytes under the same side-cache key"))]) {
+      cache.mockResolvedValue(unavailable);
+      const held = await reopen();
+      expect.soft(held).not.toContain(pensionLine);
+      expect.soft(held).toContain(hold);
+    }
+    const noCache = await reopen(false, null);
+    expect.soft(noCache).not.toContain(pensionLine);
+    expect.soft(noCache).toContain(hold);
+    expect.soft(cache).toHaveBeenCalledWith(cacheWorkspaceId, pensionCopyBDocumentId(copyBSha256));
+    cache.mockClear();
+    expect(await reopen(true)).toContain("Paper assembly after approval");
+    expect(await reopen(true)).toContain(pensionLine);
+    expect(cache).not.toHaveBeenCalled();
+
+    save(fixture, fixture.draft.pension);
+    expect(await reopen()).toContain("Pension withholding · line 25b$1000");
+    expect(await reopen()).toContain(pensionLine);
+    expect(cache).not.toHaveBeenCalled();
+
+    fixture.pension.federalWithheld = "0";
+    save(fixture, { ...fixture.draft.pension, copyBDelivery: "not-required" });
+    expect(await reopen()).toContain("Pension withholding · line 25b$0");
+    expect(await reopen()).toContain(pensionLine);
+    expect(cache).not.toHaveBeenCalled();
+
+    const previous = makeFixture(2025);
+    save(previous, { ...previous.draft.pension, copyBDelivery: "local-copy-b", copyBSha256 });
+    const priorYear = await reopen();
+    expect(priorYear).toContain(pensionLine);
+    expect(priorYear).toContain("Amount due · line 37$75");
+    expect(cache).not.toHaveBeenCalled();
+  } finally {
+    cache.mockReset();
   }
 });
 
