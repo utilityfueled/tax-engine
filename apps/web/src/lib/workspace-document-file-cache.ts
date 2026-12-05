@@ -1,13 +1,16 @@
 import { isCanonicalHostedDocumentId, toHostedDocumentId } from "./hosted-document-identity";
 
-interface CachedWorkspaceDocumentFileRecord {
+interface WorkspaceDocumentFileIdentity {
   key: string;
   workspaceId: string;
   documentId: string;
+}
+
+interface CachedWorkspaceDocumentFileRecord extends WorkspaceDocumentFileIdentity {
   fileName: string;
   mediaType: string;
   uploadedAt: string;
-  lastModified?: number;
+  lastModified?: unknown;
   file: Blob;
 }
 
@@ -116,19 +119,31 @@ async function getRecord(key: string): Promise<CachedWorkspaceDocumentFileRecord
   }
 }
 
-function isOwnedRecord(value: unknown, workspaceId: string, storedKey: unknown): value is CachedWorkspaceDocumentFileRecord {
+function isOwnedRecord(value: unknown, workspaceId: string, storedKey: unknown): value is WorkspaceDocumentFileIdentity {
   if (!value || typeof value !== "object" || Array.isArray(value) || typeof storedKey !== "string") return false;
-  const record = value as Partial<CachedWorkspaceDocumentFileRecord>;
+  const record = value as Partial<WorkspaceDocumentFileIdentity>;
   return record.workspaceId === workspaceId && typeof record.documentId === "string"
     && record.documentId.length > 0 && record.key === storedKey
-    && (storedKey === buildCacheKey(workspaceId, record.documentId) || storedKey === `${workspaceId}:${record.documentId}`)
-    && typeof record.fileName === "string" && typeof record.mediaType === "string" && typeof record.uploadedAt === "string"
-    && (record.lastModified === undefined || (Number.isSafeInteger(record.lastModified) && record.lastModified >= 0))
+    && (storedKey === buildCacheKey(workspaceId, record.documentId) || storedKey === `${workspaceId}:${record.documentId}`);
+}
+
+function isReadableRecord(value: WorkspaceDocumentFileIdentity): value is CachedWorkspaceDocumentFileRecord {
+  const record = value as Partial<CachedWorkspaceDocumentFileRecord>;
+  return typeof record.fileName === "string" && typeof record.mediaType === "string" && typeof record.uploadedAt === "string"
     && record.file instanceof Blob;
 }
 
+function normalizeModificationTime(lastModified: unknown, uploadedAt: string) {
+  if (typeof lastModified === "number" && lastModified >= 0) {
+    const wholeMilliseconds = Math.trunc(lastModified);
+    if (Number.isSafeInteger(wholeMilliseconds)) return wholeMilliseconds;
+  }
+  const uploaded = Date.parse(uploadedAt);
+  return Number.isSafeInteger(uploaded) && uploaded >= 0 ? uploaded : 0;
+}
+
 function ownedMemoryRecords(workspaceId: string) {
-  const records = new Map<string, CachedWorkspaceDocumentFileRecord>();
+  const records = new Map<string, WorkspaceDocumentFileIdentity>();
   for (const [key, value] of memoryCache) if (isOwnedRecord(value, workspaceId, key)) records.set(key, value);
   return records;
 }
@@ -137,8 +152,8 @@ async function readOwnedPrefix(workspaceId: string, prefix: string) {
   if (typeof IDBKeyRange === "undefined") return null;
   const database = await openCacheDatabase();
   if (!database) return null;
-  return new Promise<CachedWorkspaceDocumentFileRecord[] | null>((resolve) => {
-    const records: CachedWorkspaceDocumentFileRecord[] = [];
+  return new Promise<WorkspaceDocumentFileIdentity[] | null>((resolve) => {
+    const records: WorkspaceDocumentFileIdentity[] = [];
     const transaction = database.transaction(STORE_NAME, "readonly");
     const cursor = transaction.objectStore(STORE_NAME).openCursor(IDBKeyRange.bound(prefix, `${prefix}\uffff`));
     let failed = false;
@@ -155,7 +170,7 @@ async function readOwnedPrefix(workspaceId: string, prefix: string) {
   });
 }
 
-function aliasMatches(records: Map<string, CachedWorkspaceDocumentFileRecord>, workspaceId: string, documentId: string) {
+function aliasMatches(records: ReadonlyMap<string, WorkspaceDocumentFileIdentity>, workspaceId: string, documentId: string) {
   return [...records.values()].filter(record => toHostedDocumentId(workspaceId, record.documentId) === documentId);
 }
 
@@ -173,7 +188,8 @@ async function getAliasedRecord(workspaceId: string, documentId: string) {
     }
   }
   const matches = aliasMatches(records, workspaceId, documentId);
-  return matches.length === 1 ? matches[0] ?? null : null;
+  const match = matches.length === 1 ? matches[0] : undefined;
+  return match && isReadableRecord(match) ? match : null;
 }
 
 const PENSION_COPY_B_PREFIX = "pension-copy-b:";
@@ -195,14 +211,15 @@ export async function cacheWorkspaceDocumentFiles(
 ) {
   await Promise.all(uploads.map(async (upload) => {
     const key = buildCacheKey(workspaceId, upload.documentId);
+    const uploadedAt = upload.uploadedAt ?? new Date().toISOString();
     await putRecord({
       key,
       workspaceId,
       documentId: upload.documentId,
       fileName: upload.file.name,
       mediaType: upload.file.type?.trim() || "application/pdf",
-      uploadedAt: upload.uploadedAt ?? new Date().toISOString(),
-      lastModified: upload.file.lastModified,
+      uploadedAt,
+      lastModified: normalizeModificationTime(upload.file.lastModified, uploadedAt),
       file: upload.file,
     });
   }));
@@ -221,13 +238,13 @@ export async function getCachedWorkspaceDocumentFile(
     let key = buildCacheKey(workspaceId, documentId);
     let direct = await getRecord(key);
     if (!direct) { key = `${workspaceId}:${documentId}`; direct = await getRecord(key); }
-    record = isOwnedRecord(direct, workspaceId, key) && direct.documentId === documentId ? direct : null;
+    record = isOwnedRecord(direct, workspaceId, key) && direct.documentId === documentId && isReadableRecord(direct) ? direct : null;
   }
   if (!record) return null;
 
   return new File([record.file], record.fileName, {
     type: record.mediaType,
-    lastModified: record.lastModified ?? (Date.parse(record.uploadedAt) || 0),
+    lastModified: normalizeModificationTime(record.lastModified, record.uploadedAt),
   });
 }
 
@@ -248,13 +265,17 @@ async function writeDurableWorkspaceDocumentFiles(
   const database = await openCacheDatabase();
   const uploadFailure = "Could not save the original documents in this browser. Keep your files and try again.";
   if (!database) throw new Error(mode === "upload" ? uploadFailure : "Durable document storage is unavailable. Recovery was not saved.");
-  const records = uploads.map((upload): CachedWorkspaceDocumentFileRecord => ({
-    key: buildCacheKey(workspaceId, upload.documentId), workspaceId,
-    documentId: upload.documentId, fileName: upload.file.name,
-    mediaType: mode === "upload" ? (upload.file.type.trim() || "application/pdf") : upload.file.type,
-    uploadedAt: upload.uploadedAt ?? new Date().toISOString(),
-    lastModified: upload.file.lastModified, file: upload.file,
-  }));
+  const records = uploads.map((upload): CachedWorkspaceDocumentFileRecord => {
+    const uploadedAt = upload.uploadedAt ?? new Date().toISOString();
+    return {
+      key: buildCacheKey(workspaceId, upload.documentId), workspaceId,
+      documentId: upload.documentId, fileName: upload.file.name,
+      mediaType: mode === "upload" ? (upload.file.type.trim() || "application/pdf") : upload.file.type,
+      uploadedAt,
+      lastModified: normalizeModificationTime(upload.file.lastModified, uploadedAt),
+      file: upload.file,
+    };
+  });
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE_NAME, "readwrite");
@@ -273,7 +294,7 @@ async function writeDurableWorkspaceDocumentFiles(
             const read = store.get(record.key);
             read.onsuccess = () => {
               const prior = read.result as CachedWorkspaceDocumentFileRecord | undefined;
-              if (isOwnedRecord(prior, workspaceId, record.key) && prior.documentId === record.documentId
+              if (isOwnedRecord(prior, workspaceId, record.key) && prior.documentId === record.documentId && isReadableRecord(prior)
                 && prior.fileName === replaceFileName) store.put(record);
               else {
                 superseded = true;
@@ -320,7 +341,7 @@ export async function storePensionCopyB(workspaceId: string, digest: string, fil
 }
 
 function selectedCacheKeys(
-  records: Map<string, CachedWorkspaceDocumentFileRecord>, workspaceId: string, documentIds?: string[],
+  records: ReadonlyMap<string, WorkspaceDocumentFileIdentity>, workspaceId: string, documentIds?: string[],
   includePrivateFilingAttachments = false,
 ) {
   if (documentIds === undefined) return [...records.keys()];

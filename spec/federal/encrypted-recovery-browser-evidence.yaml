@@ -84,6 +84,16 @@ lines:
   - line: "local-original-removal-transaction-abort"
     formula: "If IndexedDB aborts after the local metadata write, restore the prior document metadata without undoing a later saved change to another return. Never report successful deletion until the original deletion commits."
     testRef: "apps/web/tests/workspace-upload.spec.ts::restores local document metadata when its original deletion aborts"
+  - line: "original-cache-removal-identity"
+    formula: "Use the exact workspace, document ID and current or legacy storage key to select original rows for deletion, even if their file payload or timestamp cannot be read. Resolve hosted aliases across both key formats and refuse ambiguous deletion before changing files or metadata. Keep unrelated rows and the existing transaction rollback."
+    testRef: "tests/apps/web/workspace-document-file-cache.test.ts::deletes exactly owned durable rows with unreadable payloads"
+    testRefs:
+      - "tests/apps/web/workspace-document-file-cache.test.ts::rejects ambiguous hosted aliases even when one durable row is unreadable"
+  - line: "original-cache-modification-time"
+    formula: "Preserve valid original timestamps, including zero. When writing or reopening an otherwise valid original, truncate nonnegative fractional milliseconds to a whole safe integer. Use the saved upload time when the timestamp is absent or invalid, or zero when the upload time is unusable. Preserve original bytes and the established archive format."
+    testRef: "tests/apps/web/workspace-document-file-cache.test.ts::reopens durable original bytes with legacy fractional and negative timestamps"
+    testRefs:
+      - "tests/apps/web/workspace-document-file-cache.test.ts::writes archive-compatible modification times to the durable cache"
   - line: "local-reset-metadata-failure"
     formula: "When a local reset cannot publish the cleared return, keep its exact saved metadata, scoped guided answers, display preference, recovery marker and original PDF. A successful retry clears answers, preference and originals while retaining the return and its recovery marker."
     testRef: "apps/web/tests/workspace-recovery.spec.ts::keeps saved facts and originals when local reset cannot publish"
