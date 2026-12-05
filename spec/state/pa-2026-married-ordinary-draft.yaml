@@ -51,20 +51,33 @@ lines:
     formula: |
       For a Pennsylvania joint return with two full-year resident spouses and
       one current 2026 W-2 for each, confirm the actual household, dated payroll,
-      payment and election sources through the existing 2026 state-only composer.
+      and tax-account sources through the existing 2026 state-only composer.
+      Project the computed joint Pennsylvania amounts before reconciling any
+      refund, next-year credit, donation, or expected balance payment election.
+      An empty or stale election does not hold this estimate. Confirmation and
+      review preserve any elections as entered and never create one. The
+      complete state-only draft still requires the reconciled disposition.
+      Reported actual balance payments still need their separate source method.
       Replay the current source confirmation after reopening. Use an actual
       observation on or after December 31, 2026 and no later than the current
       local civil day, and display the amounts only after the end of 2026.
       Two W-2s of $50,000 each and $1,600 of PA withholding each produce
       $100,000 taxable income, $3,070 tax, $3,200 withholding and $130 in
-      overpayment before the Working Pennsylvanians Tax Credit. A change to
-      either W-2 holds the old result until the current records are confirmed.
+      overpayment before the Working Pennsylvanians Tax Credit. With withholding
+      of $1,535 and $1,500, the same wages produce a $35 balance before the credit.
+      A change to either W-2 holds the old result until the current records are
+      confirmed. Correcting the second W-2 to $1,601 withholding produces a
+      $131 overpayment without entering a new election.
       Label the draft experimental. Keep the Working Pennsylvanians Tax Credit
       pending the federal EIC and keep the final Pennsylvania forms and filing
       gated. Preserve other filing modes, residency methods and prior years.
     sources:
       - "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3"
     testRef: "tests/apps/web/pa-2026-married-wage-guided-review.test.tsx::confirms and reopens a Pennsylvania joint wage draft, then holds it after a spouse W-2 edit"
+    testRefs:
+      - "tests/apps/web/pa-2026-married-wage-guided-review.test.tsx::shows a Pennsylvania joint wage balance before the couple chooses an expected payment"
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate precedes the %s election"
+      - "tests/engine/state/pa-2026-married-ordinary-draft.test.ts::PA2026 joint wage estimate still requires confirmed current wage and tax-account originals"
   - line: "wptc-held"
     description: "The Working Pennsylvanians Tax Credit is held until the federal 2026 EIC is calculated"
     formula: |

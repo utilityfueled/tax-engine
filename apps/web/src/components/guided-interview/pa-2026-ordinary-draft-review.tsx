@@ -55,9 +55,7 @@ export function PA2026MarriedWageDraftReview({ originalInput, data }: {
 function marriedWageDraftAmounts(input: TaxYearInput | null, data: StateReturnData) {
   try {
     const { observedOn, result } = reviewGuidedPA2026MarriedWageDraft(input, data);
-    const [joint] = result.pa.returns;
-    if (!joint) throw new Error("Review the current Pennsylvania joint household sources.");
-    const { pa40 } = joint;
+    const { pa40 } = result;
     return <>
       <p>The Working Pennsylvanians Tax Credit is pending the federal earned income credit calculation.</p>
       <dl>

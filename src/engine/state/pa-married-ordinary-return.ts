@@ -67,7 +67,7 @@ function hasFullFederal(result:PAMarriedOrdinaryCoreResult):result is PAMarriedO
  return result.federal!==undefined&&result.returns.every(row=>row.workingCredit!==undefined&&row.wptcProcessing!==undefined);
 }
 export function calculatePAMarriedOrdinaryReturnWithFederal(input:TaxYearInput,raw:unknown):{pennsylvania:PAMarriedOrdinaryReturnResult;federal:TaxReturnResult}{
- const {pennsylvania,federal}=composePAMarriedOrdinary(input,raw,false);
+ const {pennsylvania,federal}=composePAMarriedOrdinary(input,raw,'federal');
  if(!federal||!hasFullFederal(pennsylvania))return fail('full federal household composition is incomplete');
  return {pennsylvania,federal};
 }
@@ -75,6 +75,16 @@ export interface PA2026MarriedOrdinaryDraftResult{
  kind:'pa-2026-married-ordinary-source-draft';taxYear:2026;pa:PAMarriedOrdinaryCoreResult;
  workingCredit:{status:'held';reason:'federal-2026-earned-income-credit-not-calculated'};
  readiness:{filingEligible:false;fullFederalCalculated:false;blockers:string[]};
+}
+export interface PA2026MarriedWageEstimateResult extends Pick<PA2026MarriedOrdinaryDraftResult, 'taxYear' | 'workingCredit' | 'readiness'> {
+ kind: 'pa-2026-married-wage-estimate';
+ pa40: Pick<PA40Result, 'totalPATaxableIncome' | 'netTaxLiability' | 'stateWithholding' | 'netOverpayment' | 'totalAmountDue'>;
+}
+
+function pa2026MarriedReviewStatus(): Pick<PA2026MarriedOrdinaryDraftResult, 'workingCredit' | 'readiness'> {
+ return {
+  workingCredit:{status:'held',reason:'federal-2026-earned-income-credit-not-calculated'},
+  readiness:{filingEligible:false,fullFederalCalculated:false,blockers:['state-only-source-draft','full-federal-calculation-unavailable','working-pennsylvanians-tax-credit-held-pending-federal-2026-eic','final-2026-forms-unqualified','review-only-not-qualified-for-filing']}};
 }
 /** Spec: state/pa-2026-married-ordinary-draft.yaml. Raw-packet scope checks run before any composition. */
 function requirePA2026MarriedStateOnlyScope(input:TaxYearInput,raw:unknown):void{
@@ -89,12 +99,23 @@ function requirePA2026MarriedStateOnlyScope(input:TaxYearInput,raw:unknown):void
 /** State-only 2026 J draft; never computes a federal return, EIC or WPTC and never qualifies a filing. */
 export function calculatePA2026MarriedOrdinaryDraft(input:TaxYearInput,raw:unknown):PA2026MarriedOrdinaryDraftResult{
  requirePA2026MarriedStateOnlyScope(input,raw);
- const {pennsylvania}=composePAMarriedOrdinary(input,raw,true);
- return {kind:'pa-2026-married-ordinary-source-draft',taxYear:2026,pa:pennsylvania,
-  workingCredit:{status:'held',reason:'federal-2026-earned-income-credit-not-calculated'},
-  readiness:{filingEligible:false,fullFederalCalculated:false,blockers:['state-only-source-draft','full-federal-calculation-unavailable','working-pennsylvanians-tax-credit-held-pending-federal-2026-eic','final-2026-forms-unqualified','review-only-not-qualified-for-filing']}};
+ const {pennsylvania}=composePAMarriedOrdinary(input,raw,'state-draft');
+ return {kind:'pa-2026-married-ordinary-source-draft',taxYear:2026,pa:pennsylvania,...pa2026MarriedReviewStatus()};
 }
-function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boolean):{pennsylvania:PAMarriedOrdinaryCoreResult;federal?:TaxReturnResult}{
+
+/** Confirm the existing 2026 state-only sources and project amounts before settlement elections. */
+export function calculatePA2026MarriedWageEstimate(input: TaxYearInput, raw: unknown): PA2026MarriedWageEstimateResult {
+ requirePA2026MarriedStateOnlyScope(input, raw);
+ return composePAMarriedOrdinary(input, raw, 'estimate');
+}
+
+type PAMarriedOrdinaryComposition = { pennsylvania: PAMarriedOrdinaryCoreResult; federal?: TaxReturnResult };
+function composePAMarriedOrdinary(input: TaxYearInput, raw: unknown, composition: 'estimate'): PA2026MarriedWageEstimateResult;
+function composePAMarriedOrdinary(input: TaxYearInput, raw: unknown, composition: 'federal' | 'state-draft'): PAMarriedOrdinaryComposition;
+function composePAMarriedOrdinary(
+ input: TaxYearInput, raw: unknown, composition: 'federal' | 'state-draft' | 'estimate',
+): PAMarriedOrdinaryComposition | PA2026MarriedWageEstimateResult {
+ const stateOnly = composition !== 'federal';
  const parsed=PAMarriedOrdinarySourcesSchema.safeParse(raw);if(!parsed.success)return fail('complete actual source packet shape is missing or unsupported');
  if(input.paMarriedOrdinarySources!==undefined&&stable(input.paMarriedOrdinarySources)!==stable(raw))return fail('attached canonical source packet conflicts with supplied actual source facts');
  const sources=parsed.data,y=input.taxpayer.taxYear,mode=sources.filingMode;
@@ -165,6 +186,10 @@ function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boole
  const aggregates=new Map<Owner,{raw:Decimal;worldwide:Decimal;wh:Decimal;paServices:Decimal;sp:Decimal}>([['primary',{raw:zero(),worldwide:zero(),wh:zero(),paServices:zero(),sp:zero()}],['spouse',{raw:zero(),worldwide:zero(),wh:zero(),paServices:zero(),sp:zero()}]]);
  const aggregate=(tag:Owner)=>{const a=aggregates.get(tag);if(!a)return fail('actual owner aggregate missing');return a;};
  if(!Array.isArray(input.w2s)||!input.w2s.length||sources.wages.length!==input.w2s.length)return fail('complete W2 source coverage, including known zero, is required');
+ if (composition === 'estimate' && (input.w2s.length !== 2 ||
+  !(['primary', 'spouse'] as const).every(owner => input.w2s.some(w2 => w2.accountHolder === owner)))) {
+  return fail('the 2026 joint wage estimate requires one current W-2 for each spouse');
+ }
  const indices=new Set<number>(),identities=new Set<string>(),references=new Set<string>(),reportedW2LocalRows:PAMarriedReportedLocalW2Row[]=[];
  for(const row of sources.wages){
   const index=row.originalIndex,tag=row.accountHolder;if(index===null||index<0||index>=input.w2s.length||indices.has(index)||(tag!=='primary'&&tag!=='spouse'))return fail('unique complete actual wage index/owner coverage required');indices.add(index);ref(row.sourceReference);if(references.has(normalized(row.sourceReference)))return fail('duplicate actual source reference');references.add(normalized(row.sourceReference));
@@ -213,8 +238,21 @@ function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boole
  if(federal&&!federal.agi.eq(worldwideTotal))return fail('actual federal income/adjustments contradict the complete wages-only household source method');
  if(mode==='M'&&federal?.earnedIncomeCredit.gt(0))return fail('positive actual joint federal EIC needs the separate-PA greater-tax and both-eligible source successor');
  const scheduleDC=calculatePAMarriedCareSources(input,sources,federal,asOf);
- const tags:ReturnOwner[]=mode==='J'?['joint']:['primary','spouse'];if(sources.dispositions.length!==tags.length)return fail('exact actual return disposition coverage is required');
- const dispositionMap=new Map<ReturnOwner,PAMarriedOrdinarySources['dispositions'][number]>();for(const d of sources.dispositions){const tag=d.accountHolder;if(!tags.includes(tag as ReturnOwner)||tag===''||dispositionMap.has(tag))return fail('unknown/duplicate actual return disposition');ref(d.sourceReference);dispositionMap.set(tag,d);}
+ const tags:ReturnOwner[]=mode==='J'?['joint']:['primary','spouse'];
+ const dispositionMap = new Map<ReturnOwner, PAMarriedOrdinarySources['dispositions'][number]>();
+ if (composition === 'estimate') {
+  if (sources.dispositions.some(({remainingPayment}) => remainingPayment.status === 'actual_payment' || remainingPayment.original !== undefined)) {
+   return fail('actual remaining payment requires its separate account source method');
+  }
+ } else {
+  if (sources.dispositions.length !== tags.length) return fail('exact actual return disposition coverage is required');
+  for (const d of sources.dispositions) {
+   const tag = d.accountHolder;
+   if (!tags.includes(tag as ReturnOwner) || tag === '' || dispositionMap.has(tag)) return fail('unknown/duplicate actual return disposition');
+   ref(d.sourceReference);
+   dispositionMap.set(tag, d);
+  }
+ }
  const ownerTotals=(tag:Owner)=>aggregate(tag),reportedComp=(tag:Owner)=>roundDollar(ownerTotals(tag).raw);
  const jointSp=residency?sum((['primary','spouse'] as const).map(tag=>roundDollar(ownerTotals(tag).worldwide).plus(roundDollar(ownerTotals(tag).sp)))):mode==='J'?roundDollar(rawTotal).plus(roundDollar(sum([...aggregates.values()].map(a=>a.sp)))):sum((['primary','spouse'] as const).map(tag=>reportedComp(tag).plus(roundDollar(ownerTotals(tag).sp))));
  const returns:PAMarriedOrdinaryCoreProjection[]=[];
@@ -233,7 +271,15 @@ function composePAMarriedOrdinary(input:TaxYearInput,raw:unknown,stateOnly:boole
     return fail('late married return requires all tax to have been paid through wage withholding before the due date');
   }
   // PA-40 IN, p. 42. Even with all tax withheld, the late original owes the $5 filing minimum.
-  const pa40=calculatePA40({...base,lateFilingOrPaymentPenalty:late?new Money(5):zero(),taxForgivenessCredit:sp.taxForgivenessCredit,otherCredits:scheduleDC?.credit??zero(),underpaymentPenalty:rev.totalInterest}),d=dispositionMap.get(tag);if(!d)return fail('actual output return source election is missing');
+  const pa40=calculatePA40({...base,lateFilingOrPaymentPenalty:late?new Money(5):zero(),taxForgivenessCredit:sp.taxForgivenessCredit,otherCredits:scheduleDC?.credit??zero(),underpaymentPenalty:rev.totalInterest});
+  if (composition === 'estimate') {
+   return { kind: 'pa-2026-married-wage-estimate', taxYear: 2026, ...pa2026MarriedReviewStatus(), pa40: {
+    totalPATaxableIncome: publicOrdinaryMoney(pa40.totalPATaxableIncome), netTaxLiability: publicOrdinaryMoney(pa40.netTaxLiability),
+    stateWithholding: publicOrdinaryMoney(pa40.stateWithholding), netOverpayment: publicOrdinaryMoney(pa40.netOverpayment),
+    totalAmountDue: publicOrdinaryMoney(pa40.totalAmountDue),
+   } };
+  }
+  const d=dispositionMap.get(tag);if(!d)return fail('actual output return source election is missing');
   const refund=whole(d.refundRequested),credit=whole(d.nextYearCreditRequested),codes=new Set<string>();if(d.donations.length>5)return fail('actual donation election exceeds five printed rows');const donations=d.donations.map(row=>{if(!['A','B','C','D','E','F','G','I','J'].includes(row.code)||codes.has(row.code))return fail('unsupported or duplicate actual donation election');codes.add(row.code);const amount=whole(row.amount);if(!amount.gt(0))return fail('actual donation must be positive');return {code:row.code,amount:publicOrdinaryMoney(amount)};});
   if(!refund.plus(credit).plus(sum(donations.map(v=>v.amount))).eq(pa40.netOverpayment))return fail('actual per-return refund/credit/donation election does not reconcile fresh printed overpayment');
   const remaining=d.remainingPayment;ref(remaining.sourceReference);if(pa40.taxDue.isZero()){if(remaining.status!=='no_remaining_tax'||remaining.date!==undefined||remaining.amountAppliedToTax!==undefined||remaining.original!==undefined)return fail('actual zero principal requires explicit no-remaining-tax source');}

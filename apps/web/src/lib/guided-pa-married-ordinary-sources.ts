@@ -1,7 +1,7 @@
 /** Private actual household source draft; confirmation is the only snapshot action. */
 import type {TaxYearInput} from '@/models/inputs';
 import {PAMarriedOrdinarySourcesSchema,type PAMarriedOrdinarySources} from '@/models/pa-married-ordinary-sources';
-import {calculatePA2026MarriedOrdinaryDraft,calculatePAMarriedOrdinaryReturn,snapshotPAMarriedOrdinaryOriginals} from '@/engine/state/pa-married-ordinary-return';
+import {calculatePA2026MarriedWageEstimate,calculatePAMarriedOrdinaryReturn,snapshotPAMarriedOrdinaryOriginals} from '@/engine/state/pa-married-ordinary-return';
 import {currentLocalCivilDate} from '@/utils/civil-date';
 import type {StateReturnData} from './guided-interview-flow';
 export function emptyGuidedPAMarriedOrdinarySources():PAMarriedOrdinarySources{return{sourceTaxYear:null,sourceReference:'',sourceFactsConfirmed:null,originalFederalSources:{},filingMode:'',owners:[],wages:[],coverage:{sourceReference:'',allOtherIncomeClassesKnownNoneConfirmed:null,allEmployeeExpensesAndOtherDeductionsKnownNoneConfirmed:null,allOtherStateTaxesKnownNoneConfirmed:null,allRestrictedCreditsKnownNoneConfirmed:null,allCareExpensesAndEmployerBenefitsKnownNoneConfirmed:null,allNrkStatementsKnownNoneConfirmed:null,allUseTaxPurchasesKnownNoneConfirmed:null,allAgencyReliefKnownNoneConfirmed:null,allDependentSourcesKnownNoneConfirmed:null,localJurisdictions:[]},timing:{sourceReference:'',kind:'',filingDate:'',asOfDate:'',returnKind:'',filingExtension:'',paymentExtension:''},dispositions:[]};}
@@ -10,7 +10,7 @@ export function confirmGuidedPAMarriedOrdinarySources(input:TaxYearInput,draft:u
  const data=PAMarriedOrdinarySourcesSchema.parse(draft);
  const candidate:PAMarriedOrdinarySources={...data,...(data.dependentChildren!==undefined?{dependentChildren:data.dependentChildren.map(row=>{const actual=row.originalIndex===null?undefined:input.taxpayer.dependents[row.originalIndex];if(!actual)throw Error('Select the actual current original child before confirmation');return{...row,originalFederalDependent:structuredClone(actual)};})}:{}),sourceFactsConfirmed:true,originalFederalSources:snapshotPAMarriedOrdinaryOriginals(input),owners:data.owners.map(row=>{const actual=row.accountHolder==='primary'?input.taxpayer.primary:row.accountHolder==='spouse'?input.taxpayer.spouse:undefined;if(!actual)throw Error('Select both actual original PA owners before confirmation');return{...row,originalTaxpayer:{firstName:actual.firstName,lastName:actual.lastName,ssn:actual.ssn}};}),wages:data.wages.map(row=>{const actual=row.originalIndex===null?undefined:input.w2s[row.originalIndex],person=row.accountHolder==='primary'?input.taxpayer.primary:row.accountHolder==='spouse'?input.taxpayer.spouse:undefined;if(!actual||!person)throw Error('Select the actual current original wage index and owner');return{...row,original:structuredClone(actual),originalRecipientSsn:person.ssn};})};
  // Attached canonical proof cannot be replaced by an alternate unbound argument.
- if (supportsGuidedPA2026MarriedWageDraft(input, candidate)) calculateGuidedPA2026MarriedWageDraft(input, candidate);
+ if (supportsGuidedPA2026MarriedWageDraft(input, candidate)) calculateGuidedPA2026MarriedWageEstimate(input, candidate);
  else calculatePAMarriedOrdinaryReturn(input, candidate);
  return candidate;
 }
@@ -28,13 +28,13 @@ export function supportsGuidedPA2026MarriedWageDraft(
     && input.dependentCare === undefined && packet.care?.status !== 'actual_expenses';
 }
 
-function calculateGuidedPA2026MarriedWageDraft(input: TaxYearInput, packet: PAMarriedOrdinarySources) {
+function calculateGuidedPA2026MarriedWageEstimate(input: TaxYearInput, packet: PAMarriedOrdinarySources) {
   const today = currentLocalCivilDate();
   const observedOn = packet.timing.asOfDate;
   if (today < '2027-01-01' || observedOn < '2026-12-31' || observedOn > today) {
     throw new Error('Use an actual observation covering the end of 2026 and dated no later than today.');
   }
-  return { observedOn, result: calculatePA2026MarriedOrdinaryDraft(input, packet) };
+  return { observedOn, result: calculatePA2026MarriedWageEstimate(input, packet) };
 }
 
 export function reviewGuidedPA2026MarriedWageDraft(input: TaxYearInput | null, data: StateReturnData) {
@@ -43,7 +43,7 @@ export function reviewGuidedPA2026MarriedWageDraft(input: TaxYearInput | null, d
   if (!input || packet?.sourceFactsConfirmed !== true || !supportsGuidedPA2026MarriedWageDraft(input, packet)) {
     throw new Error('Confirm the current Pennsylvania joint household, W-2s and payroll sources.');
   }
-  return calculateGuidedPA2026MarriedWageDraft(input, packet);
+  return calculateGuidedPA2026MarriedWageEstimate(input, packet);
 }
 
 /** Generic saved claims cannot be assigned, split or silently omitted across spouses. */

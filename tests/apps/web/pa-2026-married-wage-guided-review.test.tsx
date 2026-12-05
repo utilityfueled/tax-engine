@@ -6,7 +6,7 @@ import { buildSectionRoute, loadGuidedFlowState, saveGuidedFlowState } from "@/l
 import { computeGuidedPreviewOutcome } from "@/lib/guided-preview-compute";
 import { required } from "../../fixtures/guided-pa-ordinary-panels";
 import { stateOriginalsReviewWorkspace } from "../../fixtures/guided-state-originals";
-import { electPA2026MarriedDisposition, pa2026MarriedOrdinaryDraftFixture } from "../../fixtures/pa-2026-married-ordinary-draft";
+import { pa2026MarriedOrdinaryDraftFixture } from "../../fixtures/pa-2026-married-ordinary-draft";
 import { completeW2Entry, startCompleteInterview } from "../../guided-interview/complete-facts";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
@@ -30,9 +30,9 @@ afterEach(() => {
   HTMLElement.prototype.scrollTo = scrollTo;
 });
 
-function savedInterview() {
-  const packet = pa2026MarriedOrdinaryDraftFixture({ wages: ["50000", "50000"], withholding: ["1600", "1600"], children: 0 });
-  electPA2026MarriedDisposition(packet, "130", "0");
+function savedInterview(withholding = ["1600", "1600"]) {
+  const packet = pa2026MarriedOrdinaryDraftFixture({ wages: ["50000", "50000"], withholding, children: 0 });
+  packet.sources.dispositions = [];
   const { primary, spouse, address } = packet.input.taxpayer;
   const state = startCompleteInterview({ filingStatus: "mfj", stateCode: "PA", incomeTypes: ["w2-wages"], lifeEvents: [] }, 2026);
   const personal = required(state.sectionData["personal-info"]);
@@ -97,6 +97,7 @@ it("confirms and reopens a Pennsylvania joint wage draft, then holds it after a 
     const confirmed = saved().sectionData["state-return"]?.paMarriedOrdinarySources;
     expect(confirmed?.sourceFactsConfirmed).toBe(true);
     expect(confirmed?.wages.map(w2 => w2.accountHolder)).toEqual(["primary", "spouse"]);
+    expect(confirmed?.dispositions).toEqual([]);
     await check(entered, "$3,200", "$130");
   } finally { await entered.dispose(); }
 
@@ -115,10 +116,25 @@ it("confirms and reopens a Pennsylvania joint wage draft, then holds it after a 
     const output = required(held.container.querySelector(region));
     expect(output.querySelector("dl")).toBeNull();
     expect(output.querySelector('[role="status"]')?.textContent).toMatch(/confirm/i);
-    await held.change("Joint actual requested refund", "131");
     await held.click(confirm);
-    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.sourceFactsConfirmed).toBe(true);
+    const confirmed = saved().sectionData["state-return"]?.paMarriedOrdinarySources;
+    expect(confirmed?.sourceFactsConfirmed).toBe(true);
+    expect(confirmed?.dispositions).toEqual([]);
     expect(output.textContent).toContain("Pennsylvania withholding$3,201");
     expect(output.textContent).toContain("Overpayment before the Working Pennsylvanians Tax Credit$131");
   } finally { await held.dispose(); }
 }, 30_000);
+
+it("shows a Pennsylvania joint wage balance before the couple chooses an expected payment", async () => {
+  const { reopen, saved } = savedInterview(["1535", "1500"]);
+  const dom = await reopen();
+  try {
+    await dom.click(confirm);
+    await dom.click(review);
+    const output = required(dom.container.querySelector(region));
+    expect(output.textContent).toContain("Pennsylvania income tax$3,070");
+    expect(output.textContent).toContain("Pennsylvania withholding$3,035");
+    expect(output.textContent).toContain("Balance due before the Working Pennsylvanians Tax Credit$35");
+    expect(saved().sectionData["state-return"]?.paMarriedOrdinarySources?.dispositions).toEqual([]);
+  } finally { await dom.dispose(); }
+});

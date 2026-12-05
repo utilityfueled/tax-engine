@@ -46,6 +46,7 @@ export function PAMarriedOrdinaryDetails({originalInput,data,onChange}:{original
    }
  }
  return <section aria-label="Married Pennsylvania household sources"><h3>Married Pennsylvania household</h3><p>PA joint and separate choices use the same federal household. Separate returns keep each person’s tax and refund on their own account. The first review supports living spouses who lived together all year in Pennsylvania with ordinary wage income. Other source records remain available for review and require their own supported method.</p>
+ {supportsGuidedPA2026MarriedWageDraft(originalInput, d) && <p>You can review the estimated overpayment or balance before entering refund or payment choices.</p>}
  {text('Married PA original source reference',['sourceReference'],d.sourceReference)}
  {field('Married PA source tax year',['sourceTaxYear'],d.sourceTaxYear,undefined,true)}
  {field('Actual married Pennsylvania filing choice',['filingMode'],d.filingMode,choices(['J','M']))}

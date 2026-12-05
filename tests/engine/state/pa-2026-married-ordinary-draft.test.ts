@@ -1,6 +1,6 @@
 /** Spec: state/pa-2026-married-ordinary-draft.yaml. Expected amounts were hand-derived before product output. */
 import { expect, it } from 'vitest';
-import { calculatePA2026MarriedOrdinaryDraft, calculatePAMarriedOrdinaryReturn } from '@/engine/state/pa-married-ordinary-return.js';
+import { calculatePA2026MarriedOrdinaryDraft, calculatePA2026MarriedWageEstimate, calculatePAMarriedOrdinaryReturn } from '@/engine/state/pa-married-ordinary-return.js';
 import { electPA2026MarriedDisposition, pa2026MarriedOrdinaryDraftFixture, rebindPA2026MarriedDraft } from '../../fixtures/pa-2026-married-ordinary-draft.js';
 import { paMarriedOrdinaryFixture } from '../../fixtures/pa-married-ordinary-return.js';
 
@@ -61,6 +61,43 @@ it('PA2026 married joint draft holds the Working Pennsylvanians Tax Credit until
   expect(r.pa.readiness.blockers).toContain('final-2026-forms-unqualified');
   // The full-federal entrypoint keeps its 2026 denial.
   expect(() => calculatePAMarriedOrdinaryReturn(f.input, f.sources)).toThrow(/2026.*rule pack.*incomplete/i);
+});
+
+it.each([
+  ['overpayment', ['1600', '1600'], '3200', '130', '0', '129', '0', /election does not reconcile fresh printed overpayment/],
+  ['balance', ['1535', '1500'], '3035', '0', '35', '0', '34', /remaining principal needs explicit source-supported/],
+] as const)('PA2026 joint wage estimate precedes the %s election', (_name, withholding, withheld, overpaid, due, wrongRefund, wrongDue, mismatch) => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['50000', '50000'], withholding: [...withholding], children: 0 });
+  const disposition = f.sources.dispositions;
+  f.sources.dispositions = [];
+  const unchanged = JSON.stringify(f);
+  const estimate = calculatePA2026MarriedWageEstimate(f.input, f.sources);
+  const p = estimate.pa40;
+  expect([p.totalPATaxableIncome, p.netTaxLiability, p.stateWithholding, p.netOverpayment, p.totalAmountDue].map(v => v.toFixed()))
+    .toEqual(['100000', '3070', withheld, overpaid, due]);
+  expect(estimate.workingCredit.status).toBe('held');
+  expect(estimate.readiness).toMatchObject({ filingEligible: false, fullFederalCalculated: false, blockers: expect.arrayContaining(['final-2026-forms-unqualified']) });
+  expect(JSON.stringify(f)).toBe(unchanged);
+  expect(() => calculatePA2026MarriedOrdinaryDraft(f.input, f.sources)).toThrow(/exact actual return disposition coverage/);
+
+  f.sources.dispositions = disposition;
+  electPA2026MarriedDisposition(f, wrongRefund, wrongDue);
+  expect(calculatePA2026MarriedWageEstimate(f.input, f.sources)).toEqual(estimate);
+  expect(() => calculatePA2026MarriedOrdinaryDraft(f.input, f.sources)).toThrow(mismatch);
+  electPA2026MarriedDisposition(f, overpaid, due);
+  expect(calculatePA2026MarriedOrdinaryDraft(f.input, f.sources).pa.returns[0].pa40).toMatchObject(p);
+});
+
+it('PA2026 joint wage estimate still requires confirmed current wage and tax-account originals', () => {
+  const f = pa2026MarriedOrdinaryDraftFixture({ wages: ['50000', '50000'], withholding: ['1600', '1600'], children: 0 });
+  f.sources.owners[1].payments.allCurrentPaymentsReviewedConfirmed = null;
+  expect(() => calculatePA2026MarriedWageEstimate(f.input, f.sources)).toThrow(/complete payment history unknown/);
+  f.sources.owners[1].payments.allCurrentPaymentsReviewedConfirmed = true;
+  f.sources.dispositions[0].remainingPayment.status = 'actual_payment';
+  expect(() => calculatePA2026MarriedWageEstimate(f.input, f.sources)).toThrow(/actual remaining payment requires/);
+  f.sources.dispositions = [];
+  f.input.w2s[1].stateTaxWithheld = '1601';
+  expect(() => calculatePA2026MarriedWageEstimate(f.input, f.sources)).toThrow(/original household snapshot changed/);
 });
 
 const rejections: Array<[string, (f: Fixture) => void, RegExp]> = [
