@@ -59,6 +59,7 @@
     "stockW2UnemploymentOriginalEvidence": "activeContinuation.dec04StockW2UnemploymentOriginalEstimate",
     "stockW2HomeownerEstimateEvidence": "activeContinuation.dec04StockW2HomeownerEstimate",
     "stockW2OvertimeEstimateEvidence": "activeContinuation.dec04StockW2OvertimeEstimate",
+    "stockW2BankOriginalEvidence": "activeContinuation.dec04StockW2BankOriginalEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -646,6 +647,46 @@
           "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/coverage.TpN0z2Bj/coverage-summary.json",
           "sha256": "18130bfee83cf3e30f75af51e3c20e5b7ea3300654166b5a4ca5d6b7592d2e1a"
         }
+      },
+      "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec04StockW2BankOriginalEstimate": {
+      "source": "d270eacd2ebc2794f04bf0fa5f28b21722edd0a0",
+      "scope": "2026 single wage earner with one uploaded W-2 and one uploaded domestic Form 1099-INT. Focused tests also cover joint and two-employer bank originals.",
+      "result": "Both stock distributions reopened $35,000 wages, $250 interest, $19,150 taxable income, $2,053 tax and $53 due after $2,000 withholding. Both PDFs matched their uploads. Removing only the browser's bank original held all amounts through reopening while preserving the W-2 and saved confirmation. Form 1040 and Schedule B filing routes returned 404. Both synthetic returns were removed and the Preview session signed out.",
+      "w2Sha256": "e0211380434ef575540189f7ad3f914b0b246a848322e3618de67bd9c9546738",
+      "form1099IntSha256": "9d5e184cba5d06856f6973283b317be0852b3b633d6db236e74a9599f6bf7ebc",
+      "authorities": [
+        "https://www.irs.gov/pub/irs-pdf/f1099int.pdf",
+        "https://www.irs.gov/instructions/i1099int",
+        "https://www.irs.gov/publications/p1040"
+      ],
+      "focus": {
+        "tests": 59,
+        "specReferences": 3,
+        "file": ".local/upgrade-evidence/dec04-stock-bank-interest/unit-final.log",
+        "sha256": "e33c6199fdbcf07b7fd1a0643b8cb7c73d8078a8fe57e113be62ceef719499a3"
+      },
+      "hostedDeployment": "dpl_5wJtBTg5X8c7JbYzYHf83XzTp9UG",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-stock-single-bank/optimized-local.0oaGCSGN/receipt.json",
+        "sha256": "e3a7c311862fc7db8a8830fbc543031e78c760d25d7e2f26e9bc4f3871b9e72f"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-stock-single-bank/hosted.db0iu4rl/receipt.json",
+        "sha256": "796f68464727b5a79d7a486e459988629191eb8a8643c888dbe4808d1be898e7"
+      },
+      "anonymousGate": {
+        "file": ".local/upgrade-evidence/dec04-stock-single-bank/hosted.db0iu4rl/anonymous-gate.json",
+        "sha256": "68becacfba5622ac46ea25db1cdc1fb07fa05836c7655dd75783197c73e84f9e"
+      },
+      "priorLocalFailure": {
+        "file": ".local/upgrade-evidence/dec04-stock-single-bank/optimized-local.og7bgfK4/receipt.json",
+        "sha256": "3b5b6adeb00f3bcc864c7356a54101de6c2ea78e0c0ca0c8916be76a3ead4f44"
+      },
+      "priorPreviewFailure": {
+        "file": ".local/upgrade-evidence/dec04-stock-single-bank/hosted.QeDnjuCp/receipt.json",
+        "sha256": "923e5ebf9a330802b21fe12f24a925346d666fc15b40605344290448e59600f9"
       },
       "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
     },

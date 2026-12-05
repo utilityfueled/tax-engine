@@ -204,6 +204,7 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | Single worker with wages and unemployment | Both distributions reopened $2,500 unemployment, $2,323 tax, $2,250 withholding and $73 due. The estimate held when only the cached Form 1099-G was lost. | Final general Form 1040 instructions and independent tax review. |
 | Single homeowner with one W-2 | Both distributions reopened $22,175 itemized deductions, $1,291 tax and $291 due. An edit to the property-tax evidence held the estimate after a second reopen. | Final 2026 Schedule A and instructions, and independent tax review. |
 | Single W-2 worker with documented qualified overtime | Both distributions reopened a $1,000 deduction and $97 overpayment. Marking Code TT inaccurate held the estimate and showed W-2c guidance. | Final general Form 1040 instructions and independent tax review. |
+| Single W-2 worker with domestic bank interest | Both distributions reopened $250 interest, $2,053 tax and $53 due. Removing the original 1099-INT held the estimate after another reopen. | Final general Form 1040 instructions and independent tax review. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected Ohio full-year, part-year and nonresident 2026 wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
 | Full-year PA resident with an Ohio W-2 and erroneous Ohio withholding | Both distributions reopened a $50,000 reciprocal exclusion, $0 Ohio tax and $1,000 overpayment. Clearing withholding held the estimate. | The final 2026 Ohio packet and independent tax review. |
 | Release and AI | `ef8122fa5` passed unit, branch coverage, optimized build and managed Chromium checks. The generated inventory passed after `07ecaff2e`. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. The December 4 offline AI check passed 232 tests. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
@@ -353,6 +354,21 @@ ungrouped saved amount. It passed on the same deployment after the
 receipt check handled the grouped amount.
 [Final 2026 Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf),
 [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=4).
+
+## December 4 reopened domestic bank interest estimate
+
+On `d270eacd2`, both stock distributions reopened an uploaded W-2 and
+Form 1099-INT with $35,000 wages, $250 interest, $19,150 taxable income,
+$2,053 tax, $2,000 withholding and $53 due. Both PDFs matched their
+uploads. The prior app kept displaying the amount after losing the
+bank file. With the fix, losing only that file held all estimate amounts
+after reopen. The W-2 and confirmation stayed intact. Both filing routes
+returned 404. Both disposable returns were deleted and the hosted
+session signed out. All 59 focused tests and three specification
+references passed, including joint and two-employer estimates.
+[IRS Form 1099-INT](https://www.irs.gov/pub/irs-pdf/f1099int.pdf),
+[December 2026 instructions](https://www.irs.gov/instructions/i1099int),
+[2026 IRS tax table](https://www.irs.gov/publications/p1040).
 
 ## December 4 offline evaluator catalog
 
