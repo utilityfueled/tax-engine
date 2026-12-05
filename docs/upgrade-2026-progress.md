@@ -28,8 +28,10 @@ when Chromium supplies an invalid time. The independent code review and 147
 focused storage and recovery tests passed. In a separate browser upgrade,
 the old app saved a negatively timestamped W-2 and the new app reopened the
 same draft and removed it. A second draft still had its original 1099-INT
-with the same byte hash. Full native browser and image checks remain open
-for the repaired source.
+with the same byte hash. The exact protected Preview reopened a single W-2
+draft at $23 estimated due. Removing its original through Your Documents
+cleared the cached bytes and held the estimate after reload. Full native
+browser and image checks remain open for the repaired source.
 [Source commit](https://github.com/utilityfueled/tax-engine/commit/da96aa34c).
 
 ### Verified return journeys

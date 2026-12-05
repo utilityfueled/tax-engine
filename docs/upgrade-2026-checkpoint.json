@@ -699,7 +699,17 @@
       },
       "arm64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557962350",
       "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363",
-      "protectedDeployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33"
+      "protectedDeployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33",
+      "protectedW2Removal": {
+        "result": "The exact protected Preview reopened the $23 federal balance due estimate from a physical W-2 with Unix-epoch modification time. The ordinary Remove action deleted its exact browser original and document card. Review held the estimate immediately and after reload. Form 1040 and the payment-voucher filing endpoints returned 404. The scoped synthetic draft was removed and the actor signed out.",
+        "wages": "35000",
+        "withholding": "2000",
+        "tax": "2023",
+        "estimatedDue": "23",
+        "receipt": ".local/upgrade-evidence/dec05-w2-epoch-protected-filename.qVerE4kC/run.M5qpO2/receipt.json",
+        "receiptSha256": "e681ca10727c9a104c5a8bbddf76ece351f8f55c08413133096827088957d141",
+        "earlierPartialReceipt": ".local/upgrade-evidence/dec05-w2-epoch-protected.gWkfUPa0/run.pjgJbQ/receipt.json"
+      }
     },
     "dec05PensionOriginalReopen": {
       "baselineSource": "b579c92b7e10c05e54ec2a4c4d8f71241edf59ec",
