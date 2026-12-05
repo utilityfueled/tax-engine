@@ -41,12 +41,13 @@
       "ohioFullYearRecovery": "activeContinuation.dec05OhFullYearRecovery",
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "socialSecurityOnlyOriginal": "activeContinuation.dec05SocialSecurityOnlyOriginal",
-    "stockMarketplaceRecovery": "activeContinuation.dec05StockMarketplaceEncryptedRecovery",
-    "coveredSaleRecovery": "activeContinuation.dec05CoveredSaleEncryptedRecovery",
-    "ohioJointWageRecovery": "activeContinuation.dec05OhJointWageEncryptedRecovery",
-    "jointStudentTuitionOriginal": "activeContinuation.dec05JointStudentTuitionOriginal",
+      "stockMarketplaceRecovery": "activeContinuation.dec05StockMarketplaceEncryptedRecovery",
+      "coveredSaleRecovery": "activeContinuation.dec05CoveredSaleEncryptedRecovery",
+      "ohioJointWageRecovery": "activeContinuation.dec05OhJointWageEncryptedRecovery",
+      "jointStudentTuitionOriginal": "activeContinuation.dec05JointStudentTuitionOriginal",
+      "singleW2OriginalRecheck": "activeContinuation.dec05OrdinarySingleW2OriginalRecheck",
       "next": [
-        "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Resolve the seven unchanged 30-second browser timeouts in GitHub ARM64 run 47516017313 on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -979,6 +980,20 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05OrdinarySingleW2OriginalRecheck": {
+      "source": "28f550a4bed523730fa16f04a724ff2ce48dcc73",
+      "result": "The self-hosted ordinary single W-2 returned $35,000 wages, $2,023 tax, $2,000 withholding and $23 estimated due. A missing local original and a same-size replacement with a different SHA-256 held the reopened amount in Review and Advanced. Restoring the original bytes showed the same amount. Saved confirmation and substantive document metadata stayed fixed. The filing controls and blank routes stayed closed.",
+      "localBrowser": {
+        "receipt": ".local/upgrade-evidence/dec05-one-w2-original-recheck-ooAoBqCN/stock-browser-retry.log",
+        "receiptSha256": "2a152a56897dc558f27ee8768891d7462678b472e2f56a57fa27d4564a2a4d69"
+      },
+      "focused": {
+        "passed": 108,
+        "receipt": ".local/upgrade-evidence/dec05-one-w2-original-recheck-ooAoBqCN/full-focused-with-pdf.log",
+        "receiptSha256": "d6a057f7e53ce9de18d6b45c43421c9e24c2ad9da4ea2bd59891c97ce5e2626d"
+      },
+      "protectedPreview": "The equivalent new-cache verification remains pending on the protected distribution."
     },
     "dec05JointStudentTuitionOriginal": {
       "source": "733003ef14d8d434f05dcf4d4478eded520b695f",

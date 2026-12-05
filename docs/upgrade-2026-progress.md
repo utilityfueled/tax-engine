@@ -11,6 +11,14 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+The ordinary single W-2 estimate now checks the uploaded employee copy again
+after reopening. In the optimized self-hosted app, the fictional single return
+showed $35,000 wages, $2,023 tax, $2,000 withholding and $23 estimated due.
+Review and Advanced held the estimate after the original was removed from the
+browser and after it was replaced by a same-size PDF with a different digest.
+The original bytes restored the $23 estimate. All 108 focused checks passed.
+[Source commit](https://github.com/utilityfueled/tax-engine/commit/28f550a4b).
+
 On `ef2887988`, the December 5 release passed 34,536 coverage tests and measured
 88.85% branch coverage against the 85% release threshold. The run recorded 101
 existing skips. The first attempt omitted the system archive utilities from
@@ -39,7 +47,9 @@ local timing measured 56 ms less for the reciprocal-workspace PDF test, and
 the original case and request limits. The current focused native run passed
 12 cases with two desktop school-district timeouts. All 14 passed on the same
 image and case plan after parallel coverage finished. The matching GitHub
-ARM64 run remains queued.
+ARM64 run completed with 669 passes, five expected skips and seven 30-second
+timeouts. Both original and successor failures remain open for native release
+qualification.
 [Ohio performance receipts](upgrade-2026-checkpoint.json),
 [GitHub workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47516017313).
 
