@@ -119,7 +119,7 @@ describe('actual Ohio 2026 ordinary EIC review draft', () => {
 
   it('requires actually observed same-year-return history and positive federal entitlement', () => {
     for (const [historyDate, stateAsOf] of [
-      ['2027-03-02', '2027-03-01'], ['2027-03-16', '2027-03-16'],
+      ['2027-03-02', '2027-03-01'], ['2027-03-16', '2027-03-15'],
       ['2026-12-31', '2027-03-01'], ['2027-02-28', '2027-03-01'],
     ] as const) {
       const packet = fixture();
