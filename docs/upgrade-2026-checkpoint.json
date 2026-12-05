@@ -1213,7 +1213,17 @@
         "fictionalOriginalSha256": "d8bea207ad8d335650d28cc0cb53999611e9d1190208ba1487a195f7b330ab5f",
         "encryptedBackupSha256": "aed58b62364a8c15bb887e7bbff5d80bd344937ac0eb79ad43b88188a81ef29a"
       },
-      "hostedPending": "Protected Preview dpl_5mR8HVfswi33uJRWbtorh85XHVGw is bound to this source. Browser session and result are pending."
+      "hosted": {
+        "result": "PASS",
+        "deployment": "dpl_5mR8HVfswi33uJRWbtorh85XHVGw",
+        "access": "READY/STAGED, no aliases, anonymous HTTP 302, ordinary sign-in as one existing synthetic account.",
+        "behavior": "Saved and reopened the $81 estimate and the separate $2,303 Pennsylvania claim. Fresh same-account encrypted recovery restored the exact PDF without hosted writes. A wrong password left storage empty. The $2,302 edit held through reload and the corrected claim restored the estimate. Both sessions signed out, and the synthetic hosted return and local copy were removed.",
+        "officialFilingRoutes": { "federal": 404, "ohio": 404, "pennsylvania": 404 },
+        "receipt": ".local/upgrade-evidence/dec05-oh-reverse-reciprocal-protected.96KCgPMB/run.FLQ2Bp/receipt.json",
+        "receiptSha256": "188e479b2dc7b2f90df02866cf9ebe234be0876956803954f4b5c385251f69d1",
+        "encryptedBackupSha256": "2d3085ed6fb7157e7e0b63212f4634ccc27a0069538ea23552d63b254dc4d5a2",
+        "targetAttestationSha256": "2b3651e791d98c2fc76de289e28fc6899ebec340bfb2f0a39a3859da05e6581a"
+      }
     },
     "dec05LatestExperimentalReleaseChecks": {
       "applicationSource": "b0156acf1bf335dd52896baeefa625268dc49074",

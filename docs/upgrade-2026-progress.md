@@ -28271,5 +28271,8 @@ The stock self-host browser uploaded the fictional W-2, confirmed the
 refund records, saved and reopened the estimate, and recovered the exact
 original PDF on a new browser profile. A $1 discrepancy invalidated the
 estimate through reopening. Correcting and confirming the claim restored
-the estimate. Federal, Ohio and Pennsylvania filing routes returned 404
-before and after. The exact protected Preview browser check is pending.
+the estimate. The exact protected Preview passed the signed-in save,
+reopen and fresh-profile recovery with the same amounts and original PDF.
+Recovery stayed on-device. Both sessions signed out, and the fixture
+copies were removed. Federal, Ohio and Pennsylvania filing routes each
+returned 404 before and after the rehearsals.
