@@ -36,7 +36,12 @@ The registry audit found
 zero advisories in 457 production dependencies. On the exact optimized
 self-host build, a fresh browser restored the ordinary W-2, interest and
 dividend estimate with the same $353 due and all three original files.
-Hosted outage evidence and independent model qualification remain open.
+
+The full unit and coverage runs on `7df1bb38d` each passed 34,586 tests with
+112 skips. Branch coverage was 88.89% against the 85% gate. Both runs used
+the clean commit, verified public sample originals and standard local
+loopback access. Hosted outage evidence, independently reviewed AI
+qualification and the native release rehearsals remain open.
 
 ### December 5 ordinary interest and dividend recovery
 

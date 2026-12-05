@@ -11,7 +11,8 @@ Automatic production builds from `main` are disabled.
   app knows the provider was never contacted. Eight local PostgreSQL suites
   passed 179 tests with mocked providers. They verified release of an
   undispatched hold and preservation of the first charge when escalation cannot
-  start. Hosted outage evidence and model qualification remain open.
+  start. The exact source passed 34,586 unit tests and 88.89% branch coverage.
+  Hosted outage evidence and model qualification remain open.
   [AI admission evidence](upgrade-2026-progress.md#december-5-ai-credit-admission-after-a-lost-database-reply).
 - Eligible single W-2 workers and selected joint and head-of-household
   households with one child have reopened their federal estimates on both

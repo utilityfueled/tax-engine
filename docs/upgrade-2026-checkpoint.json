@@ -688,10 +688,24 @@
             "https://aistudio.google.com/docs/deprecations"
           ]
         },
+        "fullLocalVerification": {
+          "applicationSource": "7df1bb38dcbe3e8a224a6ff14452a13c716f928d",
+          "testsPassedInEachRun": 34586,
+          "testsSkippedInEachRun": 112,
+          "unitWorkers": 2,
+          "coverageWorkers": 6,
+          "branchCoveragePercent": 88.89,
+          "branchCoverageGatePercent": 85,
+          "unitReceipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/full-unit.log",
+          "unitReceiptSha256": "46ba52772b976ec5ad139107ce99087f77ccc7bd0b93b9cf42a4899f238d788f",
+          "coverageReceipt": ".local/upgrade-evidence/dec05-atomic-ai-admission.yVnpZZ61/full-coverage.log",
+          "coverageReceiptSha256": "841951e6acf7fc53d0f2e9e31fa906871faef5aa7a58bf01068dc91a093505b9",
+          "earlierSetupFailures": "A staged patch initially differed from its Git revision, another isolated checkout lacked ignored public sample PDFs, and a restricted run could not bind the test loopback listener. The successful runs used the clean commit, the verified sample originals, and standard local loopback access."
+        },
         "review": "Independent engineering review confirmed that the owner-locked ledger recognizes a committed cancellation before changing any balance again."
       },
       "review": "Independent engineering review verified locking, nullable migration and invocation matching. This local evaluation does not qualify live providers or hosted deployment.",
-      "remaining": "Verify the new source through the remaining release checks. An actual hosted outage and independent qualification remain open."
+      "remaining": "An actual hosted outage, scheduled Stripe retry, independent model and tax review, final applicable agency publications, and qualified native release artifacts remain open. The existing native workflow runs and current main CI were queued at the 21:35 UTC check."
     },
     "dec05CombinedInvestmentOrdinaryRecovery": {
       "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
