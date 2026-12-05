@@ -6,6 +6,37 @@ attorney has been selected. Human review is **unassigned and pending**. Official
 filing and publisher approval are deferred. The private paper examples below
 serve as test evidence for the amounts and their placement on the forms.
 
+## December 5 experimental cases ready for review
+
+Both cases use fictional records. The stock self-hosted app and protected
+Preview produced the same estimates after saving, reopening and recovering
+the exact W-2 from an encrypted backup. Independent tax signoff is pending.
+[Evidence and exact source](upgrade-2026-checkpoint.json)
+
+**Ohio resident working in Pennsylvania.** The fixture is a full-year
+single Ohio resident with $75,000 in employee wages. The W-2 shows
+$1,700 of Ohio withholding and $2,303 of Pennsylvania withholding. The
+proposed Ohio calculation deducts the $2,150 personal exemption and applies
+$332 plus 2.75% of taxable income over $26,050, for $1,619 of Ohio tax
+and $81 of estimated Ohio overpayment. The proposed Pennsylvania refund
+request is $2,303 separately. Please confirm the Ohio exemption, rate and
+resident credit treatment, along with the Pennsylvania reciprocal refund
+and supporting record requirements.
+[Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02) ·
+[Ohio 2026 draft instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=47) ·
+[Pennsylvania guidance](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation)
+
+**Head of household with unreimbursed daycare.** The fixture has one
+qualifying child under 13, $70,000 of wages, $4,000 withheld and $3,600
+paid to a daycare center to enable work. Employer dependent care benefits
+are zero. The proposed care credit is 35% of the $3,000 eligible expense
+limit, or $1,050. With $5,151 of regular tax and a $2,200 child tax credit,
+the proposed total tax is $1,901 and the estimated overpayment is $2,099.
+Please confirm the expense and income limits, percentage and credit
+ordering for this 2026 case.
+[26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-120/t26/s21/) ·
+[IRS 2026 draft Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
+
 The project owner is being asked to engage the appropriate reviewer, not to choose
 tax formulas. The questions below belong with that reviewer. Passing tests, an
 agent's source research, a code review, a populated checklist or a correctly drawn
