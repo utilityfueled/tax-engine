@@ -23,8 +23,9 @@ type SurfaceFactory = {
 };
 type Printed = { str: string; width: number; transform: number[] };
 export type RecipientCopyLayout = {
-  form: "1099-INT" | "1099-DIV" | "1099-G" | "1095-A";
+  form: "1099-INT" | "1099-DIV" | "1099-G" | "1099-B" | "1095-A";
   cells: RecipientCopyCell[];
+  printedOnly?: true;
   pageWidth?: number;
   pageHeight?: number;
   templateOperations: number;
@@ -233,6 +234,7 @@ export async function readRecipientCopy(file: File, layout: RecipientCopyLayout)
       ),
     );
     const annotations: Annotation[] = await page.getAnnotations({ intent: "any" });
+    if (layout.printedOnly && annotations.length) hold("Choose a printed copy without editable fields.");
     const widgets = new Map(annotations.map((w) => [w.fieldName, w]));
     if (
       annotations.length &&

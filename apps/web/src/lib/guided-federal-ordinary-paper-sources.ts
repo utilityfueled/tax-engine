@@ -131,6 +131,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   governmentAttachment?: FederalOrdinaryW2Attachment;
   dividendCopyDocumentId?: string;
   dividendAttachment?: FederalOrdinaryW2Attachment;
+  coveredStockSaleCopyDocumentId?: string;
+  coveredStockSaleAttachment?: FederalOrdinaryW2Attachment;
   bankCopyDocumentId?: string;
   bankAttachment?: FederalOrdinaryW2Attachment;
   secondBankStatementReference?: string;
@@ -381,6 +383,12 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
   const stockMode = hasGuidedCoveredStockSale(state);
   if (draft.coveredStockSale && !stockMode) throw new Error("Reconcile the saved Form 1099-B answers with the selected income.");
   const stockSale = stockMode ? readCoveredStockSale(state, draft.coveredStockSale, taxYear, draft.sourceReference) : undefined;
+  const stockCopy = draft.coveredStockSaleAttachment;
+  if ((draft.coveredStockSaleCopyDocumentId || stockCopy) &&
+      (taxYear !== 2026 || !stockSale || !stockCopy || draft.coveredStockSaleCopyDocumentId !== stockCopy.documentId ||
+        stockCopy.documentId === draft.copyBDocumentId || !/^[a-f0-9]{64}$/u.test(stockCopy.sha256))) {
+    throw new Error("Confirm the original Form 1099-B for this covered sale.");
+  }
   if (stockSale && (input?.form1099B?.length !== 1 || input.form1099B[0].transactions.length !== 1 ||
       studentClaim || seniorClaim || employerIndex !== undefined || draft.minimumTax || draft.traditional401k ||
       hasGuidedQualifiedDividendPaperFacts(state))) {
@@ -552,6 +560,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(minimumTax ? { minimumTax } : {}),
     ...(eligibleCredit ? { saverCredit: draft.saverCredit } : {}),
     ...(stockSale ? { stockSale, ...(draft.coveredStockSale?.deductibleLossConfirmed === true ? { deductibleLossConfirmed: true as const } : {}) } : {}),
+    ...(stockCopy && { originalCoveredStockSaleCopy: stockCopy }),
     ...(dividend ? { dividend } : {}),
     ...(jointDividend ? { jointDividend } : {}),
     ...(dividend && new Decimal(dividend.federalWithheld).gt(0) ? { dividendWithholdingRecipientLastFour: draft.dividendWithholdingRecipientLastFour } : {}),
@@ -622,6 +631,9 @@ export function confirmGuidedFederalOrdinaryPaperDraft(
   if (workspace && sources.retirement && !workspaceMatchesOrdinaryW2Original(workspace, sources)) throw new Error("Match each uploaded document to the original W-2 or SSA-1099.");
   if (workspace && sources.bankInterest && !sources.dividend && !workspaceMatchesOrdinaryW2Original(workspace, sources)) {
     throw new Error("Match each uploaded document to its original W-2 or bank statement before confirming.");
+  }
+  if (workspace && sources.stockSale && sources.taxYear === 2026 && !workspaceMatchesOrdinaryW2Original(workspace, sources)) {
+    throw new Error("Match each uploaded document to its original W-2 or Form 1099-B before confirming.");
   }
   if (sources.marketplace) {
     if (workspace && !workspaceMatchesOrdinaryW2Original(workspace,sources)) throw new Error("Match the uploaded W-2 and separately held Marketplace original.");
@@ -1103,6 +1115,26 @@ export async function inspectSelectedDividendOriginal(state:GuidedFlowState, wor
   if(!dividendPaperDocuments(workspace,state.taxYear).some(doc=>doc.id===id)) throw new Error("Select the Form 1099-DIV with the confirmed calendar year.");
   const paper=collect(state,{...draft,dividendCopyDocumentId:undefined,dividendAttachment:undefined});
   return (await readDividendOriginal(cache,id,dividendOriginalFacts(paper))).attachment;
+}
+
+export async function inspectSelectedCoveredStockSaleOriginal(
+  state: GuidedFlowState, workspace: ReturnWorkspaceRecord, cache: string | null, draft: GuidedFederalOrdinaryPaperDraft,
+): Promise<FederalOrdinaryW2Attachment | undefined> {
+  const id = draft.coveredStockSaleCopyDocumentId;
+  if (!id) return undefined;
+  const { coveredStockSaleOriginalDocuments, readCoveredStockSaleOriginal } = await import("./federal-covered-stock-sale-paper-original");
+  const originals = coveredStockSaleOriginalDocuments(workspace);
+  if (originals.length !== 1 || originals[0].id !== id) {
+    throw new Error("Select one original Form 1099-B with its 2026 calendar year confirmed.");
+  }
+  const paper = collect(state, { ...draft, coveredStockSaleCopyDocumentId: undefined, coveredStockSaleAttachment: undefined });
+  if (paper.taxYear !== 2026 || !paper.stockSale) throw new Error("Confirm the 2026 covered stock sale first.");
+  const employee = paper.originalW2.originalEmployee;
+  return (await readCoveredStockSaleOriginal(cache, id, {
+    taxYear: 2026, stockSale: paper.stockSale, recipientSsn: paper.ssn,
+    recipientName: `${draft.employeeFirstName.trim()} ${employee.lastName}`,
+    recipientNameWithMiddle: `${employee.firstName} ${employee.lastName}`,
+  })).attachment;
 }
 
 export async function inspectGuided2026MarketplaceOriginal(

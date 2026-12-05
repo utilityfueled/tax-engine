@@ -23,6 +23,7 @@
       "singleCoveredStockSaleEstimate": "activeContinuation.dec05SingleCoveredStockSaleEstimate",
       "sideBusinessRecovery": "activeContinuation.dec05StockSideBusinessRecovery",
       "separateW2AllocatedTips": "activeContinuation.dec05SeparateW2AllocatedTips",
+      "uploadedCoveredStockSale": "activeContinuation.dec05UploadedCoveredStockSale",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
@@ -708,6 +709,12 @@
       "result": "Optimized stock self-host with a simulated March 2027 filing-season date. Fictional single worker entered a real uploaded W-2 and one 1099-DIV with $600 qualified and $1,000 ordinary dividends. The estimate showed $35,000 wages, $16,100 standard deduction, $19,900 taxable, $2,071 tax, $2,000 withholding and $71 due. Removing the dividend original held the reopened estimate while its confirmation and the original W-2 hashes stayed equal. Both public filing endpoints returned 404, no external requests or page errors occurred, and the standalone clone was removed after exit.",
       "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
       "open": "Final general instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec05UploadedCoveredStockSale": {
+      "spec": "spec/federal/guided-covered-stock-sale-paper-original.yaml",
+      "authority": ["https://www.irs.gov/pub/irs-prior/f1099b--2026.pdf", "https://www.irs.gov/pub/irs-prior/i1099b--2026.pdf"],
+      "readerEvidence": ".local/upgrade-evidence/dec05-stock-sale-original-reader/",
+      "result": "Guided can bind one visually checked standalone 2026 Form 1099-B Copy B to the ordinary covered-stock-sale estimate. Confirmation verifies local PDF bytes against the manually reviewed facts; reopening rechecks the original hash and holds absent, replaced or extra copies. The supported single-page layout uses recognizable printed X marks. The existing separate-original path covers manually reviewed facts without an uploaded brokerage statement. Independent source review, 24 focused tests, 482 broader web tests, web typecheck, scoped lint and all 11,533 spec references passed. Browser audit closure verified 2,491 sources with the expected five updated and three new files, unchanged action limits and a matching diagnostic digest. Stock browser verification remains pending."
     },
     "dec05SingleCoveredStockSaleEstimate": {
       "selfHostSource": "a643775bec09288b939d83cd68e9ba9d3abbc0aa",

@@ -1,10 +1,24 @@
+// @vitest-environment jsdom
 /** Spec: spec/federal/ordinary-covered-stock-sale.yaml. */
-import { expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { createElement } from "react";
+import { expect, it, vi } from "vitest";
 import { ordinaryCoveredStockSale } from "../../fixtures/ordinary-covered-stock-sale";
 import { ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedCoveredStockSaleReturn, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { rehearsalBlankFile } from "@/lib/private-paper-rehearsal";
+import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { createWorkspaceRecord } from "@/lib/workspace-storage";
+import type { WorkspaceDocumentRecord } from "@tax-engine/contracts";
+import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
+import { getCachedWorkspaceDocumentFile } from "@/lib/workspace-document-file-cache";
+import { mountGuidedPanel } from "./guided-panel-dom";
+
+vi.mock("@/lib/workspace-document-file-cache", async load => ({
+  ...await load<typeof import("@/lib/workspace-document-file-cache")>(),
+  getCachedWorkspaceDocumentFile: vi.fn(),
+}));
 
 function guidedSale(year: 2025 | 2026, proceeds = "50000.42") {
   const base = ordinaryCoveredStockSale(year);
@@ -38,6 +52,82 @@ it.each([2025, 2026] as const)("binds the original Form 1099-B after reopening t
   const [broker] = reopened!.sectionData["income-investments"]!.brokerageEntries;
   broker.transactions[0].costBasis = "10001.42";
   expect(prepareGuidedCoveredStockSaleReturn(reopened!)).toBeNull();
+});
+
+function brokerageDocument(): WorkspaceDocumentRecord {
+  return {
+    id: "broker-original", taxYear: 2026, name: "broker-2026.pdf", size: 1, uploadedAt: "2026-12-01",
+    kind: "1099-b", coverage: "partially-supported", label: "1099-B", notes: "", matchedFixtureId: null, seededFactIds: [],
+  };
+}
+
+/** Spec: spec/federal/guided-covered-stock-sale-paper-original.yaml#verified-copy-binding. */
+it("binds only one checked 2026 Form 1099-B document to the reopened estimate", () => {
+  const { state, draft } = guidedSale(2026);
+  const document = brokerageDocument();
+  const selection = { ...draft, coveredStockSaleCopyDocumentId: document.id };
+  const attachment = { documentId: document.id, sha256: "b".repeat(64) };
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, selection)).toThrow(/original Form 1099-B/);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...selection, coveredStockSaleAttachment: attachment,
+  });
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  const prepared = reopened && prepareGuidedCoveredStockSaleReturn(reopened);
+  expect(prepared?.paper.originalCoveredStockSaleCopy).toEqual(attachment);
+  if (!prepared) throw new Error("Expected saved covered sale estimate");
+  const workspace = createWorkspaceRecord("fictional-wage-and-brokerage");
+  workspace.returnSummary.targetTaxYear = 2026;
+  workspace.documents = [document];
+  expect(workspaceMatchesOrdinaryW2Original(workspace, prepared.paper)).toBe(true);
+  workspace.documents.push({ ...document, id: "other-broker-original" });
+  expect(workspaceMatchesOrdinaryW2Original(workspace, prepared.paper)).toBe(false);
+  workspace.documents = [];
+  expect(workspaceMatchesOrdinaryW2Original(workspace, prepared.paper)).toBe(false);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft);
+  const separate = prepareGuidedCoveredStockSaleReturn(state);
+  expect(separate?.paper.originalCoveredStockSaleCopy).toBeUndefined();
+  if (!separate) throw new Error("Expected separate-paper covered sale estimate");
+  expect(workspaceMatchesOrdinaryW2Original(workspace, separate.paper)).toBe(true);
+  workspace.documents = [document];
+  expect(workspaceMatchesOrdinaryW2Original(workspace, separate.paper)).toBe(false);
+});
+
+/** Spec: spec/federal/guided-covered-stock-sale-paper-original.yaml#verified-copy-binding. */
+it("withdraws the stock estimate if the confirmed brokerage file changes in this browser", async () => {
+  const { state, draft } = guidedSale(2026);
+  const document = brokerageDocument();
+  const bytes = new TextEncoder().encode("previously checked broker original");
+  const makeFile = (content: typeof bytes) => ({ arrayBuffer: async () => content.buffer }) as File;
+  const workspace = createWorkspaceRecord("fictional-covered-sale-replay");
+  workspace.returnSummary.targetTaxYear = 2026;
+  workspace.documents = [document];
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, coveredStockSaleCopyDocumentId: document.id,
+    coveredStockSaleAttachment: { documentId: document.id, sha256: createHash("sha256").update(bytes).digest("hex") },
+  }, undefined, workspace);
+  const reopened = parseGuidedFlowState(JSON.stringify(state));
+  if (!reopened) throw new Error("Expected saved covered stock sale");
+  const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const content = async () => {
+    const panel = await mountGuidedPanel(createElement(OrdinaryW2FilingSummary, {
+      state: reopened, workspace, cacheWorkspaceId: workspace.id,
+    }));
+    try { return panel.container.textContent ?? ""; }
+    finally { await panel.dispose(); }
+  };
+  try {
+    cache.mockResolvedValue(makeFile(bytes));
+    expect(await content()).toContain("Long-term capital gain · Schedule D and Form 1040 line 7a$40000");
+    for (const unavailable of [null, makeFile(new TextEncoder().encode("different broker original"))]) {
+      cache.mockResolvedValue(unavailable);
+      const held = await content();
+      expect(held).not.toContain("Long-term capital gain");
+      expect(held).toContain("Restore the confirmed original Form 1099-B");
+    }
+    expect(cache).toHaveBeenCalledWith(workspace.id, document.id);
+  } finally {
+    cache.mockReset();
+  }
 });
 
 it("rejects other income, an extra sale and inconsistent direct reporting statements", () => {

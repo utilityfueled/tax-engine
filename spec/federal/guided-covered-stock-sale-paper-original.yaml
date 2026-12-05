@@ -1,0 +1,36 @@
+form: "1099-B"
+fullName: "Guided covered long-term sale original for the 2026 experimental estimate"
+taxYear: 2026
+reference: "https://www.irs.gov/pub/irs-prior/f1099b--2026.pdf; https://www.irs.gov/pub/irs-prior/i1099b--2026.pdf"
+lines:
+  - line: "standalone-recipient-copy"
+    description: "Verify one printed IRS 2026 recipient Copy B"
+    formula: >-
+      Require one upright letter-size page matching the archived 2026 Copy B
+      drawing. Reject editable, corrected, composite, repeated or ambiguous
+      records and unrecognized artwork or marks. Match the reviewed recipient,
+      broker identity, account, property, acquisition and sale dates and exact
+      Box 1d proceeds and Box 1e basis. Require Form 8949 code D, the long-term
+      mark and Box 12 basis reporting. Require readable X glyphs in the three
+      supported boxes, including Box 6 Gross proceeds. Other rendered check
+      marks, scans and editable inputs stay in the separate-original path.
+      Hold other elections, character, unsupported box values and state or
+      foreign reporting. Blank optional amount boxes establish only that the
+      copy reports no amount there and must agree with reviewed exact zero.
+    testRef: "tests/apps/web/covered-stock-sale-original.test.ts::matches one printed 2026 covered sale to the reviewed source"
+    testRefs:
+      - "tests/apps/web/covered-stock-sale-original.test.ts::rejects altered, editable, or composite recipient copies"
+  - line: "verified-copy-binding"
+    description: "Recheck the same local copy at confirmation and after reopening"
+    formula: >-
+      Select only a real 2026 upload. Confirm with exact local PDF bytes and
+      SHA-256 under the current workspace and document IDs. Reopen only with
+      the same hash and matching reviewed facts. A missing, replaced or extra
+      original holds the estimate. The existing manually confirmed reviewed
+      facts remain available when no brokerage original is uploaded. This
+      evidence is scoped to the experimental estimate and does not qualify
+      annual forms or activate filing.
+    testRef: "tests/apps/web/covered-stock-sale-original.test.ts::holds missing, changed, and cross-workspace originals"
+    testRefs:
+      - "tests/apps/web/guided-covered-stock-sale.test.ts::binds only one checked 2026 Form 1099-B document to the reopened estimate"
+      - "tests/apps/web/guided-covered-stock-sale.test.ts::withdraws the stock estimate if the confirmed brokerage file changes in this browser"

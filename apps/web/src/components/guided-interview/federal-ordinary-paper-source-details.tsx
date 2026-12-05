@@ -8,7 +8,8 @@ import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
 import { governmentPaperDocuments } from "@/lib/federal-government-paper-original";
 import { dividendPaperDocuments } from "@/lib/federal-dividend-paper-original";
-import { inspectGuided2026MarketplaceOriginal, inspectGuided2026StudentLoanOriginal, inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
+import { coveredStockSaleOriginalDocuments } from "@/lib/federal-covered-stock-sale-paper-original";
+import { inspectGuided2026MarketplaceOriginal, inspectGuided2026StudentLoanOriginal, inspectSelectedCoveredStockSaleOriginal, inspectSelectedGovernmentOriginal, inspectSelectedDividendOriginal, inspectSelectedSsaOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
 
 import { CoveredStockSalePaperFields } from "./covered-stock-sale-paper-fields";
 import { hasGuidedCoveredStockSale, hasGuidedStockLoss } from "@/lib/guided-covered-stock-sale";
@@ -160,6 +161,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
       const governmentAttachment = await inspectSelectedGovernmentOriginal(state, workspace, cache, { ...checked, attachment });
       const dividendAttachment = await inspectSelectedDividendOriginal(state, workspace, cache, { ...checked, attachment });
+      const coveredStockSaleAttachment = experimentalEstimate
+        ? await inspectSelectedCoveredStockSaleOriginal(state, workspace, cache, { ...checked, attachment }) : undefined;
       const ssaAttachment = await inspectSelectedSsaOriginal(state, workspace, cache, { ...checked, attachment });
       const marketplaceAttachment = await inspectGuided2026MarketplaceOriginal(state, workspace, cache, { ...checked, attachment });
       const studentLoanAttachment = experimentalEstimate
@@ -168,7 +171,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(marketplaceAttachment && { marketplaceAttachment }),
         ...(studentLoanAttachment && { studentLoanAttachment }), ...(governmentAttachment && { governmentAttachment }),
         ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }),
-        ...(dividendAttachment && { dividendAttachment }) }, attachment, workspace));
+        ...(dividendAttachment && { dividendAttachment }), ...(coveredStockSaleAttachment && { coveredStockSaleAttachment }) }, attachment, workspace));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original documents and try again.");
     } finally {
@@ -239,7 +242,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const studentLoanReady = studentLoanOriginals.length || loanProof
     ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
   const confirmed = combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper) : sources && studentLoanReady &&
-    (sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) : sources.bankInterest && !sources.dividend ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
+    (sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
+      (sources.bankInterest && !sources.dividend) || (experimentalEstimate && sources.stockSale)
+        ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
       sources.originalW2.copyBDelivery === "separate-paper" || documents.some(document => document.id === sources.originalW2.copyBDocumentId));
 
   const dividendFields = <>
@@ -274,7 +279,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
         onClick={() => edit({combinedFundBankRecipientLastFour:undefined,combinedInvestmentReturnConfirmed:null})}>Clear prior bank statement confirmation</button>}
       {joint && !jointBank && draft.bankCopyDocumentId && <button className="utility-button" type="button"
         onClick={() => edit({ bankCopyDocumentId: undefined, bankAttachment: undefined })}>Clear prior uploaded bank original</button>}
-      {draft.coveredStockSale && !hasGuidedCoveredStockSale(state) && <button type="button" className="utility-button" onClick={() => edit({ coveredStockSale: undefined })}>Clear prior stock sale answers</button>}
+      {draft.coveredStockSale && !hasGuidedCoveredStockSale(state) && <button type="button" className="utility-button" onClick={() => edit({
+        coveredStockSale: undefined, coveredStockSaleCopyDocumentId: undefined, coveredStockSaleAttachment: undefined,
+      })}>Clear prior stock sale answers</button>}
       {exception && !hasFundGain && <button className="utility-button" type="button"
         onClick={() => edit({capitalDistributionException:undefined,dividendReturnConfirmed:null,combinedFundBankRecipientLastFour:undefined})}>Clear prior fund capital gain answers</button>}
       <h2>{sectionTitle}</h2>
@@ -361,7 +368,25 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                 <BooleanFact
                 label="I checked my government Form 1099-G against the payer, recipient, benefits and withholding in Government Payments. This W-2 and those benefits are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.governmentReturnConfirmed ?? null} onChange={governmentReturnConfirmed => edit({ governmentReturnConfirmed })} /></>
-              : hasGuidedCoveredStockSale(state) ? <CoveredStockSalePaperFields isLoss={hasGuidedStockLoss(state)} value={draft.coveredStockSale} onChange={coveredStockSale => edit({ coveredStockSale })} />
+              : hasGuidedCoveredStockSale(state) ? <>
+                {experimentalEstimate && <>
+                  {coveredStockSaleOriginalDocuments(workspace, null).length > 0 &&
+                    <p>Confirm the original Form 1099-B’s printed calendar year in Your Documents.</p>}
+                  <label className="guided-field">
+                    <span className="guided-field-label">Original Form 1099-B Copy B PDF</span>
+                    <select className="guided-input" value={draft.coveredStockSaleCopyDocumentId ?? ""} onChange={e => edit({
+                      coveredStockSaleCopyDocumentId: e.target.value || undefined, coveredStockSaleAttachment: undefined,
+                    })} aria-describedby="covered-stock-sale-original-help">
+                      <option value="">My original is outside this workspace</option>
+                      {coveredStockSaleOriginalDocuments(workspace).map(doc => <option key={doc.id} value={doc.id}>{doc.name}</option>)}
+                    </select>
+                    <span id="covered-stock-sale-original-help" className="guided-hint">
+                      Use a standalone printed 2026 Copy B for one covered lot, with readable amounts and X marks. Keep other layouts outside the workspace and enter the reviewed facts here.
+                    </span>
+                  </label>
+                </>}
+                <CoveredStockSalePaperFields isLoss={hasGuidedStockLoss(state)} value={draft.coveredStockSale} onChange={coveredStockSale => edit({ coveredStockSale })} />
+              </>
               : hasGuidedQualifiedDividendPaperFacts(state) ? <>
               {dividendFields}
               {hasFundGain && <>

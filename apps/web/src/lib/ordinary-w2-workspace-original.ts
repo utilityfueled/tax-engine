@@ -1,6 +1,7 @@
 import { governmentPaperDocuments } from "./federal-government-paper-original";
 import { marketplaceStatement2026Documents } from "./federal-marketplace-statement-original";
 import { dividendPaperDocuments } from "./federal-dividend-paper-original";
+import { coveredStockSaleOriginalDocuments } from "./federal-covered-stock-sale-paper-original";
 import { ssaPaperDocuments } from "./ordinary-ssa-original";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
@@ -15,6 +16,14 @@ export function workspaceMatchesOrdinaryW2Original(
     taxYear: paper.taxYear, originalW2s: [paper.originalW2], originalBank: paper.originalBank,
   });
   let uploaded = workspace.documents.filter(doc => !isGuidedSyntheticDocument(doc));
+  if (paper.originalCoveredStockSaleCopy) {
+    const { documentId } = paper.originalCoveredStockSaleCopy;
+    const saleCopies = coveredStockSaleOriginalDocuments(workspace);
+    if (paper.taxYear !== 2026 || !paper.stockSale || saleCopies.length !== 1 ||
+        saleCopies[0].id !== documentId ||
+        documentId === paper.originalW2.copyBDocumentId || uploaded.filter(doc => doc.id === documentId).length !== 1) return false;
+    uploaded = uploaded.filter(doc => doc.id !== documentId);
+  }
   if (paper.originalMarketplace) {
     const { documentId, sha256, identifierVerified } = paper.originalMarketplace;
     const original = marketplaceStatement2026Documents(workspace);

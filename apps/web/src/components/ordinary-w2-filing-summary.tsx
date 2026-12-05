@@ -67,7 +67,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const loanProof = confirmedEstimateDraft?.studentLoanAttachment;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const statementProof = confirmedEstimateDraft?.governmentAttachment ?? confirmedEstimateDraft?.ssaAttachment ??
-    confirmedEstimateDraft?.bankAttachment ?? confirmedEstimateDraft?.dividendAttachment;
+    confirmedEstimateDraft?.bankAttachment ?? confirmedEstimateDraft?.dividendAttachment ?? confirmedEstimateDraft?.coveredStockSaleAttachment;
   const statementDocument = workspace.documents.find(document => document.id === statementProof?.documentId);
   const pensionCopy = confirmedEstimateDraft?.pension;
   const pensionDigest = pensionCopy?.copyBDelivery === "local-copy-b" ? pensionCopy.copyBSha256 : undefined;
@@ -172,12 +172,15 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
     const originalStatement = inputs.paper.originalGovernmentCopy ?? inputs.paper.originalSsa ??
-      inputs.paper.originalBank ?? inputs.paper.originalDividendCopy;
+      inputs.paper.originalBank ?? inputs.paper.originalDividendCopy ?? inputs.paper.originalCoveredStockSaleCopy;
     if (experimentalEstimate && originalStatement &&
         (verifiedStatement?.documentId !== originalStatement.documentId || verifiedStatement.sha256 !== originalStatement.sha256)) {
       if (originalStatement === inputs.paper.originalBank) return { message: bankOriginalHold };
       if (originalStatement === inputs.paper.originalDividendCopy) {
         return { message: "Restore the confirmed original Form 1099-DIV in this browser or confirm the current statement again." };
+      }
+      if (originalStatement === inputs.paper.originalCoveredStockSaleCopy) {
+        return { message: "Restore the confirmed original Form 1099-B in this browser or confirm the current statement again." };
       }
       const form = inputs.paper.originalGovernmentCopy ? "Form 1099-G" : "SSA-1099";
       return { message: `Restore the confirmed original ${form} in this browser or confirm the current statement again.` };
