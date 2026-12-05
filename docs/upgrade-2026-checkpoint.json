@@ -574,7 +574,10 @@
       "baselineBrowser": ".local/upgrade-evidence/dec05-pension-cache-reopen.u6xepjiv/optimized-local.NjIYWWmn/receipt.json",
       "baselineBrowserSha256": "11e8bbd8e7ee96f2998902ca09baf79e01caf7068ad6b980b6d6da4f1acb0bb8",
       "focusedTests": ".local/upgrade-evidence/dec05-pension-estimate-original.TAedlk9C/green.log",
-      "result": "A stock self-host browser on the baseline still displayed $23 due after the selected uploaded pension Copy B was removed while the W-2 and saved confirmation remained intact. The 2026 stock summary now checks the selected browser copy by digest and holds the estimate if it cannot verify the original bytes. The change preserves separately retained originals and the 2025 and private rehearsal paths. Sixteen focused tests, web typecheck and the source audit passed."
+      "fixedSource": "2a033ef66afa1c3d97145bd101a6333a5c63561a",
+      "fixedBrowser": ".local/upgrade-evidence/dec05-pension-cache-reopen.u6xepjiv/optimized-local.XJKKrq31/receipt.json",
+      "fixedBrowserSha256": "2de6ebbe9e5e40aa6a42b080c8a5ffa2629e32335b0614217b3f29b6220f9062",
+      "result": "A stock self-host browser on the baseline still displayed $23 due after the selected uploaded pension Copy B was removed while the W-2 and saved confirmation remained intact. On the fixed optimized build, the estimate showed the same $23 due on reopen with both originals present. After removing only the Copy B, the same browser hid the amounts and showed how to restore the original. Both filing routes returned 404 before and after, the test made zero external requests, and the synthetic return was deleted. Separately retained originals and the 2025 and private rehearsal paths remain covered. Sixteen focused tests, web typecheck and the source audit passed."
     },
     "dec05AccentedW2Regression": {
       "earlierExactSource": "84acc6480920cdfc8344740626110e8221b1f06a",
