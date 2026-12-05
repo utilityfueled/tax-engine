@@ -63,8 +63,8 @@
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
-    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
-    "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
+    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
+    "currentCombinedCandidate": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
     "blankMortgagePlaceholderEvidence": "activeContinuation.dec03BlankMortgagePlaceholder",
@@ -74,7 +74,7 @@
       "Use the verified Pennsylvania and Ohio residency drafts. Compare the calculations and review outputs with both final 2026 state packets after publication.",
       "Verify the integrated public Linux release and obtain independent review for each experimental cohort."
     ],
-    "currentMilestone": "dec01SingleW2OrdinaryPaper",
+    "currentMilestone": "dec04CombinedExperimentalReleaseChecks",
     "latestLiveDevelopmentComparisonEvidenceKey": "activeContinuation.dec02OpenAiDevelopment.smallRunResult",
     "latestAnnualFormBatchEvidenceKey": "activeContinuation.dec01IrsFinal1040Batch",
     "latestOrdinaryHostedPreviewEvidenceKey": "activeContinuation.dec03IntegratedFamilies.protectedWageAndJointSavings",
@@ -538,6 +538,64 @@
     ]
   },
   "activeContinuation": {
+    "dec04CombinedExperimentalReleaseChecks": {
+      "source": "db1cf87586fbfe711087ed3847c631a3234f839e",
+      "scope": "Exact experimental candidate. Ordinary official filing and the IRS publisher source code are deferred.",
+      "unitPassed": 34501,
+      "documentedUnitSkips": 101,
+      "branchCoveragePercent": 88.85,
+      "branchGatePercent": 85,
+      "unit": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/unit.wMuxyoGb/unit.log",
+        "sha256": "59016e3fd25563c086820a1b5c4c6a54c3f8566bfe49d7f50cceb5a4f1af984a"
+      },
+      "coverage": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/coverage.tH8CT0RI/coverage-summary.json",
+        "sha256": "2ca5c0665804ff5679407999075838ad06c55d35fa21b67de0e544307b98c5c1"
+      },
+      "companionChecks": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/companions.UJBPl3sX/checks.txt",
+        "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
+      },
+      "productionWebBuild": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/webbuild.i4sydhw6/checks.txt",
+        "sha256": "25af0c3ab8176cf959c5c41da341cfd9f76b7934fa2a9739c3382de907230cae"
+      },
+      "managedBrowser": {
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/browser.pceFWOJC/test-results/rate-window-1796436651280-54859/summary.json",
+        "sha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+        "passed": 676,
+        "documentedSkips": 5,
+        "batches": 9,
+        "exit": 0,
+        "serverClosed": true,
+        "scratchRemoved": true
+      },
+      "remoteRunsAt20261205T0233Z": {
+        "nativeArm64Recovery": { "id": 47464707753, "status": "queued" },
+        "web": { "id": 47464338028, "status": "queued" },
+        "ci": { "id": 47464338115, "status": "queued" },
+        "docker": { "id": 47464338053, "status": "queued" }
+      },
+      "earlierBrowserRerun": {
+        "source": "489d4c4a445e8f9d6d762438ad98e19b52272ef4",
+        "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/browser.5YWS0czA/test-results/rate-window-1796434901147-15728/summary.json",
+        "sha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+        "result": "676 active tests passed in nine batches, five documented skips, server closed. Both earlier failing Pennsylvania cases passed."
+      },
+      "earlierUnitAndCoverageFailure": {
+        "source": "489d4c4a445e8f9d6d762438ad98e19b52272ef4",
+        "result": "Each suite reported 34,497 passes, 101 skips and one stale browser audit digest assertion. 7951778df refreshed the digest without changing the gate.",
+        "unit": {
+          "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/unit.o2MvwRUT/unit.log",
+          "sha256": "d47a053ee160ef993a77e18b7fb3fe5871f37072b65f8d209e8b06a6cc5f4cc6"
+        },
+        "coverage": {
+          "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/coverage.A2Wy7cgW/coverage.log",
+          "sha256": "253d078c13fc05f09c13c717d3d8336397279883467d3864c9b3f821be065d15"
+        }
+      }
+    },
     "dec04ObservedSingleW2NativeReceipt": {
       "earlierSource": "da54d39fcf61c5438fcb3f3f38ab8c00055a752a",
       "actionRun": 47445091952,

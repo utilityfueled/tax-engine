@@ -383,6 +383,35 @@ and inventory checks, and the generated artifact check. No provider
 requests ran. [Official Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra),
 [OpenAI model shutdown schedule](https://developers.openai.com/api/docs/deprecations).
 
+## December 4 combined experimental estimate checks
+
+`db1cf8758` updates Help and Support to describe the verified experimental
+estimates. The checks used a clean checkout of the exact revision and pinned
+sample PDF hashes. The unit and coverage suites each passed 34,501 tests with
+101 documented skips. Branch coverage was 88.85% against an 85% gate.
+TypeScript for the engine, contracts and web, specification validation,
+inventory, both production builds, lint and evaluator artifact checks
+also passed. The full managed Chromium suite passed all 676 active tests
+in nine batches with five documented skips. Its recorded exit was zero.
+The local server closed and the owned build scratch was removed.
+
+The earlier `489d4c4a4` unit and coverage runs each recorded 34,497 passes,
+101 skips and one failed assertion tying the optional CPU diagnostics to the
+browser audit. `7951778df` refreshed the digest. A separate full managed
+Chromium rerun on `489d4c4a4` passed all 676 active cases in nine batches,
+with five documented skips and verified server cleanup. This rerun included
+the two Pennsylvania tests that had failed on `dd0f90ddd`. Their earlier
+failures stand in the record. Isolated runs and the full rerun did not
+reproduce them, and their cause remains unconfirmed.
+
+At the final local read, GitHub's exact-source CI, Web, Docker and native
+ARM64 recovery runs were queued. The earlier ARM64 one-W-2 and recovery job
+passed on its own revision. The AMD64 job in that earlier run was still queued.
+[CI](https://github.com/utilityfueled/tax-engine/actions/runs/47464338115),
+[Web](https://github.com/utilityfueled/tax-engine/actions/runs/47464338028),
+[Docker](https://github.com/utilityfueled/tax-engine/actions/runs/47464338053),
+[ARM64 recovery](https://github.com/utilityfueled/tax-engine/actions/runs/47464707753).
+
 ## December 4 ARM64 release rehearsal
 
 The separately queued native run on `da54d39fc` passed on Linux ARM64.

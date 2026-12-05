@@ -9,12 +9,17 @@ Preview rehearsals use synthetic returns. Automatic production builds from
 
 - The simple 2026 single W-2 return reopened on hosted and self-hosted
   rehearsals. Recent stock checks also reopened the side business, joint
-  education, HSA, Social Security, unemployment and homeowner estimates.
+  education, HSA, Social Security, unemployment, homeowner, overtime
+  and domestic bank interest estimates.
   [Common return results](upgrade-2026-progress.md).
 - The selected Pennsylvania and Ohio full-year, part-year and nonresident
   wage drafts reopened. A Pennsylvania resident's Ohio reciprocal estimate
   also reopened with $1,000 in erroneous withholding. Final annual state
   packets and independent tax review remain open.
+- The December 4 candidate passed all 11 required local checks, including
+  34,501 unit tests, 88.85% branch coverage and 676 active Chromium cases.
+  Exact-source GitHub CI, Web, Docker and native ARM64 were queued at the
+  final check. [Verification results](upgrade-2026-progress.md#december-4-combined-experimental-estimate-checks).
 - Use the `resume` keys in the [checkpoint](upgrade-2026-checkpoint.json)
   for exact release checks and receipts. Review current hosted and native
   recovery evidence, unresolved image advisory dispositions, independent
