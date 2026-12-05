@@ -56,7 +56,7 @@ it("discards a delayed Marketplace confirmation on navigation or workspace chang
     await act(async () => inFlight[1]());
     expect(save).toHaveBeenCalledTimes(1);
     expect(confirmGuidedFederalOrdinaryPaperDraft).toHaveBeenLastCalledWith(
-      state, expect.objectContaining({marketplaceAttachment: { documentId:"source", sha256:"a".repeat(64) }}), undefined, second,
+      state, expect.objectContaining({marketplaceAttachment: { documentId:"source", sha256:"a".repeat(64) }}), undefined, second, "estimate",
     );
     await act(async () => confirmationButton().click());
     await act(async () => root.render(null));
