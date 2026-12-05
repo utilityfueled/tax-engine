@@ -19,6 +19,7 @@ import { mountGuidedPanel } from './guided-panel-dom';
 
 const scrollTo = HTMLElement.prototype.scrollTo;
 const region = '[aria-label="2026 Ohio employment originals"]';
+const estimateRegion = '[aria-label="2026 Ohio completed wage estimate"]';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -87,6 +88,19 @@ const saved = (workspace: ReturnType<typeof fixture>['workspace']) => required(l
 const replay = (state: ReturnType<typeof saved>) =>
   buildGuidedOhio2026OrdinaryEmployment(TaxYearInputSchema.parse(buildTaxInputFromGuidedData(state)), required(state.sectionData['state-return']));
 
+async function expectOhioEstimate(dom: Awaited<ReturnType<typeof open>>) {
+  await dom.click('Review completed Ohio wage estimate');
+  const estimate = required(dom.container.querySelector(estimateRegion));
+  expect(Array.from(estimate.querySelectorAll('dt'), label => [label.textContent, label.nextElementSibling?.textContent]))
+    .toEqual([
+      ['Ohio income tax before credits', '$1,619'],
+      ['Estimated Ohio income tax', '$1,619'],
+      ['Ohio withholding', '$1,700'],
+      ['Estimated overpayment', '$81'],
+    ]);
+  expect(estimate.textContent).toContain('The 2026 Ohio return requires final state forms.');
+}
+
 it('enters, confirms, saves, reopens and calculates the Ohio resident PA withholding refund cohort', async () => {
   const { state, workspace, employment } = fixture();
   expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
@@ -123,9 +137,14 @@ it('enters, confirms, saves, reopens and calculates the Ohio resident PA withhol
       ['PA-40 W-2 copy reference', 'Fictional W-2 copy'], ['PA-40 Ohio resident return copy reference', 'Fictional Ohio IT 1040 copy'],
       ['PA-40 refund requested', '2303'],
     ] as const) await dom.change(label, value);
+    vi.setSystemTime(new Date(2026, 11, 5, 12));
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(dom.container.querySelector(estimateRegion)).toBeNull();
+    vi.setSystemTime(new Date(2027, 2, 2, 12));
     await dom.click('Confirm ordinary Ohio employment originals');
     expect(dom.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
     expect(dom.container.querySelector(region)?.textContent).not.toMatch(/tax liability|refund amount|filing ready/i);
+    await expectOhioEstimate(dom);
   } finally {
     await dom.dispose();
   }
@@ -142,10 +161,16 @@ it('enters, confirms, saves, reopens and calculates the Ohio resident PA withhol
   try {
     expect(again.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
     expect(again.control('PA-40 refund requested').value).toBe('2303');
+    await expectOhioEstimate(again);
     await again.change('PA-40 refund requested', '2302');
+    expect(again.container.querySelector(estimateRegion)).toBeNull();
     expect(() => replay(saved(workspace))).toThrow('Explicitly confirm');
     await again.click('Confirm ordinary Ohio employment originals');
     expect(again.container.querySelector(region)?.textContent).toMatch(/PA withholding in whole dollars/);
+    expect(again.container.querySelector(estimateRegion)).toBeNull();
+    await again.change('PA-40 refund requested', '2303');
+    await again.click('Confirm ordinary Ohio employment originals');
+    await expectOhioEstimate(again);
   } finally {
     await again.dispose();
   }

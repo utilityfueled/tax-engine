@@ -17,8 +17,10 @@ notes: |
   residence. The Ohio S corporation exception (a 20% shareholder-employee of a
   PA S corporation) cannot arise here because the admitted employer original is
   a C corporation. Ohio R.C. 5747.05(A)(2) effective 2025-09-30 and the
-  agreement are unchanged for 2026; 2026 Ohio and PA forms are unpublished at
-  retrieval, so the result is a provisional draft. The 2025 control is the
+  agreement are unchanged for 2026. The published draft 2026 Ohio booklet
+  (https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=47)
+  continues to exclude Pennsylvania reciprocal wages from Ohio IT RC. The
+  completed-year display is an estimate pending final forms. The 2025 control is the
   existing ordinary full-year resident path, which already counts only Ohio
   rows as Ohio withholding.
 lines:
@@ -56,7 +58,7 @@ lines:
       1074.50: IT 1040 tax 522, line 14 withholding 600, refund 78, no IT RC.
     testRef: "tests/engine/state/oh-pa-reciprocal-withholding-refund.test.ts::2025 control counts only the Ohio row and claims no resident credit"
   - line: "guided-intake"
-    description: "Guided 2026 Ohio employment panel captures, saves and reopens the PA refund proof"
+    description: "Guided 2026 Ohio employment panel captures, saves and reopens the PA refund proof and Ohio estimate"
     formula: |
       The 2026 Ohio ordinary employment panel takes one PA refund record per W-2
       with a positive PA row (exact-cent PA withholding, employee-pay-only and
@@ -67,7 +69,12 @@ lines:
       unexplained and confirmation holds. Reopened from browser storage, the
       saved shape builds the refund method and calculates the same draft as
       ohio-resident-taxes-all-wages: Ohio AGI 75000, exemption 2150, tax 1619,
-      withholding 1700, refund 81, not filing qualified.
+      withholding 1700, refund 81, not filing qualified. Review completed Ohio
+      wage estimate shows $1,619 tax, $1,700 Ohio withholding and $81 estimated
+      overpayment after confirmation and after reopening. The $2,303 separate
+      PA refund request remains a source fact in the Ohio panel. A material
+      edit to the claim holds the Ohio estimate until the corrected records
+      are confirmed.
     testRef: "tests/apps/web/oh-pa-withholding-refund-guided.test.tsx::enters, confirms, saves, reopens and calculates the Ohio resident PA withholding refund cohort"
   - line: "ohio-balance-due-2026"
     description: "Ohio resident whose employer withheld PA tax instead of enough Ohio tax pays the Ohio balance"

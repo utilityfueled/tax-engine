@@ -306,8 +306,9 @@ export function supportsCompletedOhio2026WageEstimate(
 
 export function reviewCompletedOhio2026WageEstimate(input: TaxYearInput | null, data: StateReturnData) {
   const { taxInput, sources, context } = replayEmployment(input, data);
-  if (context.methodId !== 'oh-2026-ordinary-employee-draft-v1'
-    || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners)) {
+  const supportedMethod = context.methodId === 'oh-2026-ordinary-employee-draft-v1'
+    || context.methodId === OHIO_2026_PA_WITHHOLDING_REFUND_METHOD;
+  if (!supportedMethod || !supportsCompletedOhio2026WageEstimate(taxInput, taxInput.ohioResidency.owners)) {
     throw new Error('Complete a supported Ohio ordinary wage method.');
   }
   return {
