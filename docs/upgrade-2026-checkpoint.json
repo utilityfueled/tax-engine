@@ -674,7 +674,11 @@
       "companionSource": "3bcaa3254157bc2fcf637df60fa71e19f6e4770a",
       "companionChecks": ".local/upgrade-evidence/dec04-current-exact-release/companions.u9d6siKc/checks.txt",
       "companionChecksSha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507",
-      "result": "The earlier exact managed Chromium suite passed all 676 active cases across nine batches, with five documented skips and verified cleanup. On the newer app revision, three type checks, spec validation, the frozen coverage inventory, the engine build, lint and model catalog validation passed. The optimized web build also passed and served the successful stock HSA backup and restore run. The newer exact unit, coverage and managed browser checks are tracked separately."
+      "currentManagedBrowserSummary": ".local/upgrade-evidence/dec04-current-exact-release/browser.RKZH33hD/test-results/rate-window-1796454720052-74750/summary.json",
+      "currentManagedBrowserSummarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
+      "timedConcurrentUnitSource": "9da8ddb2a",
+      "timedConcurrentUnitLog": ".local/upgrade-evidence/dec04-current-exact-release/unit.oPWa8Wbc/unit.log",
+      "result": "Both managed Chromium runs passed all 676 active cases across nine batches, with five documented skips and verified cleanup. The later browser source is the companion revision, also the source of the optimized web build and stock HSA recovery. Three type checks, spec validation, the frozen coverage inventory, the engine build, lint and model catalog validation passed. The later concurrent unit run passed 34,525 tests with 101 documented skips and timed out on one existing five-second CLI case. The exclusive unit and coverage checks preserve the original test deadlines and thresholds."
     },
     "dec05Arm64StrictBrowser": {
       "source": "5f4b103ad21a17bb3a194417e5dc9ff6ee772a31",
