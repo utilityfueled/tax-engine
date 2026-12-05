@@ -27,6 +27,7 @@ import { completeDividendEntry } from "../../guided-interview/complete-facts";
 import { confirmedQualifiedDividend2026 } from "../../fixtures/qualified-dividend-2026";
 import { mountGuidedPanel } from "./guided-panel-dom";
 import { twoWageCouple } from "./joint-student-aotc-fixture";
+import { homeowner, homeownerOriginalDocument } from "./ordinary-w2-homeowner-fixture";
 
 vi.mock("@/lib/workspace-document-file-cache", async load => ({
   ...await load<typeof import("@/lib/workspace-document-file-cache")>(),
@@ -973,4 +974,55 @@ it("reopens the joint estimate with two wage earners and both refundable credits
   } finally {
     vi.useRealTimers();
   }
+});
+
+it.each(["review", "advanced"] as const)("reopens a 2026 homeowner with both original PDFs in %s", async screen => {
+  const { state, draft } = homeowner(2026);
+  const workspace = ensureWorkspace(localStorage, `mortgage-original-${screen}`);
+  workspace.returnSummary.targetTaxYear = 2026;
+  const wage = { ...original, taxYear: 2026 };
+  workspace.documents = [wage, homeownerOriginalDocument];
+  const cache = vi.mocked(getCachedWorkspaceDocumentFile);
+  const wages = new TextEncoder().encode("W-2 verified bytes");
+  const mortgage = new TextEncoder().encode("1098 verified bytes");
+  const proof = (documentId: string, bytes: Uint8Array) => ({ documentId, sha256: createHash("sha256").update(bytes).digest("hex") });
+  const file = (bytes: Uint8Array<ArrayBuffer>) => Object.assign(new File([bytes], "synthetic.pdf"), {
+    arrayBuffer: async () => bytes.buffer,
+  });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, copyBDelivery: "uploaded-original", copyBDocumentId: wage.id,
+    homeownerCopyDocumentId: homeownerOriginalDocument.id, homeownerAttachment: proof(homeownerOriginalDocument.id, mortgage),
+  }, proof(wage.id, wages), workspace, "estimate");
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const open = async (check: (text: string) => void) => {
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    if (!reopened) throw new Error("Expected the saved homeowner return");
+    const panel = await mountGuidedPanel(screen === "review" ? (
+      <FederalOrdinaryPaperSourceDetails state={reopened} workspace={workspace}
+        documentCacheWorkspaceId={workspace.id} onStateChange={() => {}} />
+    ) : <OrdinaryW2FilingSummary state={reopened} workspace={workspace} cacheWorkspaceId={workspace.id} />);
+    try {
+      await vi.waitFor(async () => {
+        await act(async () => {});
+        check(panel.container.textContent ?? "");
+      });
+    } finally { await panel.dispose(); }
+  };
+  const verified = screen === "review" ? "Federal estimate details confirmed." : "Amount due · line 37$291";
+  try {
+    cache.mockImplementation(async (_workspace, id) => id === wage.id ? file(wages) : file(mortgage));
+    await open(text => expect(text).toContain(verified));
+    cache.mockImplementation(async (_workspace, id) => id === wage.id ? file(wages) : null);
+    await open(text => {
+      expect(text).toContain("Restore the confirmed original Form 1098 in this browser");
+      expect(text).not.toContain(verified);
+    });
+    cache.mockImplementation(async (_workspace, id) => id === wage.id ? file(new TextEncoder().encode("wrong wages")) : file(mortgage));
+    await open(text => {
+      expect(text).toContain("Restore the confirmed original W-2 Copy B in this browser");
+      expect(text).not.toContain(verified);
+    });
+    cache.mockImplementation(async (_workspace, id) => id === wage.id ? file(wages) : file(mortgage));
+    await open(text => expect(text).toContain(verified));
+  } finally { cache.mockReset(); }
 });

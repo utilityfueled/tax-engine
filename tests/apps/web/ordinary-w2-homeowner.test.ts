@@ -3,30 +3,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OrdinaryW2FilingSummary } from "@/components/ordinary-w2-filing-summary";
 import { readFile } from "node:fs/promises";
-import { expect, it } from "vitest";
-import { completeMortgageSource, completeMortgageWorksheet } from "../../guided-interview/complete-facts";
-import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
-import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalHomeownerReturn } from "@/lib/guided-federal-ordinary-paper-sources";
-import { parseGuidedFlowState } from "@/lib/guided-interview-flow";
+import { expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
+import { create2026HomeownerCopyB } from "../../fixtures/homeowner-copy-b-2026";
+import { inspectGuidedHomeownerOriginal } from "@/lib/guided-homeowner-paper";
+import * as fileCache from "@/lib/workspace-document-file-cache";
+import { homeowner, homeownerOriginalDocument } from "./ordinary-w2-homeowner-fixture";
+import { confirmGuidedFederalOrdinaryPaperDraft, guidedFlowForReviewPdfRequest, prepareGuidedFederalHomeownerReturn } from "@/lib/guided-federal-ordinary-paper-sources";
+import { parseGuidedFlowState, setInterviewTaxYear, updateSectionData } from "@/lib/guided-interview-flow";
 import { createWorkspaceRecord } from "@/lib/workspace-storage";
 import { printed1040Amount, printedRows, type PrintedItem } from "../../pdf/printed-page-text";
 
-function homeowner(year: 2025 | 2026) {
-  const state = ordinaryW2Interview(year);
-  const w2 = state.sectionData["income-w2"]!.entries[0];
-  Object.assign(w2, { wages:"35000", federalWithheld:"1000", socialSecurityWages:"35000",socialSecurityWithheld:"2170",
-    medicareWages:"35000",medicareWithheld:"507.50",stateTaxReporting:"single",state:"OH",stateWages:"35000",stateWithheld:"1074.50" });
-  Object.assign(state.sectionData.deductions!, { method:"itemized", mortgageInterest:"15000", mortgageWorksheet:{...completeMortgageWorksheet,sourceTaxYear:String(year)},
-    mortgageEntries:[{...completeMortgageSource,sourceTaxYear:String(year), mortgageInterest:"15000", interestPaidByReturnAmount:"15000",
-      mortgageAcquisitionDate:null,propertyTaxPaid:"6100", propertyTaxDisbursementConfirmed:true}] });
-  const draft={...ordinaryW2PaperFacts(year),ordinaryReturnConfirmed:null,homeowner:{
-    borrowerName:"Jordan A Example",borrowerTinLast4:"3333",propertyAddress:completeMortgageSource.propertyAddress,
-    propertyTaxRecordReference:"County current tax receipt",taxingAuthority:"Franklin County",paidDate:year+"-09-10",paidAmount:"6100",
-    eligiblePropertyTaxConfirmed:true,onlyHomeownerItemsConfirmed:true,soleOwnerAndAssessmentConfirmed:true,
-    paidFromOwnFundsConfirmed:true,allPayrollWithholdingReconciled:true,
-  }};
-  return {state,draft};
-}
 function scheduleAmount(page: PrintedItem[], line: string, outer: boolean) {
   const x = outer ? 480 : 390;
   const labels = page.filter(item => item.str.trim() === line && item.transform[4] >= x && item.transform[4] < x + 20);
@@ -117,4 +104,57 @@ it("requires fresh ownership, assessment, payment and payroll facts on a saved h
   }
   reopened.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(reopened, draft);
   expect(prepareGuidedFederalHomeownerReturn(parseGuidedFlowState(JSON.stringify(reopened))!)).toBeTruthy();
+});
+
+it("requires the selected 2026 Form 1098 and keeps its proof outside paper and review output", () => {
+  const { state, draft } = homeowner(2026);
+  const workspace = createWorkspaceRecord("homeowner-original-proof");
+  workspace.returnSummary.targetTaxYear = 2026;
+  workspace.documents = [homeownerOriginalDocument];
+  const homeownerCopyDocumentId = homeownerOriginalDocument.id;
+  const homeownerAttachment = { documentId: homeownerCopyDocumentId, sha256: "a".repeat(64) };
+  const selected = { ...draft, homeownerCopyDocumentId };
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, selected, undefined, workspace, "estimate")).toThrow(/Form 1098/);
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...selected, homeownerAttachment }, undefined, workspace)).toThrow(/Form 1098/);
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, { ...selected, homeownerAttachment }, undefined, workspace, "estimate");
+  expect(prepareGuidedFederalHomeownerReturn(state)).toBeNull();
+  expect(prepareGuidedFederalHomeownerReturn(state, "estimate")?.paper).toMatchObject({ originalHomeowner: homeownerAttachment });
+  expect(guidedFlowForReviewPdfRequest(state)).not.toHaveProperty("federalOrdinaryPaperDraft");
+  const deductions = state.sectionData.deductions;
+  if (!deductions) throw new Error("Expected synthetic deductions");
+  expect(updateSectionData(state, "deductions", { ...deductions, mortgageInterest: "15000.01" }).federalOrdinaryPaperDraft)
+    .toMatchObject({ homeownerCopyDocumentId, homeownerAttachment: undefined, confirmation: undefined });
+  const returnedTo2026 = setInterviewTaxYear(setInterviewTaxYear(state, 2025), 2026);
+  expect(returnedTo2026.federalOrdinaryPaperDraft).toMatchObject({
+    homeownerCopyDocumentId: undefined, homeownerAttachment: undefined, confirmation: undefined, homeowner: draft.homeowner,
+  });
+  expect(setInterviewTaxYear(state, 2026)).toBe(state);
+  const wageAttachment = { documentId: "same-bytes-wage-pdf", sha256: homeownerAttachment.sha256 };
+  expect(() => confirmGuidedFederalOrdinaryPaperDraft(state, { ...selected, homeownerAttachment,
+    copyBDelivery: "uploaded-original", copyBDocumentId: wageAttachment.documentId,
+  }, wageAttachment, workspace, "estimate")).toThrow(/separate original Form 1098/);
+});
+
+it("matches the typed lender, borrower, secured address and exact principal against the saved original", async () => {
+  const { state, draft } = homeowner(2026);
+  const workspace = createWorkspaceRecord("homeowner-local-reader");
+  workspace.documents = [homeownerOriginalDocument];
+  const documentId = homeownerOriginalDocument.id;
+  const mortgage = state.sectionData.deductions?.mortgageEntries?.[0];
+  if (!mortgage) throw new Error("Expected a synthetic mortgage source");
+  const bytes = await create2026HomeownerCopyB({ lenderName: mortgage.lender, borrowerName: draft.homeowner.borrowerName,
+    account: mortgage.accountReference, box3: mortgage.originationDate, box8: mortgage.propertyAddress,
+    box10: "Escrow deposits: $9,999.99" });
+  const cache = vi.spyOn(fileCache, "getCachedWorkspaceDocumentFile").mockResolvedValue(new File([bytes], homeownerOriginalDocument.name));
+  try {
+    const selected = { ...draft, homeownerCopyDocumentId: documentId };
+    await expect(inspectGuidedHomeownerOriginal(state, workspace, "local-owner", selected)).resolves.toEqual({
+      documentId, sha256: createHash("sha256").update(bytes).digest("hex"),
+    });
+    expect(cache).toHaveBeenCalledWith("local-owner", documentId);
+    mortgage.outstandingPrincipal = "249999.99";
+    await expect(inspectGuidedHomeownerOriginal(state, workspace, "local-owner", selected)).rejects.toThrow(/original 2026 Form 1098/);
+    workspace.documents = [{ ...homeownerOriginalDocument, taxYear: 2025 }];
+    await expect(inspectGuidedHomeownerOriginal(state, workspace, "local-owner", selected)).rejects.toThrow(/confirmed 2026 document year/);
+  } finally { cache.mockRestore(); }
 });

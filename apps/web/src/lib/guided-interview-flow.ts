@@ -1974,13 +1974,15 @@ export function setInterviewTaxYear(state: GuidedFlowState, taxYear: number | nu
   const requireAlimonyReview = Number.isInteger(state.taxYear) && hasRetainedAlimonyContext(adjustments);
   const requireHouseholdReview = Number.isInteger(state.taxYear) && hasRetainedHouseholdContext(savedOtherTaxes);
   const paperDraft = state.federalOrdinaryPaperDraft;
+  const hasHomeownerOriginalDraft = paperDraft && (paperDraft.homeownerCopyDocumentId !== undefined || paperDraft.homeownerAttachment !== undefined);
   const hasTuitionOriginalDraft = paperDraft && (paperDraft.tuitionCopyDocumentId !== undefined ||
     paperDraft.tuitionAttachment !== undefined || paperDraft.tuitionPrintedBox5 !== undefined);
   return {
     ...state,
     taxYear,
-    ...(paperDraft && (paperDraft.confirmation || hasTuitionOriginalDraft) ? {
+    ...(paperDraft && (paperDraft.confirmation || hasTuitionOriginalDraft || hasHomeownerOriginalDraft) ? {
       federalOrdinaryPaperDraft: { ...paperDraft, confirmation: undefined,
+        ...(hasHomeownerOriginalDraft && { homeownerCopyDocumentId: undefined, homeownerAttachment: undefined }),
         ...(hasTuitionOriginalDraft && { tuitionCopyDocumentId: undefined, tuitionAttachment: undefined, tuitionPrintedBox5: undefined }),
       },
     } : {}),
@@ -3443,18 +3445,20 @@ export function updateSectionData(
   } : undefined;
   const blindnessChanged = formerPersonal?.standardDeductionFacts?.primaryBlind !== nextPersonal?.standardDeductionFacts?.primaryBlind;
   const paperDraft = state.federalOrdinaryPaperDraft;
-  const federalFactsChanged = (paperDraft?.confirmation || paperDraft?.tuitionAttachment) &&
+  const federalFactsChanged = (paperDraft?.confirmation || paperDraft?.tuitionAttachment || paperDraft?.homeownerAttachment) &&
     (changedSavingsObservation || (sectionId !== "state-return"
       && (guidedSourceValuesChanged(state.sectionData[sectionId as keyof SectionDataMap], data)
         || (sectionId === "personal-info" && formerPersonal?.dependentCountConfirmedForYear !== nextPersonal?.dependentCountConfirmedForYear))));
   const paperConfirmationChanged = paperDraft?.confirmation && federalFactsChanged;
   const tuitionOriginalChanged = paperDraft?.tuitionAttachment && federalFactsChanged;
+  const homeownerOriginalChanged = paperDraft?.homeownerAttachment && federalFactsChanged;
   const nextState: GuidedFlowState = {
     ...state,
     ...(addedLlcSources ? { factsVersion: LLC_YEAR_FACTS_VERSION } : {}),
-    ...(paperDraft && (blindnessChanged || paperConfirmationChanged || tuitionOriginalChanged) ? {
+    ...(paperDraft && (blindnessChanged || paperConfirmationChanged || tuitionOriginalChanged || homeownerOriginalChanged) ? {
         federalOrdinaryPaperDraft: { ...paperDraft, confirmation: undefined, ...(blindnessChanged ? { blindnessEvidence: undefined } : {}),
           ...(tuitionOriginalChanged && { tuitionAttachment: undefined }),
+          ...(homeownerOriginalChanged && { homeownerAttachment: undefined }),
         },
       } : {}),
     sectionData: {

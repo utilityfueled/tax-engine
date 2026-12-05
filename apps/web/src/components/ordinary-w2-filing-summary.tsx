@@ -15,7 +15,7 @@ import { calculateOrdinaryW2WithEmployerHsa } from "@/engine/forms/form-1040-ord
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { prepareGuidedEmployerPensionReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate";
-import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
+import { hasGuidedHomeowner, homeownerOriginalDocuments, homeownerOriginalHold } from "@/lib/guided-homeowner-paper";
 import { prepareGuidedFederalHomeownerReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { calculateOrdinaryW2WithHomeowner } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedOrdinaryCashGift } from "@/lib/guided-ordinary-cash-gift";
@@ -40,7 +40,7 @@ import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFac
 import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGuidedCombinedInvestmentPaperFacts } from "@/lib/guided-bank-interest-paper";
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { workspaceMatchesHomeownerOriginals, workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { useEffect, useMemo, useState } from "react";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import {
@@ -67,6 +67,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const confirmedEstimateDraft = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
     ? state.federalOrdinaryPaperDraft : undefined;
   const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
+  const homeownerProof = confirmedEstimateDraft?.homeownerAttachment;
   const loanProof = confirmedEstimateDraft?.studentLoanAttachment;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
   const statementRequests = useMemo(() => {
@@ -74,7 +75,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     const { governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, pension } = confirmedEstimateDraft;
     const wageOriginal = wageProof && federalOrdinaryW2CopyBDocuments(workspace, 2026)
       .some(document => document.id === wageProof.documentId) ? wageProof : undefined;
-    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, wageOriginal]
+    const homeownerOriginal = homeownerProof && homeownerOriginalDocuments(workspace)
+      .some(document => document.id === homeownerProof.documentId) ? homeownerProof : undefined;
+    const proofs = [governmentAttachment, ssaAttachment, bankAttachment, dividendAttachment, coveredStockSaleAttachment, tuitionAttachment, wageOriginal, homeownerOriginal]
       .filter(proof => proof !== undefined);
     if (proofs.length) return proofs
       .filter(proof => workspace.documents.some(document => document.id === proof.documentId &&
@@ -82,7 +85,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
       .map(proof => ({ ...proof, cacheWorkspaceId }));
     const pensionDigest = pension?.copyBDelivery === "local-copy-b" ? pension.copyBSha256 : undefined;
     return pensionDigest ? [{ cacheWorkspaceId, documentId: pensionCopyBDocumentId(pensionDigest), sha256: pensionDigest }] : [];
-  }, [cacheWorkspaceId, confirmedEstimateDraft, wageProof, workspace]);
+  }, [cacheWorkspaceId, confirmedEstimateDraft, homeownerProof, wageProof, workspace]);
   const [statementVerification, setStatementVerification] = useState<{
     requests: typeof statementRequests;
     matches: typeof statementRequests;
@@ -154,7 +157,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     const dividend = hasGuidedQualifiedDividendPaperFacts(state);
     const bank = hasGuidedBankInterestPaperFacts(state);
     const government = hasGuidedUnemploymentPaperFacts(state);
-    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state) : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : marketplace ? prepareGuidedMarketplaceReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
+    const inputs = hsa ? prepareGuidedEmployerHsaReturn(state) : pension ? prepareGuidedEmployerPensionReturn(state) : homeowner ? prepareGuidedFederalHomeownerReturn(state, experimentalEstimate ? "estimate" : "paper") : cashGift ? prepareGuidedFederalCashGiftReturn(state) : retirement ? prepareGuidedFederalSocialSecurityReturn(state) : senior ? prepareGuidedFederalSeniorReturn(state) : overtime ? prepareGuidedFederalOvertimeReturn(state) : childlessEic ? prepareGuidedFederalChildlessEicReturn(state) : marketplace ? prepareGuidedMarketplaceReturn(state) : tuition ? prepareGuidedEducationReturn(state) : saver ? prepareGuidedFederalSaverCreditReturn(state) : government ? prepareGuidedFederalUnemploymentReturn(state) : stockSale ? prepareGuidedCoveredStockSaleReturn(state) : dividend ? prepareGuidedFederalQualifiedDividendReturn(state) : bank ? prepareGuidedFederalBankInterestReturn(state) : business ? prepareGuidedFederalSideBusinessReturn(state) : loan ? prepareGuidedFederalStudentLoanReturn(state) : educator ? prepareGuidedFederalEducatorPaperReturn(state) : prepareGuidedFederalOrdinaryPaperReturn(state);
     if (marketplace && !marketplaceVerified) return { message: marketplaceOriginal2026Hold };
     if (!inputs && marketplace) return {message:"Confirm the original W-2, full-year Marketplace statement and twelve months of coverage before preparing Form 8962."};
     if (!inputs && tuition) return { message: "Confirm your original W-2, school Form 1098-T and payment ledger for the education credit." };
@@ -184,7 +187,12 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
         wageWorkspace = { ...workspace, documents: workspace.documents.filter(document => document.id !== loanProof.documentId) };
       }
     }
-    if (!workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
+    if (experimentalEstimate && inputs.paper.originalHomeowner && !isVerified(inputs.paper.originalHomeowner)) {
+      return { message: homeownerOriginalHold };
+    }
+    const workspaceMatches = inputs.paper.originalHomeowner ? workspaceMatchesHomeownerOriginals(wageWorkspace, inputs.paper)
+      : workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government));
+    if (!workspaceMatches) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
     if (wageProof && !isVerified(wageProof)) return { message: ordinaryW2OriginalHold };

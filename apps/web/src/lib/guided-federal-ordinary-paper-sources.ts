@@ -11,7 +11,7 @@ import { calculateOrdinaryW2WithEmployerHsa, digestOrdinaryEmployerHsaSources } 
 import { hasGuidedEmployerPension, readGuidedEmployerPension, type GuidedEmployerPension } from "./guided-employer-pension";
 import { digestOrdinaryEmployerPensionSources, calculateOrdinaryW2WithEmployerPension } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import type { OrdinaryWithholdingReviewDraft } from "@/engine/forms/ordinary-w2-withholding-safe-harbor";
-import { hasGuidedHomeowner, readGuidedHomeowner, type GuidedHomeownerEvidence } from "./guided-homeowner-paper";
+import { canSelectHomeownerOriginal, hasGuidedHomeowner, readGuidedHomeowner, readHomeownerOriginalAttachment, type GuidedHomeownerEvidence } from "./guided-homeowner-paper";
 import { calculateOrdinaryW2WithHomeowner, digestOrdinaryHomeownerSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedOrdinaryCashGift, readGuidedOrdinaryCashGift, type GuidedCashGiftEvidence } from "./guided-ordinary-cash-gift";
 import { calculateOrdinaryW2WithCashGift, digestOrdinaryCashGiftSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
@@ -48,7 +48,7 @@ import { calculateOrdinaryW2WithStudentLoan, digestOrdinaryStudentLoanSources, c
 import { currentLocalCivilDate } from "@/utils/civil-date";
 import { TaxpayerSchema, W2Schema } from "@/models/inputs";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
-import { workspaceMatchesOrdinaryW2Original } from "./ordinary-w2-workspace-original";
+import { workspaceMatchesOrdinaryW2Original, workspaceMatchesHomeownerOriginals } from "./ordinary-w2-workspace-original";
 import { hasGuidedEmployerHsa } from "./guided-employer-hsa-original";
 import { parseGuidedCurrency } from "./guided-currency";
 import { buildDependents, buildTaxInputFromGuidedData } from "./guided-interview-bridge";
@@ -109,6 +109,8 @@ export interface GuidedFederalOrdinaryPaperDraft {
   twoEmployersConfirmed?: boolean | null;
   pension?: GuidedEmployerPension;
   homeowner?: GuidedHomeownerEvidence;
+  homeownerCopyDocumentId?: string;
+  homeownerAttachment?: FederalOrdinaryW2Attachment;
   cashGift?: GuidedCashGiftEvidence;
   socialSecurity?: GuidedRetirementEvidence;
   capitalDistributionException?: {
@@ -337,6 +339,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Review the single regular pension and W-2 originals separately from other retirement or credit claims.");
   }
   const homeowner = homeownerMode ? readGuidedHomeowner(state, draft.homeowner, input) : undefined;
+  const originalHomeowner = readHomeownerOriginalAttachment(state, draft);
   if (draft.homeowner && !homeowner || homeowner && (employerIndex !== undefined || seniorClaim || studentClaim || draft.minimumTax ||
       draft.traditional401k || draft.saverCredit || draft.childlessEic || draft.cashGift || draft.overtimePayroll)) {
     throw new Error("Reconcile the home, borrower and W-2 for this itemized return.");
@@ -557,6 +560,7 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     ...(eic ? { eic } : {}),
     ...(pension ? { pension } : {}),
     ...(homeowner ? { homeowner } : {}),
+    ...(originalHomeowner && { originalHomeowner }),
     ...(cashGift ? { cashGift } : {}),
     ...(government ? { government } : {}),
     ...(governmentSelected && draft.governmentAttachment ? { originalGovernmentCopy: draft.governmentAttachment } : {}),
@@ -621,11 +625,16 @@ function requireSeparateDividendCopy(state: GuidedFlowState, sources: GuidedFede
 
 export function confirmGuidedFederalOrdinaryPaperDraft(
   state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft, attachment?: FederalOrdinaryW2Attachment, workspace?: ReturnWorkspaceRecord,
+  mode: "paper" | "estimate" = "paper",
 ): GuidedFederalOrdinaryPaperDraft {
   const currentlyBlind = state.sectionData["personal-info"]?.standardDeductionFacts?.primaryBlind === true;
   const current = { ...draft, attachment, blindnessEvidence: currentlyBlind ? draft.blindnessEvidence : undefined };
   const sources = collect(state, current);
   requireSeparateDividendCopy(state, sources, current);
+  if (sources.originalHomeowner && (mode !== "estimate" || !workspace) ||
+      mode === "estimate" && sources.homeowner && workspace && !workspaceMatchesHomeownerOriginals(workspace, sources)) {
+    throw new Error("Match the W-2 and any uploaded original Form 1098 in this workspace for the homeowner estimate.");
+  }
   if (workspace && sources.government && !workspaceMatchesOrdinaryW2Original(workspace, sources, true)) {
     throw new Error("Match each uploaded document to the original W-2 or Form 1099-G.");
   }
@@ -744,7 +753,7 @@ export const ordinaryW2OriginalHold = "Restore the confirmed original W-2 Copy B
 export function confirmedOrdinaryW2EstimateOriginal(state: GuidedFlowState) {
   const draft = state.federalOrdinaryPaperDraft;
   return state.taxYear === 2026 && draft?.confirmation && draft.copyBDelivery === "uploaded-original" &&
-    hasSingleOrdinaryW2PaperFacts(state) ? draft.attachment : undefined;
+    (hasSingleOrdinaryW2PaperFacts(state) || canSelectHomeownerOriginal(state)) ? draft.attachment : undefined;
 }
 
 export function readGuidedFederalOrdinaryPaperSources(state: GuidedFlowState | null | undefined, privateFederalFilingCopy = false) {
@@ -853,9 +862,9 @@ function homeownerInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPap
   return { paper, sources, workpaper: { ...verified, canonicalInputSha256: digestOrdinaryHomeownerSources(sources), homeownerEvidence: home.evidence } };
 }
 
-export function prepareGuidedFederalHomeownerReturn(state: GuidedFlowState) {
+export function prepareGuidedFederalHomeownerReturn(state: GuidedFlowState, mode: "paper" | "estimate" = "paper") {
   const paper = readConfirmedGuidedFederalPaperSources(state);
-  return paper?.homeowner ? homeownerInputs(state, paper, paper.homeowner) : null;
+  return paper?.homeowner && (!paper.originalHomeowner || mode === "estimate") ? homeownerInputs(state, paper, paper.homeowner) : null;
 }
 
 function cashGiftInputs(state: GuidedFlowState, paper: GuidedFederalOrdinaryPaperSources,

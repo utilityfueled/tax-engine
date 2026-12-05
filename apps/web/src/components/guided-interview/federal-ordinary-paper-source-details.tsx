@@ -20,7 +20,8 @@ import { OrdinaryHsaDepositFields } from "./ordinary-hsa-deposit-fields";
 import { hasGuidedEmployerHsa } from "@/lib/guided-federal-ordinary-paper-sources";
 import { hasGuidedEmployerPension } from "@/lib/guided-employer-pension";
 import { OrdinaryEmployerPensionFields } from "./ordinary-employer-pension-fields";
-import { hasGuidedHomeowner } from "@/lib/guided-homeowner-paper";
+import { canSelectHomeownerOriginal, hasGuidedHomeowner, homeownerOriginalDocuments, homeownerOriginalHold,
+  inspectGuidedHomeownerOriginal } from "@/lib/guided-homeowner-paper";
 import { OrdinaryHomeownerFields } from "./ordinary-homeowner-fields";
 import { OrdinaryCashGiftFields } from "./ordinary-cash-gift-fields";
 import { hasGuidedOrdinaryCashGift } from "@/lib/guided-ordinary-cash-gift";
@@ -32,7 +33,7 @@ import { HeadHouseholdPaperFields } from "./head-household-paper-fields";
 import { JointWagePaperFields } from "./joint-wage-paper-fields";
 import { canSelectJointBankOriginal, hasHouseholdWagePaperFacts, inspectJointBankOriginal, inspectJointDividendOriginal, confirmJointWagePaperDraft, prepareGuidedJointWageReturn } from "@/lib/guided-joint-wage-paper";
 import { inspectSingleEmployerBankOriginal } from "@/lib/guided-federal-ordinary-paper-sources";
-import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
+import { workspaceMatchesHomeownerOriginals, workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { bankPaperDocuments, hasTwoEmployerPaperFacts, inspectTwoEmployerBankOriginal, inspectTwoEmployerOriginal, confirmTwoEmployerPaperDraft, prepareGuidedTwoEmployerPaperReturn, workspaceMatchesTwoW2Originals } from "@/lib/guided-two-employer-paper";
 import { PaperW2OriginalFields, blankW2Original } from "./paper-w2-original-fields";
 import { hasGuidedQualifiedDividendPaperFacts, hasJointQualifiedDividendPaperFacts, separateDividendPaperSourceDigest } from "@/lib/guided-qualified-dividend-paper";
@@ -100,29 +101,42 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const canSelectTuition = experimentalEstimate && canSelectJointTuitionOriginal(state);
   const tuitionProof = canSelectTuition && draft?.confirmation ? draft.tuitionAttachment : undefined;
   const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
-  const estimateOriginal = tuitionProof ?? wageProof;
-  const estimateOriginalCheck = useMemo(() => {
-    if (!estimateOriginal || !cache) return null;
-    const originals = tuitionProof ? workspace.documents.filter(isJointTuitionOriginalDocument)
-      : federalOrdinaryW2CopyBDocuments(workspace, 2026);
-    return originals.some(document => document.id === estimateOriginal.documentId) ? { proof: estimateOriginal, cache } : null;
-  }, [cache, estimateOriginal, tuitionProof, workspace]);
-  const [checkedEstimateOriginal, setCheckedEstimateOriginal] = useState<{
-    request: NonNullable<typeof estimateOriginalCheck>; verified: boolean;
+  const canSelectHomeowner = experimentalEstimate && canSelectHomeownerOriginal(state);
+  const homeownerProof = canSelectHomeowner && draft?.confirmation ? draft.homeownerAttachment : undefined;
+  const estimateOriginalChecks = useMemo(() => [
+    tuitionProof && { proof: tuitionProof, hold: tuitionOriginalHold,
+      available: workspace.documents.some(doc => doc.id === tuitionProof.documentId && isJointTuitionOriginalDocument(doc)) },
+    wageProof && { proof: wageProof, hold: ordinaryW2OriginalHold,
+      available: federalOrdinaryW2CopyBDocuments(workspace, 2026).some(doc => doc.id === wageProof.documentId) },
+    homeownerProof && { proof: homeownerProof, hold: homeownerOriginalHold,
+      available: homeownerOriginalDocuments(workspace).some(doc => doc.id === homeownerProof.documentId) },
+  ].filter(check => check !== undefined), [homeownerProof, tuitionProof, wageProof, workspace]);
+  const [checkedEstimateOriginals, setCheckedEstimateOriginals] = useState<{
+    checks: typeof estimateOriginalChecks; cache: string; hold?: string;
   } | null>(null);
   useEffect(() => {
-    if (!estimateOriginalCheck) return;
+    if (!cache || !estimateOriginalChecks.length || estimateOriginalChecks.some(check => !check.available)) return;
     let current = true;
-    void matchesCachedOrdinaryStatementOriginal(estimateOriginalCheck.cache, estimateOriginalCheck.proof).catch(() => false).then(verified => {
-      if (current) setCheckedEstimateOriginal({ request: estimateOriginalCheck, verified });
-    });
+    async function checkOriginals(cacheId: string) {
+      for (const { proof, hold } of estimateOriginalChecks) {
+        const verified = await matchesCachedOrdinaryStatementOriginal(cacheId, proof).catch(() => false);
+        if (!current) return;
+        if (!verified) {
+          setCheckedEstimateOriginals({ checks: estimateOriginalChecks, cache: cacheId, hold });
+          return;
+        }
+      }
+      setCheckedEstimateOriginals({ checks: estimateOriginalChecks, cache: cacheId });
+    }
+    void checkOriginals(cache);
     return () => { current = false; };
-  }, [estimateOriginalCheck]);
-  const estimateOriginalVerification = checkedEstimateOriginal?.request === estimateOriginalCheck ? checkedEstimateOriginal : null;
-  const estimateOriginalReady = !estimateOriginal || estimateOriginalVerification?.verified === true;
-  const estimateOriginalStatus = estimateOriginalCheck && !estimateOriginalVerification
-    ? tuitionProof ? "Checking the saved Form 1098-T…" : "Checking the saved W-2 Copy B…"
-    : tuitionProof ? tuitionOriginalHold : ordinaryW2OriginalHold;
+  }, [cache, estimateOriginalChecks]);
+  const estimateOriginalResult = checkedEstimateOriginals?.checks === estimateOriginalChecks && checkedEstimateOriginals.cache === cache
+    ? checkedEstimateOriginals : null;
+  const unavailableOriginal = estimateOriginalChecks.find(check => !cache || !check.available);
+  const estimateOriginalReady = !estimateOriginalChecks.length || (estimateOriginalResult && !estimateOriginalResult.hold);
+  const estimateOriginalStatus = unavailableOriginal?.hold ?? estimateOriginalResult?.hold ??
+    (homeownerProof ? "Checking the saved homeowner originals…" : tuitionProof ? "Checking the saved Form 1098-T…" : "Checking the saved W-2 Copy B…");
   const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
@@ -185,7 +199,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
 
   const edit = (patch: Partial<GuidedFederalOrdinaryPaperDraft>) => {
     save({ ...draft, ...patch, confirmation: undefined, attachment: undefined, marketplaceAttachment: undefined,
-      studentLoanAttachment: undefined, tuitionAttachment: undefined });
+      studentLoanAttachment: undefined, tuitionAttachment: undefined, homeownerAttachment: undefined });
   };
 
   async function confirm(paper: GuidedFederalOrdinaryPaperDraft) {
@@ -222,6 +236,7 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       const unboundPaper = { ...paper };
       delete unboundPaper.marketplaceAttachment;
       delete unboundPaper.studentLoanAttachment;
+      delete unboundPaper.homeownerAttachment;
       const checked = attachment ? { ...unboundPaper, sourceReference: `workspace-copy-b:${attachment.documentId}` } : unboundPaper;
       const bankAttachment = await inspectSingleEmployerBankOriginal(state, workspace, cache, { ...checked, attachment });
       const governmentAttachment = await inspectSelectedGovernmentOriginal(state, workspace, cache, { ...checked, attachment });
@@ -232,11 +247,14 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       const marketplaceAttachment = await inspectGuided2026MarketplaceOriginal(state, workspace, cache, { ...checked, attachment });
       const studentLoanAttachment = experimentalEstimate
         ? await inspectGuided2026StudentLoanOriginal(state, workspace, cache, { ...checked, attachment }) : undefined;
+      const homeownerAttachment = canSelectHomeowner
+        ? await inspectGuidedHomeownerOriginal(state, workspace, cache, { ...checked, attachment }) : undefined;
       if (currentProbe.current !== probe) return;
-      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, ...(marketplaceAttachment && { marketplaceAttachment }),
+      save(confirmGuidedFederalOrdinaryPaperDraft(state, { ...checked, homeownerAttachment, ...(marketplaceAttachment && { marketplaceAttachment }),
         ...(studentLoanAttachment && { studentLoanAttachment }), ...(governmentAttachment && { governmentAttachment }),
         ...(bankAttachment && { bankAttachment }), ...(ssaAttachment && { ssaAttachment }),
-        ...(dividendAttachment && { dividendAttachment }), ...(coveredStockSaleAttachment && { coveredStockSaleAttachment }) }, attachment, workspace));
+        ...(dividendAttachment && { dividendAttachment }), ...(coveredStockSaleAttachment && { coveredStockSaleAttachment }) },
+        attachment, workspace, experimentalEstimate ? "estimate" : "paper"));
     } catch (failure) {
       if (currentProbe.current === probe) setError(failure instanceof Error ? failure.message : "Review the original documents and try again.");
     } finally {
@@ -304,9 +322,11 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const studentLoanReady = studentLoanOriginals.length || loanProof
     ? loanProof && studentLoanVerified && matchesStudentLoanOriginalDocument(studentLoanOriginals, loanProof) : true;
   const tuitionOriginals = canSelectTuition ? workspace.documents.filter(isJointTuitionOriginalDocument) : [];
+  const homeownerOriginals = canSelectHomeowner ? homeownerOriginalDocuments(workspace) : [];
   const confirmed = estimateOriginalReady && (combined ? workspaceMatchesTwoW2Originals(workspace, combined.paper, experimentalEstimate)
     : sources && studentLoanReady &&
-    (combinedStatementSelection ? matchingInvestmentDocuments && (!investmentCheck || investmentVerification?.missingForm === null) :
+    (sources.homeowner && experimentalEstimate ? workspaceMatchesHomeownerOriginals(workspace, sources) :
+    sources.originalHomeowner ? false : combinedStatementSelection ? matchingInvestmentDocuments && (!investmentCheck || investmentVerification?.missingForm === null) :
       sources.government ? workspaceMatchesOrdinaryW2Original(workspace, sources, true) :
       (sources.bankInterest && !sources.dividend) || (experimentalEstimate && sources.stockSale)
         ? workspaceMatchesOrdinaryW2Original(workspace, sources) :
@@ -421,7 +441,21 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
             </> : two ? <BooleanFact label="I checked both original W-2s from different employers. They are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
               value={draft.twoEmployersConfirmed ?? null} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />
               : hasGuidedEmployerPension(state) ? <OrdinaryEmployerPensionFields state={state} cacheId={cache} value={draft.pension} onChange={pension => edit({pension})} />
-              : hasGuidedHomeowner(state) ? <OrdinaryHomeownerFields year={state.taxYear ?? null} value={draft.homeowner} onChange={homeowner => edit({ homeowner })} />
+              : hasGuidedHomeowner(state) ? <>
+                {canSelectHomeowner && <>
+                  <p>Use the Form 1098 you keep separately, or upload it in Your Documents and confirm the year printed on it.</p>
+                  <label className="guided-field"><span className="guided-field-label">Original Form 1098 PDF</span>
+                    <select className="guided-input" value={draft.homeownerCopyDocumentId ?? ""} onChange={event =>
+                      edit({ homeownerCopyDocumentId: event.target.value || undefined })}>
+                      <option value="">My original is outside this workspace</option>
+                      {draft.homeownerCopyDocumentId && !homeownerOriginals.some(doc => doc.id === draft.homeownerCopyDocumentId) &&
+                        <option value={draft.homeownerCopyDocumentId}>Saved original unavailable</option>}
+                      {homeownerOriginals.map(doc => <option value={doc.id} key={doc.id}>{doc.name}</option>)}
+                    </select>
+                  </label>
+                </>}
+                <OrdinaryHomeownerFields year={state.taxYear ?? null} value={draft.homeowner} onChange={homeowner => edit({ homeowner })} />
+              </>
               : hasGuidedOrdinaryCashGift(state) ? <OrdinaryCashGiftFields value={draft.cashGift}
                 acknowledgmentRequired={state.taxYear === 2026 && parseGuidedDisplayAmount(state.sectionData.deductions?.donationEntries?.[0]?.amount).gte(250)}
                 onChange={cashGift => edit({ cashGift })} />

@@ -5,6 +5,7 @@ import { coveredStockSaleOriginalDocuments } from "./federal-covered-stock-sale-
 import { ssaPaperDocuments } from "./ordinary-ssa-original";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesTwoW2Originals } from "./guided-two-employer-paper";
+import { homeownerOriginalDocuments } from "./guided-homeowner-paper";
 import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 import { federalOrdinaryW2CopyBDocuments, type GuidedFederalOrdinaryPaperSources } from "./guided-federal-ordinary-paper-sources";
 
@@ -64,4 +65,12 @@ export function workspaceMatchesOrdinaryW2Original(
   if (original.copyBDelivery === "separate-paper") return uploaded.length === 0;
   return uploaded.length === 1 && federalOrdinaryW2CopyBDocuments(workspace, paper.taxYear)
     .some(document => document.id === original.copyBDocumentId);
+}
+
+export function workspaceMatchesHomeownerOriginals(workspace: ReturnWorkspaceRecord, paper: GuidedFederalOrdinaryPaperSources): boolean {
+  if (!paper.originalHomeowner) return workspaceMatchesOrdinaryW2Original(workspace, paper);
+  const documentId = paper.originalHomeowner.documentId;
+  if (!paper.homeowner || paper.taxYear !== 2026 || !homeownerOriginalDocuments(workspace).some(doc => doc.id === documentId) ||
+      workspace.documents.filter(doc => doc.id === documentId).length !== 1) return false;
+  return workspaceMatchesOrdinaryW2Original({ ...workspace, documents: workspace.documents.filter(doc => doc.id !== documentId) }, paper);
 }
