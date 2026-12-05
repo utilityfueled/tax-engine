@@ -42,8 +42,9 @@ balance. [Homeowner source commit](https://github.com/utilityfueled/tax-engine/c
 Help and Support now explain the checked Form 1098 and covered stock-sale PDF
 options. The married student-spouse estimate now holds if any uploaded Form 1098-T
 Box 5 aid remains unexplained or is taxable. Sixty integrated checks passed,
-including a physical Copy B fixture and a changed-record test. The exact change
-still needs a protected Preview check. [Tuition change](https://github.com/utilityfueled/tax-engine/commit/1fb0e8447).
+including a physical Copy B fixture and a changed-record test. The stock self-hosted
+app reopened at $2,457 and restored all three originals on a fresh browser. The
+protected Preview result remains pending. [Tuition change](https://github.com/utilityfueled/tax-engine/commit/1fb0e8447).
 
 The completed-year Ohio reciprocal estimate now matches a Pennsylvania
 resident's printed Ohio W-2 wages and withholding, including a printed zero.
@@ -71,6 +72,11 @@ and 88.87% branch coverage against the 85% gate. Both builds, all three type
 checks, spec validation, inventory and lint passed. The lockfile-bound
 production dependency audit returned zero advisories. Native runtime image
 findings and the ARM64 CI rerun remain open. [Check receipts](upgrade-2026-checkpoint.json).
+
+The same revision also passed all nine managed self-host Chromium windows.
+The runner passed 679 cases with five expected skips, zero retries and the
+original 30-second case deadlines. It closed the owned listener.
+[Browser receipt](upgrade-2026-checkpoint.json).
 
 On `ef2887988`, the December 5 release passed 34,536 coverage tests and measured
 88.85% branch coverage against the 85% release threshold. The run recorded 101

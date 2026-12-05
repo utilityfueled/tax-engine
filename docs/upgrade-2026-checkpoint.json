@@ -22,7 +22,7 @@
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
-        "passedManagedBrowserEvidence": "activeContinuation.dec05ReleaseCompanionRefresh.managedChromium",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.managedBrowser",
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
@@ -1037,7 +1037,12 @@
       "result": "The joint W-2-only estimate requires a documented tax-free remainder when gross Box 5 exceeds the tuition allocation. Exact amounts must reconcile and a new reference or amount requires new answers. A positive unknown or taxable remainder holds after reopening. Equal and zero amounts keep their established behavior. The physical Copy B regression, independent code review and 60 integrated checks passed, along with web typecheck, spec validation and scope lint. Live Preview evidence on this specific patch is pending.",
       "authority": "https://www.irs.gov/publications/p970",
       "receipt": ".local/upgrade-evidence/dec05-joint-tuition-integrated.VyrCnv66/test.log",
-      "receiptSha256": "86344565f17d54031479c7485cba413c9baa41cc6d6930d67f89f57775254d4b"
+      "receiptSha256": "86344565f17d54031479c7485cba413c9baa41cc6d6930d67f89f57775254d4b",
+      "selfHostBrowser": {
+        "result": "The optimized self-hosted journey held an unclassified and a taxable remainder, entered $100.75 from retained qualifying records, opened a $2,457 estimate and held it again after the record changed. A wrong backup password left no draft or cached document. Fresh recovery restored the exact two W-2s and Form 1098-T and reopened at $2,457. Filing stayed closed.",
+        "receipt": ".local/upgrade-evidence/dec05-joint-tuition-grants.I6s2WPDY/artifacts/joint-student-aotc-box5-pr-77c91-erican-Opportunity-estimate-chromium/tuition-browser-receipt.json",
+        "receiptSha256": "6acdc8c23d8597603dba64941c4fb2314f17c5551d46b90b8041307c2979935f"
+      }
     },
     "dec05IntegratedHomeownerAiArm64Checks": {
       "source": "b1795ad84efcd7c6a61393919ea7368710ed59be",
@@ -1062,6 +1067,18 @@
         "lint.log": "2dcc57138bd0f664e116836c051fc2a808591aeb0bfefebb1b9a6dcbc6d68789",
         "build.log": "6f1933949a569399824abac5f01b58d272272395d5981405a22253ec008eb005",
         "build-web.log": "12e265ae9b13e2f90124095bcc0469b0ae330c30e389ec4fd3a673eb6d47e759"
+      },
+      "managedBrowser": {
+        "command": "pnpm test:web --retries=0 --timeout=30000 --trace=retain-on-failure",
+        "cases": 684,
+        "passed": 679,
+        "expectedSkips": 5,
+        "failed": 0,
+        "batches": 9,
+        "logSha256": "d3ca07fb1e1213d75ecf4ef3649e970725f74cc93be70414d86246b6efad2e14",
+        "browser-summary.json": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
+        "browser-cleanup.json": "fdeba132c12bbeba389f8c98b521d0ad4aec3d7519d2c6b22cdb52e148376e0e",
+        "result": "The isolated managed self-host Chromium run completed every audited request window. The owned local listener closed. This run used macOS and does not replace the native Linux ARM64 recovery workflow. The completed webpack cache was removed after checking for readers."
       },
       "productionAudit": {
         "lockfileSha256": "2e27adc6ff60b1e134aab91ef38536a904ac42140fc2234db65155d02564f415",
