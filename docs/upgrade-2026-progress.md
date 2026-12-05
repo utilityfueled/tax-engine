@@ -354,6 +354,19 @@ receipt check handled the grouped amount.
 [Final 2026 Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf),
 [2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=4).
 
+## December 4 offline evaluator catalog
+
+`489d4c4a4` adds explicit Terra Low selection to a versioned evaluation
+catalog. Unstamped plans, approvals, journals and generated artifacts keep
+their exact bytes. A current-rate change stops live dispatch before
+reservation or send. Known usage from an archived attempt still reconciles
+at the original approved rate. Independent engineering review reproduced
+the first patch's stale-price problem and verified the corrected cutoff.
+The integration passed 270 offline tests, TypeScript, the specification
+and inventory checks, and the generated artifact check. No provider
+requests ran. [Official Terra pricing](https://developers.openai.com/api/docs/models/gpt-6.1-terra),
+[OpenAI model shutdown schedule](https://developers.openai.com/api/docs/deprecations).
+
 ## December 4 ARM64 release rehearsal
 
 The separately queued native run on `da54d39fc` passed on Linux ARM64.

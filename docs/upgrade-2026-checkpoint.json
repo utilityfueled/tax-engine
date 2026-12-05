@@ -52,6 +52,7 @@
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "stockSideBusinessEstimateEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
     "providerPublicCatalogEvidence": "activeContinuation.dec04ProviderPublicCatalog",
+    "providerEvalCatalogVersionEvidence": "activeContinuation.dec04ProviderEvalCatalogVersion",
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "stockHsaEstimateEvidence": "activeContinuation.dec04StockHsaEstimate",
     "stockW2SocialSecurityOriginalEvidence": "activeContinuation.dec04StockW2SocialSecurityOriginal",
@@ -550,6 +551,31 @@
       },
       "arm64": "passed",
       "amd64": "queued when checked on 2026-12-04"
+    },
+    "dec04ProviderEvalCatalogVersion": {
+      "source": "489d4c4a445e8f9d6d762438ad98e19b52272ef4",
+      "scope": "Offline evaluator plan, approval, journal, scoring and accounting. New plans can explicitly select catalog provider-eval-catalog/2026-12-04 with terra-low. Existing unstamped artifacts retain their exact bytes and historic prices.",
+      "result": "A current-price correction and a newly effective rate both stop before a provider request. The live executor compares the entire approved row before reservation and again before send. Archived authoritative reconciliation continues at the prices bound to the original plan. This evaluation profile does not enable a hosted route.",
+      "sources": [
+        "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
+        "https://developers.openai.com/api/docs/deprecations"
+      ],
+      "focusedOfflineTests": 270,
+      "providerCalls": 0,
+      "independentEngineeringReview": "An initial review found that frozen evaluation prices could survive an active rate edit. The reviewer confirmed that the replacement closed this issue without altering archive validation, reconciliation, or report prices.",
+      "focused": {
+        "file": ".local/upgrade-evidence/dec04-provider-eval-catalogs/integrated.810AKc9O/offline.log",
+        "sha256": "e7a208245b8dca7a4c8004178dc3bdc145a55cae46bcdef1dbebc1b83e12fc35"
+      },
+      "generatedArtifacts": {
+        "file": ".local/upgrade-evidence/dec04-provider-eval-catalogs/integrated.810AKc9O/artifacts.log",
+        "sha256": "bebc9fcd98b6d4df441c72d42d002add94d9fc18193ffc4cf877cc135e450618"
+      },
+      "priceGuardReproduction": {
+        "file": ".local/upgrade-evidence/dec04-provider-eval-catalogs/live-price-red.log",
+        "sha256": "a6bfe984be675d93027a94393cc039c02a0c91997428e4864a52096084f2a174"
+      },
+      "open": "Account availability, a separately approved live comparison and independent held-out human review. Model promotion remains gated."
     },
     "dec04ProviderPublicCatalog": {
       "publicDocumentation": "docs/upgrade-2026-provider-catalog-20261117.md#december-4-public-model-and-offline-evaluator-checks",
