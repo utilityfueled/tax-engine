@@ -4,6 +4,7 @@ import { marketplaceRecords, type MarketplacePaperDraft } from "@/models/ordinar
 import { calculateOrdinaryMarketplaceReturn, digestOrdinaryMarketplaceSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { hasGuidedEducationPaper, readGuidedEducationPaper } from "./guided-llc-paper";
 import type { TuitionDraft } from "@/models/ordinary-lifetime-learning";
+import type { GuidedTuitionBox5Remainder } from "./guided-joint-aotc-original";
 import { calculateOrdinaryEducationReturn, digestOrdinaryLlcSources } from "@/engine/forms/form-1040-ordinary-w2-candidate";
 import { isCanonicalHostedDocumentId } from "./hosted-document-identity";
 import { EmployerHsaFacts, type PersonalHsaDepositDraft } from "@/engine/forms/ordinary-employer-hsa";
@@ -100,6 +101,7 @@ export interface GuidedFederalOrdinaryPaperDraft {
   tuition?: TuitionDraft;
   tuitionCopyDocumentId?: string;
   tuitionPrintedBox5?: string;
+  tuitionBox5Remainder?: GuidedTuitionBox5Remainder;
   tuitionAttachment?: FederalOrdinaryW2Attachment;
   saverCredit?: GuidedOrdinarySaverCreditDraft;
   noOtherItemsExceptSaverCreditConfirmed?: boolean | null;

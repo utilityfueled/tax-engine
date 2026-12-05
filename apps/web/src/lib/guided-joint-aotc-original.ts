@@ -1,5 +1,7 @@
 import type { ReturnWorkspaceRecord, WorkspaceDocumentRecord } from "@tax-engine/contracts";
 import Decimal from "decimal.js";
+import { z } from "zod";
+import { sumSourceMoney } from "@/utils/sum-source-money";
 import type { GuidedFederalOrdinaryPaperDraft } from "./guided-federal-ordinary-paper-sources";
 import type { GuidedFlowState } from "./guided-interview-flow";
 import { hasGuidedLlc, readGuidedEducationPaper } from "./guided-llc-paper";
@@ -8,15 +10,50 @@ import { isGuidedSyntheticDocument } from "./workspace-status-copy";
 
 export const tuitionOriginalHold = "Restore the confirmed original Form 1098-T in this browser or confirm the current statement again.";
 const printedMoney = /^\d+(?:\.\d{1,2})?$/u;
+const box5Remainder = z.strictObject({
+  amount: z.string().trim().regex(printedMoney),
+  sourceReference: z.string().trim().min(1),
+  qualifyingUseConfirmed: z.literal(true),
+  taxableAid: z.literal(false),
+});
+
+export interface GuidedTuitionBox5Remainder {
+  amount?: string;
+  sourceReference?: string;
+  qualifyingUseConfirmed?: boolean | null;
+  taxableAid?: boolean | null;
+}
+
+function readBox5Amount(value: unknown) {
+  if (typeof value !== "string") return undefined;
+  const amount = value.trim();
+  return printedMoney.test(amount) ? new Decimal(amount) : undefined;
+}
+
+export function jointTuitionNeedsBox5Remainder(draft: GuidedFederalOrdinaryPaperDraft) {
+  const gross = readBox5Amount(draft.tuitionPrintedBox5);
+  const allocated = readBox5Amount(draft.tuition?.scholarships);
+  return gross !== undefined && allocated !== undefined && gross.gt(allocated);
+}
 
 function printedTuitionBox5(draft: GuidedFederalOrdinaryPaperDraft) {
-  const gross = draft.tuitionPrintedBox5?.trim() ?? "";
-  if (!printedMoney.test(gross)) throw new Error("Enter the gross amount printed in Form 1098-T Box 5.");
-  const allocated = draft.tuition?.scholarships;
-  if (allocated && new Decimal(gross).lt(allocated)) {
+  const gross = readBox5Amount(draft.tuitionPrintedBox5);
+  if (!gross) throw new Error("Enter the gross amount printed in Form 1098-T Box 5.");
+  const allocated = readBox5Amount(draft.tuition?.scholarships);
+  if (!allocated) throw new Error("Enter the tax-free amount from Box 5 applied to this tuition.");
+  if (gross.lt(allocated)) {
     throw new Error("The tax-free amount applied to this tuition cannot exceed the gross Form 1098-T Box 5 amount.");
   }
-  return gross;
+  if (gross.gt(allocated)) {
+    if (draft.tuitionBox5Remainder?.taxableAid === true) {
+      throw new Error("Taxable Box 5 aid needs a return that reports this income. This W-2-only estimate cannot continue.");
+    }
+    const remainder = box5Remainder.safeParse(draft.tuitionBox5Remainder);
+    if (!remainder.success || !sumSourceMoney(allocated, new Decimal(remainder.data.amount)).eq(gross)) {
+      throw new Error("Reconcile the full remaining Box 5 amount using grant terms and paid records for tax-free expenses outside this credit.");
+    }
+  }
+  return gross.toFixed();
 }
 
 export function canSelectJointTuitionOriginal(state: GuidedFlowState) {

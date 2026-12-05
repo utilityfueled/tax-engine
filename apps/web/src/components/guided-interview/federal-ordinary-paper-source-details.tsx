@@ -4,7 +4,8 @@ import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-o
 import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments } from "@/lib/federal-student-loan-original";
 import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { matchesCachedOrdinaryStatementOriginal } from "@/lib/ordinary-statement-original-bytes";
-import { canSelectJointTuitionOriginal, inspectJointTuitionOriginal, isJointTuitionOriginalDocument, tuitionOriginalHold } from "@/lib/guided-joint-aotc-original";
+import { canSelectJointTuitionOriginal, inspectJointTuitionOriginal, isJointTuitionOriginalDocument, jointTuitionNeedsBox5Remainder, tuitionOriginalHold } from "@/lib/guided-joint-aotc-original";
+import { guidedSourceValuesChanged } from "@/lib/guided-source-confirmation";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { OrdinaryLlcPaperFields } from "./ordinary-llc-paper-fields";
 import { ssaPaperDocuments } from "@/lib/ordinary-ssa-original";
@@ -412,13 +413,19 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
               <BooleanFact label="We checked the original 2025 W-2 and Form 1099-DIV for both spouses. We are preparing our original return using the standard deduction. These are our only income and withholding, and we have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.dividendReturnConfirmed ?? null} onChange={dividendReturnConfirmed => edit({ dividendReturnConfirmed })} />
             </>}
-              {hasGuidedAotc(state) && <OrdinaryLlcPaperFields degree joint year={state.taxYear} value={draft.tuition} onChange={tuition=>edit({tuition:{...tuition,kind:"american-opportunity"}})}/>}
+              {hasGuidedAotc(state) && <OrdinaryLlcPaperFields degree joint year={state.taxYear} value={draft.tuition} onChange={tuition => {
+                const updated = { ...tuition, kind: "american-opportunity" as const };
+                const sourcesChanged = guidedSourceValuesChanged(
+                  { ...draft.tuition, recordsConfirmed: undefined }, { ...updated, recordsConfirmed: undefined },
+                );
+                edit({ tuition: updated, ...(sourcesChanged && { tuitionBox5Remainder: undefined }) });
+              }}/>}
               {canSelectTuition && <>
                 <p className="guided-hint">Use the Form 1098-T you keep separately, or upload it in Your Documents and confirm the year printed on it.</p>
                 {(tuitionOriginals.length > 0 || draft.tuitionCopyDocumentId) && <label className="guided-field">
                   <span className="guided-field-label">Original Form 1098-T PDF</span>
                   <select className="guided-input" value={draft.tuitionCopyDocumentId ?? ""} onChange={event => edit({
-                    tuitionCopyDocumentId: event.target.value || undefined, tuitionPrintedBox5: undefined,
+                    tuitionCopyDocumentId: event.target.value || undefined, tuitionPrintedBox5: undefined, tuitionBox5Remainder: undefined,
                   })}>
                     <option value="">My original is outside this workspace</option>
                     {draft.tuitionCopyDocumentId && !tuitionOriginals.some(document => document.id === draft.tuitionCopyDocumentId) &&
@@ -427,7 +434,20 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
                   </select>
                 </label>}
                 {draft.tuitionCopyDocumentId && <TextFact label="Gross scholarships or grants printed on Form 1098-T Box 5"
-                  value={draft.tuitionPrintedBox5 ?? ""} onChange={tuitionPrintedBox5 => edit({ tuitionPrintedBox5 })} />}
+                  value={draft.tuitionPrintedBox5 ?? ""} onChange={tuitionPrintedBox5 => edit({ tuitionPrintedBox5, tuitionBox5Remainder: undefined })} />}
+                {draft.tuitionCopyDocumentId && jointTuitionNeedsBox5Remainder(draft) && <fieldset>
+                  <legend>Box 5 aid outside this credit</legend>
+                  <TextFact label="Tax-free Box 5 aid used for other qualified expenses" value={draft.tuitionBox5Remainder?.amount ?? ""}
+                    onChange={amount => edit({ tuitionBox5Remainder: { amount, sourceReference: draft.tuitionBox5Remainder?.sourceReference } })} />
+                  <TextFact label="Reference for the grant terms and other paid expenses" value={draft.tuitionBox5Remainder?.sourceReference ?? ""}
+                    onChange={sourceReference => edit({ tuitionBox5Remainder: { amount: draft.tuitionBox5Remainder?.amount, sourceReference } })} />
+                  <p className="guided-hint" id="joint-tuition-box5-qualified-use">Check the grant terms and paid receipts for required tuition, fees, or course materials outside this credit. Exclude room and board, future payments, expenses counted elsewhere, and aid that required services.</p>
+                  <BooleanFact label="Did the grant terms and your paid receipts confirm that the remaining Box 5 aid was tax-free?"
+                    describedBy="joint-tuition-box5-qualified-use" value={draft.tuitionBox5Remainder?.qualifyingUseConfirmed}
+                    onChange={qualifyingUseConfirmed => edit({ tuitionBox5Remainder: { ...draft.tuitionBox5Remainder, qualifyingUseConfirmed } })} />
+                  <BooleanFact label="Did any Box 5 aid have to be reported as taxable income?" value={draft.tuitionBox5Remainder?.taxableAid}
+                    onChange={taxableAid => edit({ tuitionBox5Remainder: { ...draft.tuitionBox5Remainder, taxableAid } })} />
+                </fieldset>}
               </>}</> : two && hasGuidedBankInterestPaperFacts(state) ? <>
               <BooleanFact label="I checked both original W-2s from different employers. These W-2s and one domestic bank Form 1099-INT are my only income. I have no dependents, adjustments, credits, additional taxes or other federal payments."
                 value={draft.twoEmployersConfirmed} onChange={twoEmployersConfirmed => edit({ twoEmployersConfirmed })} />

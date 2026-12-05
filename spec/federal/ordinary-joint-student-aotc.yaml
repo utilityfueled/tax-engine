@@ -4,7 +4,10 @@ description: "A married couple who elect a joint return and claim AOTC for one s
 irsReference: "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 8863 instructions and Schedule 3-A pending."
 irs_instructions:
   - https://www.irs.gov/pub/irs-pdf/f1098t.pdf#page=3
+  - https://www.irs.gov/pub/irs-pdf/f1098t.pdf#page=4
   - https://www.irs.gov/instructions/i1098et
+  - https://uscode.house.gov/us/usc/119-118/t26/s117/
+  - https://www.irs.gov/publications/p970
   - https://www.irs.gov/instructions/i8863
   - https://www.irs.gov/tax-professionals/eitc-central/new-social-security-number-requirements-for-education-tax-credits
   - https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
@@ -39,3 +42,9 @@ lines:
       - "tests/apps/web/federal-tuition-original.test.ts::matches either exact validated student name while still checking the TIN"
       - "tests/apps/web/federal-tuition-original.test.ts::holds conflicting, obscured or unsupported statements"
       - "tests/apps/web/federal-tuition-original.test.ts::returns only local custody proof and holds a missing or changed original"
+
+  - line: "2026 uploaded Box 5 aid outside the credit"
+    formula: "Keep printed gross Box 5 separate from the amount of tax-free aid allocated to this tuition. If gross exceeds that allocation, reconcile the exact cents of the positive difference to other actual qualified tuition or required course expenses outside this credit under IRC 117. Require the source reference for grant terms and paid expenses, confirmation of qualifying use and no reuse or future costs, and an explicit answer that no Box 5 aid is taxable. Hold missing, taxable, unsupported or inconsistent facts at confirmation and reopen. No supplementary facts are required when printed gross equals the allocated amount, including zero. Changing the selected original, case year, student, school, printed gross or allocated tuition aid invalidates the extra reconciliation. Changing the separate remainder amount or source reference requires both qualifying-use and taxability answers again. Older saved positive differences without this evidence require review. The proof is private and the estimate does not add filing capability."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::requires exact documented tax-free Box 5 remainder before confirming or reopening"
+    testRefs:
+      - "tests/apps/web/joint-student-aotc-original-ui.test.tsx::collects separate Box 5 facts only for an uploaded statement with unmatched aid"
