@@ -12,18 +12,18 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "b0156acf1bf335dd52896baeefa625268dc49074",
-        "latestPassingCoverageSource": "eb66ca7e8381d3bab82f95466b88604bc43e43f2",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05DefaultSourceEntryTests.coverage",
+        "latestPassingCoverageSource": "36651769a2977c4606ab35ff9d336941d12b231d",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections.releaseChecks.correctedCoverage",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05IntegratedHomeownerAiArm64Checks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
         "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
-        "latestPassingUnitSource": "eb66ca7e8381d3bab82f95466b88604bc43e43f2",
-        "latestPassingUnitEvidence": "activeContinuation.dec05DefaultSourceEntryTests",
+        "latestPassingUnitSource": "36651769a2977c4606ab35ff9d336941d12b231d",
+        "latestPassingUnitEvidence": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections.releaseChecks.correctedUnit",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
-        "passedManagedBrowserEvidence": "activeContinuation.dec05OriginalDocumentEpochTimestamp.fullManagedBrowser",
+        "passedManagedBrowserEvidence": "activeContinuation.dec05PennsylvaniaJointWageBeforeElections.releaseChecks.managedBrowser",
         "nativeEvidence": "activeContinuation.dec05LocalArm64Recovery",
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
@@ -639,7 +639,59 @@
       "protectedPreviewPriorAttempts": [".local/upgrade-evidence/dec05-pa-joint-protected.h_acj4j2/result/receipt.json", ".local/upgrade-evidence/dec05-pa-joint-protected.h_acj4j2/retry/receipt.json"],
       "protectedPreviewResult": "Exact guarded Preview 6a8123027 reopened $130, held after the spouse's Box 17 edit and reopened $131 after reconfirmation. Elections stayed empty. Redacted hosted metadata, filing gates, sign-out and synthetic workspace deletion passed. Prefilled fictional source records were confirmed through the browser. PDF extraction was outside this run.",
       "productionGuardReceipt": ".local/upgrade-evidence/dec05-main-production-guard.DA3uj0f2/receipt.json",
-      "open": "Full unit, coverage and managed browser verification are in progress. Pennsylvania's final annual forms and independent human tax review remain pending."
+      "releaseChecks": {
+        "applicationSource": "0a53d707d495a628e43354fb0129387d32561a2f",
+        "browserAuditSource": "6a8123027dd6bd494093eacba7c11903f6ed60e1",
+        "correctedUnitSource": "36651769a2977c4606ab35ff9d336941d12b231d",
+        "staticResult": "Root, contract and web typechecks, spec validation, inventory, engine and optimized web builds passed. Full lint reported zero errors and 12,615 warnings.",
+        "applicationCoverage": {
+          "passed": 34594,
+          "existingSkips": 112,
+          "branchPercent": 88.9,
+          "requiredBranchPercent": 85,
+          "logSha256": "38f610864960590fa4b4bbdb0e0f8ad10554cccbe76aad3f2a9d78b216321e0b"
+        },
+        "managedBrowser": {
+          "windows": 9,
+          "passed": 679,
+          "failed": 0,
+          "existingSkips": 5,
+          "ownedCleanupPassed": true,
+          "logSha256": "805f364e4fef171994167c8220e15d7795dc3cfbe9bf04884495f3e5e653dc4e",
+          "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
+          "cleanupSha256": "dce2bff65c826ff0483250948dbddae538d88b87cb9a328e39d18f57d36b1838"
+        },
+        "initialUnitFailure": "The application and all but one tooling test passed. The optional browser diagnostic manifest still referenced the prior audit hash. The corrected revision changes only that hash and passed all 28 focused diagnostics tests.",
+        "initialUnitLogSha256": "c8db0f0a05e2a90109e369dc24cc2bbb4dae5775bb543f043c048f66fe558824",
+        "focusedDiagnosticsSha256": "84ed17e260296e6633bb86884f12070cbca7b1d4305eb3c122dd6b4316a55010",
+        "correctedUnit": {
+          "passed": 34594,
+          "existingSkips": 112,
+          "exitCode": 0,
+          "log": "verified-exit-unit.log",
+          "logSha256": "693ae89d918965ff1b024eb0c03b637fb1fd3057e194bd49222de0e900863ecd",
+          "firstCorrectedLogSha256": "92f0384f3439521e7f0ea1dedec371065ec537841d081ffc68669f6e413dbd39"
+        },
+        "correctedCoverage": {
+          "passed": 34594,
+          "existingSkips": 112,
+          "branchPercent": 88.9,
+          "exitCode": 0,
+          "log": "verified-exit-coverage.log",
+          "logSha256": "3cfa928f62979215dea1cb63a70242924ef7f2941a9508d9b0fe6163006ed159",
+          "firstCorrectedLogSha256": "91fa10c96b55ab73bb1d5406e0ed230775f99d085f860dfe65d17735589f89df"
+        },
+        "exitMarkerSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "remoteReadback": "At 23:02 UTC December 5 the da96aa34c ARM64 workflow 47557962350 was in strict browsers. Its AMD64 Web workflow 47557637363 and the 36651769a CI workflow 47577683556 were queued.",
+        "currentArm64Workflow": {
+          "runId": 47580342649,
+          "source": "36651769a2977c4606ab35ff9d336941d12b231d",
+          "statusAtDispatch": "pending",
+          "url": "https://github.com/utilityfueled/tax-engine/actions/runs/47580342649"
+        },
+        "evidenceDirectory": ".local/upgrade-evidence/dec05-pa-joint-wage-release.2CEE7F63"
+      },
+      "open": "Pennsylvania's final annual forms and independent human tax review remain pending."
     },
     "dec05PensionOriginalAndOhioJobChange": {
       "applicationSource": "10dd2c4b00bb1a08983b1454855ad0809085e2be",

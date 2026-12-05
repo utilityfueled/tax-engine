@@ -67,19 +67,12 @@ Automatic production builds from `main` are disabled.
   mobile browser on self-host and protected Preview. Both reopened at $353
   estimated due.
   [Combined investment recovery evidence](upgrade-2026-progress.md#december-5-ordinary-interest-and-dividend-recovery).
-- Unit and coverage both passed 34,572 tests on `b0156acf1` with 107 existing
-  skips and 88.91% branch coverage against the 85% gate. The managed browser
-  suite passed 679 tests with five existing skips on `1ada75f76`. The newer
-  Ohio application revision `b5545b247` passed full coverage with the same
-  counts and branch percentage. The `c23314d07` managed rerun also passed
-  679 tests with five existing skips and verified cleanup. The repaired
-  `da96aa34c` source passed all 11 local release checks. Its two-worker unit
-  run passed 34,576 tests with 107 existing skips. Coverage reached 88.91%
-  of branches and its managed browser run passed 679 tests with five existing
-  skips across all nine windows. On the test-only `eb66ca7e8` revision,
-  `pnpm test` and `pnpm test:coverage` each passed 34,578 tests with 107
-  existing skips. The default run kept the five-second deadlines and branch
-  coverage held at 88.91% against the 85% requirement.
+- The wage-estimate application passed 34,594 coverage tests with 112
+  existing skips and 88.90% branch coverage against the 85% gate. The
+  managed browser suite passed 679 cases with five existing skips across
+  nine windows and verified cleanup. After updating the optional browser
+  diagnostics checksum, exact unit and coverage on `36651769a` both exited
+  zero with the same 34,594 passes and 112 existing skips.
   [Release checklist](upgrade-2026-checkpoint.json).
 - The isolated ARM64 `b0156acf1` stock image passed cold recovery,
   previous-schema migration and six-phase rollback on the same PostgreSQL
@@ -91,11 +84,14 @@ Automatic production builds from `main` are disabled.
   All five cases reproduced on the prior stock build and passed on
   `da96aa34c` with the same files. The repaired ARM64 rehearsal passed its
   offline checks. Local free memory peaked at 21.1 GiB against the 30 GiB
-  launch requirement, so the VM stayed stopped. Both exact native workflows
-  were queued at the latest check. Native artifacts and advisory signoff
-  remain open.
+  launch requirement, so the VM stayed stopped. The `da96aa34c` ARM64
+  workflow reached its strict browser phase. The corresponding AMD64 Web
+  workflow was still queued. The exact `36651769a` native ARM64 rehearsal
+  is pending behind the earlier run. Latest native artifacts and advisory
+  signoff remain open.
   [Native ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557962350)
-  · [Native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557637363).
+  · [Native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557637363)
+  · [Current ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47580342649).
 - The named 2026 Pennsylvania PA-40 and Ohio annual-return URLs returned
   404. Ohio's draft instructions remain available. The IRS has published the
   2026 Form 1040, Schedule 1-A and tax tables, while its general Form 1040

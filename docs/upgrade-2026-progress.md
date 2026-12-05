@@ -86,6 +86,23 @@ The tax credit still depends on the federal earned income credit, and the
 annual return still requires final Pennsylvania forms.
 [Pennsylvania's 2026 tax estimate instructions](https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf#page=3).
 
+The application revision `0a53d707d` passed 34,594 coverage tests with 112
+existing skips and 88.90% branch coverage against the 85% gate. The root,
+contract and web typechecks, spec validation and inventory, engine and optimized
+web builds, and full lint also passed. The managed browser suite on `6a8123027`
+passed 679 cases across all nine windows with five existing skips. Its owned
+server closed and all nine receipts were retained.
+
+The first plain unit run on `6a8123027` caught a stale checksum in the
+optional browser CPU diagnostics manifest. Revision `36651769a` updates that
+checksum and passed all 28 focused diagnostics tests. The browser budget,
+case selection, deadlines, worker count, and retry limits were preserved.
+The first corrected unit and coverage summaries showed the expected results.
+Their shell wrapper failed afterward while writing the exit markers. The
+exact-source Bash reruns both exited zero, with 34,594 passes and 112
+existing skips each and 88.90% branch coverage. The finished optimized and
+managed compiler caches were discarded after confirming they had no readers.
+
 ### December 5 AI credit admission after a lost database reply
 
 Hosted AI now reserves credit and registers the attempt in the same
