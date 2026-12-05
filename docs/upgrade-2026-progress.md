@@ -265,6 +265,14 @@ from the W-2. A wrong password created no draft. After a successful restore,
 both source links and all nine amounts survived reopening. The two filing
 blank routes stayed closed, and both disposable returns were deleted.
 
+A fresh browser on protected Preview also restored the same backup without
+app sign-in. The saved-return card labeled the restored draft as saved only
+on that device. Reopening kept both originals and the same $23 due. The
+browser made four workspace list reads and zero hosted writes, rejected the
+wrong password and removed the restored draft. Both filing blank routes
+returned 404. The final run waited for the list read to finish before closing
+the browser and reported zero transport errors.
+
 ## December 4 single W-2 and cash side business
 
 On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the

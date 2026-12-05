@@ -7,7 +7,7 @@
         "supportDisclosureCommit": "cbb727664",
         "recoveryEvidenceCommit": "4e1d2205e",
         "evidence": "activeContinuation.dec04StockWagePensionEstimate",
-        "verified": "A single W-2 and taxable employer pension reopened with $23 due on both distributions. A hosted encrypted export restored both byte-identical originals and the same estimate in a fresh self-hosted browser."
+        "verified": "A single W-2 and taxable employer pension reopened with $23 due on both distributions. Its encrypted export restored both byte-identical originals in fresh self-hosted and protected Preview browsers. The Preview restore saved only on the device and made zero hosted writes."
       },
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
@@ -632,6 +632,12 @@
         "encryptedArchiveSha256": "063f09e2c4223171c906e2fdced77cec9a9ce757d4a541ab2ca3e20d93a020f2",
         "selfHostReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/local.8vESK0UZ/restore-receipt.json",
         "selfHostReceiptSha256": "fbe2e95d4654dbffd86a13ad51fa3a0a03056bb0afae08577910bf7e3d8ea056",
+        "browserLocalPreviewRestore": {
+          "receipt": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/hosted-restore.ubLpeUgs/restore-receipt.json",
+          "sha256": "a94e583b4e084268ec2543220eb01e8bac53d773d3707e311977a97b4c1e697f",
+          "result": "A fresh protected Preview browser without app sign-in restored both originals. Its saved-return card used the local-only link and label. Nine estimate amounts and both original links matched on reopen. The wrong password created no draft. Four workspace list reads and zero hosted writes were observed. Both filing blanks returned 404. The restored return was deleted and the final run had zero transport or page errors.",
+          "earlierAttempts": "The first harness closed its browser with a pending list read and produced no result. The second completed the journey and reported one request canceled during browser shutdown. The final run waited for pending reads to finish before closing."
+        },
         "result": "The same protected Preview exported one encrypted backup and deleted the synthetic source return. A fresh browser on the same self-host build rejected a wrong password without creating a draft, then restored and reopened the original W-2 and separately attached pension Copy B. Both links and all nine amounts matched. Both filing blank routes stayed closed and the restored draft was deleted."
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."
