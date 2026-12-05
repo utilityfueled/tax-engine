@@ -822,7 +822,7 @@
     "apps/web/tests/home.spec.ts": "ea34470836aa022bcff755c41e089d699bd0c69bfb20e05f0e88c063718d2b33",
     "apps/web/tests/hosted-happy-path-admission.ts": "0460769576dc83aaa18f5df186f5a0397b19905e8fd4b825128d3c5e4df8e15b",
     "apps/web/tests/hosted-happy-paths.spec.ts": "67558bd738792bd94c8bc4f6ba44e8c7d9918d03801b51ad5b888a5dfd132e5e",
-    "apps/web/tests/joint-student-aotc-2026.spec.ts": "8e8fd59e4a87ab23d2144b778183330e4787b0eafb0a84d434a0046d169d3833",
+    "apps/web/tests/joint-student-aotc-2026.spec.ts": "ea15c573127a96ad4c19910d29b4c645867d91a10400f7bd90b55c74b7511c24",
     "apps/web/tests/k1-cash-distribution.spec.ts": "1703d235f07cb5905a72417b62401a1c7a3e36ba5e9dd85015d1e03148e8794f",
     "apps/web/tests/k1-charitable-at-risk.spec.ts": "2b7caf776de69f7db7bfdb2d49b3492dfa88e81f537ac71e5394e32bd957e09a",
     "apps/web/tests/k1-charitable-first-admission.spec.ts": "3604d6c87fe848244efd75a5dd67154fd4117a1e2df2a483e340804d1af711e7",

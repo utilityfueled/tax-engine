@@ -130,6 +130,14 @@ test("holds a mismatched 1098-T and recovers the joint 2026 American Opportunity
   const confirm = details.getByRole("button", { name: "Confirm federal estimate details", exact: true });
   await grossBox5.fill("501");
   await confirm.click();
+  await expect(details.getByRole("alert")).toContainText(/reconcile the full remaining Box 5 amount/i);
+  await expect(confirmed(page)).toHaveCount(0);
+  const remainder = details.getByRole("group", { name: "Box 5 aid outside this credit", exact: true });
+  await remainder.getByRole("textbox", { name: "Tax-free Box 5 aid used for other qualified expenses", exact: true }).fill("1");
+  await remainder.getByRole("textbox", { name: "Reference for the grant terms and other paid expenses", exact: true }).fill("Fictional grant terms and required supplies receipt");
+  await remainder.getByRole("combobox", { name: /^Did the grant terms and your paid receipts/ }).selectOption("true");
+  await remainder.getByRole("combobox", { name: "Did any Box 5 aid have to be reported as taxable income?", exact: true }).selectOption("false");
+  await confirm.click();
   await expect(details.getByRole("alert")).toContainText(/original 2026 Form 1098-T/i);
   await expect(confirmed(page)).toHaveCount(0);
   expect((await savedGuidedState(page, id)).federalOrdinaryPaperDraft?.tuitionAttachment).toBeUndefined();
