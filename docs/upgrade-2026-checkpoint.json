@@ -1266,6 +1266,11 @@
         "file": ".local/upgrade-evidence/dec04-stock-single-bank/hosted.db0iu4rl/receipt.json",
         "sha256": "796f68464727b5a79d7a486e459988629191eb8a8643c888dbe4808d1be898e7"
       },
+      "mobilePreview": {
+        "file": ".local/upgrade-evidence/dec05-w2-bank-mobile-preview.2nusk72h/hosted.ivUOhd1s/receipt.json",
+        "sha256": "ca2a7767dfb20ebc6b87787caba5aed62fe08a12172937f451bf23b3f10e487d",
+        "result": "The same protected stock Preview reopened the $53 balance and both original files in Chromium touch emulation at 390 pixels. The balance fit within the viewport and the page had no horizontal overflow. Removing just the cache copy of the interest statement held the estimate on reopen. Filing routes stayed closed, the synthetic return was removed and the test account signed out."
+      },
       "anonymousGate": {
         "file": ".local/upgrade-evidence/dec04-stock-single-bank/hosted.db0iu4rl/anonymous-gate.json",
         "sha256": "68becacfba5622ac46ea25db1cdc1fb07fa05836c7655dd75783197c73e84f9e"
