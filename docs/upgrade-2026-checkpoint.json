@@ -569,6 +569,29 @@
     ]
   },
   "activeContinuation": {
+    "dec05StockCashGift": {
+      "sourceAuthority": "https://www.irs.gov/taxtopics/tc506",
+      "taxTable": "https://www.irs.gov/publications/p1040",
+      "localSource": "c6b46124cb72ad021af2042583bf8b0a2790712f",
+      "localReceipt": ".local/upgrade-evidence/dec05-stock-cash-gift-local.zg4mjiFv/optimized-local.xP5BNoam/receipt.json",
+      "localReceiptSha256": "b0d2afdffe0d7703f782c6de74d12a1a52244438ba4e9345abcf69f05c2cfa26",
+      "hostedSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+      "hostedDeployment": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-stock-cash-gift-preview.6l63ovpd/hosted.lKyMcaxr/receipt.json",
+      "hostedReceiptSha256": "4d0568b5f65f167156195ec6004c2419502dec1ef456c875080adac4cd118758",
+      "w2Sha256": "69f8a4ee8d7a8f33dbbfa41bab4d03de563fbbbaa4a6abe209ee30b43c52bf72",
+      "result": "Both stock distributions reopened a blank-start single taxpayer's W-2 and $1,200 qualified cash gift. The estimate showed $35,000 wages, $1,500 withheld, $1,000 cash gift deduction, $17,900 taxable income, $1,903 tax and $403 due. Changing only the contemporaneous acknowledgment answer held the estimate after another reopen. Original bytes matched. The common filing routes returned 404. The hosted workspace stayed redacted. Both synthetic drafts were removed and the staging account signed out.",
+      "open": "Final general IRS Form 1040 instructions and independent qualified review. Filing is deferred."
+    },
+    "dec05StockHsaHostedRecovery": {
+      "source": "b82929a3d16152d22ea418f9501906d5970b51a4",
+      "deployment": "dpl_JgWSLPRKohBnRcKqF6ZKSGFXMN7f",
+      "receipt": ".local/upgrade-evidence/dec05-stock-hsa-recovery.urvjyngk/hosted.ozMXQZ7R/receipt.json",
+      "receiptSha256": "7827daa48a05f4cda787867f41f0d35bb90b4a6355559963ad83ca7c87a0ebac",
+      "backupSha256": "0aae6af86d527508b574ae35b8cc08d5671d7f88079896b39703daa9ca51d694",
+      "result": "Protected stock Preview exported a single encrypted backup for the worker with employer and personal HSA contributions. A fresh browser rejected the wrong password, then restored and reopened the $1,000 deduction, $97 overpayment and original W-2 bytes. The local-only draft made zero hosted writes. Form 1040, Schedule 1 and Form 8889 filing routes returned 404. The rehearsal removed its synthetic drafts and signed out. Two early harness receipts stopped at the original-document assertion. The successful check verified the uploaded W-2 separately from generated records.",
+      "open": "Final 2026 Form 8889 annual instructions and independent qualified review. Filing is deferred."
+    },
     "dec05Arm64StrictBrowser": {
       "source": "5f4b103ad21a17bb3a194417e5dc9ff6ee772a31",
       "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47483018614",

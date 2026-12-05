@@ -10,6 +10,11 @@ Automatic production builds from `main` are disabled.
   households with one child have reopened their federal estimates on both
   distributions. Help and Support describe the verified scenarios.
   [Common return evidence](upgrade-2026-progress.md#current-release-checklist).
+- A single worker with a W-2 and a qualifying cash gift reopened the $1,000
+  deduction on both distributions. Withdrawing the required receipt
+  acknowledgment held the estimate. A separate worker with an HSA reopened
+  a $97 overpayment after encrypted recovery on protected Preview.
+  [Federal journey receipts](upgrade-2026-checkpoint.json).
 - Pennsylvania and Ohio part-year workers have reopened their 2026 wage
   estimates on both distributions. Protected Preview and optimized self-host
   each verified encrypted recovery with the original W-2. The Pennsylvania

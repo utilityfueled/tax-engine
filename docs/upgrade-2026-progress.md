@@ -154,6 +154,20 @@ wages, resident credit and school districts. The optional worker comparison
 reported unavailable. Native Chromium qualification remains open.
 [Workflow and artifacts](https://github.com/utilityfueled/tax-engine/actions/runs/47483018614).
 
+A single worker with one W-2, the standard deduction and a $1,200 qualified
+cash gift reopened the experimental 2026 estimate on optimized self-host
+and protected Preview. The estimate showed a $1,000 deduction and $403 due.
+Withdrawing the required written acknowledgment held the estimate after
+another reopen. The original W-2 matched, filing routes stayed closed and
+both synthetic drafts were removed. [IRS cash-gift rules](https://www.irs.gov/taxtopics/tc506) · [Rehearsal receipts](upgrade-2026-checkpoint.json).
+
+A worker with employer and personal HSA contributions also exported an
+encrypted backup on protected Preview. A fresh browser restored the
+original W-2 and reopened the $1,000 deduction and $97 overpayment. The
+wrong password was rejected. The restore stayed on the device with zero
+hosted writes. All three filing routes stayed closed, the synthetic drafts
+were removed and the account signed out. [Rehearsal receipt](upgrade-2026-checkpoint.json).
+
 A single full-year Ohio resident outside a taxing school district reopened
 the one-W-2 estimate on protected Preview (`d10b020fe`), matching the earlier
 optimized self-host run. The test prefilled fictional identity and unconfirmed
