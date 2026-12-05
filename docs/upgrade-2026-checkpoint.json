@@ -639,6 +639,17 @@
           "result": "A fresh protected Preview browser without app sign-in restored both originals. Its saved-return card used the local-only link and label. Nine estimate amounts and both original links matched on reopen. The wrong password created no draft. Four workspace list reads and zero hosted writes were observed. Both filing blanks returned 404. The restored return was deleted and the final run had zero transport or page errors.",
           "earlierAttempts": "The first harness closed its browser with a pending list read and produced no result. The second completed the journey and reported one request canceled during browser shutdown. The final run waited for pending reads to finish before closing."
         },
+        "phoneWidthKeyboardRestore": {
+          "viewportWidthCssPixels": 390,
+          "protectedPreviewSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+          "protectedPreviewReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/hosted-phone.lqTx6Qt3/restore-receipt.json",
+          "protectedPreviewSha256": "ae95f30b9dcde6efc84bfdc4e5439dad7efb647c1d782e8f43d31c14fe0328eb",
+          "selfHostSource": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
+          "selfHostBuildId": "rKXatpJL0tCC_aj9jV9zq",
+          "selfHostReceipt": ".local/upgrade-evidence/dec04-stock-w2-pension-recovery/local-phone.qG7PSIb2/restore-receipt.json",
+          "selfHostSha256": "e2cc62a8a61fdd4517f58a7e01c0a17dff91c302d26fb58696a16196304eff3f",
+          "result": "In mobile Chromium emulation, Enter opened the recovery panel, Tab reached the encrypted file input and restore button, and Enter submitted the correct password. Both fresh browsers reopened the same nine amounts and both original PDFs. A wrong password created no draft. Both filing blanks returned 404. Preview made zero hosted writes. Both restored drafts were removed and the owned standalone build scratch was pruned."
+        },
         "result": "The same protected Preview exported one encrypted backup and deleted the synthetic source return. A fresh browser on the same self-host build rejected a wrong password without creating a draft, then restored and reopened the original W-2 and separately attached pension Copy B. Both links and all nine amounts matched. Both filing blank routes stayed closed and the restored draft was deleted."
       },
       "open": "Independent tax review and final general Form 1040 instructions. Official filing is deferred."

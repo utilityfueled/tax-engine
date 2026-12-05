@@ -273,6 +273,14 @@ wrong password and removed the restored draft. Both filing blank routes
 returned 404. The final run waited for the list read to finish before closing
 the browser and reported zero transport errors.
 
+At a 390-pixel viewport in Chromium mobile emulation, Enter opened the
+recovery panel and submitted the restore. Tab reached the encrypted file
+input and restore button. The protected Preview and the optimized self-host
+build at `8f063426e` both restored the original W-2 and pension Copy B and
+reopened at $23 due. Both rejected the wrong password. The filing blank
+routes returned 404, and deletion removed both test drafts. The Preview
+restore made zero hosted writes.
+
 ## December 4 single W-2 and cash side business
 
 On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the
