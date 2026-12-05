@@ -1,11 +1,12 @@
 const draftCapabilities2026 = "Save facts and encrypted local backups; full return calculation and PDFs unavailable";
 export const ordinaryW2Estimate2026Description = "Eligible single filers with one W-2 and the standard deduction can review a 2026 federal estimate.";
+export const commonW2Estimate2026Description = "Selected single filers with one W-2 can also estimate federal tax with domestic bank interest, unemployment, Social Security, a cash side business, mortgage interest and property tax, HSA contributions, or qualified overtime. Some couples with two W-2s can include the American Opportunity Tax Credit.";
 export const studentLoanEstimate2026Description = "The estimate can include interest from one qualified student loan. Use your Form 1098-E and payment records to confirm the interest and any assistance that paid it. You can upload the original or keep it with your records.";
 
 const guidedSourceDescriptions2026 = [
   [
     "Federal",
-    `${ordinaryW2Estimate2026Description} ${studentLoanEstimate2026Description} ` +
+    `${ordinaryW2Estimate2026Description} ${commonW2Estimate2026Description} ${studentLoanEstimate2026Description} ` +
       "Eligible single and joint filers whose only income is Social Security can see a provisional estimate. Eligible single seniors with only pension and Social Security income can also see an estimate. Choose the standard deduction and confirm the income and the period covered by the records. Joint filers who report income from only one W-2 and one domestic Form 1099-DIV with qualified dividends can also qualify. Take the standard deduction and confirm both spouses’ original records through an actual date. " +
       "Eligible single workers with one W-2 and one original Form 1095-A covering only them for the full year can review a Marketplace estimate. Upload both statements and confirm the amounts for all 12 months.",
     "Experimental federal estimates cover selected single W-2 filers, including some with student loan interest. They also cover selected retirement cases, joint wage and dividend returns, and a single-worker Marketplace case. Final Form 1040 instructions are pending.",
@@ -21,6 +22,7 @@ const guidedSourceDescriptions2026 = [
     "Eligible full-year residents, part-year residents and nonresidents can enter and confirm actual employer and payroll records in the guided return. This covers ordinary wage-only single or joint returns for adults under 65 outside Ohio taxing school districts. Save the records in your private draft. " +
       "Eligible single full-year residents with one W-2 can review an Ohio income tax estimate after year end once they confirm their residency and Ohio tax account records. " +
       "Eligible single part-year residents and nonresidents can also review a completed-year estimate with confirmed original wage, payroll allocation and Ohio tax account records. " +
+      "An eligible single full-year Pennsylvania resident with one Ohio W-2 can estimate an Ohio refund for tax withheld in error after confirming the employer and Ohio tax account records. " +
       "Eligible single full-year residents age 65 or older can also review a completed-year estimate for one employer pension and Social Security if Ohio withholding covers the tax and they did not live in a taxing school district. " +
       "For supported full-year employee cases, confirm earned-income school district sources in the guided return and preview the district rate, resident compensation and school withholding. Eligible single filers can review separate state and school balances after separately confirming actual IT 1040 payment records and an actual SD 100 account observation from January 1 through April 15, 2027. For a single filer in a traditional district, the guided return previews the traditional school district levy before credits.",
     "IT 1040 draft methods under review for full-year resident, part-year resident and nonresident returns, including selected ordinary wage, bank-interest and ordinary dividend scenarios. IT NRC draft credit work covers selected part-year and nonresident cases.",

@@ -120,6 +120,19 @@ describe("public scenario and output capability disclosure", () => {
     expect(html).toContain(`<td>${ohio[4]}</td><td>Unavailable</td>`);
   });
 
+  it("describes rehearsed common 2026 estimates while keeping the filing controls closed", () => {
+    for (const page of [<HelpPage key="help" />, <SupportPage key="support" />]) {
+      const html = renderToStaticMarkup(page);
+      expect(html).toContain("Selected single filers with one W-2 can also estimate federal tax");
+      expect(html).toContain("domestic bank interest, unemployment, Social Security, a cash side business");
+      expect(html).toContain("mortgage interest and property tax, HSA contributions, or qualified overtime");
+      expect(html).toContain("Some couples with two W-2s can include the American Opportunity Tax Credit.");
+    }
+    expect(renderToStaticMarkup(<SupportPage />))
+      .toContain("An eligible single full-year Pennsylvania resident with one Ohio W-2 can estimate an Ohio refund for tax withheld in error");
+    expect(PDF_MAPPING_PACKS[2026]).toMatchObject({ reviewAvailable: false, filingQualified: false });
+  });
+
   it("describes supported 2025 review downloads and 2026 draft intake in Help", () => {
     const html = renderToStaticMarkup(<HelpPage />);
     expect(html).toContain("In supported 2025 cases, your estimate updates");
