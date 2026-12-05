@@ -56,6 +56,15 @@ AMD64 image workflow are still queued.
 [Local check receipts](upgrade-2026-checkpoint.json),
 [AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47519503085).
 
+The IRS published the final 2026 Form 5695 for homeowners carrying forward
+residential energy credits. The private review mapping now uses that revision.
+The rendered pair showed a $200 opening carryforward, $125 used on Schedule 3
+and $75 carried to 2027, with identity fields blank and both pages marked for
+review. All 165 focused checks passed. The annual worksheet instructions and
+independent review remain pending. [IRS form](https://www.irs.gov/pub/irs-pdf/f5695.pdf),
+[current IRS instructions](https://www.irs.gov/pub/irs-pdf/i5695.pdf),
+[source and readback record](upgrade-2026-form-source-refresh.json).
+
 On December 5, the stock self-host and protected hosted Preview uploaded and
 confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The
 2026 estimate reopened with $19,900 taxable income, $2,071 tax, $2,000

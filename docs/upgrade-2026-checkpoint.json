@@ -16,6 +16,7 @@
         "latestPassingCoverageEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.coverage",
         "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
+        "finalForm5695Evidence": "activeContinuation.dec05FinalForm5695",
         "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
@@ -969,6 +970,16 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05FinalForm5695": {
+      "sourceRefresh": "docs/upgrade-2026-form-source-refresh.json#december5FinalForm5695Readback",
+      "spec": "spec/federal/form-5695-2026-template.yaml",
+      "mappingVersion": "2026.3-final-candidate",
+      "focusedChecks": 165,
+      "focusedLog": ".local/upgrade-evidence/dec05-form5695-final.pccg9WtC/focused-verified.log",
+      "focusedLogSha256": "f715eacd000419cf14d698c3bbd42855444788c481093a4aa1ff60b905931300",
+      "checks": ["typecheck", "spec:validate", "focused eslint", "browser source audit"],
+      "result": "Verified the final IRS blank and Schedule 3 transfer through unchanged Decimal carryforward logic, rendered both marked PDFs, and checked fillable values and widget appearances with pypdf. The final-form test first failed against the old draft mapping. Public release remains gated on the annual worksheet instructions and independent review."
     },
     "dec05HostedSourceContinuity": {
       "candidate": "0345bb9adf04229eca41f4392d7d625204ea349d",

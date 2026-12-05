@@ -1,4 +1,28 @@
 {
+  "december5FinalForm5695Readback": {
+    "observedOn": "2026-12-05 America/New_York",
+    "currentForm": {
+      "url": "https://www.irs.gov/pub/irs-pdf/f5695.pdf",
+      "printedYear": 2026,
+      "created": "2026-04-01",
+      "localPath": "forms/blank/2026/f5695.pdf",
+      "sha256": "d3a88424317c94e0a3939779236c101b955910ff406fb2fe93f914c83600be5a",
+      "bytes": 48046,
+      "pages": 1
+    },
+    "currentInstructions": {
+      "url": "https://www.irs.gov/pub/irs-pdf/i5695.pdf",
+      "printedYear": 2025,
+      "sha256": "55113467f9689346adc0faf8add25d7fa50a0c5a91765c67f5ff24682a68cb66"
+    },
+    "draftAnnualInstructions": "https://www.irs.gov/pub/irs-dft/i5695--dft.pdf",
+    "schedule3": "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf",
+    "privateReviewReadback": ".local/upgrade-evidence/dec05-form5695-final.pccg9WtC/physical-readback.json",
+    "privateReviewReadbackSha256": "c934906f7a5f38ae83b179329988c83ca79005bf7fdab31d27545d18d207931d",
+    "result": "The final one-page blank uses new taxpayer-header field names. The private review pair leaves identity blank and transfers the confirmed used credit to Schedule 3 line 5a. With a $200 opening balance and a $125 limit, line 3 and Schedule 3 line 5a are $125 and line 4 carries $75 to 2027. Both pages have visible review notices. The replaced draft is rejected. The annual worksheet instructions and independent review remain pending.",
+    "publicReviewEnabled": false,
+    "filingQualified": false
+  },
   "december5Form8949SourceReadback": {
     "observedAt": "2026-12-05T10:33:23.508427+00:00",
     "receipt": ".local/upgrade-evidence/dec05-8949-readback.6HZ7jcZO/readback.json",

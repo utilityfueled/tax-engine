@@ -1,13 +1,14 @@
-form: "Form 5695 draft review candidate for 2026"
-fullName: "Carryforward of Residential Energy Credit, draft physical and worksheet review"
+form: "Form 5695 final-template review candidate for 2026"
+fullName: "Carryforward of Residential Energy Credit, physical and worksheet review"
 taxYear: 2026
-reference: "https://www.irs.gov/pub/irs-dft/f5695--dft.pdf"
-revision: "Draft created April 1, 2026"
+reference: "https://www.irs.gov/pub/irs-pdf/f5695.pdf"
+revision: "Final form created April 1, 2026, retrieved December 5, 2026"
 references:
+  - "https://www.irs.gov/pub/irs-pdf/i5695.pdf"
   - "https://www.irs.gov/pub/irs-dft/i5695--dft.pdf"
   - "https://www.irs.gov/pub/irs-pdf/f1040s3.pdf"
   - "https://www.irs.gov/pub/irs-efile/1040-mef-ats-scenario-1-09222026.pdf"
-  - "https://www.irs.gov/pub/irs-dft/p1040--dft.pdf#page=7"
+  - "https://www.irs.gov/publications/p1040"
   - "spec/federal/form-5695.yaml"
 notes: |
   The candidate is internal and uses a confirmed opening amount and the
@@ -16,21 +17,22 @@ notes: |
   includes final Schedule 3 with only the credit transfer completed.
   IRS ATS scenario 1 supplies the $200 opening amount. The separate ordinary
   single-filer example assumes $32,000 taxable income with no higher-priority
-  credits. The draft tax table gives its $3,595 worksheet limit. Neither test
-  submits an ATS return or establishes a final Form 5695 revision.
+  credits. The 2026 tax table gives its $3,595 worksheet limit. The final form
+  instructs how to transfer the confirmed worksheet result. The current IRS
+  instructions still show 2025, and the 2026 worksheet instructions are draft.
+  This candidate does not assert public review or filing readiness.
 lines:
   - line: "source"
-    description: "Pin and preserve the official IRS draft"
+    description: "Pin and preserve the final IRS blank"
     formula: |
-      Accept only SHA-256 f01a8e0555c804f5fd9460ba9e19172549f8c311661ab8d0107bd560f63ea586.
-      It has 180140 bytes and two PDF pages. Retain the draft cover, both
-      margin notices, the printed form and both blank taxpayer header cells.
-      Add a visible review notice to each retained page.
-    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned draft and logical and visible fields"
+      Accept only SHA-256 d3a88424317c94e0a3939779236c101b955910ff406fb2fe93f914c83600be5a.
+      It has 48046 bytes and one PDF page. Retain the printed form and both
+      blank taxpayer header cells. Add a visible review notice.
+    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned final blank and logical and visible fields"
   - line: "1"
     description: "Opening carryforward"
     formula: "Use the independently confirmed positive whole dollar amount from the filed 2025 Form 5695 line 16 and require its actual record reference."
-    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned draft and logical and visible fields"
+    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned final blank and logical and visible fields"
   - line: "2"
     description: "Residential Clean Energy Credit Limit Worksheet"
     formula: "Use the separately confirmed 2026 credit-limit worksheet result. Require its actual reference and a whole dollar amount, including known zero."
@@ -38,7 +40,7 @@ lines:
   - line: "3"
     description: "Allowed clean energy carryforward and candidate transfer"
     formula: "Use the existing Form 5695 calculation to take the smaller of lines 1 and 2 and project its exact amount to final Schedule 3 line 5a."
-    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned draft and logical and visible fields"
+    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::preserves the pinned final blank and logical and visible fields"
   - line: "4"
     description: "Unused amount carried into 2027"
     formula: "Use the calculated positive line 1 less line 3. Leave the field blank when the full carryforward is used."
@@ -50,12 +52,12 @@ lines:
       86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c.
       Copy the exact credit printed on Form 5695 line 3, including confirmed
       zero, to Schedule 3 line 5a. Leave other Schedule 3 fields blank and
-      mark its single original page for review. Retain the Form 5695 draft
-      cover and existing standalone Form 5695 review entry point.
-    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::renders the draft Form 5695 credit on pinned final Schedule 3"
+      mark its single original page for review. Preserve the standalone
+      Form 5695 review entry point.
+    testRef: "tests/pdf/form-5695-2026-candidate.test.ts::renders the final Form 5695 credit on pinned final Schedule 3"
   - line: "parent-template-revision"
     description: "Verify both original source revisions for the pair"
-    formula: "Reject unfamiliar bytes for either blank, including the superseded official 2026 Schedule 3 draft."
+    formula: "Reject unfamiliar bytes for either blank, including both superseded official 2026 drafts."
     testRef: "tests/pdf/form-5695-2026-candidate.test.ts::holds the private pair when either template or the confirmed originals fail validation"
   - line: "release"
     description: "Source and readiness boundaries"

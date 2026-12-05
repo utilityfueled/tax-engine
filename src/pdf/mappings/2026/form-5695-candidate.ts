@@ -1,4 +1,4 @@
-/** Spec: spec/federal/form-5695-2026-template.yaml. Private draft review only. */
+/** Spec: spec/federal/form-5695-2026-template.yaml. Private review only. */
 import { createHash } from "node:crypto";
 import Decimal from "decimal.js";
 import { PDFDocument } from "pdf-lib";
@@ -11,17 +11,17 @@ const formPage = "topmostSubform[0].Page1[0].";
 
 export const FORM_5695_2026_CANDIDATE = Object.freeze({
   taxYear: 2026,
-  mappingVersion: "2026.2-draft-candidate",
-  sourceUrl: "https://www.irs.gov/pub/irs-dft/f5695--dft.pdf",
+  mappingVersion: "2026.3-final-candidate",
+  sourceUrl: "https://www.irs.gov/pub/irs-pdf/f5695.pdf",
   sourceRevision: "Created 4/1/26",
-  retrievedAt: "2026-12-01",
-  sha256: "f01a8e0555c804f5fd9460ba9e19172549f8c311661ab8d0107bd560f63ea586",
+  retrievedAt: "2026-12-05",
+  sha256: "d3a88424317c94e0a3939779236c101b955910ff406fb2fe93f914c83600be5a",
   reviewStatus: "independent-review-pending",
   exportsEnabled: false,
   filingQualified: false,
   fields: Object.freeze({
-    names: formPage + "f1_01[0]",
-    ssn: formPage + "f1_02[0]",
+    names: formPage + "f1_1[0]",
+    ssn: formPage + "f1_2[0]",
     line1: formPage + "f1_3[0]",
     line2: formPage + "f1_4[0]",
     line3: formPage + "f1_5[0]",
@@ -54,7 +54,7 @@ export async function renderPrivateForm56952026CarryforwardReview(
 ): Promise<{ bytes: Uint8Array; schedule3Line5a: Decimal }> {
   const candidate = FORM_5695_2026_CANDIDATE;
   if (createHash("sha256").update(blank).digest("hex") !== candidate.sha256) {
-    throw new Error("Unreviewed Form 5695 draft template revision.");
+    throw new Error("Unreviewed Form 5695 template revision.");
   }
   const originals = originalsSchema.safeParse(rawOriginals);
   if (!originals.success) {
