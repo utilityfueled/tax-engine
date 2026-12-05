@@ -40,10 +40,12 @@ Automatic production builds from `main` are disabled.
   counts and branch percentage. The `c23314d07` managed rerun also passed
   679 tests with five existing skips and verified cleanup.
   [Release checklist](upgrade-2026-checkpoint.json).
-- The isolated ARM64 `b0156acf1` stock image passed cold recovery, archive
-  import, exact previous-schema migration and six-phase application rollback
-  on the same PostgreSQL volume. Full current native browser coverage,
-  final platform image evidence, and advisory signoff remain open.
+- The isolated ARM64 `b0156acf1` stock image passed cold recovery,
+  previous-schema migration and six-phase rollback on the same PostgreSQL
+  volume. The current `c23314d07` ARM64 image imported into an empty native
+  store. Its inventory and scan are retained, with 173 findings and zero
+  critical matches. Full native browser coverage, AMD64 evidence and
+  advisory signoff remain open.
   [Current native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47549010916).
 - The published Pennsylvania PA-40 and IRS general Form 1040 instructions
   still show 2025. Ohio's 2026 instructions are marked draft. Qualified

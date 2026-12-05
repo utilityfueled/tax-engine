@@ -61,9 +61,10 @@
       "exactArm64StockRecovery": "activeContinuation.dec05ExactArm64StockRecovery",
       "exactArm64PreviousSchemaRecovery": "activeContinuation.dec05ExactArm64PreviousSchemaRecovery",
       "exactArm64ApplicationRollback": "activeContinuation.dec05ExactArm64ApplicationRollback",
+      "currentArm64ArtifactAndScan": "activeContinuation.dec05CurrentArm64ArtifactAndScan",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. Browser-audit c23314d07 managed suite passed. Finish full native browser qualification and final ARM64/AMD64 image evidence and reviewed advisory dispositions.",
+        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. Browser-audit c23314d07 managed suite and current ARM64 image import and scan passed. Finish current native browser qualification, final AMD64 image evidence and reviewed advisory dispositions.",
         "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -1309,6 +1310,23 @@
         "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
         "cleanupSha256": "4386b5d1d1e8e81dbbcad13df6836f25c4ebe40e255e9d7edef373c147593683"
       }
+    },
+    "dec05CurrentArm64ArtifactAndScan": {
+      "source": "c23314d07789e127e9bc31ae9030553984ae28b8",
+      "platform": "linux/arm64",
+      "image": "sha256:6271405c8ef811f0b45795568a70ac0d027f2b59fd51ae35ecc3e61cc05a1fa8",
+      "archiveImport": "PASS. Independent empty native store, immutable image verified and scratch store removed.",
+      "archiveBytes": 485350912,
+      "archiveSha256": "0ecd7fd46c06d2ec91acd2bf3367416d23d5d66c8900c6377698da4804840668",
+      "scan": "PASS for the existing critical-severity threshold. Syft and CycloneDX inventories retained. Zero ignored matches. The exact finding identity set matches the earlier ARM64 image.",
+      "findings": { "critical": 0, "high": 52, "medium": 59, "low": 11, "negligible": 51 },
+      "advisoryWorksheet": "Current source-bound worksheet prepared. Reviewed dispositions and expiration remain open.",
+      "localNativeBrowser": "First attempt collected the exact 684-case audit across nine windows and stopped in fixture provenance because the exported public registry needed the required 0644 mode. No browser window ran. Retry remains separate from GitHub qualification.",
+      "cleanup": "Owned sparse backing detached and removed, no guest containers or volumes remaining, host socket snapshots identical.",
+      "receipts": ".local/upgrade-evidence/dec05-arm64-native-c233-sparse.A0C4Eq9c/native-c23314d07-Jd25Q2cC",
+      "scopeSummarySha256": "73c36aedb5d07595103ecdf51408976e4b13d044a7f86f51dd817bb4f9982fb2",
+      "scannerBindingSha256": "db8e6469157f6554d742ff05b1d30d51cd5f6d29ae4abcd0ed0d14eb3c629088",
+      "worksheetSha256": "4ba0e65b69bc932039be7871414145768e2ddc642e281371de7d97fb24eb0d3d"
     },
     "dec05ExactArm64ApplicationRollback": {
       "result": "PASS",
@@ -27428,7 +27446,7 @@
     "Tax qualification. Obtain independent professional review of the supported 2026 estimates and unresolved interpretations. Qualify each review download against the applicable agency forms and instructions. The tested annual PA return and general IRS Form 1040 instructions still show 2025, and Ohio’s 2026 booklet is draft. The publisher identifier and official filing are deferred.",
     "Hosted qualification. The exact protected Ohio and daycare journeys passed with one synthetic actor. Current two-account isolation, Stripe Sandbox scheduled retry after a temporary 503, remaining live dependency outage evidence and independent security/privacy review are open. The earlier isolated sandbox database expired.",
     "AI qualification. Independently reviewed held-out labels, qualifying route observations, reconciled usage and owner approval remain open. Development comparisons and exact local accounting checks are recorded. Model promotion is disabled.",
-    "Native runtime. ARM64 stock recovery, previous-schema recovery and same-volume application rollback passed on b0156acf1. Exact current native browser qualification and final platform image SBOM and scans remain open. Web CI 47549010916 is the identified native AMD64 route. Accountable dispositions and expiry for retained system advisories, and independent security/privacy review, are still required.",
+    "Native runtime. ARM64 stock recovery, previous-schema recovery and same-volume application rollback passed on b0156acf1. Current c23314d07 ARM64 archive import, SBOM and scan passed. Exact native browser qualification and final native AMD64 image, SBOM and scan remain open. Web CI 47549010916 is the identified native AMD64 route. Accountable dispositions and expiry for retained system advisories, and independent security/privacy review, are still required.",
     "Integrated experimental release. The updated Ohio application passed all 34,572 executed coverage tests with 88.91% branch coverage. The corresponding browser-audit revision passed all 679 executed managed browser tests. Use resume.currentExperimentalWork for precise source references and receipts. Public hosting or release publication still requires the relevant evidence and operator authorization."
   ],
   "ongoingExecution": {
