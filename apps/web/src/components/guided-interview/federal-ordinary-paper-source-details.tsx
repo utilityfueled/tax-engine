@@ -111,6 +111,9 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const marketplaceProof = state.taxYear === 2026 && draft?.confirmation ? draft.marketplaceAttachment : undefined;
   const marketplaceVerified = useVerifiedMarketplaceOriginal(cache, marketplaceProof);
   const experimentalEstimate = state.taxYear === 2026 && !privatePaperRehearsal;
+  const two = hasTwoEmployerPaperFacts(state);
+  const twoEmployerBankProof = experimentalEstimate && draft?.confirmation && two && hasGuidedBankInterestPaperFacts(state)
+    ? draft.bankAttachment : undefined;
   const canSelectTuition = experimentalEstimate && canSelectJointTuitionOriginal(state);
   const tuitionProof = canSelectTuition && draft?.confirmation ? draft.tuitionAttachment : undefined;
   const wageProof = experimentalEstimate ? confirmedOrdinaryW2EstimateOriginal(state) : undefined;
@@ -126,10 +129,13 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
       available: workspace.documents.some(doc => doc.id === tuitionProof.documentId && isJointTuitionOriginalDocument(doc)) },
     ...[wageProof, ...wageProofs].flatMap(proof => proof ? [{ proof, hold: ordinaryW2OriginalHold,
       available: federalOrdinaryW2CopyBDocuments(workspace, 2026).some(doc => doc.id === proof.documentId) }] : []),
+    twoEmployerBankProof && { proof: twoEmployerBankProof,
+      hold: "Restore the confirmed original Form 1099-INT in this browser or confirm the current statement again.",
+      available: bankPaperDocuments(workspace, 2026).some(doc => doc.id === twoEmployerBankProof.documentId) },
     pensionProof && { proof: pensionProof, hold: pensionCopyBOriginalHold, available: true },
     homeownerProof && { proof: homeownerProof, hold: homeownerOriginalHold,
       available: homeownerOriginalDocuments(workspace).some(doc => doc.id === homeownerProof.documentId) },
-  ].filter(check => check !== undefined), [homeownerProof, pensionProof, tuitionProof, wageProof, wageProofs, workspace]);
+  ].filter(check => check !== undefined), [homeownerProof, pensionProof, tuitionProof, twoEmployerBankProof, wageProof, wageProofs, workspace]);
   const [checkedEstimateOriginals, setCheckedEstimateOriginals] = useState<{
     checks: typeof estimateOriginalChecks; cache: string; hold?: string;
   } | null>(null);
@@ -156,7 +162,8 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
   const estimateOriginalReady = !estimateOriginalChecks.length || (estimateOriginalResult && !estimateOriginalResult.hold);
   const estimateOriginalStatus = unavailableOriginal?.hold ?? estimateOriginalResult?.hold ??
     (pensionProof ? "Checking the saved wage and pension originals…" : homeownerProof ? "Checking the saved homeowner originals…" :
-      tuitionProof ? "Checking the saved Form 1098-T…" : "Checking the saved W-2 Copy B…");
+      tuitionProof ? "Checking the saved Form 1098-T…" : twoEmployerBankProof ? "Checking the saved wage and bank originals…" :
+        "Checking the saved W-2 Copy B…");
   const loanProof = experimentalEstimate && draft?.confirmation ? draft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cache, loanProof);
   const bankEntries = enteredInterestSources(state.sectionData["income-investments"]?.interestEntries);
@@ -193,7 +200,6 @@ export function FederalOrdinaryPaperSourceDetails({ state, workspace, documentCa
     return () => { current = false; };
   }, [investmentCheck]);
   const investmentVerification = checkedInvestments?.request === investmentCheck ? checkedInvestments : null;
-  const two = hasTwoEmployerPaperFacts(state);
   const joint = hasHouseholdWagePaperFacts(state);
   const jointDividend = hasJointQualifiedDividendPaperFacts(state);
   const jointBank = canSelectJointBankOriginal(state);

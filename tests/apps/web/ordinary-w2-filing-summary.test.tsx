@@ -874,7 +874,7 @@ it.each(["review", "advanced"] as const)("checks the uploaded W-2 bytes when reo
 });
 
 /** Spec: spec/federal/form-1040-two-ordinary-w2-paper.yaml. */
-it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate", async () => {
+async function checkReopenedTwoEmployerOriginals(screens: ("review" | "advanced")[], withBank: boolean, checkBank = false) {
   const state = ordinaryW2Interview(2026);
   const wages = state.sectionData["income-w2"];
   if (!wages) throw new Error("Expected the ordinary wage fixture");
@@ -889,12 +889,21 @@ it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
   workspace.returnSummary.targetTaxYear = 2026;
   const cacheId = "saved-2026-two-employer-files";
   const base = ordinaryW2PaperFacts(2026);
+  const bankBytes = new TextEncoder().encode("verified domestic Box 1 original bytes");
+  const bank = { ...original, id: "bank", kind: "1099-int" as const, taxYear: 2026, name: "bank.pdf", size: bankBytes.length };
+  const bankAttachment = { documentId: bank.id, sha256: createHash("sha256").update(bankBytes).digest("hex") };
+  const cachedFile = (name: string, bytes: Uint8Array<ArrayBuffer>) =>
+    Object.assign(new File([bytes], name), { arrayBuffer: async () => bytes.buffer });
+  const bankFile = cachedFile(bank.name, bankBytes);
+  if (withBank) {
+    state.segmentation.incomeTypes.push("investments");
+    state.sectionData.review = { qof2026Disclosure: false };
+    state.sectionData["income-investments"] = { interestEntries: [{ ...completeInterestSource, sourceTaxYear: "2026",
+      interestIncome: "250.49" }], brokerageEntries: [], dividendEntries: [] };
+  }
   const w2s = ["Cedar", "Oak"].map(employer => {
     const bytes = new TextEncoder().encode(employer + " verified original bytes");
     const document = { ...original, id: employer, taxYear: 2026, name: employer + ".pdf", size: bytes.length };
-    const file = (contents: Uint8Array<ArrayBuffer>) => Object.assign(new File([contents], document.name), {
-      arrayBuffer: async () => contents.buffer,
-    });
     const replacement = bytes.slice();
     replacement[0] ^= 1;
     const personal = {
@@ -905,24 +914,29 @@ it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
     const paper = { ...personal, copyBDelivery: "separate-paper" as const, copyBDocumentId: "", sourceReference: employer + " paper W-2" };
     const attached = { ...personal, copyBDelivery: "uploaded-original" as const, copyBDocumentId: document.id, sourceReference: document.name,
       attachment: { documentId: document.id, sha256: createHash("sha256").update(bytes).digest("hex") } };
-    return { document, originalFile: file(bytes), wrongFile: file(replacement), paper, attached };
+    return { document, originalFile: cachedFile(document.name, bytes), wrongFile: cachedFile(document.name, replacement), paper, attached };
   });
   const [first, second] = w2s;
   const savedFiles = new Map(w2s.map(({ document, originalFile }) => [document.id, originalFile]));
+  if (withBank) savedFiles.set(bank.id, bankFile);
   const cached = vi.mocked(getCachedWorkspaceDocumentFile);
-  const save = (firstUploaded: boolean, secondUploaded: boolean) => {
-    workspace.documents = [firstUploaded ? first.document : null, secondUploaded ? second.document : null]
+  const save = (firstUploaded: boolean, secondUploaded: boolean, bankUploaded = withBank) => {
+    workspace.documents = [firstUploaded ? first.document : null, secondUploaded ? second.document : null, bankUploaded ? bank : null]
       .filter(document => document !== null);
     state.federalOrdinaryPaperDraft = confirmTwoEmployerPaperDraft(state, {
       ...base, ...(firstUploaded ? first.attached : first.paper),
       secondW2: secondUploaded ? second.attached : second.paper, twoEmployersConfirmed: true,
+      ...(withBank && { ordinaryReturnConfirmed: null, bankInterestReturnConfirmed: true, noScheduleBTriggersConfirmed: true,
+        bankStatementReference: "Annual domestic bank original" }),
+      ...(bankUploaded && { bankCopyDocumentId: bank.id, bankAttachment }),
     }, workspace);
     expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
   };
   const confirmed = "Federal estimate details confirmed.";
-  const hold = "Restore the confirmed original W-2 Copy B in this browser";
-  const reopen = async (available: boolean) => {
-    for (const screen of ["review", "advanced"] as const) {
+  const wageHold = "Restore the confirmed original W-2 Copy B in this browser";
+  const bankHold = "Restore the confirmed original Form 1099-INT in this browser";
+  const reopen = async (hold?: string) => {
+    for (const screen of screens) {
       const reopened = loadGuidedFlowState(localStorage, workspace.id);
       if (!reopened) throw new Error("Expected the saved two-employer estimate");
       const panel = await mountGuidedPanel(screen === "review" ? (
@@ -933,7 +947,7 @@ it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
         await vi.waitFor(async () => {
           await act(async () => {});
           const text = panel.container.textContent ?? "";
-          if (!available) {
+          if (hold) {
             expect(text).toContain(hold);
             expect(text).not.toContain(confirmed);
             expect(text).not.toContain("Tax · line 16");
@@ -941,8 +955,9 @@ it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
           } else if (screen === "review") {
             expect(text).toContain(confirmed);
           } else {
-            expect(text).toContain("Tax · line 16$2023");
-            expect(text).toContain("Amount due · line 37$23");
+            expect(text).toContain(withBank ? "Tax · line 16$2053" : "Tax · line 16$2023");
+            expect(text).toContain(withBank ? "Amount due · line 37$53" : "Amount due · line 37$23");
+            if (withBank) expect(text).toContain("Taxable interest · line 2b$250");
             expect(text).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
           }
         });
@@ -950,28 +965,50 @@ it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
     }
   };
 
+  const checkReplacement = async (id: string, originalFile: File, wrongFile: File, hold: string) => {
+    expect(wrongFile.size).toBe(originalFile.size);
+    savedFiles.delete(id);
+    await reopen(hold);
+    savedFiles.set(id, wrongFile);
+    await reopen(hold);
+    savedFiles.set(id, originalFile);
+    await reopen();
+  };
   try {
     cached.mockImplementation(async (scope, id) => scope === cacheId ? savedFiles.get(id) ?? null : null);
     save(true, true);
-    await reopen(true);
-    for (const { document, originalFile, wrongFile } of w2s) {
-      expect(wrongFile.size).toBe(originalFile.size);
-      savedFiles.delete(document.id);
-      await reopen(false);
-      savedFiles.set(document.id, wrongFile);
-      await reopen(false);
-      savedFiles.set(document.id, originalFile);
-      await reopen(true);
+    await reopen();
+    if (checkBank) {
+      const replacement = bankBytes.slice();
+      replacement[0] ^= 1;
+      await checkReplacement(bank.id, bankFile, cachedFile(bank.name, replacement), bankHold);
+    } else {
+      for (const { document, originalFile, wrongFile } of w2s) {
+        await checkReplacement(document.id, originalFile, wrongFile, wageHold);
+      }
+      save(false, true);
+      cached.mockClear();
+      await reopen();
+      expect(cached.mock.calls.filter(([, id]) => id !== bank.id)).toEqual(screens.map(() => [cacheId, second.document.id]));
     }
-    save(false, true);
+    save(false, false, false);
     cached.mockClear();
-    await reopen(true);
-    expect(cached.mock.calls).toEqual([[cacheId, second.document.id], [cacheId, second.document.id]]);
-    save(false, false);
-    cached.mockClear();
-    await reopen(true);
+    await reopen();
     expect(cached).not.toHaveBeenCalled();
   } finally { cached.mockReset(); }
+}
+
+it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate", async () => {
+  await checkReopenedTwoEmployerOriginals(["review", "advanced"], false);
+});
+it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate with bank interest in Review", async () => {
+  await checkReopenedTwoEmployerOriginals(["review"], true);
+});
+it("rechecks each uploaded Copy B when reopening the 2026 two-employer estimate with bank interest in Advanced", async () => {
+  await checkReopenedTwoEmployerOriginals(["advanced"], true);
+});
+it("rechecks the uploaded Form 1099-INT in Review when reopening the 2026 two-employer estimate", async () => {
+  await checkReopenedTwoEmployerOriginals(["review"], true, true);
 });
 
 it("reconciles the reopened return to the original W-2 before showing its tax and settlement", () => {

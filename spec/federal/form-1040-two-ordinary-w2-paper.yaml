@@ -19,6 +19,28 @@ lines:
       A separately kept paper original continues to use its confirmed
       reference. Keep the 2025 control and private filing-copy checks.
     testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks each uploaded Copy B when reopening the 2026 two-employer estimate"
+  - line: "Uploaded W-2 Copy Bs when reopening the 2026 estimate with domestic Box 1 interest"
+    description: "Recheck each uploaded employer original when the taxpayer also has ordinary bank interest"
+    formula: |
+      For the supported 2026 two-employer return with one ordinary domestic
+      Form 1099-INT, Review and Advanced match the bytes of each uploaded W-2
+      Copy B against the digest saved with that employer's confirmation.
+      Hold when either Copy B is missing or has changed despite matching file
+      size and document ID. Restore the estimate when both selected originals
+      match again. A separately kept paper original uses its confirmed reference.
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks each uploaded Copy B when reopening the 2026 two-employer estimate with bank interest in Review"
+    testRefs:
+      - "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks each uploaded Copy B when reopening the 2026 two-employer estimate with bank interest in Advanced"
+  - line: "Uploaded Form 1099-INT when reopening the 2026 two-employer estimate"
+    description: "Recheck the selected bank original on guided Review"
+    formula: |
+      When reopening the supported 2026 two-employer estimate, match the
+      selected uploaded Form 1099-INT bytes to the digest saved at confirmation
+      before showing the estimate details as confirmed. A missing file or a
+      same-size replacement under the same document ID holds the confirmation.
+      Restoring the exact file restores confirmation. A separately kept bank
+      original uses its confirmed reference.
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks the uploaded Form 1099-INT in Review when reopening the 2026 two-employer estimate"
   - line: "Original bank recipient copy in the return workspace"
     description: "Bind an uploaded Form 1099-INT to the same two-employer return"
     formula: |

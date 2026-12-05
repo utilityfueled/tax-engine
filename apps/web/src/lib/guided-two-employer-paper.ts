@@ -28,7 +28,7 @@ export function hasTwoEmployerPaperFacts(state: GuidedFlowState) {
 export function confirmedTwoEmployerW2EstimateOriginals(state: GuidedFlowState): FederalOrdinaryW2Attachment[] {
   const draft = state.federalOrdinaryPaperDraft;
   if (state.taxYear !== 2026 || !draft?.confirmation || !draft.secondW2 || draft.traditional401k || draft.twoTraditional401kPlans
-    || !hasTwoEmployerPaperFacts(state) || state.segmentation.incomeTypes.length !== 1 || state.segmentation.incomeTypes[0] !== "w2-wages") {
+    || !hasTwoEmployerPaperFacts(state)) {
     return [];
   }
   return [draft, draft.secondW2].flatMap(original =>
