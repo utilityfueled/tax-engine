@@ -11,6 +11,26 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 original-document cleanup and epoch timestamps
+
+The supplemental native ARM64 run at `c23314d07` reported 674 passes, five
+failures and five planned skips. All five failures involved rollback or
+removal of browser originals. The review identified the physical public PDF
+fixtures' Unix-epoch file times. The pinned Chromium returned a negative
+`File.lastModified` and preserved it in IndexedDB. The cache skipped these
+rows when it selected originals to delete.
+
+The unchanged five tests reproduced on the optimized stock build of
+`c23314d07` with the same fixture bytes and epoch times. All five passed
+against `da96aa34c`. The fix matches ownership by workspace, document and
+storage key, preserves the original bytes, and uses the stored upload time
+when Chromium supplies an invalid time. The independent code review and 147
+focused storage and recovery tests passed. Full native browser and image
+checks remain open for the repaired source.
+[Source commit](https://github.com/utilityfueled/tax-engine/commit/da96aa34c).
+
+### Verified return journeys
+
 The ordinary single W-2 estimate now checks the uploaded employee copy again
 after reopening. In the optimized self-hosted app, the fictional single return
 showed $35,000 wages, $2,023 tax, $2,000 withholding and $23 estimated due.

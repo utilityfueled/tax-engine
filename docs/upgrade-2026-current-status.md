@@ -44,9 +44,14 @@ Automatic production builds from `main` are disabled.
   previous-schema migration and six-phase rollback on the same PostgreSQL
   volume. The current `c23314d07` ARM64 image imported into an empty native
   store. Its inventory and scan are retained, with 173 findings and zero
-  critical matches. Full native browser coverage, AMD64 evidence and
+  critical matches. A supplemental native browser run finished with 674
+  passes, five failures and five planned skips. Chromium's timestamp for a
+  physical test PDF caused the browser cache to leave old originals behind.
+  All five cases reproduced on the prior stock build and passed on
+  `da96aa34c` with the same files. The full native rerun, AMD64 evidence and
   advisory signoff remain open.
-  [Current native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47549010916).
+  [Native ARM64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557962350)
+  · [Native AMD64 workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47557637363).
 - The published Pennsylvania PA-40 and IRS general Form 1040 instructions
   still show 2025. Ohio's 2026 instructions are marked draft. Qualified
   independent tax and AI review, runtime advisory dispositions and strict

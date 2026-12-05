@@ -27,6 +27,7 @@
         "nativeArm64AdvisoryEvidence": "activeContinuation.dec05Arm64ImageAdvisoryReview",
         "strictNativeBrowserDiagnosis": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis",
         "nativeArm64BrowserEvidence": "activeContinuation.dec05NativeArm64BrowserIsolation",
+        "epochTimestampRepair": "activeContinuation.dec05OriginalDocumentEpochTimestamp",
         "nativeArm64SerialWindows": "activeContinuation.dec05Arm64SerialQualificationWindows",
         "ohReviewPerformanceEvidence": "activeContinuation.dec05OhioReviewMergePerformance"
       },
@@ -64,7 +65,7 @@
       "currentArm64ArtifactAndScan": "activeContinuation.dec05CurrentArm64ArtifactAndScan",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. Browser-audit c23314d07 managed suite and current ARM64 image import and scan passed. Finish current native browser qualification, final AMD64 image evidence and reviewed advisory dispositions.",
+        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. Ohio revision b5545b247 passed full coverage. The c23314d07 managed suite and ARM64 image import and scan passed. Its supplemental native browser run exposed a file timestamp defect. Fix da96aa34c passed the five unchanged browser regressions with the same public fixture timestamps. Finish the repaired source's native browser and AMD64 image verification and obtain reviewed advisory dispositions.",
         "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -612,6 +613,41 @@
     ]
   },
   "activeContinuation": {
+    "dec05OriginalDocumentEpochTimestamp": {
+      "fixCommit": "da96aa34c",
+      "trigger": "Archived public PDF with physical mtime 0 yielded File.lastModified -11644473600000 in pinned Chromium. Exact storage identity had been coupled to timestamp validity.",
+      "priorNativeSource": "c23314d07",
+      "priorNativeSupplemental": {
+        "passed": 674,
+        "failed": 5,
+        "plannedSkips": 5,
+        "ownedCleanupPassed": true,
+        "browserReceiptSha256": "2c224f08151149a437c8100e079188c3295091d0656ae642339dd3db440b1ab5",
+        "archiveSha256": "bef2c23e3b810d8146945d02f73e085f9bbc285ee53705d8d191921917eb0a94",
+        "scanBindingSha256": "aaa33cb4ff707de0c0e7230d0dcd607ac37729d5c3914c0e60b302352483ea3d",
+        "dir": ".local/upgrade-evidence/dec05-arm64-native-c233-sparse.A0C4Eq9c/native-c23314d07-KLYkPLVl"
+      },
+      "pairedStockBrowser": {
+        "unchangedCases": 5,
+        "priorFailed": 5,
+        "fixedPassed": 5,
+        "originalW2And1099IntMtimeSeconds": 0,
+        "priorLog": ".local/upgrade-evidence/dec05-epoch-file-red.MmyTHBxF/browser.log",
+        "priorLogSha256": "f4cd1d3f895058de94e222b72e92a6222d1cf3d10fada71a4b67798e93170f02",
+        "fixedLog": ".local/upgrade-evidence/dec05-epoch-file-green.M1ehXk9T/targeted-browser.log",
+        "fixedLogSha256": "33e68bcaa716fec288f20dece198e0884613caab80d689f7416d51797bb3a27c",
+        "chromiumProbeSha256": "8d24b61be1460eeafa5e3e1ec0d58683afa1446c291b29e12eee404f9d60b1fd"
+      },
+      "validation": {
+        "focusedPassed": 147,
+        "newDeterministicRegressionsRedAndGreen": 4,
+        "orchestrationCacheAndCpuPassed": 78,
+        "publicFixtureAuditChecksPassed": 2,
+        "independentCodeReview": "Passed. Existing database mock does not reproduce the browser transaction, which was exercised by the paired browser run."
+      },
+      "arm64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557962350",
+      "amd64Workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47557637363"
+    },
     "dec05PensionOriginalReopen": {
       "baselineSource": "b579c92b7e10c05e54ec2a4c4d8f71241edf59ec",
       "baselineBrowser": ".local/upgrade-evidence/dec05-pension-cache-reopen.u6xepjiv/optimized-local.NjIYWWmn/receipt.json",
