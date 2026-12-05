@@ -1,4 +1,27 @@
 {
+  "december5BusinessAndInvestmentReadback": {
+    "observedOn": "2026-12-05 America/New_York",
+    "receipt": ".local/upgrade-evidence/dec05-business-investment-sources.hj2rb6xD/readback.json",
+    "receiptSha256": "4c7962893292e00fa9a859f591a3278bb07affe10fd94310baa0cb717807c3b7",
+    "printed2026": [
+      "https://www.irs.gov/pub/irs-pdf/f1040sc.pdf",
+      "https://www.irs.gov/pub/irs-pdf/i1040sc.pdf",
+      "https://www.irs.gov/pub/irs-pdf/f1040sse.pdf",
+      "https://www.irs.gov/pub/irs-pdf/i1040sse.pdf",
+      "https://www.irs.gov/pub/irs-prior/f1099b--2026.pdf"
+    ],
+    "printed2025AtCurrentEndpoints": [
+      "https://www.irs.gov/pub/irs-pdf/f8995.pdf",
+      "https://www.irs.gov/pub/irs-pdf/i8995.pdf",
+      "https://www.irs.gov/pub/irs-pdf/f1040sd.pdf",
+      "https://www.irs.gov/pub/irs-pdf/i1040sd.pdf"
+    ],
+    "ordinaryCoveredSaleTaxSources": [
+      "https://www.irs.gov/publications/p1040",
+      "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    ],
+    "filingQualified": false
+  },
   "december4CommonReturnSourceReadback": {
     "observedOn": "2026-12-04 America/New_York",
     "receipt": ".local/upgrade-evidence/dec04-current-exact-release/sources/readback.json",
