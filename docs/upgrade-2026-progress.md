@@ -11,6 +11,25 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+### December 5 ordinary interest and dividend recovery
+
+A single worker started a blank 2026 return on standalone self-host and
+protected Preview. They entered one W-2, $1,700.41 of taxable bank interest,
+and $1,650.26 of ordinary dividends including $600.13 of qualified dividends.
+The interview recorded both Schedule B Part III answers and matched the
+three original PDFs. Both distributions showed $2,353 federal tax,
+$2,000 withheld and a $353 estimated balance due. A fresh mobile profile
+restored the encrypted backup, reopened the same figures and preserved all
+three original hashes. Preview rejected the wrong password, made zero cold
+hosted saves and signed out both sessions. The app kept filing copies closed.
+
+The current 2026 Schedule 1 and Schedule B match the versioned blanks.
+The Schedule B instructions confirm the two separate $1,500 thresholds.
+The Decimal worksheet used the $21,650 to $21,700 ordinary-income row after
+the qualified dividend calculation.
+[2026 Schedule B instructions](https://www.irs.gov/pub/irs-pdf/i1040sb.pdf) ·
+[2026 IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=5).
+
 ### December 5 original student-loan statement recovery
 
 A single worker with $35,000 in wages and one qualified student loan

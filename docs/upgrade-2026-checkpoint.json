@@ -44,6 +44,7 @@
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "ohioFullYearRecovery": "activeContinuation.dec05OhFullYearRecovery",
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
+      "combinedInvestmentOrdinaryRecovery": "activeContinuation.dec05CombinedInvestmentOrdinaryRecovery",
       "socialSecurityOnlyOriginal": "activeContinuation.dec05SocialSecurityOnlyOriginal",
       "stockMarketplaceRecovery": "activeContinuation.dec05StockMarketplaceEncryptedRecovery",
       "coveredSaleRecovery": "activeContinuation.dec05CoveredSaleEncryptedRecovery",
@@ -616,6 +617,48 @@
     ]
   },
   "activeContinuation": {
+    "dec05CombinedInvestmentOrdinaryRecovery": {
+      "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
+      "scope": "Blank 2026 single-filer workspace with one W-2, one domestic 1099-INT and one domestic 1099-DIV. The Guided and Advanced histories used ordinary controls and actual synthetic PDFs. Both foreign-account and trust answers were entered.",
+      "reportedFigures": {
+        "wages": "35000",
+        "taxableInterest": "1700",
+        "ordinaryDividends": "1650",
+        "qualifiedDividends": "600",
+        "adjustedGrossIncome": "38350",
+        "standardDeduction": "16100",
+        "taxableIncome": "22250",
+        "federalTax": "2353",
+        "federalWithholding": "2000",
+        "estimatedBalanceDue": "353"
+      },
+      "sourceCents": {
+        "taxableInterest": "1700.41",
+        "ordinaryDividends": "1650.26",
+        "qualifiedDividends": "600.13"
+      },
+      "calculationCrossCheck": {
+        "receipt": ".local/upgrade-evidence/dec05-combined-unseeded-oracle.UcUJAyXs/worksheet.json",
+        "receiptSha256": "f136b918c6b9f01e114f6d212c006a8987ec43f5704f20a0f0c12951f3a53230",
+        "qualifiedHumanReview": "pending"
+      },
+      "selfHostStandalone": {
+        "buildId": "BKo96K1PH9bAOa7HB54HX",
+        "runtime": "Production standalone entrypoint in an isolated Docker-layout stage on the local host",
+        "result": "Four browser checkpoints confirmed all ten reported figures, all three exact PDF hashes and source years, saved source cents and both Schedule B Part III answers. Encrypted recovery used a fresh 390 by 844 browser profile. Both synthetic drafts were removed and the disposable stage was pruned after the process exited and the reader scan was empty.",
+        "receipt": ".local/upgrade-evidence/dec05-combined-unseeded-stock.hrC0XvMO/standalone.hac8jRy9/receipt.json",
+        "receiptSha256": "835675cf6fc4f8c5ed4d4a8e8070cdb6d7e6948de5b8c3fe90fa74ef487180cd"
+      },
+      "protectedPreview": {
+        "deployment": "dpl_7kEJqLSkHhbkZwjNN7rALYjvUy33",
+        "result": "The ordinary blank-return estimate and fresh mobile encrypted recovery preserved the exact cents and all three original PDFs. A wrong password left the receiving profile empty. It made no hosted saves. Both synthetic drafts were removed and both sessions signed out.",
+        "distinctSyntheticAccounts": 1,
+        "coldHostedSaves": 0,
+        "receipt": ".local/upgrade-evidence/dec05-combined-unseeded-protected.IZmyLLZz/run.8u7THb/receipt.json",
+        "receiptSha256": "5219e5e949122b1884bcb513181710ea71157b082438d78c7c9931f355416eb5"
+      },
+      "companionSourceReadback": "docs/upgrade-2026-form-source-refresh.json#december5CombinedInvestmentCompanionReadback"
+    },
     "dec05StudentLoanColdRecovery": {
       "applicationSource": "da96aa34cadc3b39673c6066dfb35d17726eea38",
       "scope": "Fictional 2026 single worker with one W-2, a qualified student loan, one 1098-E Copy B and the standard deduction. The browser used the ordinary guided source controls.",

@@ -103,6 +103,16 @@ The homeowner rehearsal used manually entered mortgage and property-tax records
 and an uploaded W-2. Record the authority and revision for each determination and
 flag any review that depends on a newer annual instruction.
 
+For the single worker with both domestic investment statements, use the
+$35,000 W-2, $2,000 federal withholding, $1,700.41 taxable bank interest and
+$1,650.26 ordinary dividends including $600.13 qualified dividends. Check
+the payer and holding-period facts, both Schedule B thresholds, the
+separate foreign-account and trust answers, and the tax-table row after the
+preferential dividend calculation. Then compare the result with the
+blank-return estimate and recovery receipts.
+[2026 Schedule B instructions](https://www.irs.gov/pub/irs-pdf/i1040sb.pdf) ·
+[2026 IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=5).
+
 For the separately held W-2 Copy B, also check the case in which reported
 allocated tips are unknown, then knowingly zero. Confirm the difference
 between entering zero after checking Box 8 and leaving it unanswered. The

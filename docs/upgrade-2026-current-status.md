@@ -46,6 +46,11 @@ Automatic production builds from `main` are disabled.
   on self-host cleared the deduction. The Preview recovery made no hosted
   saves.
   [Student loan recovery evidence](upgrade-2026-progress.md#december-5-original-student-loan-statement-recovery).
+- A single worker with a W-2, bank interest and qualified dividends completed
+  normal blank-return entry and recovered all three original PDFs in a fresh
+  mobile browser on self-host and protected Preview. Both reopened at $353
+  estimated due.
+  [Combined investment recovery evidence](upgrade-2026-progress.md#december-5-ordinary-interest-and-dividend-recovery).
 - Unit and coverage both passed 34,572 tests on `b0156acf1` with 107 existing
   skips and 88.91% branch coverage against the 85% gate. The managed browser
   suite passed 679 tests with five existing skips on `1ada75f76`. The newer
