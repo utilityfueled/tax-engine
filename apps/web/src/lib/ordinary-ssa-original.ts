@@ -232,17 +232,28 @@ export async function inspectSsaOriginal(file: File, expected: Expected) {
   }
 }
 
+async function readSsaOriginalBytes(cache: string | null, documentId: string) {
+  const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
+  const file = cache && (await getCachedWorkspaceDocumentFile(cache, documentId));
+  if (!file) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return { file, bytes, digest: bytesToHex(sha256(bytes)) };
+}
+
+/** The saved digest binds bytes that already passed inspection at confirmation. */
+export async function matchesCachedSsaOriginal(cache: string, proof: { documentId: string; sha256: string }) {
+  return (await readSsaOriginalBytes(cache, proof.documentId))?.digest === proof.sha256;
+}
+
 export async function readSsaOriginal(
   cache: string | null,
   documentId: string,
   expected: Expected,
   confirmedDigest?: string,
 ) {
-  const { getCachedWorkspaceDocumentFile } = await import("./workspace-document-file-cache");
-  const file = cache && (await getCachedWorkspaceDocumentFile(cache, documentId));
-  if (!file) throw new Error("Restore the original SSA-1099 in this browser before preparing the return.");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const digest = bytesToHex(sha256(bytes));
+  const original = await readSsaOriginalBytes(cache, documentId);
+  if (!original) throw new Error("Restore the original SSA-1099 in this browser before preparing the return.");
+  const { file, bytes, digest } = original;
   if (confirmedDigest !== undefined && digest !== confirmedDigest)
     throw new Error("The confirmed original SSA-1099 has changed.");
   await inspectSsaOriginal(file, expected);

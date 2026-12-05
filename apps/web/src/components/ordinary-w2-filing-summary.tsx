@@ -4,6 +4,7 @@ import { marketplaceOriginal2026Hold } from "@/lib/federal-marketplace-statement
 import { matchesStudentLoanOriginalDocument, studentLoanOriginalDocuments, studentLoanOriginalHold } from "@/lib/federal-student-loan-original";
 import { useVerifiedStudentLoanOriginal } from "@/lib/use-verified-student-loan-original";
 import { useVerifiedMarketplaceOriginal } from "@/lib/use-verified-marketplace-original";
+import { matchesCachedSsaOriginal } from "@/lib/ordinary-ssa-original";
 import Decimal from "decimal.js";
 import { hasGuidedAotc, hasGuidedEducationPaper } from "@/lib/guided-llc-paper";
 import { prepareGuidedEducationReturn, prepareGuidedMarketplaceReturn } from "@/lib/guided-federal-ordinary-paper-sources";
@@ -38,7 +39,7 @@ import { hasJointBankInterestPaperFacts, hasGuidedBankInterestPaperFacts, hasGui
 import { hasGuidedUnemploymentPaperFacts } from "@/lib/guided-unemployment-paper";
 import type { ReturnWorkspaceRecord } from "@tax-engine/contracts";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GuidedFlowState } from "@/lib/guided-interview-flow";
 import {
   prepareGuidedFederalSeniorReturn, prepareGuidedFederalOvertimeReturn, prepareGuidedFederalChildlessEicReturn, prepareGuidedFederalSaverCreditReturn, prepareGuidedFederalUnemploymentReturn, canCollectGuidedFederalOrdinaryPaperSources,
@@ -60,6 +61,25 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   const loanProof = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
     ? state.federalOrdinaryPaperDraft.studentLoanAttachment : undefined;
   const studentLoanVerified = useVerifiedStudentLoanOriginal(cacheWorkspaceId, loanProof);
+  const ssaProof = experimentalEstimate && state.federalOrdinaryPaperDraft?.confirmation
+    ? state.federalOrdinaryPaperDraft.ssaAttachment : undefined;
+  const ssaDocument = workspace.documents.find(document => document.id === ssaProof?.documentId);
+  const ssaDigest = ssaProof?.sha256;
+  const ssaRequest = useMemo(() => cacheWorkspaceId && ssaDocument && ssaDigest
+    ? { cacheWorkspaceId, documentId: ssaDocument.id, sha256: ssaDigest } : null,
+  [cacheWorkspaceId, ssaDocument, ssaDigest]);
+  const [verifiedSsa, setVerifiedSsa] = useState<typeof ssaRequest>(null);
+  useEffect(() => {
+    if (!ssaRequest) return;
+    let current = true;
+    void matchesCachedSsaOriginal(ssaRequest.cacheWorkspaceId, ssaRequest).then(matches => {
+      if (current) setVerifiedSsa(matches ? ssaRequest : null);
+    }, () => {
+      if (current) setVerifiedSsa(null);
+    });
+    return () => { current = false; };
+  }, [ssaRequest]);
+  const ssaVerified = ssaRequest !== null && verifiedSsa === ssaRequest;
   const reviewDetails = experimentalEstimate ? "federal estimate details" : "federal paper return details";
   const summary = useMemo(() => {
     if (!canCollectGuidedFederalOrdinaryPaperSources(state)) return null;
@@ -136,6 +156,9 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     if (!workspaceMatchesOrdinaryW2Original(wageWorkspace, inputs.paper, Boolean(inputs.paper.dividend || inputs.paper.government))) {
       return { message: "Reconcile the documents in this workspace with the single W-2 you confirmed." };
     }
+    if (experimentalEstimate && inputs.paper.originalSsa && !ssaVerified) {
+      return { message: "Restore the confirmed original SSA-1099 in this browser or confirm the current statement again." };
+    }
     try {
       const observedThrough = currentLocalCivilDate();
       const result = hsa ? calculateOrdinaryW2WithEmployerHsa(inputs.sources, inputs.workpaper, observedThrough).form1040 : pension ? calculateOrdinaryW2WithEmployerPension(inputs.sources, inputs.workpaper, observedThrough) : homeowner ? calculateOrdinaryW2WithHomeowner(inputs.sources, inputs.workpaper, observedThrough).form1040 : cashGift ? calculateOrdinaryW2WithCashGift(inputs.sources, inputs.workpaper, observedThrough) : retirement ? calculateOrdinaryW2WithRetirementBenefits(inputs.sources,inputs.workpaper,observedThrough).form1040 : senior ? calculateOrdinaryW2WithSeniorDeduction(inputs.sources, inputs.workpaper, observedThrough).form1040
@@ -156,7 +179,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
     } catch {
       return { message: "Your confirmed facts require a calculation beyond the single-W-2 paper return." };
     }
-  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, state, studentLoanVerified, workspace]);
+  }, [experimentalEstimate, loanProof, marketplaceVerified, reviewDetails, ssaVerified, state, studentLoanVerified, workspace]);
   if (!summary) return null;
   const lines = summary.result?.lines;
   const sideBusinessEstimate = experimentalEstimate && summary.business;

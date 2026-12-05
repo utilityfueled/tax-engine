@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** Spec: spec/federal/ordinary-w2-paper-1040.yaml. */
+import { createHash } from "node:crypto";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -12,16 +13,88 @@ import { ensureWorkspace } from "@/lib/workspace-storage";
 import { confirmGuidedFederalOrdinaryPaperDraft, prepareGuidedFederalOrdinaryPaperReturn } from "@/lib/guided-federal-ordinary-paper-sources";
 import { workspaceMatchesOrdinaryW2Original } from "@/lib/ordinary-w2-workspace-original";
 import { loadGuidedFlowState, saveGuidedFlowState } from "@/lib/guided-interview-flow";
+import { getCachedWorkspaceDocumentFile } from "@/lib/workspace-document-file-cache";
 import { ordinaryW2Interview, ordinaryW2PaperFacts } from "../../guided-interview/ordinary-w2-paper";
 import { fictionalGuidedEmptyEicHistory } from "../../fixtures/guided-eic-history";
 import { refundableJointInterview } from "../../fixtures/ordinary-joint-refundable";
 import { jointWageInterview } from "../../fixtures/ordinary-joint-wages";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
+vi.mock("@/lib/workspace-document-file-cache", async load => ({
+  ...await load<typeof import("@/lib/workspace-document-file-cache")>(),
+  getCachedWorkspaceDocumentFile: vi.fn(),
+}));
+
 const original: WorkspaceDocumentRecord = {
   id: "uploaded-original", taxYear: 2025, name: "employee.pdf", size: 1, uploadedAt: "2025-01-01",
   kind: "w2", coverage: "supported", label: "W-2", notes: "", matchedFixtureId: null, seededFactIds: [],
 };
+
+/** Spec: spec/federal/ordinary-w2-social-security.yaml#uploaded-ssa-1099-in-the-2026-stock-estimate. */
+it("rechecks the confirmed SSA-1099 bytes before showing a reopened stock 2026 estimate", async () => {
+  const workspace = ensureWorkspace(localStorage, "saved-2026-w2-ssa");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const cacheWorkspaceId = "private-saved-2026-w2-ssa";
+  const document = { ...original, id: "ssa-original", taxYear: 2026, name: "benefits-2026.pdf", kind: "ssa-1099" as const };
+  workspace.documents = [document];
+  const state = ordinaryW2Interview(2026);
+  state.segmentation.incomeTypes.push("social-security");
+  Object.assign(state.sectionData["personal-info"] ?? {}, { dateOfBirth: "1963-01-15" });
+  state.sectionData["income-social-security"] = {
+    netBenefits: "", federalWithheld: "", residentTreatmentConfirmed: true, puertoRicoIncomeExclusion: "0",
+    americanSamoaIncomeExclusion: "0", sourceFactsConfirmed: true,
+    entries: [{ sourceType: "ssa-1099", sourceTaxYear: "2026", accountReference: "SSA retirement annual statement",
+      beneficiaryRole: "primary", recipient: "Jordan A Example", beneficiaryTaxIdLast4: "3333",
+      benefitsPaid: "20000", benefitsRepaid: "0", netBenefits: "20000", federalWithheld: "500",
+      priorYearBenefits: false, sourceFactsConfirmed: true }],
+  };
+  const draft = { ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null,
+    socialSecurity: { retirementOnlyConfirmed: true, recipientSsn: "111-22-3333", medicarePremiums: "0", noOtherItemsConfirmed: true } };
+  const initialBytes = new TextEncoder().encode("previously verified SSA statement bytes");
+  const originalFile = (bytes: Uint8Array<ArrayBuffer>) => Object.assign(new File([bytes], document.name), {
+    arrayBuffer: async () => bytes.buffer,
+  });
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, {
+    ...draft, ssaCopyDocumentId: document.id,
+    ssaAttachment: { documentId: document.id, sha256: createHash("sha256").update(initialBytes).digest("hex") },
+  }, undefined, workspace);
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  const reopen = async (privatePaperRehearsal = false) => {
+    const reopened = loadGuidedFlowState(localStorage, workspace.id);
+    if (!reopened) throw new Error("Expected saved Guided return");
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={reopened} workspace={workspace}
+      cacheWorkspaceId={cacheWorkspaceId} privatePaperRehearsal={privatePaperRehearsal} />);
+    try { return panel.container.textContent ?? ""; }
+    finally { await panel.dispose(); }
+  };
+
+  try {
+    cached.mockResolvedValue(originalFile(initialBytes));
+    const stock = await reopen();
+    expect(stock).toContain("Social Security benefits · line 6a$20000");
+    expect(stock).toContain("Taxable benefits · line 6b$13850");
+    expect(stock).toContain("Benefit withholding · line 25b$500");
+    expect(stock).toContain("Viva La Tax does not provide a filing copy for this 2026 estimate.");
+    for (const unavailable of [null, originalFile(new TextEncoder().encode("different file under the same ID"))]) {
+      cached.mockResolvedValue(unavailable);
+      const held = await reopen();
+      expect(held).not.toContain("Taxable benefits · line 6b");
+      expect(held).toContain("Restore the confirmed original SSA-1099 in this browser");
+    }
+    expect(cached).toHaveBeenCalledWith(cacheWorkspaceId, document.id);
+    cached.mockClear();
+    expect(await reopen(true)).toContain("Paper assembly after approval");
+    expect(cached).not.toHaveBeenCalled();
+    workspace.documents = [];
+    state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft, undefined, workspace);
+    expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+    expect(await reopen()).toContain("Taxable benefits · line 6b$13850");
+    expect(cached).not.toHaveBeenCalled();
+  } finally {
+    cached.mockReset();
+  }
+});
 
 it("guides the taxpayer to confirm the bank document year before offering the original", () => {
   for (const state of [ohioPrivateTwoW2Guided({ interest: "1500.01" }), ohioPrivateBankGuided("5000", "60")]) {

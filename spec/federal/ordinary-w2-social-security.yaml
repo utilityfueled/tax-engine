@@ -17,3 +17,6 @@ lines:
   - line: "Original SSA-1099 for the taxpayer's records"
     formula: "An optional uploaded beneficiary statement must match the return year, name, beneficiary SSN and printed Boxes 3 through 6. Recognize the ordinary annual statement independently of the filename, require confirmation of its printed tax year and import no sample values. Bind the original file to the confirmation alongside the W-2 and recheck its bytes when the return is reopened. Offer the original SSA statement separately for the taxpayer's records. Hold changed, missing, ambiguous or unrelated documents. Preserve the separately held original option."
     testRef: "tests/apps/web/ordinary-w2-social-security.test.ts::checks the optional uploaded SSA statement against the saved return on reopening"
+  - line: "Uploaded SSA-1099 in the 2026 stock estimate"
+    formula: "Before displaying the reopened estimate, verify that the original SSA-1099 in this browser still matches the digest bound to the confirmed year, beneficiary and amounts. Keep the estimate on hold if those bytes are unavailable or differ. Continue to accept a separately held original and preserve the separate filing-copy gate."
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks the confirmed SSA-1099 bytes before showing a reopened stock 2026 estimate"
