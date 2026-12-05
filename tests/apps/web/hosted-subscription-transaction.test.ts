@@ -6,6 +6,8 @@ import { reconcileHostedStripeSubscriptionEvent, type ReconcileHostedSubscriptio
   type VerifiedCurrentHostedSubscription } from "../../../apps/web/src/lib/hosted-billing-reconciliation";
 import { ensureHostedAppSchema, getHostedServerDatabase } from "../../../apps/web/src/lib/hosted-server-db";
 import { getHostedSubscriptionByOwnerId } from "../../../apps/web/src/lib/hosted-billing-db";
+import { createHostedBillingWebhookRouteHandlers, signHostedBillingWebhookPayload } from "../../../apps/web/src/lib/hosted-billing-webhook";
+import { createRateLimitStore } from "../../../apps/web/src/lib/rate-limit";
 
 // spec/federal/hosted-subscription-transaction.yaml. Actual PostgreSQL, isolated
 // schema, synthetic sources only. Never use deployment DATABASE_URL.
@@ -34,7 +36,7 @@ describe.skipIf(!disposable)("hosted subscription transaction in disposable Post
     const [events, subscriptions, writes] = await Promise.all([
       pool.query("SELECT event_id FROM hosted_billing_events ORDER BY event_id"),
       pool.query("SELECT * FROM hosted_billing_subscriptions ORDER BY stripe_subscription_id"),
-      pool.query("SELECT * FROM subscription_write_audit")
+      pool.query("SELECT * FROM subscription_write_audit ORDER BY subscription_id")
     ]);
     return { events: events.rows, subscriptions: subscriptions.rows, writes: writes.rows };
   }
@@ -67,6 +69,71 @@ describe.skipIf(!disposable)("hosted subscription transaction in disposable Post
       await admin.query(`DROP SCHEMA ${schema} CASCADE`);
     }
     await admin.end();
+  });
+
+  it("retries the same signed event after a PostgreSQL commit fault", async () => {
+    const neighbor = { ...event("evt_pg_neighbor", "sub_pg_neighbor"), ownerId: "neighbor-pg", stripeCustomerId: "cus_pg_neighbor" };
+    await reconcileHostedStripeSubscriptionEvent(env, neighbor, async () => ({
+      ...current(neighbor.stripeSubscriptionId), ownerId: neighbor.ownerId, customerId: neighbor.stripeCustomerId
+    }));
+    const before = await rows();
+
+    const input = event();
+    const created = Date.parse(time) / 1000;
+    const load = vi.fn(async () => current());
+    const secret = "whsec_synthetic_subscription_retry";
+    const { POST } = createHostedBillingWebhookRouteHandlers({
+      env: { ...env, STRIPE_WEBHOOK_SECRET: secret },
+      rateLimitStore: createRateLimitStore(),
+      now: time,
+      nowUnixSeconds: created,
+      reconcileSubscription: (facts, delivery) => reconcileHostedStripeSubscriptionEvent(facts, delivery, load)
+    });
+    const payload = JSON.stringify({
+      id: input.eventId, type: input.eventType, created, livemode: false,
+      data: { object: {
+        object: "subscription", id: input.stripeSubscriptionId, customer: input.stripeCustomerId,
+        status: input.status, cancel_at_period_end: input.cancelAtPeriodEnd,
+        metadata: { hostedOwnerId: input.ownerId, planId: input.planId }
+      } }
+    });
+    function deliver() {
+      return POST(new Request("https://tax.example.invalid/api/billing/webhook", {
+        method: "POST", body: payload, headers: {
+          "content-type": "application/json", "x-real-ip": "127.0.0.1",
+          "stripe-signature": signHostedBillingWebhookPayload(payload, secret)
+        }
+      }));
+    }
+
+    await fault("hosted_billing_events", true);
+    try {
+      const failure = await deliver();
+      expect(failure.status).toBe(503);
+      expect(failure.headers.get("cache-control")).toBe("no-store");
+      expect(await failure.json()).toEqual({ error: "Hosted billing is temporarily unavailable." });
+      expect(await rows()).toEqual(before);
+      expect(load).toHaveBeenCalledTimes(1);
+    } finally {
+      await clearFault("hosted_billing_events");
+    }
+
+    const accepted = await deliver();
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toEqual({ acknowledged: true });
+    const after = await rows();
+    expect(after.events).toEqual([{ event_id: input.eventId }, ...before.events]);
+    expect(after.writes).toEqual([{ subscription_id: input.stripeSubscriptionId }, ...before.writes]);
+    expect(after.subscriptions).toEqual([
+      expect.objectContaining({ stripe_subscription_id: input.stripeSubscriptionId, status: input.status }),
+      ...before.subscriptions
+    ]);
+
+    const duplicate = await deliver();
+    expect(duplicate.status).toBe(200);
+    expect(await duplicate.json()).toEqual({ acknowledged: true });
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(await rows()).toEqual(after);
   });
 
   it("rolls back subscription and receipt on a receipt fault", async () => {

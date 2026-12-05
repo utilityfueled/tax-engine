@@ -3,8 +3,7 @@ fullName: "Source-first disposable PostgreSQL transaction proof plan"
 taxYear: 2026
 reference: "https://www.postgresql.org/docs/16/tutorial-transactions.html; https://node-postgres.com/features/transactions"
 notes: |
-  Future test contract only; no implementation or database execution. A unique
-  schema in an explicitly disposable loopback database is required. Never reuse
+  A unique schema in an explicitly disposable loopback database is required. Never reuse
   deployment DATABASE_URL. Real SQL faults/concurrency must prove rollback;
   in-memory spies are not transaction evidence. Existing normal deadlines stay.
 lines:
@@ -12,6 +11,10 @@ lines:
     description: "A database receipt error cannot leave subscription state committed"
     formula: "Inject a real trigger exception on event insertion. No new subscription or event survives; remove fault and retry signed event: one exact state row and one receipt."
     testRef: "tests/apps/web/hosted-subscription-transaction.test.ts::rolls back subscription and receipt on a receipt fault"
+  - line: "signed-route-retry"
+    description: "A failed subscription webhook can be retried without duplicating state"
+    formula: "Send a signed synthetic subscription update to the HTTP handler with a deferred PostgreSQL receipt fault. The handler returns a generic 503 with no-store, and existing state is unchanged. Remove the fault and deliver the same event twice. Both responses acknowledge it, with one committed receipt, one state write, and no change to the neighboring subscription."
+    testRef: "tests/apps/web/hosted-subscription-transaction.test.ts::retries the same signed event after a PostgreSQL commit fault"
   - line: "state-fault"
     description: "A subscription failure cannot consume the event"
     formula: "A trigger rejects state write after claimed event; rollback leaves neither effect. Retry commits both once."

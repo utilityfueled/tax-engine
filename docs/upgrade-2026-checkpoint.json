@@ -972,6 +972,19 @@
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
     },
+    "dec05SignedSubscriptionRetry": {
+      "applicationSource": "d9d1face7d1552eb476a807faa5ad292e6e2f22f",
+      "result": "A signed synthetic subscription update returned a generic no-store 503 on a deferred PostgreSQL receipt failure. The same event returned 200 twice after the fault was removed. One receipt and one subscription write committed, the neighboring subscription was unchanged, and the duplicate did not reload provider state.",
+      "evidence": {
+        "node": "26.13.1",
+        "postgresql": "16.16",
+        "passed": 102,
+        "specTraceability": "11,534 of 11,534 lines with valid test references; regenerated inventory matched the tracked copy.",
+        "log": ".local/upgrade-evidence/dec05-signed-stripe-pg1616.otcWlQd8/vitest.log",
+        "logSha256": "f029bfcbb87f182cf1eb163c10b9b9b55d595506980ddcc12d2097fddbae5c6e"
+      },
+      "remaining": "Repeat on the current protected hosted candidate with Stripe Sandbox scheduling the retry. Local deliveries and the synthetic provider snapshot cover the HTTP and database boundary. The earlier real scheduled retry is documented in docs/upgrade-2026-stripe-scheduled-retry-20261114.md."
+    },
     "dec05Form5695ReleaseChecks": {
       "source": "ef2887988aff581bbc88a8d32eb877be4404e6fb",
       "applicationSource": "886fc1e8031e53ee57a1c6c4f5d9f1c92400d929",
