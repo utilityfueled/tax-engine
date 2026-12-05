@@ -60,9 +60,10 @@
       "multipleW2CurrentByteCustody": "activeContinuation.dec05MultipleW2CurrentByteCustody",
       "exactArm64StockRecovery": "activeContinuation.dec05ExactArm64StockRecovery",
       "exactArm64PreviousSchemaRecovery": "activeContinuation.dec05ExactArm64PreviousSchemaRecovery",
+      "exactArm64ApplicationRollback": "activeContinuation.dec05ExactArm64ApplicationRollback",
       "aiUsageSettlementRetry": "activeContinuation.dec05AiUsageSettlementRetry",
       "next": [
-        "Exact application unit and coverage and the full managed browser rerun passed. Exact ARM64 stock estimate, encrypted workspace recovery, image import, scan and pinned previous-schema migration passed. Finish the full native suites and application-level rollback. Native ARM64 CI 47543883174 targets 1ada75f76. Obtain native AMD64 SBOM and scan evidence and reviewed dispositions for the exact image advisories.",
+        "Exact ARM64 b0156acf1 stock estimate, encrypted workspace recovery, image import, scan, pinned schema migration and application rollback passed. The newer Ohio application revision and browser-audit revision are running their exact coverage and managed browser checks. Finish full native browser qualification and final ARM64/AMD64 image evidence and reviewed advisory dispositions.",
         "Qualify the current Preview's hosted authentication, account isolation and billing retry. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -1188,7 +1189,7 @@
       "jointProtectedReceipt": ".local/upgrade-evidence/dec05-mfj-two-earner-cache-protected.u1C6fivA/run.bndIla/receipt.json",
       "jointProtectedSha256": "d41755dab904c41f63038b8e13492d278b55bd039bec614dc68a936ab45b5c91",
       "nativeArm64ExactRun": 47543883174,
-      "nativeArm64Fallback": "Exact stock image, recovery and pinned previous-schema migration passed. Full native browser and old application image rollback are separate."
+      "nativeArm64Fallback": "Exact stock image, recovery, pinned schema migration and application-image rollback passed. Full native browser qualification remains separate."
     },
     "dec05HeadOfHouseholdDaycare": {
       "source": "b5545b24732874a7fc87586733efab40eb75f8c8",
@@ -1279,6 +1280,23 @@
         "summarySha256": "120317fddaa47c9683b845e8630bbbf902804a83b611e9df1220c4e991036e8e",
         "cleanupSha256": "4386b5d1d1e8e81dbbcad13df6836f25c4ebe40e255e9d7edef373c147593683"
       }
+    },
+    "dec05ExactArm64ApplicationRollback": {
+      "result": "PASS",
+      "platform": "linux/arm64",
+      "candidateSource": "b0156acf1bf335dd52896baeefa625268dc49074",
+      "candidateImage": "sha256:d3a52ff35a0b24aae2096d0a6ce9a6ee96e3d22bc1451fd4b5a60775b5692d6f",
+      "previousSource": "d32cb8cf3d607c643c4c7f7e1b845fcace61563f",
+      "rebuiltPreviousImage": "sha256:48641dd070241344316f936ee11f3b2fa755faa234a920243476da6f3bf07bee",
+      "previousNodeBase": "The exact predecessor source was rebuilt on Node 24.22.1 Bookworm slim, ARM64 manifest sha256:932a44adcdb8f5dfbf00f00eb38da8d22b450b2ad258b6d1b2319beca823bfbd. The pinned OS base differs from the earlier predecessor build.",
+      "phases": ["previous", "upgrade", "database-restart", "database-dump-restore", "rollback", "re-upgrade"],
+      "verified": "The same PostgreSQL container and named volume persisted across all six phases. Database rows, browser draft facts and original bytes matched. The stock encrypted browser recovery passed.",
+      "cleanup": "The successful controller and guest exited zero. The owned guest, container volumes and RAM device were removed. Host socket state matched before and after. An earlier guest reboot before the application build is kept as a separate failed attempt.",
+      "fullNativeBrowserMatrix": false,
+      "receipt": ".local/upgrade-evidence/dec05-arm64-vfkit-b0156-preflight.PFarBvEY/application-rollback/native-b0156acf1-Au7YUDWm/guest-receipts/rollback.json",
+      "receiptSha256": "b6602af7449971a3830fae8184575a05ed6d6b8e31427191289ae6dbe127d5c8",
+      "verifiedRuntimeReceipt": ".local/upgrade-evidence/dec05-arm64-vfkit-b0156-preflight.PFarBvEY/application-rollback/runtime-receipt.json",
+      "verifiedRuntimeReceiptSha256": "81f403f284634cd434c6c1db88cc12c750b9506fa766c6f6c5a9aad3f7cd6df9"
     },
     "dec05ExactArm64PreviousSchemaRecovery": {
       "result": "PASS",

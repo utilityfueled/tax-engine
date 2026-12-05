@@ -28291,3 +28291,19 @@ Both fresh browser profiles restored the exact original W-2 from
 encrypted recovery. A wrong password left no local draft or original.
 The protected run verified recovery without hosted writes and signed out
 both sessions. The four federal filing routes returned 404 throughout.
+
+### December 5 ARM64 application rollback
+
+The isolated ARM64 rehearsal ran the stock release procedure with the
+exact `b0156acf1` image and a rebuild of the pinned `d32cb8cf3`
+predecessor. Previous, upgrade, database restart, dump and restore,
+rollback, and re-upgrade all observed the same PostgreSQL container and
+volume. The database rows, browser draft facts and uploaded original
+bytes matched at every phase. The encrypted browser recovery also passed.
+
+The predecessor was built against the pinned ARM64 base for Node 24.22.1
+Bookworm slim. This is a different base digest from the earlier
+predecessor build. The first guest auto-updated before the application
+build. The successful isolated retry held the verified guest OS release,
+and its cleanup matched the original host socket state. Full native
+browser qualification is a separate check.
