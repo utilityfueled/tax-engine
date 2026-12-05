@@ -13,27 +13,37 @@ Preview produced the same estimates after saving, reopening and recovering
 the exact W-2 from an encrypted backup. Independent tax signoff is pending.
 [Evidence and exact source](upgrade-2026-checkpoint.json)
 
-**Ohio resident working in Pennsylvania.** The fixture is a full-year
-single Ohio resident with $75,000 in employee wages. The W-2 shows
-$1,700 of Ohio withholding and $2,303 of Pennsylvania withholding. The
-proposed Ohio calculation deducts the $2,150 personal exemption and applies
+**Ohio resident working in Pennsylvania.** The full-year Ohio resident is
+single, has no dependents and cannot be claimed as a dependent. All
+$75,000 of Ohio adjusted gross income comes from regular employee wages
+for Pennsylvania work at a C corporation. The fixture has no other
+income, Ohio adjustments or owner compensation. The W-2 shows $1,700
+Ohio withholding and $2,303 Pennsylvania withholding in error. The
+proposed Ohio calculation deducts one $2,150 personal exemption and applies
 $332 plus 2.75% of taxable income over $26,050, for $1,619 of Ohio tax
-and $81 of estimated Ohio overpayment. The proposed Pennsylvania refund
-request is $2,303 separately. Please confirm the Ohio exemption, rate and
-resident credit treatment, along with the Pennsylvania reciprocal refund
-and supporting record requirements.
+and $81 of estimated Ohio overpayment. The proposed calculation assigns
+zero Pennsylvania tax liability on the wages and zero Ohio resident
+credit. The separate $2,303 Pennsylvania refund request uses a nonresident
+PA-40, the W-2, a copy of the Ohio resident return to be filed, and a
+reciprocity statement. Please confirm the exemption, rate, credit and
+reciprocal refund treatment and these record requirements.
 [Ohio rates](https://codes.ohio.gov/ohio-revised-code/section-5747.02) ·
+[Ohio credits](https://codes.ohio.gov/ohio-revised-code/section-5747.05) ·
 [Ohio 2026 draft instructions](https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf#page=47) ·
 [Pennsylvania guidance](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/gross-compensation)
 
-**Head of household with unreimbursed daycare.** The fixture has one
-qualifying child under 13, $70,000 of wages, $4,000 withheld and $3,600
-paid to a daycare center to enable work. Employer dependent care benefits
-are zero. The proposed care credit is 35% of the $3,000 eligible expense
-limit, or $1,050. With $5,151 of regular tax and a $2,200 child tax credit,
-the proposed total tax is $1,901 and the estimated overpayment is $2,099.
-Please confirm the expense and income limits, percentage and credit
-ordering for this 2026 case.
+**Head of household with unreimbursed daycare.** One qualifying child
+under 13 lived with the taxpayer all year. The fixture assumes the timely
+taxpayer and child identification requirements are met. Federal AGI and
+Form 2441 earned income are each $70,000 from wages, with $4,000 withheld.
+The taxpayer paid $3,600 to an identified, unrelated daycare center for
+current-year care that enabled work. Employer benefits, reimbursements and
+prior-year care credits are zero. The $24,150 standard deduction leaves
+$45,850 of taxable income. The proposed care credit is 35% of the $3,000
+eligible expense limit, or $1,050. With $5,151 of regular tax and a
+$2,200 child tax credit, the proposed total tax is $1,901 and the
+estimated overpayment is $2,099. Please confirm the expense and income
+limits, percentage and credit ordering for this 2026 case.
 [26 U.S.C. § 21](https://uscode.house.gov/us/usc/119-120/t26/s21/) ·
 [IRS 2026 draft Form 2441 instructions](https://www.irs.gov/pub/irs-dft/i2441--dft.pdf)
 
