@@ -41,6 +41,7 @@
       "ohioFullYearRecovery": "activeContinuation.dec05OhFullYearRecovery",
       "combinedInvestmentOriginals": "activeContinuation.dec05CombinedInvestmentOriginals",
       "socialSecurityOnlyOriginal": "activeContinuation.dec05SocialSecurityOnlyOriginal",
+    "stockMarketplaceRecovery": "activeContinuation.dec05StockMarketplaceEncryptedRecovery",
       "next": [
         "Recheck the Ohio timeouts on audit-bound 791e041fa66ca0a4d7517ee3dcd34650d3d590de in GitHub run 47516017313. The full corrected local ARM64 browser suite passed on predecessor ec708b0e3. Obtain the native AMD64 SBOM and scan from the ef2887988 Docker run 47521760152 and exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan passed on the predecessor. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
@@ -975,6 +976,24 @@
       },
       "priorCoverageHold": "Audit commit 791e041fa failed one test because the optional diagnostic manifest still named the previous audit file. Updating that separate hash passed the focused diagnostics and final exact-source coverage.",
       "hostedAvailability": "The Vercel connector showed the latest ready Preview at 2026-12-05T09:13:10Z, before the Ohio change. The current combined hosted rehearsal still needs candidate evidence."
+    },
+    "dec05StockMarketplaceEncryptedRecovery": {
+      "cohort": "Single worker with one W-2 and a single full-year Form 1095-A policy covering only that worker.",
+      "selfHost": {
+        "source": "5f97b58262c868bafa2fe347d694a3690bdb88bf",
+        "optimizedBuildId": "Cuh1ZlnRoZMZNcRRecOJs",
+        "receipt": ".local/upgrade-evidence/dec05-marketplace-local-recovery.zlzRkZ5T/receipt.json",
+        "receiptSha256": "3c0d1b2ac32ea649d4fc0a6686a4123e9f1bce73c6c1046b06b8d15e11b34e33"
+      },
+      "protectedPreview": {
+        "source": "c429940301d39de567062fb8cd2943eb2c34bc88",
+        "deploymentId": "dpl_AfeLJHaMt1Zhix6V7BedCgPLg8Xt",
+        "anonymousProtectionStatus": 302,
+        "receipt": ".local/upgrade-evidence/dec05-marketplace-preview-recovery.ImD7Cluc/run.f8jj8vof/marketplace-result.json",
+        "receiptSha256": "60deda14569eb0d3d7a2373ce815293da3c65bafa32d21b41d69ca78fb87fef1"
+      },
+      "result": "Both stock browsers entered and confirmed all 12 policy months and the two originals. New browser profiles rejected the wrong password without creating a draft or an original cache. The correct password restored the same two original PDFs, the $1,870 excess advance credit repayment and the $1,505 estimated balance due. The protected restore used local-only storage with zero hosted writes and no app cookies. The original protected test return was removed and the synthetic session signed out.",
+      "filing": "Federal Form 1040 and Form 8962 download surfaces stayed closed. Final applicable annual instructions and qualified human review remain separate."
     },
     "dec05SocialSecurityOnlyOriginal": {
       "source": "c429940301d39de567062fb8cd2943eb2c34bc88",
