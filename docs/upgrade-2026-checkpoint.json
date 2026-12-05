@@ -576,6 +576,19 @@
       "amounts": {"wages": "35001", "standardDeduction": "16100", "taxable": "18901", "tax": "2023", "withholding": "2000", "due": "23"},
       "result": "Both distributions reopened the six amounts and both original hashes. Hosted data stayed redacted. The synthetic return was removed, the account signed out and the federal filing blank returned 404. The first run used a private paper field label that differs in stock; it also cleaned up.",
       "checks": "24 focused two-employer and support-page tests plus the complete browser request source audit.",
+      "portableRecovery": {
+        "hostedSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+        "hostedPreview": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+        "selfHostSource": "7211bf1f11eccae6d09444abe8af4612deaf0e47",
+        "selfHostBuildId": "N1_GVlrHiUSNMdcVX4IPT",
+        "hostedReceipt": ".local/upgrade-evidence/dec04-two-employer-portable-recovery/hosted.h9lpeNe3/receipt.json",
+        "hostedReceiptSha256": "3756e6456bd844e5d2493af534eccc8f64ef8565502d4a6abdbe7fc5c52e7378",
+        "selfHostReceipt": ".local/upgrade-evidence/dec04-two-employer-portable-recovery/local.7s0DVDjI/restore-receipt.json",
+        "selfHostReceiptSha256": "589ed8e19422b321eedf9bb62cf3303dd3c6648306e3f4426cc646df9d0506d6",
+        "encryptedArchive": ".local/upgrade-evidence/dec04-two-employer-portable-recovery/hosted.h9lpeNe3/synthetic-two-employer.recovery.json",
+        "encryptedArchiveSha256": "ae186d3245eff5ed841134077579a247e2702276b8ca4d6ae73dd66af8a849c2",
+        "result": "A fresh self-host browser rejected a wrong password without creating a draft, then restored and reopened both original documents, their attachment links and all six federal amounts from the protected Preview export. The filing gate returned 404. Both disposable returns were removed and the hosted account signed out."
+      },
       "open": "Independent tax review and final general 2026 Form 1040 instructions. Official filing is deferred."
     },
     "dec04OhioJointCompletedWageEstimate": {

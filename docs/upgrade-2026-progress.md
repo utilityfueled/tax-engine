@@ -233,6 +233,14 @@ All 24 focused tests and the complete browser request audit passed.
 [2026 standard deduction](https://www.irs.gov/irb/2025-45_IRB) ·
 [Final 2026 IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4).
 
+The protected Preview also exported an encrypted backup that a fresh
+self-hosted browser restored and reopened. Both W-2 originals matched
+their upload hashes and stayed linked to their respective wage records.
+All six federal amounts matched the hosted estimate, including the $23
+due. A wrong password left the browser without a draft. The filing
+download stayed closed, both synthetic returns were removed, and the
+hosted test account signed out.
+
 ## December 4 single W-2 and cash side business
 
 On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the
