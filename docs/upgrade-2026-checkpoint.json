@@ -24,6 +24,7 @@
       "sideBusinessRecovery": "activeContinuation.dec05StockSideBusinessRecovery",
       "separateW2AllocatedTips": "activeContinuation.dec05SeparateW2AllocatedTips",
       "uploadedCoveredStockSale": "activeContinuation.dec05UploadedCoveredStockSale",
+      "unemploymentRecovery": "activeContinuation.dec05StockUnemploymentEncryptedRecovery",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
@@ -722,6 +723,19 @@
       "priorCoverageLog": ".local/upgrade-evidence/dec04-current-exact-release/coverage.B18sSr1X/coverage.log",
       "priorCoverageLogSha256": "9f93bc83be040030907c1ed130667182a4e1b65deb695e795cf15e2863c4a8d4",
       "result": "Type checks, spec validation, build, lint and the offline model check passed. Inventory check caught one missing generated reference block. The exact regenerated inventory passed, was committed separately, and preserved the pre-existing working-tree edits. The optimized web build passed for both stock distribution probes. Public npm production advisory inventory reported 457 dependencies and zero advisories. The prior Box 8 coverage run had 34,528 passes, 101 skips and one stale diagnostic SHA assertion. Commit 87c4e9e3d corrected the assertion input without changing the test or limits, and both diagnostic suites passed 28 and 38 checks. Replacement exact coverage and complete managed browser runs are pending."
+    },
+    "dec05StockUnemploymentEncryptedRecovery": {
+      "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
+      "authority": ["https://www.irs.gov/instructions/i1099g", "https://www.irs.gov/individuals/employees/unemployment-compensation", "https://www.irs.gov/publications/p1040"],
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-unemployment-recovery.Itos17wj/optimized-local.mJxwwBgP/receipt.json",
+      "selfHostReceiptSha256": "acbeef83c8c8e8b28d9d02c58e7abb3fa84ca877aad44c41b80bcf86413ee5c6",
+      "protectedPreviewDeployment": "dpl_njukw8EQvSjZYCPF2x8QbwtdJBv3",
+      "protectedPreviewReceipt": ".local/upgrade-evidence/dec05-hosted-unemployment-recovery.htZO0ojv/hosted.yVlH0csS/receipt.json",
+      "protectedPreviewReceiptSha256": "859156aae469165bf84a0b8e304da7cc1c6996e0b82dc5f015d1290d11ef3db3",
+      "initialProtectedAttempt": ".local/upgrade-evidence/dec05-hosted-unemployment-recovery.htZO0ojv/hosted.bqdaYUCW/receipt.json",
+      "protectedTransportDiagnosis": ".local/upgrade-evidence/dec05-hosted-unemployment-recovery.htZO0ojv/hosted.XRjLi8f2/receipt.json",
+      "protectedTransportDiagnosisSha256": "48e2be47cfc8d12c6bc922135edaac094add000d62f34d4969680f39cd377168",
+      "result": "Both stock distributions rejected a wrong password without creating a draft. Each fresh browser then recovered both exact original PDFs and all nine estimate amounts, including $2,500 unemployment, $2,250 total withholding and $73 due after reopening. Protected Preview proved the restored draft stayed on its device and made zero hosted writes or write attempts. Both filing endpoints returned 404. Each run removed only its own source and restored drafts. The protected account signed out. The first protected attempt recorded three unattributed outside script failures. The diagnostic and passing run attributed each to an exact Preview toolbar script Chromium blocked through CSP, with no request delivery metadata or response. The runner continued blocking every outside request and retained both earlier receipts."
     },
     "dec05UploadedCoveredStockSale": {
       "spec": "spec/federal/guided-covered-stock-sale-paper-original.yaml",

@@ -41,6 +41,13 @@ with the exact original W-2. Restoring from the hosted backup made zero
 hosted writes. The four filing endpoints returned 404, and the drivers
 removed their test drafts. [Recovery receipt index](upgrade-2026-checkpoint.json).
 
+Both distributions also recovered a W-2 and unemployment return into a fresh
+browser. A wrong password created no draft. The right password restored both
+exact PDFs and all nine estimate amounts, including $2,500 unemployment and
+$73 due after reopen. The protected Preview restore stayed on the device
+with zero hosted writes. Both filing endpoints returned 404 and the tests
+removed their own drafts. [Recovery receipt index](upgrade-2026-checkpoint.json).
+
 A single taxpayer who enters wages from a separately held Copy B must
 check Box 8 before Guided shows a 2026 estimate. Optimized self-host and
 protected Preview at `c4e7c7374` both held the estimate with Box 8 unanswered.
