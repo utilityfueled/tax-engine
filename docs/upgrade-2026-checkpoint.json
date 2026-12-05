@@ -50,6 +50,7 @@
     "stockJointOneEarnerEicEstimateEvidence": "activeContinuation.dec04StockJointOneEarnerEicEstimate",
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
+    "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
@@ -525,6 +526,19 @@
     ]
   },
   "activeContinuation": {
+    "dec04OhioNonresidentW2ProtectedEstimate": {
+      "hostedSource": "f7466c967c16849de91019cc6911b62451018a77",
+      "hostedDeploymentId": "dpl_CNQ3aPEuUaN2v3DtxZWscBq3wtg4",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-oh-nonresident-w2-protected/oh-nonresident-result-20261205000706306.json",
+      "hostedReceiptSha256": "7ab56f2b827072ad3db768dd117c0b34ed900a8f6f59d6eeae68eec67a231f47",
+      "firstAttempt": ".local/upgrade-evidence/dec04-oh-nonresident-w2-protected/oh-nonresident-result-20261205000519910.json",
+      "firstAttemptSha256": "dca0e9498b4268ea72ca4af26e3851959dd2181bc74641a67002a874aa2ec857",
+      "originalW2Sha256": "75870c8b938b85fb334d714f4c52fe91778ff7edeb8cbff021f9168a60c114be",
+      "authority": "https://codes.ohio.gov/ohio-revised-code/section-5747.05",
+      "comparedWith": "activeContinuation.dec03OhioNonresident2026OriginalBrowser",
+      "result": "The stock protected Preview used one original two-state W-2, actual domicile and separately confirmed payroll and payment facts. On a simulated March 2, 2027 it reopened the same five amounts through the saved return URL as earlier self-hosting. The original hash matched and the hosted shell stayed redacted. A payroll edit held the estimate. Removing employer proof kept it held after reopening. Both filing blanks returned 404 before and after. The first run blocked an unplanned app request on My Returns and removed the test draft and signed out. The one-return retry passed with zero unexpected requests and also removed the draft and signed out.",
+      "open": "The complete part-year hosted wage upload is still open. The Ohio 2026 annual form and instruction comparison and independent human review remain open."
+    },
     "dec04StockJointTwoEarnerEstimate": {
       "source": "f117226b3391d8237fc2876f536e5f01db52803a",
       "browserAuditSource": "f7466c967c16849de91019cc6911b62451018a77",
