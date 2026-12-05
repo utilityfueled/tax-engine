@@ -721,8 +721,14 @@
       "selfHostReceiptSha256": "a8b5f70b0837fbd6fc9dfbe94a16678d9704c0659df50f13d29fb47d10695451",
       "selfHostBackupSha256": "6a5e9a7f898e4db2d3d9e2f2504c6d3d28f334477593b9b7b55b330529e61c2c",
       "initialHarnessFailure": ".local/upgrade-evidence/dec05-stock-side-business-recovery.eELIObDT/optimized-local.msrTZflk/failure.json",
+      "hostedSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
+      "hostedReceipt": ".local/upgrade-evidence/dec05-hosted-side-business-recovery.9qRSt1pa/hosted.jx5roJbR/hosted-result-20261205083709519.json",
+      "hostedReceiptSha256": "9902f45e164a7c8e0f79604053197c93798cd972f4063fae847eb4509af973a5",
+      "hostedBackupSha256": "c5b1f0f54928108638b16fab59a33bb0d6834d7338d862e0400501198f41e5bf",
+      "hostedInitialHarnessFailure": ".local/upgrade-evidence/dec05-hosted-side-business-recovery.9qRSt1pa/hosted.SudMX2nm/hosted-result-20261205083450979.json",
+      "hostedResult": "A protected stock Preview saved and reopened the exact $174 due estimate. Its encrypted backup reopened the exact W-2, $6,000 manual NEC, $1,000 paid supplies and the eleven figures in a fresh local-only context. Wrong-password recovery produced no draft, the restore made zero hosted writes, the four filing endpoints returned 404, and the test removed both synthetic drafts and signed out. The initial run cleaned up and stopped on the driver's unformatted currency assertion. The same-source retry verified exact money in the displayed format and waited for the committed revision.",
       "result": "The stock optimized self-host browser entered a fictional $6,000 Form 1099-NEC, reconciled a $1,000 paid supplies expense and uploaded a synthetic W-2. A fresh browser rejected a wrong backup password without creating a draft, then restored and reopened eleven exact figures including $5,000 profit, $707 self-employment tax, $929 qualified business income deduction, $3,174 total tax and $174 due. The original W-2 bytes matched. Four filing endpoints returned 404 before and after, both test drafts were removed, and the restored context recorded no outside request, blocked mutations, page errors or unexpected transport failures. The first attempt stopped on five unclassified Chromium events after deleting its own draft. The isolated retry recorded expected same-origin Chromium cancellations separately and kept all privacy and filing assertions.",
-      "open": "The ordinary hosted estimate and reopen passed earlier. Hosted encrypted recovery for this scenario is pending. Official filing is deferred."
+      "open": "Final 2026 Form 8995 and independent qualified review. Official filing is deferred."
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",
