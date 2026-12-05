@@ -27,15 +27,34 @@ const passwd = {
 };
 const loginDefs = { snapshot: "0f1ee1102d234e10e51a47312328f83214f66c7b", bytes: 186196, sha256: "5573474d7bdfab60b27abdb6cbd5c5d4bf898e86d17fd8956eed6a4ebf1a4246" };
 
+// DSA-6682-1 archives verified against the signed trixie-security indexes.
+const openSslLibraries = {
+  amd64: { snapshot: "fa5bd984000b45d427c04253b3c028aed24fb1dd", bytes: 2472404, sha256: "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031" },
+  arm64: { snapshot: "4862f730fdc245eacb70aee01d24e0ab3525a176", bytes: 2781672, sha256: "4b4eaf64e5c5eccbbd561f30620f4e37e66b32de0cde5f90c7c44f5c2a42fc56" },
+  ppc64el: { snapshot: "85e051c4357c918345cc3f1172ed5f2684f256d7", bytes: 2532144, sha256: "538936b72728b30e2ee112441c231eb4871028727f5addd79f918f5e7f580a9d" },
+  s390x: { snapshot: "f2f807b32b4675ac3173bfe94b852507185da32d", bytes: 2056672, sha256: "ab3a974ae2b2b3a23210533a01951e11b5a63d3967365be2aafa2334d30fb20a" },
+};
+
+const openSslProviders = {
+  amd64: { snapshot: "d96d967966ba0cffff5ddb36182e8c4c8ccbc140", bytes: 325656, sha256: "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda" },
+  arm64: { snapshot: "67592dbe87ab2423073de427332eafdc90b49cb3", bytes: 323256, sha256: "2ed2256deb20080a662c1e503c2b6000f21b11d9930c59dc93ce9b379fc76e2f" },
+  ppc64el: { snapshot: "47bdb5b27c4ae621778ad283cbca21707d7599b9", bytes: 326148, sha256: "1f6cd77d606a42e6caab5efa10cb56904c9efee333adc51db3c248e9763105be" },
+  s390x: { snapshot: "82b2a23709fe1c30c42f754c4c1955a22cbff37f", bytes: 323404, sha256: "f28f987e224d01c6ad11b1e3e6e7eae8387836fccfb732ee327a32e207e0556c" },
+};
+
 export function reviewedPackages(architecture) {
   if (!Object.hasOwn(zstd, architecture)) throw new Error("Unsupported Debian package architecture.");
   const fixedZlib = "1:1.3.dfsg+really1.3.1-1+deb13u1";
   const fixedShadow = "1:4.17.4-2+deb13u1";
+  const baseOpenSsl = architecture === "amd64" || architecture === "arm64" ? "3.5.9-1~deb13u1" : "3.5.7-1~deb13u3";
+  const fixedOpenSsl = "3.5.10-1~deb13u1";
   return [
     { name: "zlib1g", from: Object.hasOwn(zlib, architecture) ? "1:1.3.dfsg+really1.3.1-1+b1" : fixedZlib, to: fixedZlib, pin: zlib[architecture] },
     { name: "libzstd1", from: "1.5.7+dfsg-1", to: "1.5.7+dfsg-1+deb13u1", pin: zstd[architecture] },
     { name: "login.defs", from: "1:4.17.4-2", to: fixedShadow, pin: loginDefs },
     { name: "passwd", from: "1:4.17.4-2", to: fixedShadow, pin: passwd[architecture] },
+    { name: "libssl3t64", from: baseOpenSsl, to: fixedOpenSsl, pin: openSslLibraries[architecture] },
+    { name: "openssl-provider-legacy", from: baseOpenSsl, to: fixedOpenSsl, pin: openSslProviders[architecture] },
   ];
 }
 

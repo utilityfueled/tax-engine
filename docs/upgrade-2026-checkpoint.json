@@ -711,6 +711,19 @@
       "hostedResult": "The protected, staged stock Preview on the same exact source reopened the $71 due estimate with the original W-2 and 1099-DIV. Removing only the dividend bytes held the estimate despite the retained confirmation and redacted hosted shell. Both filing endpoints returned 404, all five saves succeeded with no transport failure, revision conflict or page error, and the driver removed its synthetic return and signed out.",
       "open": "Final general instructions and independent qualified review. Official filing is deferred."
     },
+    "dec05ContainerOpenSslUpdate": {
+      "authority": "https://security-tracker.debian.org/tracker/DSA-6682-1",
+      "signedPins": ".local/upgrade-evidence/dec05-openssl-signed-index.Y4bWHoVq/archive-pins.json",
+      "signedPinsSha256": "1129213a482eb32daac529d46b8ab8c64e2ea635e7382da1311e57caebdee9a4",
+      "verifiedArchives": ".local/upgrade-evidence/dec05-openssl-archives.aHRQEnmu/verification.json",
+      "verifiedArchivesSha256": "9aa26dc1a80736eae844c58727b5b3fe5bb49bb683d0a0f85bdec9f6962fd3b2",
+      "baseImageCheck": ".local/upgrade-evidence/dec05-openssl-integration.8HrONnJ2/docker-official-node-openssl-status.json",
+      "baseImageCheckSha256": "216e5b4adca41413b5df2fbc79bc2b339a494ea6c441bf71df910dc027f1b3e7",
+      "focusedChecks": ".local/upgrade-evidence/dec05-openssl-integration.8HrONnJ2/green.log",
+      "nativePairSmoke": ".local/upgrade-evidence/dec05-openssl-integration.8HrONnJ2/arm64-pair.K40LLcb8/install.log",
+      "nativePairSmokeSha256": "9baee66d71140880c26332e3a930e0ea0fab041928b2bba62f3f363119f15f02",
+      "result": "Pinned libssl3t64 and openssl-provider-legacy together at Debian trixie-security 3.5.10-1~deb13u1. All eight archive bodies and their named control records matched the signed indexes. The exact base provides 3.5.9 on AMD64 and ARM64 and 3.5.7 on PPC64LE and S390X. The container smoke check expects both upgrades and still verifies the rest of the package inventory. The eleven focused runtime contract tests, syntax checks, lint and independent comparison of all eight installer archive pins passed. A disposable network-disabled native ARM64 container installed the pair in one transaction, reported both fixed versions, passed dpkg audit and created its Node TLS context. The test container was removed. Rebuilt application-image inspection and final advisory acceptance remain pending."
+    },
     "dec05ReleaseCompanionRefresh": {
       "source": "37414c948f54784f6bd3731be09d03cd3647d7b1",
       "companionChecks": ".local/upgrade-evidence/dec04-current-exact-release/companions.CgUsUTpB/checks.txt",

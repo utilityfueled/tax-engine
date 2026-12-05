@@ -127,10 +127,13 @@ try {
   assert.ok(hasUpstreamFixes || ["ppc64le", "s390x"].includes(baseline.Architecture), "Review the Debian base for this architecture first.");
   const expectedGlibcVersion = hasUpstreamFixes ? "2.41-12+deb13u5" : "2.41-12+deb13u4";
   const fixedZlibVersion = "1:1.3.dfsg+really1.3.1-1+deb13u1";
+  const baseOpenSslVersion = hasUpstreamFixes ? "3.5.9-1~deb13u1" : "3.5.7-1~deb13u3";
   const basePackageVersions = [
     ["libzstd1", "1.5.7+dfsg-1"],
     ["login.defs", "1:4.17.4-2"],
     ["passwd", "1:4.17.4-2"],
+    ["libssl3t64", baseOpenSslVersion],
+    ["openssl-provider-legacy", baseOpenSslVersion],
     ["libc-bin", expectedGlibcVersion],
     ["libc6", expectedGlibcVersion],
     ["zlib1g", hasUpstreamFixes ? fixedZlibVersion : "1:1.3.dfsg+really1.3.1-1+b1"],
@@ -147,6 +150,8 @@ try {
     ["libzstd1", "1.5.7+dfsg-1+deb13u1"],
     ["login.defs", "1:4.17.4-2+deb13u1"],
     ["passwd", "1:4.17.4-2+deb13u1"],
+    ["libssl3t64", "3.5.10-1~deb13u1"],
+    ["openssl-provider-legacy", "3.5.10-1~deb13u1"],
   ]);
   if (!hasUpstreamFixes) upgrades.set("zlib1g", fixedZlibVersion);
   const updatedPackages = [];

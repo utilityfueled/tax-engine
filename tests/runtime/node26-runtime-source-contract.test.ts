@@ -93,14 +93,25 @@ describe("Node 26 runtime source contract", () => {
       ppc64el: ["bff52a18585d4c058931aa38ac15f3fefff5950ce3dac851c0b2363473ea5f8d", "f94b4555303a36557adde0d5cfd724e98be892d68ff71889f355910ef8467daa"],
       s390x: ["f30e485432664ede848d91386d9c2402cd549eb9538a795c4456454cb3fcc482", "4cbba318ad706378b392b4cf139da61c27f037e4f989d89042b41f52bb65d1e7"],
     };
+    const openSslDigestsByArch = {
+      amd64: ["0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031", "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda"],
+      arm64: ["4b4eaf64e5c5eccbbd561f30620f4e37e66b32de0cde5f90c7c44f5c2a42fc56", "2ed2256deb20080a662c1e503c2b6000f21b11d9930c59dc93ce9b379fc76e2f"],
+      ppc64el: ["538936b72728b30e2ee112441c231eb4871028727f5addd79f918f5e7f580a9d", "1f6cd77d606a42e6caab5efa10cb56904c9efee333adc51db3c248e9763105be"],
+      s390x: ["ab3a974ae2b2b3a23210533a01951e11b5a63d3967365be2aafa2334d30fb20a", "f28f987e224d01c6ad11b1e3e6e7eae8387836fccfb732ee327a32e207e0556c"],
+    };
     for (const [arch, [zstdDigest, passwdDigest]] of Object.entries(expectedByArch)) {
       const updates = reviewedPackages(arch);
+      const [openSslDigest, providerDigest] = openSslDigestsByArch[arch as keyof typeof openSslDigestsByArch];
+      const baseOpenSsl = arch === "amd64" || arch === "arm64" ? "3.5.9-1~deb13u1" : "3.5.7-1~deb13u3";
       expect(updates.map(row => [row.name, row.to, row.pin?.sha256])).toEqual([
         ["zlib1g", fixedZlib, { ppc64el: "b78324aed52229bf4b984553f68bf710b2faa41da43250355d072d2ab2f2d11c", s390x: "b1ba54fa14d8bd9ecb4ef322ca4bc5abb67a68ce5914712bacd401b122d959e5" }[arch as "s390x" | "ppc64el"]],
         ["libzstd1", "1.5.7+dfsg-1+deb13u1", zstdDigest],
         ["login.defs", "1:4.17.4-2+deb13u1", "5573474d7bdfab60b27abdb6cbd5c5d4bf898e86d17fd8956eed6a4ebf1a4246"],
         ["passwd", "1:4.17.4-2+deb13u1", passwdDigest],
+        ["libssl3t64", "3.5.10-1~deb13u1", openSslDigest],
+        ["openssl-provider-legacy", "3.5.10-1~deb13u1", providerDigest],
       ]);
+      expect(updates.slice(-2).map(update => update.from)).toEqual([baseOpenSsl, baseOpenSsl]);
     }
     expect(() => reviewedPackages("unknown")).toThrow(/architecture/);
   });
