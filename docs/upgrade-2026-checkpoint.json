@@ -14,6 +14,7 @@
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
         "latestPassingCoverageSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "latestPassingCoverageEvidence": "activeContinuation.dec05ExactCandidateCoverage",
+        "latestCompanionEvidence": "activeContinuation.dec05ExactCandidateCompanions",
         "latestPassingUnitSource": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05ReleaseCompanionRefresh",
@@ -33,7 +34,7 @@
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
-        "Record the corrected local ARM64 browser run and GitHub run 47505429857. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan already passed. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
+        "Record the corrected local ARM64 browser run and resolve the nine GitHub ARM64 Ohio timeouts from run 47505429857. Obtain native AMD64 SBOM and scan evidence and the exact-image advisory dispositions. The local ARM64 Compose recovery, independent archive import and image-bound scan already passed. All 173 findings in the local ARM64 worksheet await reviewed dispositions.",
         "Qualify current combined hosted authentication, account isolation, billing retry and recovery. Obtain independent human tax and AI review and final agency sources for applicable review downloads."
       ]
     },
@@ -878,6 +879,12 @@
       "protectedPreviewReceiptSha256": "9af5cbd8cacdc0ea104101a13d2eeec13e04fcb8ad21cb3879991aa862b6c1f2",
       "result": "The new regression first reproduced an accepted annual estimate despite unanswered Box 8 on a separately held 2026 Copy B. The fix requires an entered amount at confirmation and at replay, allows checked zero, and directs reported allocated tips to Form 4137 review. Both focused suites passed 63 tests. The broader 48-file guided and paper regression set passed 387 tests with the PDF test environment. Web typecheck, scoped lint, all spec references, and an exact two-pin audit source update passed. On both stock distributions an unanswered Box 8 held the estimate on confirmation and reopen, checked zero enabled and preserved $23 due, and clearing it withdrew the estimate after reopen. The synthetic Copy B was held separately throughout. Both filing routes returned 404, both test drafts were removed, and the protected test signed out after three saves with zero uploaded documents or transport errors. The first local driver reached the blank-field hold and stopped at a disabled review shortcut. Both completed runs followed the ordinary Continue buttons."
     },
+    "dec05ExactCandidateCompanions": {
+      "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
+      "checks": ".local/upgrade-evidence/dec04-current-exact-release/companions.qZ14G1PD/checks.txt",
+      "checksSha256": "886abf95b7f804de2d85b8aba7a921c8dc0abf2799e2ced0d1805181f853e898",
+      "result": "All nine checks returned zero: typecheck, typecheck:contracts, typecheck:web, spec:validate, spec:inventory:check, build, build:web, lint and eval:models:check. The 3.4 GiB owned checkout was removed after the reader check was clear. The offline model check is separate from independent AI qualification."
+    },
     "dec05ExactCandidateCoverage": {
       "source": "ec708b0e3f7b1d2dbb2bcc89078e73078ea584d2",
       "command": "pnpm test:coverage --maxWorkers=3 --coverage.reporter=text-summary --coverage.reporter=json-summary",
@@ -920,7 +927,16 @@
         "result": "Both registered desktop and mobile cases passed using the exact same image, default 30-second deadline and zero retries. Playwright assigned one worker to the selected file. The checksum-verified pypdf 6.10.0 wheel was installed into the isolated interpreter's virtual environment and imported with -I -B before running. No application or test source changed."
       },
       "correctedFullRun": "Started with the corrected isolated interpreter and all 681 original registrations. Full-run verdict pending.",
-      "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47505429857"
+      "strictGitHubRun": "https://github.com/utilityfueled/tax-engine/actions/runs/47505429857",
+      "gitHubResult": {
+        "timingReceipt": "github-timing/arm64-browser-observation.json",
+        "timingReceiptSha256": "b15f4668936c2d89269ffca2b0e5bb67b220955f3219c8e27b889bd94b21ecb3",
+        "imageId": "sha256:7917d1617798bb030aa26778f7d49a2bb244f7d780dd0e1e94200826a1dd8eee",
+        "passed": 667,
+        "expectedSkips": 5,
+        "failed": 9,
+        "result": "All nine failures exceeded the original 30-second case deadline. One was Ohio part-year business, one was Ohio reciprocal, three were Ohio resident credit and four were Ohio part-year school district. All 203 cases in the final batch, including the railroad-retirement browser cases, passed."
+      }
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",

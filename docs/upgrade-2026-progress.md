@@ -13,7 +13,8 @@ recovery. Public filing-copy gates stay closed.
 
 The exact December 5 application revision passed 34,535 coverage tests and
 measured 88.85% branch coverage against the 85% release threshold. The run
-recorded 101 existing skips. [Coverage receipts](upgrade-2026-checkpoint.json).
+recorded 101 existing skips. The same revision passed all nine type, spec,
+build, lint and offline model checks. [Check receipts](upgrade-2026-checkpoint.json).
 
 The December 5 local native ARM64 browser run completed all nine batches with
 674 passes, five expected hosted-only skips and two railroad-retirement PDF
@@ -21,8 +22,10 @@ failures. The Ohio school-district batch passed with two workers and the
 original deadlines. Python isolated mode ignored the local setup's dependency
 path. Installing the checksum-verified library inside the isolated interpreter's
 environment let both railroad-retirement cases pass with their original
-assertions. The corrected complete run and the GitHub ARM64 job are pending.
-[Browser receipts](upgrade-2026-checkpoint.json).
+assertions. The corrected complete local run is in progress. GitHub's ARM64
+job passed 667 with five expected skips and nine Ohio timeouts across business,
+reciprocal, resident-credit and school-district cases. Its railroad-retirement
+cases passed. [Browser receipts](upgrade-2026-checkpoint.json).
 
 On December 5, the stock self-host and protected hosted Preview uploaded and
 confirmed a synthetic W-2 and 1099-DIV with $600 in qualified dividends. The
