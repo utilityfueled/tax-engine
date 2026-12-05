@@ -320,10 +320,12 @@ function collect(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft,
     throw new Error("Confirm one W-2 and one full-year Marketplace policy as the only additional federal item.");
   }
   const tuition = hasGuidedEducationPaper(state) ? readGuidedEducationPaper(state, draft.tuition, draft.jointWages?.spouseMiddleInitial) : undefined;
-  if ((draft.tuition && !tuition) || (tuition && (!input?.educationExpenses || headOfHousehold || (joint ? employerIndex !== 0 || originals.length !== 1 || !tuition.jointStudent : employerIndex !== undefined) ||
+  const jointEducationPayroll = employerIndex === 0 && originals.length === 1 ||
+    taxYear === 2026 && employerIndex !== undefined && originals.length === 2;
+  if ((draft.tuition && !tuition) || (tuition && (!input?.educationExpenses || headOfHousehold || (joint ? !jointEducationPayroll || !tuition.jointStudent : employerIndex !== undefined) ||
       Object.entries(input).some(([key, value]) => key !== "educationExpenses" && !ordinaryInputKeys.has(key) && meaningful(value)) ||
       seniorClaim || studentClaim || draft.traditional401k || draft.minimumTax || draft.childlessEic || draft.saverCredit))) {
-    throw new Error("Confirm one W-2 and the education credit as the only additional federal item.");
+    throw new Error("Confirm each original W-2 and the education credit as the only additional federal item.");
   }
   const pension = hasGuidedEmployerPension(state) ? readGuidedEmployerPension(state, draft.pension, input?.form1099R) : undefined;
   if ((draft.pension && !pension) || (pension && (employerIndex !== undefined || seniorClaim || studentClaim || draft.minimumTax || draft.traditional401k || draft.saverCredit || draft.childlessEic || draft.overtimePayroll))) {

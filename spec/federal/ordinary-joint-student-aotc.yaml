@@ -1,11 +1,12 @@
 form: "Joint Form 1040, Schedule 3, Form 8863 and applicable draft Schedule 3-A"
 taxYear: 2026
-description: "A married couple who both elect a joint return, have one ordinary W-2 between them and claim AOTC for one spouse in a first degree. Confirm wage ownership, the other spouse's lack of income and one current school statement."
-irsReference: "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 1040 and 8863 instructions and Schedule 3-A pending."
+description: "A married couple who elect a joint return and claim AOTC for one spouse in a first degree. The 2026 stock estimate can use one ordinary W-2 from each spouse. The paper path uses one W-2 and confirmation that the other spouse had no income."
+irsReference: "IRC 25A, final 2025 Instructions for Form 8863, final annual 8863 layouts and IRS guidance on 2026 education credit SSNs. Final 2026 Form 8863 instructions and Schedule 3-A pending."
 irs_instructions:
   - https://www.irs.gov/instructions/i8863
   - https://www.irs.gov/tax-professionals/eitc-central/new-social-security-number-requirements-for-education-tax-credits
   - https://www.irs.gov/pub/irs-prior/f8863--2026.pdf
+  - https://www.irs.gov/publications/p1040
   - https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf
 lines:
   - line: "Form 8863 parts I through III"
@@ -23,3 +24,9 @@ lines:
   - line: "Form 1040 line 1a and Form 8863 line 20"
     formula: "Use the wage earner named on the sole W-2 and the student named on the single school statement independently. Either spouse may hold either role."
     testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::matches wages paid to the spouse and tuition paid for the primary filer"
+  - line: "2026 stock estimate with two wages"
+    formula: "Confirm exactly one distinct ordinary wage statement per spouse and a separate school statement and tuition ledger for the named student. Aggregate both spouses' wages and withholding with Decimal. For $70,000 combined wages and $4,000 withheld, $37,800 taxable income uses the $4,043 joint tax-table row. At $4,000 in eligible expenses the $2,500 credit comprises $1,500 nonrefundable and $1,000 refundable, producing $2,543 total tax and $2,457 estimated overpayment. Show income tax, both education credit portions and total tax in the saved and reopened estimate."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::reopens a 2026 estimate for two wage earners and one spouse student"
+  - line: "2026 estimate confirmation and annual limits"
+    formula: "Reject duplicate wage ownership, absent or misaligned originals, a prior no-income answer, a tuition reference reused for either W-2, dependents or another return scope. Any edited facts invalidate confirmation. Two wages qualify only for the 2026 estimate."
+    testRef: "tests/apps/web/joint-student-aotc-paper.test.ts::holds a two-wage education estimate when original sources or scope conflict"

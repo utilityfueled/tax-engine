@@ -101,8 +101,9 @@ function inputs(state: GuidedFlowState, draft: GuidedFederalOrdinaryPaperDraft) 
       (!bankFamily && joint?.jointWagesInterestAndChildCreditConfirmed === true)) {
     throw new Error("Confirm both wage statements, one savings statement and the qualifying child together.");
   }
-  if (education ? bankMode || children.length || wages.length !== 1 || joint?.onlyWagesConfirmed === true || joint?.retirementPlans || receipt || refundable || joint?.child : joint?.onlyWagesAndAotcConfirmed) {
-    throw new Error("Match one wage earner, the spouse with no income and one student on the joint education credit return.");
+  const eligibleEducationWages = wages.length === 1 || (state.taxYear === 2026 && wages.length === 2);
+  if (education ? bankMode || children.length || !eligibleEducationWages || joint?.onlyWagesConfirmed === true || joint?.retirementPlans || receipt || refundable || joint?.child : joint?.onlyWagesAndAotcConfirmed) {
+    throw new Error("Match each wage earner's original W-2 and one student on the joint education credit return.");
   }
   if (dividendMode && joint?.noOtherDividendScheduleBTriggersConfirmed !== true) {
     throw new Error("Confirm both spouses had no nominee dividends, foreign accounts or trust activity for Schedule B.");
@@ -309,7 +310,7 @@ export function prepareGuidedJointWageReturn(state: GuidedFlowState) {
 export function calculateGuidedJointReturn(
   sources: unknown, workpaper: unknown, observedThrough: string, reviewMode: "paper" | "estimate" = "paper",
 ) {
-  if (workpaper && typeof workpaper === "object" && "onlyWagesAndAotcConfirmed" in workpaper) return calculateOrdinaryEducationReturn(sources,workpaper,observedThrough).form1040;
+  if (workpaper && typeof workpaper === "object" && "onlyWagesAndAotcConfirmed" in workpaper) return calculateOrdinaryEducationReturn(sources,workpaper,observedThrough,reviewMode).form1040;
   if (workpaper && typeof workpaper === "object" && "originalDividend" in workpaper) return calculateJointWageWithQualifiedDividend(sources, workpaper, observedThrough);
   if (workpaper && typeof workpaper === "object" && "originalInterest" in workpaper && !("childRecord" in workpaper)) return calculateJointWagesWithBankInterest(sources,workpaper,observedThrough);
   if (workpaper && typeof workpaper === "object" && "homeRecord" in workpaper) return calculateHeadOfHouseholdChildForm1040(sources, workpaper, observedThrough, reviewMode).form1040;

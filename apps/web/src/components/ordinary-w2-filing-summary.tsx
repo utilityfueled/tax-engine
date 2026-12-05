@@ -160,6 +160,7 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
   if (!summary) return null;
   const lines = summary.result?.lines;
   const sideBusinessEstimate = experimentalEstimate && summary.business;
+  const showIncomeAndTotalTax = experimentalEstimate && (summary.business || summary.tuition);
   const childHousehold = summary.headHousehold || summary.jointChild;
   const refundableFamily = Boolean(childHousehold && lines?.["28"] && lines["28"] !== "0");
   const eicWithFullCtc = experimentalEstimate && childHousehold
@@ -226,13 +227,13 @@ export function OrdinaryW2FilingSummary({ state, workspace, cacheWorkspaceId = n
             {summary.daycare && <div><dt>Child and dependent care credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>}
             {lines["19"] && <div><dt>{eicWithFullCtc ? "Nonrefundable child tax credit" : "Child tax credit"} · Schedule 8812 and line 19</dt><dd>${lines["19"]}</dd></div>}
             <div><dt>Taxable income · line 15</dt><dd>${lines["15"]}</dd></div>
-            <div><dt>{sideBusinessEstimate ? "Income tax" : "Tax"} · line 16</dt><dd>${lines["16"]}</dd></div>
+            <div><dt>{showIncomeAndTotalTax ? "Income tax" : "Tax"} · line 16</dt><dd>${lines["16"]}</dd></div>
             {summary.business && <div><dt>Self-employment tax · Schedule SE line 12</dt><dd>${lines["23"]}</dd></div>}
-            {sideBusinessEstimate && <div><dt>Total tax · line 24a</dt><dd>${lines["24a"]}</dd></div>}
             {refundableFamily && <div><dt>Additional child tax credit · line 28</dt><dd>${lines["28"]}</dd></div>}
             {showEarnedIncomeCredit && <div><dt>{eicWithFullCtc ? "Earned income credit (refundable)" : "Earned income credit"} · line 27a</dt><dd>${lines["27a"]}</dd></div>}
             {summary.marketplace && <><div><dt>Net premium tax credit · line 31</dt><dd>${lines["31"] ?? "0"}</dd></div><div><dt>Excess advance premium tax credit repayment · line 17</dt><dd>${lines["17"] ?? "0"}</dd></div></>}
             {summary.tuition && <div><dt>{summary.americanOpportunity ? "Nonrefundable American Opportunity Credit" : "Lifetime Learning Credit"} · line 20</dt><dd>${lines["20"]}</dd></div>}
+            {showIncomeAndTotalTax && <div><dt>Total tax · line 24a</dt><dd>${lines["24a"]}</dd></div>}
             {summary.americanOpportunity && <div><dt>Refundable American Opportunity Credit · line 29</dt><dd>${lines["29"]}</dd></div>}
             {summary.saver && <>
               <div><dt>Retirement savings contributions credit · Schedule 3 and Form 1040 line 20</dt><dd>${lines["20"]}</dd></div>

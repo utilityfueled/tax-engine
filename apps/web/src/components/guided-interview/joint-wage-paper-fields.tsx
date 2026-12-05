@@ -6,9 +6,9 @@ import { RefundableFields } from "./refundable-child-paper-fields";
 import { DaycarePaperFields } from "./daycare-paper-fields";
 import { BooleanFact, TextFact } from "./fact-fields";
 
-export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, twoW2Estimate, ohio2025, primaryName, spouseName, bankInterest = false, dividend = false, education = false, onChange }: {
+export function JointWagePaperFields({ value, year, childrenNames, planEmployers = [], oneW2, twoW2Estimate, experimentalEstimate, ohio2025, primaryName, spouseName, bankInterest = false, dividend = false, education = false, onChange }: {
   planEmployers?: ReadonlyArray<Pick<W2EntryData, "accountHolder" | "employerName">>;
-  ohio2025?: boolean; oneW2?: boolean; twoW2Estimate?: boolean; primaryName?: string; spouseName?: string;
+  ohio2025?: boolean; oneW2?: boolean; twoW2Estimate?: boolean; experimentalEstimate: boolean; primaryName?: string; spouseName?: string;
   education?:boolean; bankInterest?: boolean; dividend?: boolean; value?: JointWageDraft; childrenNames: string[]; year: number | null; onChange: (next: JointWageDraft) => void;
 }) {
   const facts = value ?? { spouseMiddleInitial: "", spouseOccupation: "" };
@@ -129,10 +129,14 @@ export function JointWagePaperFields({ value, year, childrenNames, planEmployers
       {facts.refundableChild && <RefundableFields joint year={year} facts={facts.refundableChild}
         update={patch => edit({refundableChild:{...facts.refundableChild,...patch}})} />}
     </> : dividend ? facts.onlyWagesConfirmed === true && <button type="button" className="utility-button"
-      onClick={() => edit({ onlyWagesConfirmed: undefined })}>Clear prior wage-only confirmation</button> : education ? <BooleanFact label="We matched our one W-2 and one student's Form 1098-T and payment ledger. Neither spouse has other income, dependents, adjustments, credits, taxes or payments beyond this education credit and wage withholding."
-      value={facts.onlyWagesAndAotcConfirmed} onChange={onlyWagesAndAotcConfirmed=>edit({onlyWagesAndAotcConfirmed,onlyWagesConfirmed:undefined})}/> : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
-      value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />}
-    <p>Both spouses must sign and date the printed joint return.</p>
+      onClick={() => edit({ onlyWagesConfirmed: undefined })}>Clear prior wage-only confirmation</button> : education
+      ? oneW2 || twoW2Estimate
+        ? <BooleanFact label={`We matched ${oneW2 ? "our one W-2" : "both W-2s"} and one student's Form 1098-T and payment ledger. Neither spouse has other income, dependents, adjustments, credits, taxes or payments beyond this education credit and wage withholding.`}
+            value={facts.onlyWagesAndAotcConfirmed} onChange={onlyWagesAndAotcConfirmed => edit({onlyWagesAndAotcConfirmed,onlyWagesConfirmed:undefined})} />
+        : <p>The joint education paper review supports one W-2.</p>
+      : <BooleanFact label="We reviewed both spouses’ records. The W-2s entered here are all our income. We have no dependents, adjustments, credits, additional taxes or other federal payments."
+          value={facts.onlyWagesConfirmed} onChange={onlyWagesConfirmed => edit({ onlyWagesConfirmed })} />}
+    {!experimentalEstimate && <p>Both spouses must sign and date the printed joint return.</p>}
   </fieldset>;
 }
 

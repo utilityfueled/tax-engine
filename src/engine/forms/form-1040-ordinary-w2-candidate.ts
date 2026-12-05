@@ -1147,9 +1147,9 @@ export function calculateOrdinaryMarketplaceReturn(raw: unknown, proof: unknown,
 }
 
 const llcSources = sourcesSchema.extend({ tuition: ordinaryLlcClaim });
-const jointEducationSources = jointWageSources.extend({w2s:z.tuple([twoEmployerW2]), tuition:ordinaryLlcClaim});
+const jointEducationSources = jointWageSources.extend({tuition:ordinaryLlcClaim});
 const jointEducationOriginals = jointWageWorkpaper.omit({jointWagesOnlyConfirmed:true,noOtherTaxDeductionsCreditsOrPaymentsConfirmed:true,coveredCredits:true}).extend({
-  originalW2s:z.tuple([employerOriginal]), noIncomeSpouse:z.enum(["primary","spouse"]), onlyWagesAndAotcConfirmed:z.literal(true),
+  noIncomeSpouse:z.enum(["primary","spouse"]).optional(), onlyWagesAndAotcConfirmed:z.literal(true),
   coveredCredits:workpaperSchema.shape.coveredCredits.omit({americanOpportunity:true}),
 });
 export function digestJointEducationSources(raw:unknown) { return sourceDigest(jointEducationSources.parse(raw)); }
@@ -1161,8 +1161,10 @@ export function digestOrdinaryLlcSources(raw: unknown) {
   return sourceDigest(llcSources.parse(raw));
 }
 
-/** Specs: federal/ordinary-w2-lifetime-learning-paper.yaml and federal/ordinary-w2-american-opportunity-paper.yaml. */
-export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, observedThrough: string) {
+/** Specs: federal/ordinary-w2-lifetime-learning-paper.yaml, federal/ordinary-w2-american-opportunity-paper.yaml and federal/ordinary-joint-student-aotc.yaml. */
+export function calculateOrdinaryEducationReturn(
+  raw: unknown, proof: unknown, observedThrough: string, reviewMode: "paper" | "estimate" = "paper",
+) {
   const sources = z.union([llcSources,jointEducationSources]).parse(raw);
   const joint="w2s" in sources, wages=joint?sources.w2s[0].wages:sources.w2.wages;
   const originals = joint ? jointEducationOriginals.parse(proof) : sources.tuition.degree
@@ -1177,20 +1179,25 @@ export function calculateOrdinaryEducationReturn(raw: unknown, proof: unknown, o
   if (joint !== Boolean(tuition.jointStudent) || !filer || (!joint && tuition.records.spouseUsCitizen !== undefined)) throw new Error("Match the student and election to this household.");
   if (joint && "originalW2s" in originals) {
     checkJointOriginals(sources,originals,observedThrough);
-    if (!tuition.degree || !spouse || originals.noIncomeSpouse === sources.w2s[0].accountHolder || tuition.degree.refundableAocFacts || tuition.records.noEicQualifyingChild !== undefined ||
+    const twoWages = sources.w2s.length === 2;
+    if (twoWages && (originals.taxYear !== 2026 || reviewMode !== "estimate")) {
+      throw new Error("The joint education return with two wage earners is available for the 2026 estimate.");
+    }
+    const noIncomeSpouse = twoWages ? undefined : sources.w2s[0].accountHolder === "primary" ? "spouse" : "primary";
+    if (!tuition.degree || !spouse || originals.noIncomeSpouse !== noIncomeSpouse || tuition.degree.refundableAocFacts || tuition.records.noEicQualifyingChild !== undefined ||
         (tuition.taxYear===2026 && (typeof tuition.jointStudent?.spouseSsnEligible !== "boolean" || typeof tuition.jointStudent.studentSsnEligible !== "boolean" || (primary.employmentValidSsnIssuedByDueDate !== undefined && primary.employmentValidSsnIssuedByDueDate !== tuition.timelyClaimantSsn) ||
         (spouse.employmentValidSsnIssuedByDueDate !== undefined && spouse.employmentValidSsnIssuedByDueDate !== tuition.jointStudent?.spouseSsnEligible) ||
         tuition.jointStudent?.studentSsnEligible !== (tuition.jointStudent?.role==="spouse"?tuition.jointStudent.spouseSsnEligible:tuition.timelyClaimantSsn)))) {
       throw new Error("Reconcile both spouses' identification, the wage earner, the student and the spouse without income.");
     }
   }
-  const originalW2="originalW2s" in originals ? originals.originalW2s[0] : originals.originalW2;
+  const originalW2s = "originalW2s" in originals ? originals.originalW2s : [originals.originalW2];
   const records = reconcileLlcTuition(tuition.records, tuition.taxYear, tuition.qualifiedExpenses);
   if (tuition.taxYear !== originals.taxYear || tuition.studentId !== filer.ssn.replaceAll("-", "") ||
       normalizeName(tuition.name) !== normalizeName(filer.firstName + " " + filer.lastName) ||
       records.studentLastFour !== tuition.studentId.slice(-4) ||
       records.statementSchoolEin.replaceAll("-", "") !== tuition.schoolEin.replaceAll("-", "") ||
-      [records.schoolStatementReference, records.paymentLedgerReference].includes(originalW2.sourceReference) ||
+      originalW2s.some(w2 => [records.schoolStatementReference, records.paymentLedgerReference].includes(w2.sourceReference)) ||
       records.paymentDate > observedThrough || !tuition.timelyStudentTin || (tuition.taxYear === 2026 && !tuition.timelyClaimantSsn && !tuition.jointStudent?.spouseSsnEligible)) {
     throw new Error("Match the current school, student, year and dated tuition payment to the original statement and W-2.");
   }

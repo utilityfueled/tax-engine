@@ -2,11 +2,14 @@
 // Spec: spec/federal/ordinary-joint-student-aotc.yaml
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {createElement} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
 import {expect,it} from "vitest";
 import {calculateOrdinaryEducationReturn} from "@/engine/forms/form-1040-ordinary-w2-candidate";
+import {OrdinaryW2FilingSummary} from "@/components/ordinary-w2-filing-summary";
 import {jointWageInterview} from "../../fixtures/ordinary-joint-wages";
 import {emptyCreditsData,parseGuidedFlowState} from "@/lib/guided-interview-flow";
-import {confirmJointWagePaperDraft,prepareGuidedJointWageReturn} from "@/lib/guided-joint-wage-paper";
+import {calculateGuidedJointReturn,confirmJointWagePaperDraft,prepareGuidedJointWageReturn} from "@/lib/guided-joint-wage-paper";
 import {prepareSavedJointWagePacket} from "@/lib/saved-joint-wage-paper";
 import {createWorkspaceRecord} from "@/lib/workspace-storage";
 import {printed1040Amount,printedRows} from "../../pdf/printed-page-text";
@@ -108,4 +111,63 @@ it("matches wages paid to the spouse and tuition paid for the primary filer",()=
   const result=calculateOrdinaryEducationReturn(packet.sources,packet.workpaper,"2026-12-03");
   expect(result.tuition.name).toBe("Jordan A Example");
   expect(result.form1040.lines).toMatchObject({"1a":"70000","29":"1000","34":"2457"});
+});
+
+function twoWageCouple(year: 2025 | 2026) {
+  const {state, draft} = couple(year);
+  const joint = jointWageInterview(year);
+  const wages = state.sectionData["income-w2"]?.entries;
+  const spouseWages = joint.state.sectionData["income-w2"]?.entries[1];
+  assert.ok(wages?.[0] && spouseWages);
+  Object.assign(wages[0], {wages:"50000", federalWithheld:"3000", socialSecurityWages:"50000",
+    socialSecurityWithheld:"3100", medicareWages:"50000", medicareWithheld:"725"});
+  wages.push({...spouseWages, wages:"20000", federalWithheld:"1000", socialSecurityWages:"20000",
+    socialSecurityWithheld:"1240", medicareWages:"20000", medicareWithheld:"290"});
+  return {state, draft:{...draft, secondW2:joint.draft.secondW2, jointWages:{...draft.jointWages, noIncomeSpouse:undefined}}};
+}
+
+it("reopens a 2026 estimate for two wage earners and one spouse student", () => {
+  const {state, draft} = twoWageCouple(2026);
+  state.federalOrdinaryPaperDraft = confirmJointWagePaperDraft(state, draft, undefined, "estimate");
+  const saved = parseGuidedFlowState(JSON.stringify(state));
+  assert.ok(saved);
+  const packet = prepareGuidedJointWageReturn(saved);
+  assert.ok(packet);
+  expect(packet.paper.originalW2s.map(wage => wage.employeeFirstName)).toEqual(["Jordan", "Casey"]);
+  const result = calculateGuidedJointReturn(packet.sources, packet.workpaper, "2026-12-03", "estimate");
+  expect(result.lines).toMatchObject({
+    "1a":"70000", "15":"37800", "16":"4043", "20":"1500", "24a":"2543",
+    "25a":"4000", "29":"1000", "33":"5000", "34":"2457",
+  });
+  const workspace = createWorkspaceRecord("joint-education-estimate");
+  workspace.returnSummary.targetTaxYear = 2026;
+  const estimate = renderToStaticMarkup(createElement(OrdinaryW2FilingSummary, {state:saved, workspace}));
+  expect(estimate).toMatch(/Income tax(?:<!-- -->)? · line 16/u);
+  expect(estimate).toContain("Total tax · line 24a");
+  expect(estimate).toContain("$2543");
+  expect(estimate).toContain("Refundable American Opportunity Credit");
+  expect(estimate).toContain("does not provide a filing copy");
+  const education = saved.sectionData.credits?.education;
+  assert.ok(education);
+  education.aocStudents[0].qualifiedExpenses = "3900";
+  expect(prepareGuidedJointWageReturn(saved)).toBeNull();
+});
+
+it("holds a two-wage education estimate when original sources or scope conflict", () => {
+  for (const problem of ["missing", "wage owner", "original identity", "school statement", "ledger", "prior no income"] as const) {
+    const {state, draft} = twoWageCouple(2026);
+    const secondWage = state.sectionData["income-w2"]?.entries[1];
+    assert.ok(secondWage);
+    if (problem === "missing") draft.secondW2.copyBConfirmed = false;
+    if (problem === "wage owner") secondWage.accountHolder = "primary";
+    if (problem === "original identity") draft.secondW2.employeeSsn = draft.employeeSsn;
+    if (problem === "school statement") draft.tuition.schoolStatementReference = draft.secondW2.sourceReference;
+    if (problem === "ledger") draft.tuition.paymentLedgerReference = draft.secondW2.sourceReference;
+    if (problem === "prior no income") Object.assign(draft.jointWages, {noIncomeSpouse:"spouse"});
+    expect(() => confirmJointWagePaperDraft(state, draft, undefined, "estimate"), problem).toThrow();
+  }
+  const current = twoWageCouple(2026);
+  expect(() => confirmJointWagePaperDraft(current.state, current.draft)).toThrow();
+  const historical = twoWageCouple(2025);
+  expect(() => confirmJointWagePaperDraft(historical.state, historical.draft, undefined, "estimate")).toThrow();
 });
