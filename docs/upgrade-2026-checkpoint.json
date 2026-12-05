@@ -999,6 +999,13 @@
       },
       "remaining": "The exact-source coverage result and independent human tax review."
     },
+    "dec05ProductionLockfileAdvisoryRefresh": {
+      "command": "pnpm audit --prod --json",
+      "result": "The package registry reported zero production dependency advisories and 457 total dependencies in the audit response. Native image advisories still need separate review and dispositions.",
+      "lockfileSha256": "2e27adc6ff60b1e134aab91ef38536a904ac42140fc2234db65155d02564f415",
+      "receipt": ".local/upgrade-evidence/dec05-live-lockfile-advisories.lBRl1DNn/summary.json",
+      "receiptSha256": "1455c4ea1f39ef27c27106c1b55a6275a51e26a331528dc0c44e53dc456386d8"
+    },
     "dec05PaFullYearRecovery": {
       "source": "37a3e97c477fe8236102b90cf9c55956c8b9bef7",
       "buildId": "CjYryosDtX6gcAQ5ctgqf",
