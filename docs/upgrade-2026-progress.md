@@ -224,6 +224,8 @@ Ten focused tests passed, including clearing the estimate when an expense
 changes. All 66 browser audit tests and eight static checks passed.
 Exact unit and coverage each passed 34,482 tests, with 101 documented skips
 and 88.83% branch coverage.
+Exact managed Chromium passed 676 tests across nine batches, with five
+documented skips and no failures. Its owned scratch checkout was removed.
 The [checkpoint](upgrade-2026-checkpoint.json) records the exact receipts.
 [Final IRS tax table](https://www.irs.gov/publications/p1040) ·
 [2026 Schedule C](https://www.irs.gov/pub/irs-prior/f1040sc--2026.pdf) ·
@@ -248,6 +250,12 @@ source hashes, exact receipts and CI links.
 [2026 IRS tax table](https://www.irs.gov/publications/p1040)
 
 ## December 4 ARM64 release rehearsal
+
+The separately queued native run on `da54d39fc` passed on Linux ARM64.
+Its artifact matched the GitHub digest. Stock estimates reopened $35,000
+wages, $2,023 tax and $23 due. The private due, refund and zero-balance
+cases and recovery ran on the same image. AMD64 was still queued when
+checked. [Native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47445091952)
 
 The same native Linux ARM64 image built from `777ae51a5` passed the ordinary
 one-W-2 return, encrypted recovery, a fresh archive import and the image scan.

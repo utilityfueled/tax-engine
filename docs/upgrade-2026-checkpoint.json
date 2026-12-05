@@ -54,7 +54,7 @@
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
-    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
+    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -529,6 +529,21 @@
     ]
   },
   "activeContinuation": {
+    "dec04ObservedSingleW2NativeReceipt": {
+      "earlierSource": "da54d39fcf61c5438fcb3f3f38ab8c00055a752a",
+      "actionRun": 47445091952,
+      "arm64Artifact": 15903447283,
+      "archive": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/native-47445091952/linux-arm64-single-w2-receipt.zip",
+        "sha256": "a94c8a77e8a354905af45fcd789da34e16def0f1efe1252f2c8833e9c65e5748"
+      },
+      "receipt": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/native-47445091952/single-w2-receipt.json",
+        "sha256": "b128edc950335786ab95fadd6b21694554a15378bd7c10f79e6e2b24c71fd58a"
+      },
+      "arm64": "passed",
+      "amd64": "queued when checked on 2026-12-04"
+    },
     "dec04StockJointTwoWageEducationEstimate": {
       "source": "390f6f0f48663aca5496edd5fa8d3abd4c5bd579",
       "browserAuditSource": "ef8122fa5fa554c4d867552c4d5b5bf399a5eb58",
@@ -603,6 +618,19 @@
     "dec04StockSideBusinessEstimate": {
       "source": "b6904a976ad9031e82dcea49b55133a7fa434156",
       "browserAuditSource": "b2ff38263863ae7d7bb7084317c1d9c0e96ee23a",
+      "browserCounts": {
+        "passed": 676,
+        "documentedSkips": 5,
+        "batches": 9
+      },
+      "managedBrowser": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/browser.EQTz5PrA/test-results/rate-window-1796430200704-41605/summary.json",
+        "sha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be"
+      },
+      "managedBrowserLog": {
+        "file": ".local/upgrade-evidence/dec04-stock-side-business/browser.EQTz5PrA/browser.log",
+        "sha256": "26cf32c7387e32e3ceec854c20210fab77727ff0958650cdf4ec5c9cc0dd5bd0"
+      },
       "result": "Stock single W-2 and cash side-business estimate with one Form 1099-NEC and paid supplies. Both distributions reopened all amounts and the confirmed W-2 bytes.",
       "expectedDollarAmounts": {
         "wages": "35000",
