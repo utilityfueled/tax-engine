@@ -10,14 +10,15 @@
         "verified": "A single W-2 and taxable employer pension reopened with $23 due on both distributions. Its encrypted export restored both byte-identical originals in fresh self-hosted and protected Preview browsers. The Preview restore saved only on the device and made zero hosted writes."
       },
       "releaseChecks": {
-        "lastPassingCombinedEvidence": "activeContinuation.dec04CombinedExperimentalReleaseChecks",
-        "verifiedUnitCoverageAndBuildSource": "8f063426e84a9d427c62c5bb55cfd66ee8966e91",
+        "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
+        "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
         "localRunIndex": ".local/upgrade-evidence/dec04-current-exact-release/live-checks.tsv",
         "currentEvidence": "activeContinuation.dec05PdfVerifierTestTransport",
         "faqKeyboardEvidence": "activeContinuation.dec05FaqKeyboardReadiness",
         "passedManagedBrowserEvidence": "activeContinuation.dec05FaqKeyboardReadiness.fullRerun",
-        "nativeEvidence": "activeContinuation.dec04ExactNativeArm64"
+        "nativeEvidence": "activeContinuation.dec05Arm64SchoolWorkerDiagnosis"
       },
+      "singleQualifiedDividendEstimate": "activeContinuation.dec05SingleQualifiedDividendEstimate",
       "pennsylvaniaPartYearRecovery": "activeContinuation.dec05PaPartYearRecovery",
       "ohioPartYearRecovery": "activeContinuation.dec05OhPartYearRecovery",
       "next": [
@@ -678,7 +679,33 @@
       "currentManagedBrowserSummarySha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be",
       "timedConcurrentUnitSource": "9da8ddb2a",
       "timedConcurrentUnitLog": ".local/upgrade-evidence/dec04-current-exact-release/unit.oPWa8Wbc/unit.log",
-      "result": "Both managed Chromium runs passed all 676 active cases across nine batches, with five documented skips and verified cleanup. The later browser source is the companion revision, also the source of the optimized web build and stock HSA recovery. Three type checks, spec validation, the frozen coverage inventory, the engine build, lint and model catalog validation passed. The later concurrent unit run passed 34,525 tests with 101 documented skips and timed out on one existing five-second CLI case. The exclusive unit and coverage checks preserve the original test deadlines and thresholds."
+      "exclusiveUnitSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
+      "exclusiveUnitLog": ".local/upgrade-evidence/dec04-current-exact-release/unit.Ec6fFUtO/unit.log",
+      "exclusiveUnitLogSha256": "4a3efdc8eb7c2cd8e48aac060cd85e56fae8a515dcd4664a430c1501ab35546a",
+      "exclusiveCoverageLog": ".local/upgrade-evidence/dec04-current-exact-release/coverage.KKScG4oa/coverage.log",
+      "exclusiveCoverageLogSha256": "2e68b2fc26db8d8f2d9483d6a7dfdf2ac9cf6554ab2c563e7e12a0d8c65a7f25",
+      "exclusiveCoverageSummary": ".local/upgrade-evidence/dec04-current-exact-release/coverage.KKScG4oa/coverage-summary.json",
+      "exclusiveCoverageSummarySha256": "8eb3c2d7c2ff00a3e447b5864301429402867ca14c62438c528ae6826d608c14",
+      "coverageResult": "34,526 passed and 101 documented skips. Statements 91.80%, branches 88.85%, functions 90.13%, and lines 94.65% passed the unchanged 90/85/90/90 gates.",
+      "result": "Both managed Chromium runs passed all 676 active cases across nine batches, with five documented skips and verified cleanup. The later browser source is the companion revision, also the source of the optimized web build and stock HSA recovery. Three type checks, spec validation, the frozen coverage inventory, the engine build, lint and model catalog validation passed. A concurrent unit run timed out on one existing five-second CLI case. The exclusive rerun passed all 34,526 active tests with 101 documented skips, including that same CLI case with its original deadline."
+    },
+    "dec05SingleQualifiedDividendEstimate": {
+      "selfHostSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-stock-single-dividend.kuG4u1EO/optimized-local.Ssw9zLKf/receipt.json",
+      "selfHostReceiptSha256": "0e726b0af15bbdf307517630109dcf853f50c200c58e88648d683db9a4fc5360",
+      "officialTaxTable": "https://www.irs.gov/publications/p1040",
+      "result": "Optimized stock self-host with a simulated March 2027 filing-season date. Fictional single worker entered a real uploaded W-2 and one 1099-DIV with $600 qualified and $1,000 ordinary dividends. The estimate showed $35,000 wages, $16,100 standard deduction, $19,900 taxable, $2,071 tax, $2,000 withholding and $71 due. Removing the dividend original held the reopened estimate while its confirmation and the original W-2 hashes stayed equal. Both public filing endpoints returned 404, no external requests or page errors occurred, and the standalone clone was removed after exit.",
+      "open": "Signed-in stock hosted verification for this specific case, final general instructions, and independent qualified review. Official filing is deferred."
+    },
+    "dec05Arm64SchoolWorkerDiagnosis": {
+      "source": "84acc6480920cdfc8344740626110e8221b1f06a",
+      "workflow": "https://github.com/utilityfueled/tax-engine/actions/runs/47490148302",
+      "imageId": "sha256:689002cc518e307ab282e16decad49f20563f479e0936f509ad91918543f3a05",
+      "strictReceipt": ".local/upgrade-evidence/dec05-arm64-47490148302.0fv8mwLe/native-arm64-browser-timing/arm64-browser-observation.json",
+      "strictReceiptSha256": "a2f646be3e1c08f0ba43dd1345613326b1733d289d0cf0073afa2917edc191cb",
+      "workerPairReceipt": ".local/upgrade-evidence/dec05-arm64-47490148302.0fv8mwLe/native-arm64-school-worker-pair/arm64-school-worker-pair.json",
+      "workerPairReceiptSha256": "084c7ec73d4f75a08b460e5ff5f206694d8f11c8a953e4c090801457cb9136c3",
+      "result": "The strict gate returned 674 active passes, two Ohio school-district timeouts, five documented skips and verified cleanup. Runtime archive import passed. The nonqualifying diagnostic reproduced both failures at two workers and passed all 19 registered cases at one worker. Both diagnostic legs used zero retries and identical 30-second deadlines. The fixed two-then-one order does not isolate warmup. The strict result remains in force."
     },
     "dec05Arm64StrictBrowser": {
       "source": "5f4b103ad21a17bb3a194417e5dc9ff6ee772a31",

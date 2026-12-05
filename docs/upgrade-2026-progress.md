@@ -11,6 +11,23 @@ deferred official paper filing. The publisher inquiry remains unsent. The
 current release covers experimental estimates, drafts, review downloads and
 recovery. Public filing-copy gates stay closed.
 
+On December 5, a stock self-host run uploaded and confirmed a synthetic
+W-2 and 1099-DIV with $600 in qualified dividends. The 2026 estimate showed
+$19,900 taxable income, $2,071 tax, $2,000 withholding and $71 due. Reopening
+after removal of the dividend PDF held the estimate and retained the W-2 and
+both saved confirmations. Both filing endpoints returned 404. [Browser
+receipt index](upgrade-2026-checkpoint.json).
+
+Exclusive unit and coverage runs on `dac857796` each passed 34,526 cases,
+with 101 existing skips. Statements reached 91.80%, branches 88.85%, functions
+90.13% and lines 94.65%, above the unchanged thresholds. Earlier managed
+Chromium runs each passed 676 active cases. The native ARM64 archive and
+import passed. Strict native Chromium timed out in two Ohio school-district
+cases. A separate diagnostic reproduced both failures at two workers and
+passed all 19 registered cases at one worker with the original deadlines and
+zero retries. The fixed run order leaves warmup as a possible contributor.
+[Native workflow](https://github.com/utilityfueled/tax-engine/actions/runs/47490148302).
+
 December 4 agency readback confirmed the 2026 Form 1040 and tax and EIC
 tables. The current general instructions still show 2025. Pennsylvania's
 current PA-40 is for 2025, and Ohio's 2026 booklet is marked draft.
