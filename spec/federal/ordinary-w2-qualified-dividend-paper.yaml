@@ -103,6 +103,14 @@ lines:
       the workspace, and never generate a substitute 1099-DIV.
     irsRef: "https://www.irs.gov/taxtopics/tc404"
     testRef: "tests/apps/web/ordinary-qualified-dividend-paper.test.ts::uses exact Box 4 to distinguish the filing attachment from taxpayer records"
+  - line: "Uploaded Form 1099-DIV in the 2026 stock estimate"
+    formula: |
+      Verify the browser bytes of a selected and confirmed Form 1099-DIV
+      against its recorded document ID and SHA-256 before showing amounts on
+      reopen, including when Box 4 is exactly zero. Hold the estimate if the
+      cache or matching bytes are unavailable. A separately held original
+      follows its existing source confirmation.
+    testRef: "tests/apps/web/ordinary-w2-filing-summary.test.tsx::rechecks a selected 2026 Form 1099-DIV with Box 4 %s before showing estimate amounts"
   - line: "Separately held Form 1099-DIV source confirmation"
     formula: |
       The confirmation of a separately held Copy B applies only to the source

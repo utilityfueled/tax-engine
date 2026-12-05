@@ -23,6 +23,8 @@ import { jointWageInterview } from "../../fixtures/ordinary-joint-wages";
 import { jointBankInterestInterview } from "../../fixtures/ordinary-joint-bank-interest";
 import { confirmJointWagePaperDraft } from "@/lib/guided-joint-wage-paper";
 import { confirmTwoEmployerPaperDraft } from "@/lib/guided-two-employer-paper";
+import { completeDividendEntry } from "../../guided-interview/complete-facts";
+import { confirmedQualifiedDividend2026 } from "../../fixtures/qualified-dividend-2026";
 import { mountGuidedPanel } from "./guided-panel-dom";
 
 vi.mock("@/lib/workspace-document-file-cache", async load => ({
@@ -161,6 +163,67 @@ it("rechecks the confirmed Form 1099-G bytes before showing a reopened stock 202
     expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
     expect(await reopen()).toContain(`${unemployment}$2500`);
     expect(cached).not.toHaveBeenCalled();
+  } finally {
+    cached.mockReset();
+  }
+});
+
+/** Spec: spec/federal/ordinary-w2-qualified-dividend-paper.yaml#uploaded-form-1099-div-in-the-2026-stock-estimate. */
+it.each(["0", "120.50"])("rechecks a selected 2026 Form 1099-DIV with Box 4 %s before showing estimate amounts", async federalWithheld => {
+  const workspace = ensureWorkspace(localStorage, `saved-2026-wage-dividend-${federalWithheld}`);
+  const cacheWorkspaceId = "saved-wage-dividend-private-cache";
+  workspace.returnSummary.targetTaxYear = 2026;
+  const dividendDocument: WorkspaceDocumentRecord = {
+    ...original, id: "uploaded-dividend", taxYear: 2026, name: "1099-DIV.pdf",
+    kind: "1099-div", coverage: "needs-review", label: "Dividend statement",
+  };
+  workspace.documents = [{ ...original, taxYear: 2026 }, dividendDocument];
+  const state = ordinaryW2Interview(2026);
+  state.segmentation.incomeTypes.push("investments");
+  state.sectionData.review = { qof2026Disclosure: false };
+  const lot = confirmedQualifiedDividend2026("600");
+  const entry = {
+    ...completeDividendEntry, ...lot, sourceTaxYear: "2026", ordinaryDividends: "1000",
+    qualifiedDividends: "600", federalWithheld, payer: "Synthetic Domestic Corporation",
+    directQualifiedDividendFacts2026: { ...lot.directQualifiedDividendFacts2026, sourceTaxYear: "2026", positionEnded: false },
+  };
+  state.sectionData["income-investments"] = { interestEntries: [], dividendEntries: [entry], brokerageEntries: [] };
+  const originalBytes = new TextEncoder().encode("previously verified original dividend statement");
+  const asFile = (bytes: Uint8Array<ArrayBuffer>) => Object.assign(new File([bytes], dividendDocument.name), {
+    arrayBuffer: async () => bytes.buffer,
+  });
+  const draft = {
+    ...ordinaryW2PaperFacts(2026), ordinaryReturnConfirmed: null, dividendHoldingConfirmed: true,
+    dividendReturnConfirmed: true, dividendStatementReference: lot.originalStatementReference,
+    copyBDelivery: "uploaded-original" as const, copyBDocumentId: original.id, sourceReference: `workspace-copy-b:${original.id}`,
+    dividendCopyDocumentId: dividendDocument.id,
+    dividendAttachment: { documentId: dividendDocument.id, sha256: createHash("sha256").update(originalBytes).digest("hex") },
+    ...(federalWithheld === "0" ? {} : { dividendWithholdingRecipientLastFour: "3333" }),
+  };
+  const wageProof = { documentId: original.id, sha256: "0".repeat(64) };
+  state.federalOrdinaryPaperDraft = confirmGuidedFederalOrdinaryPaperDraft(state, draft, wageProof, workspace);
+  expect(saveGuidedFlowState(localStorage, workspace.id, state)).toBe(true);
+  const cached = vi.mocked(getCachedWorkspaceDocumentFile);
+  async function reopen(browserCache: string | null = cacheWorkspaceId) {
+    const saved = loadGuidedFlowState(localStorage, workspace.id);
+    if (!saved) throw new Error("Expected the saved wages and dividends return");
+    const panel = await mountGuidedPanel(<OrdinaryW2FilingSummary state={saved} workspace={workspace} cacheWorkspaceId={browserCache} />);
+    try { return panel.container.textContent ?? ""; }
+    finally { await panel.dispose(); }
+  }
+  const dividendLine = "Ordinary dividends · line 3b$1000";
+  const hold = "Restore the confirmed original Form 1099-DIV in this browser";
+  try {
+    cached.mockResolvedValue(asFile(originalBytes));
+    expect(await reopen()).toContain(dividendLine);
+    for (const file of [null, asFile(new TextEncoder().encode("different bytes under the same document ID"))]) {
+      cached.mockResolvedValue(file);
+      const result = await reopen();
+      expect.soft(result).not.toContain(dividendLine);
+      expect.soft(result).toContain(hold);
+    }
+    expect(await reopen(null)).toContain(hold);
+    expect(cached).toHaveBeenCalledWith(cacheWorkspaceId, dividendDocument.id);
   } finally {
     cached.mockReset();
   }
