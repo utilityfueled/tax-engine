@@ -486,6 +486,21 @@
     },
     "receipt": ".local/upgrade-evidence/dec05-core-form-refresh.Bl4KxcgP/receipt.json",
     "receiptSha256": "61dd3c2bd91d7dcef1d0653b3ea8d76c624c0474652dbe0d93fda67827855c12",
+    "officialIndexFollowUp": {
+      "observedDate": "2026-12-05",
+      "pennsylvaniaAnnualReturn": {
+        "url": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax",
+        "result": "The primary PA-40 download links identify the 2025 return."
+      },
+      "ohioAnnualInstructions": {
+        "url": "https://tax.ohio.gov/individual/resources/individualincome",
+        "result": "The department announced draft 2026 individual and school district instructions on November 13."
+      },
+      "ohio2026EstimateRate": {
+        "url": "https://tax.ohio.gov/individual/who-must-file/whats-new",
+        "result": "The department confirms the estimate's nonbusiness threshold of $26,050 and base tax of $332.00 plus 2.75% above that threshold."
+      }
+    },
     "scope": "Current public source readback for the experimental federal and selected-state release. The Pennsylvania and Ohio HTTP results apply only to the named URLs. Form publication leaves the experimental and filing gates in force."
   },
   "templates": [
