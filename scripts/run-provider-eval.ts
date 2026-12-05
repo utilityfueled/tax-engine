@@ -9,7 +9,7 @@ import { openProviderEvalJournal } from "./lib/provider-eval-journal";
 import { requireDistinctProviderEvalPaths } from "./lib/provider-eval-paths";
 import type { ProviderEvalFixture } from "../packages/engine/src/provider-eval-fixtures";
 const args = process.argv.slice(2); const command = args.shift();
-const known = new Set(["run-id", "purpose", "profiles", "fixtures", "max-usd", "max-requests", "expires-at", "plan", "approval-template", "approval", "journal", "output", "reviewed-fixtures", "live-authorized", "attempt", "usage", "reference", "billed-model", "supersedes-reference"]);
+const known = new Set(["run-id", "purpose", "profiles", "fixtures", "catalog-version", "max-usd", "max-requests", "expires-at", "plan", "approval-template", "approval", "journal", "output", "reviewed-fixtures", "live-authorized", "attempt", "usage", "reference", "billed-model", "supersedes-reference"]);
 const options = new Map<string, string>();
 for (const arg of args) {
   const match = /^--([a-z-]+)(?:=(.*))?$/.exec(arg);
@@ -39,6 +39,7 @@ try {
   const legacyGeminiPolicy = command === "reconcile-gemini-402";
   const geminiPolicy = legacyGeminiPolicy || command === "reconcile-gemini-http-refusal";
   if (options.has("supersedes-reference") && command !== "reconcile") throw new Error("Use --supersedes-reference only with reconcile.");
+  if (options.has("catalog-version") && command !== "plan") throw new Error("Select the catalog only when creating the plan.");
   if (geminiPolicy && [...options.keys()].some(key => !["plan", "journal", "attempt", "reference"].includes(key))) {
     throw new Error("Gemini HTTP error policy reconciliation accepts only --plan, --journal, --attempt and --reference.");
   }
@@ -49,6 +50,7 @@ try {
     const purpose = required("purpose"); if (!["capability", "smoke", "qualification"].includes(purpose)) throw new Error("Unknown evaluation purpose.");
     const plan = createProviderEvalPlan({ runId: required("run-id"), purpose: purpose as "capability" | "smoke" | "qualification",
       profileIds: required("profiles").split(","), ...(options.has("fixtures") ? { fixtureIds: required("fixtures").split(",") } : {}),
+      catalogVersion: options.get("catalog-version"),
       maximumProviderUsd: required("max-usd"), maximumRequests: Number(required("max-requests")),
       createdAt: new Date().toISOString(), expiresAt: required("expires-at") }, await reviewed());
     const plannedRequests = countPlannedProviderEvalRequests(plan);
@@ -93,7 +95,7 @@ try {
         let result;
         if (command === "execute") {
           const approval = await json(required("approval"));
-          const transport = createLiveProviderEvalTransport({ profileIds: plan.profileIds,
+          const transport = createLiveProviderEvalTransport({ profileIds: plan.profileIds, catalogVersion: plan.catalogVersion,
             apiKeys: { openai: process.env.OPENAI_API_KEY, google: process.env.GEMINI_API_KEY ?? process.env.GOOGLE_API_KEY } });
           const controller = new AbortController(); const cancel = () => controller.abort();
           process.once("SIGINT", cancel); process.once("SIGTERM", cancel);

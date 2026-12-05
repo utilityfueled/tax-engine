@@ -2133,9 +2133,12 @@ describe("guarded repeated provider executor", () => {
   it("rejects same-ID model and request policy changes after planning", () => {
     const { plan } = setup(); const selected = providerModelCandidates.find(item => item.id === "luna-high");
     if (!selected) throw new Error("Missing profile.");
-    const originalModel = selected.model;
-    try { Object.assign(selected, { model: "gpt-6.1-sol" }); expect(() => validatePlan(plan)).toThrow(/policy|contract|stale/i); }
-    finally { Object.assign(selected, { model: originalModel }); }
+    expect(Object.isFrozen(providerModelCandidates)).toBe(true);
+    expect(Object.isFrozen(selected)).toBe(true);
+    expect(() => Object.assign(selected, { model: "gpt-6.1-sol" })).toThrow(TypeError);
+    const executionContract = structuredClone(plan.executionContract) as { profiles: { model: string }[] };
+    executionContract.profiles[0].model = "gpt-6.1-sol";
+    expect(() => validatePlan({ ...plan, executionContract, executionDigest: providerEvalDigest(executionContract) })).toThrow(/policy|contract|stale/i);
     const timeoutMs = PROVIDER_EVAL_CONTRACT.capability.timeoutMs;
     try { Object.assign(PROVIDER_EVAL_CONTRACT.capability, { timeoutMs: 31000 }); expect(() => validatePlan(plan)).toThrow(/policy|contract|stale/i); }
     finally { Object.assign(PROVIDER_EVAL_CONTRACT.capability, { timeoutMs }); }

@@ -41,7 +41,7 @@ export const AI_PRICES: readonly AiPrice[] = Object.freeze(([
 
 const pricingDatePattern = /^(\d{4}-\d{2}-\d{2})(?:T(?:[01]\d|2[0-3]):\d{2}(?::\d{2}(?:\.\d+)?)?(?:[Zz]|[+-]\d{2}:?\d{2}))?$/u;
 
-export function getAiPrice(model: string, at: string): AiPrice {
+export function getAiPrice(model: string, at: string, prices: readonly AiPrice[] = AI_PRICES): AiPrice {
   const calendarDay = pricingDatePattern.exec(at)?.[1];
   if (!calendarDay) throw new Error("Invalid pricing date.");
 
@@ -52,7 +52,7 @@ export function getAiPrice(model: string, at: string): AiPrice {
     throw new Error("Invalid pricing date.");
   }
   const utcDay = instant.toISOString().slice(0, 10);
-  const price = AI_PRICES.filter(entry => entry.model === model && entry.effectiveFrom <= utcDay)
+  const price = prices.filter(entry => entry.model === model && entry.effectiveFrom <= utcDay)
     .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0];
   if (!price) throw new Error(`No verified pricing for ${model} at ${at}.`);
   return price;
@@ -70,8 +70,8 @@ export interface AiTokenUsage {
 }
 
 /** Standard text pricing only. Tools, images and other service tiers are not enabled. */
-export function calculateAiCost(model: string, at: string, usage: AiTokenUsage) {
-  const price = getAiPrice(model, at);
+export function calculateAiCost(model: string, at: string, usage: AiTokenUsage, prices?: readonly AiPrice[]) {
+  const price = getAiPrice(model, at, prices);
   if (usage.regionalProcessing && price.provider === "google") throw new Error("Regional Google pricing is not configured.");
   const tokenCounts = [usage.inputTokens, usage.outputTokens, usage.cachedInputTokens ?? 0, usage.cacheWrite30mTokens ?? 0, usage.cacheWrite12hTokens ?? 0];
   if (tokenCounts.some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error("Token usage must be nonnegative safe integers.");
@@ -118,12 +118,12 @@ export function calculateAiCost(model: string, at: string, usage: AiTokenUsage) 
 }
 
 /** Upper bound for the standard text request, independent of the eventual usage report. */
-export function maximumAiRequestCost(model: string, at: string, inputTokens: number, outputTokens: number) {
-  const price = getAiPrice(model, at);
+export function maximumAiRequestCost(model: string, at: string, inputTokens: number, outputTokens: number, prices?: readonly AiPrice[]) {
+  const price = getAiPrice(model, at, prices);
   const base = { inputTokens, outputTokens, regionalProcessing: price.provider === "openai" };
   const usages: AiTokenUsage[] = [base, { ...base, cachedInputTokens: inputTokens }];
   if (price.cacheWrite30m) usages.push({ ...base, cacheWrite30mTokens: inputTokens });
   if (price.cacheWrite12h) usages.push({ ...base, cacheWrite12hTokens: inputTokens });
-  return usages.map(usage => calculateAiCost(model, at, usage)).reduce((maximum, cost) =>
+  return usages.map(usage => calculateAiCost(model, at, usage, prices)).reduce((maximum, cost) =>
     new Money(cost.providerCostUsd).gt(maximum.providerCostUsd) ? cost : maximum);
 }

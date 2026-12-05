@@ -31,8 +31,8 @@ export const AI_PROVIDER_DOCUMENTATION: readonly AiProviderDocumentation[] = Obj
   ...value, configuredEfforts: Object.freeze(value.configuredEfforts), retrievedAt: "2026-10-25", structuredOutputsDocumented: true, accountAvailability: "unverified",
 })));
 
-export function publicModelLifecycle(model: string, at: string) {
-  const fact = AI_PROVIDER_DOCUMENTATION.find(item => item.model === model);
+export function publicModelLifecycle(model: string, at: string, facts = AI_PROVIDER_DOCUMENTATION) {
+  const fact = facts.find(item => item.model === model);
   if (!fact) throw new Error(`No current public provider documentation for ${model}.`);
   if (!/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(at) || !Number.isFinite(Date.parse(at))) throw new Error("Invalid provider lifecycle date.");
   const day = new Date(at).toISOString().slice(0, 10);

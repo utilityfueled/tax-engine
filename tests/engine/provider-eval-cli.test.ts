@@ -39,6 +39,25 @@ describe("offline evaluation CLI", () => {
       await expect(invoke("execute", `--plan=${plan}`, `--approval=${approval}`, `--journal=${journal}`, `--output=${path.join(directory, "result.json")}`)).rejects.toMatchObject({ stderr: expect.stringContaining("--live-authorized") });
     } finally { await rm(directory, { recursive: true, force: true }); }
   });
+  it("accepts Terra Low only with an explicitly selected offline catalog", async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-catalog-cli-"));
+    const plan = path.join(directory, "plan.json");
+    const approval = path.join(directory, "approval.json");
+    const catalogVersion = "provider-eval-catalog/2026-12-04";
+    const invoke = (...options: string[]) => exec(process.execPath, ["--import", "tsx", "scripts/run-provider-eval.ts",
+      "plan", "--run-id=offline-terra", "--purpose=capability", "--profiles=terra-low", "--max-usd=0.01", "--max-requests=1",
+      `--expires-at=${new Date(Date.now() + 3600000).toISOString()}`, `--plan=${plan}`, `--approval-template=${approval}`, ...options],
+    { env: { PATH: process.env.PATH } });
+    try {
+      await expect(invoke()).rejects.toMatchObject({ stderr: expect.stringContaining("Unknown evaluation profile") });
+      await expect(invoke("--catalog-version=unregistered")).rejects.toMatchObject({ stderr: expect.stringContaining("Unknown provider evaluation catalog") });
+      const offline = await invoke(`--catalog-version=${catalogVersion}`);
+      expect(JSON.parse(offline.stdout)).toMatchObject({ plannedRequests: 1, liveRequests: 0, approval: "not-approved" });
+      const saved = JSON.parse(await readFile(plan, "utf8"));
+      expect(saved).toMatchObject({ catalogVersion, profileIds: ["terra-low"] });
+      expect(JSON.parse(await readFile(approval, "utf8"))).toMatchObject({ authorizedBy: null, planDigest: providerEvalDigest(saved) });
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  });
   it("reports the full smoke schedule without changing approval limits or fixture admission", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "ai-eval-plan-count-"));
     const plan = path.join(directory, "plan.json");

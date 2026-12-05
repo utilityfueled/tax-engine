@@ -103,6 +103,26 @@
       ]
     },
     {
+      "key": "federal/ai-evaluation-catalogs",
+      "jurisdiction": "federal",
+      "taxYear": 2026,
+      "sourceAuthority": "https://developers.openai.com/api/docs/models/gpt-6.1-terra; https://developers.openai.com/api/docs/deprecations",
+      "specPath": "spec/federal/ai-evaluation-catalogs.yaml",
+      "enginePath": null,
+      "packetPath": null,
+      "specExists": true,
+      "engineExists": false,
+      "packetGenerationExists": false,
+      "testCoverageExists": true,
+      "efileBusinessRuleCoverageExists": false,
+      "status": "unsupported",
+      "knownGaps": [
+        "Missing engine implementation",
+        "Missing packet generation or inclusion rule",
+        "Missing e-file and business-rule validation coverage"
+      ]
+    },
+    {
       "key": "federal/ai-evaluation-corpus",
       "jurisdiction": "federal",
       "taxYear": 2026,

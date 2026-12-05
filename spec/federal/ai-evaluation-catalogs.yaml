@@ -1,0 +1,47 @@
+form: "AI-Evaluation-Catalogs"
+fullName: "Immutable provider evaluation catalogs and archived accounting"
+taxYear: 2026
+reference: "https://developers.openai.com/api/docs/models/gpt-6.1-terra; https://developers.openai.com/api/docs/deprecations"
+lines:
+  - line: "legacy-bytes"
+    description: "Preserve approved plan and journal bytes"
+    formula: >-
+      Resolve an absent catalog stamp to the immutable legacy evaluation catalog.
+      Keep the absent property absent in serialized plans, approvals and exported
+      measurement templates. Journal start already binds the exact plan digest.
+      Keep the append-only format and verify original reserved and settled
+      prices without rewriting history or dispatching a prior attempt again.
+    testRef: "tests/engine/provider-eval-catalogs.test.ts::retains unstamped legacy plan, approval and archived journal bytes and costs"
+  - line: "exact-catalog"
+    description: "Select a registered evaluation catalog explicitly"
+    formula: >-
+      Bind a known explicit catalog stamp to the plan, its reconstructible
+      execution contract, exact pricing, and exported scoring provenance.
+      An unknown catalog, missing stamp in stamped evidence or mixed catalogs
+      cannot authorize an attempt or qualify as a coherent measurement.
+      A journal summary must use the plan recorded in its initial run identity.
+      Before reserving and immediately before sending a request, the active
+      approved price row must match the current accounting row. A change
+      between reserve and send creates an unsent record. Reconciliation and
+      archived scoring continue to use the approved historical row.
+      Retain the existing request contract, independent review, model shutdown,
+      approval, budget, transport and production gates.
+    testRef: "tests/engine/provider-eval-catalogs.test.ts::requires an exact explicit catalog for planning, replay and scoring"
+    testRefs:
+      - "tests/engine/provider-eval-catalogs.test.ts::keeps old shutdown enforced when an approved legacy run reaches dispatch"
+      - "tests/engine/provider-eval-cli.test.ts::accepts Terra Low only with an explicitly selected offline catalog"
+      - "tests/engine/provider-eval-runner.test.ts::rejects same-ID model and request policy changes after planning"
+      - "tests/engine/provider-eval-live-pricing.test.ts::holds same-effective-date pricing changes at both dispatch checkpoints"
+      - "tests/engine/provider-eval-live-pricing.test.ts::holds a resumed request at a newly published UTC price boundary"
+      - "tests/engine/provider-eval-live-pricing.test.ts::reconciles archived billed usage against the approved historical price"
+  - line: "terra-standard"
+    description: "Price the explicitly selected Terra Low text comparison"
+    formula: >-
+      Allow exact gpt-6.1-terra identity and low effort only in the stamped
+      evaluation catalog. In Standard USD per million tokens use 1 input, 0.05
+      cached input, 5 output, 1.25 thirty-minute cache write and 2.50 twelve-hour
+      cache write. Above 272000 input tokens double input and cache prices and
+      multiply output price by 1.5 for the whole request. Use exact existing
+      10 percent regional pricing only for supported accounted usage, without
+      requesting regional processing. No production or default price change.
+    testRef: "tests/engine/provider-eval-catalogs.test.ts::prices Terra Standard and its exact long-context and cache boundaries"

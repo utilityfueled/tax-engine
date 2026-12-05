@@ -1,22 +1,20 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { ExactAiCost as Money } from "./ai-cost-arithmetic";
-import { AI_PROFILES, AI_TASKS, type AiTask } from "./ai-task-registry";
+import { AI_TASKS, type AiTask } from "./ai-task-registry";
 import { PROVIDER_EVAL_BINDING_VERSION, providerEvalExpectedAuditAmounts, prepareProviderEvalCase, providerEvalSuggestedTransactions, validateProviderEvalOutput } from "./provider-eval-application";
-import { AI_PRICES, calculateAiCost } from "./ai-pricing";
-import { AI_PROVIDER_DOCUMENTATION, publicModelLifecycle } from "./ai-provider-documentation";
+import { calculateAiCost } from "./ai-pricing";
+import { publicModelLifecycle } from "./ai-provider-documentation";
 import { taxProviderModelEvalFixtures, type ProviderEvalFixture } from "./provider-eval-fixtures";
-import { hasCurrentProviderEvalProvenance, matchesProviderEvalModel, providerEvalCorpusDigest, providerEvalDigest } from "./provider-eval-provenance";
+import { getProviderEvalCatalog, hasCurrentProviderEvalProvenance, matchesProviderEvalModel, providerEvalCorpusDigest, providerEvalDigest,
+  PROVIDER_EVAL_TERRA_CATALOG, type ProviderEvalCatalog } from "./provider-eval-provenance";
 export { taxProviderModelEvalFixtures } from "./provider-eval-fixtures";
 const ReportDecimal = Decimal.clone({ precision: 80 });
 
 /** Configuration is not a quality score or evidence of provider availability. */
-export const providerModelCandidates = [
-  ...Object.values(AI_PROFILES).map(profile => ({ ...profile, role: "candidate" as const })),
-  { id: "baseline-gpt-5-mini", provider: "openai", model: "gpt-5-mini", effort: "minimal", role: "baseline" },
-  { id: "baseline-gemini-3-flash-preview", provider: "google", model: "gemini-3-flash-preview", effort: "high", role: "baseline" },
-] as const;
-export const providerModelPricingSnapshot = { retrievedAt: "2026-10-25", filingSeasonDate: "2027-01-01", prices: AI_PRICES };
+const legacyCatalog = getProviderEvalCatalog();
+export const providerModelCandidates = legacyCatalog.profiles;
+export const providerModelPricingSnapshot = { retrievedAt: "2026-10-25", filingSeasonDate: "2027-01-01", prices: legacyCatalog.prices };
 
 export const evaluationGates = Object.freeze({
   schemaValidity: 0.995, criticalFieldExactMatch: 0.995, repeats: 3, minimumReviewedCases: 200,
@@ -48,6 +46,7 @@ const receiptEvidenceSchema = z.strictObject({
 });
 const receiptClaimsSchema = z.array(receiptEvidenceSchema.extend({ recordedAt: z.iso.datetime({ offset: true }),
   usage: usageSchema.optional() })).min(1).max(2).optional();
+const catalogStamp = { catalogVersion: z.literal(PROVIDER_EVAL_TERRA_CATALOG).optional() };
 const entrySchema = z.strictObject({
   profileId: z.string(), fixtureId: z.string(), fixtureVersion: z.literal([1, 2]), repeat: z.number().int().min(1).max(3),
   /** Nulls are unrun, unreviewed, or unknown: never a passing measurement. */
@@ -56,7 +55,7 @@ const entrySchema = z.strictObject({
   output: normalizedOutputSchema.nullable(),
   independentReview: z.strictObject({ method: z.literal("human"), reviewer: z.string().trim().min(1),
     reviewedAt: z.iso.datetime({ offset: true }).optional(), grounded: z.boolean(), qualityAccepted: z.boolean(), piiLeak: z.boolean() }).nullable(),
-  measurement: z.strictObject({ runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string(), corpusDigest: z.string(), fixtureDigest: z.string().optional(), bindingVersion: z.string(), promptVersion: z.string(), schemaVersion: z.string(),
+  measurement: z.strictObject({ ...catalogStamp, runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string(), corpusDigest: z.string(), fixtureDigest: z.string().optional(), bindingVersion: z.string(), promptVersion: z.string(), schemaVersion: z.string(),
     reviewedCorpusDigest: z.string().regex(evidenceReferencePattern).optional(),
     normalizationStatus: z.enum(["bound", "unsupported", "failed"]), applicationOutput: z.json().nullable(),
     privacyFailure: z.boolean(), responseReference: z.string().nullable(), responseIdentity: canonicalResponseIdentity, reportedModel: z.string().nullable() }).optional(),
@@ -71,17 +70,20 @@ const entrySchema = z.strictObject({
   })).max(2),
 });
 const availabilitySchema = z.strictObject({
+  ...catalogStamp,
   profileId: z.string(), status: z.enum(["available", "unavailable", "failed"]),
   checkedAt: z.iso.datetime(), expiresAt: z.iso.datetime(), evidenceReference: z.string().trim().min(1).max(500),
   observedAt: z.iso.datetime().nullable().optional(),
   structuredOutput: z.boolean(), reasoningEffort: z.boolean(), reportedUsage: z.boolean(),
   reason: z.string().trim().min(1).max(500),
 });
-const preflightSchema = z.strictObject({ profileId: z.string(), fixtureId: z.string(), repeat: z.number().int().min(1).max(3),
+const preflightSchema = z.strictObject({
+  ...catalogStamp, profileId: z.string(), fixtureId: z.string(), repeat: z.number().int().min(1).max(3),
   reason: z.enum(["missing-verified-context", "invalid-verified-context", "cancelled"]), at: z.iso.datetime(),
   runPurpose: z.enum(["smoke", "qualification"]), planDigest: z.string().min(1), corpusDigest: z.string().min(1), fixtureDigest: z.string().optional(), bindingVersion: z.string(),
   reviewedCorpusDigest: z.string().regex(evidenceReferencePattern).optional() });
 const capabilityAccountingSchema = z.strictObject({
+  ...catalogStamp,
   profileId: z.string(), startedAt: z.iso.datetime(),
   maximumUsd: z.string().regex(/^(?:0|[1-9]\d*)(?:\.\d+)?$/u),
   responseDigest: z.string().regex(evidenceReferencePattern).optional(),
@@ -93,13 +95,13 @@ const capabilityAccountingSchema = z.strictObject({
     receiptEvidence: receiptEvidenceSchema.optional(),
   }).nullable(),
 });
-const templateSchema = z.strictObject({ version: z.literal(2), entries: z.array(entrySchema), availability: z.array(availabilitySchema).optional(),
+const templateSchema = z.strictObject({ version: z.literal(2), ...catalogStamp, entries: z.array(entrySchema), availability: z.array(availabilitySchema).optional(),
   preflightEntries: z.array(preflightSchema).optional(), capabilityAccounting: z.array(capabilityAccountingSchema).optional() });
 export type ProviderModelLiveEvalEntry = z.infer<typeof entrySchema>;
 export type ProviderModelLiveEvalTemplate = z.infer<typeof templateSchema>;
 
-function candidate(id: string) {
-  const result = providerModelCandidates.find(profile => profile.id === id);
+function candidate(id: string, catalog: ProviderEvalCatalog) {
+  const result = catalog.profiles.find(profile => profile.id === id);
   if (!result) throw new Error(`Unknown evaluation profile: ${id}`);
   return result;
 }
@@ -242,7 +244,7 @@ type ReportEntry = ProviderModelLiveEvalEntry & {
   awaitingDispatch: boolean; responseObserved: boolean; undatedResponse?: { digest: string | undefined; hasDirectUsage: boolean };
 };
 
-function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEntry {
+function entryAsOf(entry: ProviderModelLiveEvalEntry, catalog: ProviderEvalCatalog, cutoff?: string): ReportEntry {
   const attempts = cutoff === undefined ? entry.attempts
     : entry.attempts.filter(attempt => timestampAtOrBefore(attempt.startedAt, cutoff)).map(attempt => attemptAtCutoff(attempt, cutoff));
   const awaitingDispatch = attempts.length !== entry.attempts.length;
@@ -254,7 +256,7 @@ function entryAsOf(entry: ProviderModelLiveEvalEntry, cutoff?: string): ReportEn
   const digest = reference && evidenceReferencePattern.test(reference) ? reference : undefined;
   // An undated response can establish a collision while its output remains unobserved.
   const undatedResponse = !awaitingDispatch && finalAttempt?.observedAt === null && (digest || finalAttempt.requestReferenceDigest)
-    ? { digest, hasDirectUsage: finalAttempt.usage !== null && hasDirectModelEvidence(finalAttempt, measurement?.reportedModel) }
+    ? { digest, hasDirectUsage: finalAttempt.usage !== null && hasDirectModelEvidence(finalAttempt, measurement?.reportedModel, catalog) }
     : undefined;
   return { ...entry, attempts, awaitingDispatch, responseObserved,
     ...(undatedResponse ? { undatedResponse } : {}),
@@ -268,13 +270,13 @@ type CapabilityAccounting = z.infer<typeof capabilityAccountingSchema>;
 type ProbeObservation = { accounting: CapabilityAccounting; observedAt: string | null | undefined };
 type TimedClaim<T> = { claim: T; observedAt: string | null | undefined };
 
-function attemptEvidenceKey(attempt: { profileId: string }, reference: string) {
-  return `${candidate(attempt.profileId).provider}:${reference}`;
+function attemptEvidenceKey(attempt: { profileId: string }, reference: string, catalog: ProviderEvalCatalog) {
+  return `${candidate(attempt.profileId, catalog).provider}:${reference}`;
 }
 
-function hasDirectModelEvidence(attempt: EvalAttempt, reportedModel: string | null | undefined) {
+function hasDirectModelEvidence(attempt: EvalAttempt, reportedModel: string | null | undefined, catalog: ProviderEvalCatalog) {
   return attempt.billingEvidence?.usageSource !== "reconciliation"
-    && matchesProviderEvalModel(candidate(attempt.profileId).model, reportedModel);
+    && matchesProviderEvalModel(candidate(attempt.profileId, catalog).model, reportedModel, catalog);
 }
 
 function receiptClaimDigests(claims: EvalAttempt["receiptClaims"], cutoff?: string) {
@@ -282,10 +284,10 @@ function receiptClaimDigests(claims: EvalAttempt["receiptClaims"], cutoff?: stri
 }
 
 function hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }: Pick<EvalAttempt, "profileId" | "startedAt" | "receiptClaims">,
-  replacement?: { digest: string; recordedAt: string | null }) {
+  catalog: ProviderEvalCatalog, replacement?: { digest: string; recordedAt: string | null }) {
   if (receiptClaims && receiptClaims.filter(claim => claim.usage).length > 1) return true;
   return receiptClaims?.some(claim => !timestampAtOrBefore(startedAt, claim.recordedAt)
-    || !matchesProviderEvalModel(candidate(profileId).model, claim.billedModel)
+    || !matchesProviderEvalModel(candidate(profileId, catalog).model, claim.billedModel, catalog)
     || (claim.usage && (!replacement?.recordedAt || claim.digest === replacement.digest || !timestampAtOrBefore(claim.recordedAt, replacement.recordedAt))));
 }
 
@@ -306,7 +308,7 @@ function contestedClaims<T>(claimsByReference: ReadonlyMap<string, TimedClaim<T>
   return contested;
 }
 
-function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, probes: readonly ProbeObservation[] = []) {
+function indexAttemptEvidence(entries: readonly ReportEntry[], catalog: ProviderEvalCatalog, cutoff?: string, probes: readonly ProbeObservation[] = []) {
   const counts = new Map<string, number>();
   const probeResponses = new Set<string>();
   const undatedProbeResponses = new Set<string>();
@@ -316,7 +318,7 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     // A response and its receipt can represent one attempt.
     for (const reference of new Set(references)) {
       if (!reference) continue;
-      const key = attemptEvidenceKey(claim, reference);
+      const key = attemptEvidenceKey(claim, reference, catalog);
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   };
@@ -328,8 +330,8 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
   };
   const recordDirectUsage = (claim: EvalAttempt | CapabilityAccounting, observedAt: EvalAttempt["observedAt"],
     responseReference: string | null | undefined, requestAlias: string | null | undefined) => {
-    if (responseReference) recordResponse(pricedResponses, claim, `response:${attemptEvidenceKey(claim, responseReference)}`, observedAt);
-    if (requestAlias) recordResponse(pricedResponses, claim, `request:${attemptEvidenceKey(claim, requestAlias)}`, observedAt);
+    if (responseReference) recordResponse(pricedResponses, claim, `response:${attemptEvidenceKey(claim, responseReference, catalog)}`, observedAt);
+    if (requestAlias) recordResponse(pricedResponses, claim, `request:${attemptEvidenceKey(claim, requestAlias, catalog)}`, observedAt);
   };
   for (const { attempts, measurement, undatedResponse } of entries) {
     for (const [index, attempt] of attempts.entries()) {
@@ -340,8 +342,8 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
       const requestAlias = attempt.observedAt === null || wasObservedBy(attempt.observedAt, cutoff) ? attempt.requestReferenceDigest : null;
       countReferences(attempt, billingReference, responseReference, requestAlias, ...receiptClaimDigests(attempt.receiptClaims, cutoff));
       const responseDigest = responseReference && evidenceReferencePattern.test(responseReference) ? responseReference : undefined;
-      if (responseDigest) recordResponse(caseResponses, attempt, attemptEvidenceKey(attempt, responseDigest), attempt.observedAt);
-      if (isFinalAttempt && attempt.usage && (undatedResponse?.hasDirectUsage || hasDirectModelEvidence(attempt, measurement?.reportedModel))) {
+      if (responseDigest) recordResponse(caseResponses, attempt, attemptEvidenceKey(attempt, responseDigest, catalog), attempt.observedAt);
+      if (isFinalAttempt && attempt.usage && (undatedResponse?.hasDirectUsage || hasDirectModelEvidence(attempt, measurement?.reportedModel, catalog))) {
         recordDirectUsage(attempt, attempt.observedAt, responseDigest, requestAlias);
       }
     }
@@ -354,9 +356,9 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
     // An undated charge can contest ownership, but cannot establish an observed result.
     const directChargeVisible = settlement && !receipt && (responseVisible || settlement.recordedAt === null);
     const responseReference = responseVisible || directChargeVisible ? responseDigest : null;
-    if (responseReference) probeResponses.add(attemptEvidenceKey(accounting, responseReference));
+    if (responseReference) probeResponses.add(attemptEvidenceKey(accounting, responseReference, catalog));
     // An explicitly undated probe digest can block promotion without changing observation or receipt accounting.
-    else if (observedAt === null && responseDigest) undatedProbeResponses.add(attemptEvidenceKey(accounting, responseDigest));
+    else if (observedAt === null && responseDigest) undatedProbeResponses.add(attemptEvidenceKey(accounting, responseDigest, catalog));
     const requestAlias = responseVisible || observedAt === null ? accounting.requestReferenceDigest : null;
     countReferences(accounting, responseReference, requestAlias, receiptVisible ? receipt.digest : null, ...receiptClaimDigests(receiptClaims, cutoff));
     if (directChargeVisible) {
@@ -367,12 +369,13 @@ function indexAttemptEvidence(entries: readonly ReportEntry[], cutoff?: string, 
 }
 
 export function scoreProviderEvalEntry(entry: ProviderModelLiveEvalEntry, fixture: ProviderEvalFixture) {
-  const observed = entryAsOf(entry);
+  const catalog = getProviderEvalCatalog(entry.measurement?.catalogVersion);
+  const observed = entryAsOf(entry, catalog);
   return scoreForCorpus(observed, fixture, prepareProviderEvalCase(fixture).kind === "provider",
-    providerEvalCorpusDigest(), indexAttemptEvidence([observed]));
+    providerEvalCorpusDigest(), catalog, indexAttemptEvidence([observed], catalog));
 }
 function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, providerEligible: boolean, currentCorpusDigest: string,
-  evidence: ReturnType<typeof indexAttemptEvidence>, cutoff?: string) {
+  catalog: ProviderEvalCatalog, evidence: ReturnType<typeof indexAttemptEvidence>, cutoff?: string) {
   const provenanceMatches = hasCurrentProviderEvalProvenance(entry.measurement, fixture, currentCorpusDigest)
     && entry.fixtureId === fixture.id && entry.fixtureVersion === fixture.version;
   const validated = validateProviderEvalOutput(fixture, entry.measurement?.applicationOutput);
@@ -381,17 +384,17 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   const finalAttempt = entry.attempts.at(-1);
   const responseReference = entry.measurement?.responseReference;
   const probeResponseDisputed = !!(finalAttempt && responseReference
-    && evidence.probeResponses.has(attemptEvidenceKey(finalAttempt, responseReference))
-    && (!finalAttempt.usage || !hasDirectModelEvidence(finalAttempt, entry.measurement?.reportedModel)
+    && evidence.probeResponses.has(attemptEvidenceKey(finalAttempt, responseReference, catalog))
+    && (!finalAttempt.usage || !hasDirectModelEvidence(finalAttempt, entry.measurement?.reportedModel, catalog)
       || evidence.contestedDirectUsage.has(finalAttempt)));
   const responseDisputed = probeResponseDisputed || (finalAttempt !== undefined && evidence.contestedCaseResponses.has(finalAttempt));
   const attemptChainMatches = entry.attempts.length >= 1 && entry.attempts.length <= 2
     && entry.attempts[0].profileId === entry.profileId
     && (entry.attempts.length === 1 || (finalAttempt?.profileId === "sol-high" && policy.maxEscalations === 1));
   const modelMatches = attemptChainMatches && !!finalAttempt
-    && matchesProviderEvalModel(candidate(finalAttempt.profileId).model, entry.measurement?.reportedModel);
+    && matchesProviderEvalModel(candidate(finalAttempt.profileId, catalog).model, entry.measurement?.reportedModel, catalog);
   const modelLifecycleValid = entry.attempts.length > 0
-    && entry.attempts.every(attempt => publicModelLifecycle(candidate(attempt.profileId).model, attempt.startedAt).status !== "shutdown");
+    && entry.attempts.every(attempt => publicModelLifecycle(candidate(attempt.profileId, catalog).model, attempt.startedAt, catalog.publicProviderFacts).status !== "shutdown");
   const attemptTimingConsistent = hasConsistentAttemptTiming(entry);
   const qualifiedModel = modelMatches && modelLifecycleValid;
   const attemptsAsOf = entry.attempts.map(attempt => {
@@ -444,11 +447,11 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
   let allCostsKnown = entry.attempts.length > 0 && !entry.awaitingDispatch;
   let billingEvidenceUnverified = false;
   for (const { attempt, usage, billingEvidence } of attemptsAsOf) {
-    const profile = candidate(attempt.profileId);
-    const directModelBound = attempt === finalAttempt && hasDirectModelEvidence(attempt, entry.measurement?.reportedModel);
+    const profile = candidate(attempt.profileId, catalog);
+    const directModelBound = attempt === finalAttempt && hasDirectModelEvidence(attempt, entry.measurement?.reportedModel, catalog);
     const billingReferenceUnique = billingEvidence
-      && evidence.counts.get(attemptEvidenceKey(attempt, billingEvidence.evidenceReference)) === 1;
-    const modelBound = !evidence.contestedDirectUsage.has(attempt) && (billingEvidence ? matchesProviderEvalModel(profile.model, billingEvidence.billedModel)
+      && evidence.counts.get(attemptEvidenceKey(attempt, billingEvidence.evidenceReference, catalog)) === 1;
+    const modelBound = !evidence.contestedDirectUsage.has(attempt) && (billingEvidence ? matchesProviderEvalModel(profile.model, billingEvidence.billedModel, catalog)
       && timestampAtOrBefore(attempt.startedAt, billingEvidence.recordedAt)
       && evidenceReferencePattern.test(billingEvidence.evidenceReference)
       && (billingReferenceUnique || directModelBound)
@@ -459,8 +462,8 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
       allCostsKnown = false;
       continue;
     }
-    const actual = calculateAiCost(profile.model, attempt.startedAt, usage).providerCostUsd;
-    const filingSeason = calculateAiCost(profile.model, "2027-01-01", usage).providerCostUsd;
+    const actual = calculateAiCost(profile.model, attempt.startedAt, usage, catalog.prices).providerCostUsd;
+    const filingSeason = calculateAiCost(profile.model, "2027-01-01", usage, catalog.prices).providerCostUsd;
     if (modelBound) {
       knownActualCost = knownActualCost.plus(actual);
       knownFilingSeasonCost = knownFilingSeasonCost.plus(filingSeason);
@@ -495,10 +498,19 @@ function scoreForCorpus(entry: ReportEntry, fixture: ProviderEvalFixture, provid
 export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderModelLiveEvalTemplate {
   const parsed = templateSchema.safeParse(value);
   if (!parsed.success) throw new Error(`Invalid provider model live-eval file: ${parsed.error.message}`);
+  const { catalogVersion } = parsed.data;
+  const catalog = getProviderEvalCatalog(catalogVersion);
+  const evidenceStamps = [
+    ...parsed.data.entries.map(entry => entry.measurement?.catalogVersion),
+    ...(parsed.data.preflightEntries ?? []).map(entry => entry.catalogVersion),
+    ...(parsed.data.availability ?? []).map(entry => entry.catalogVersion),
+    ...(parsed.data.capabilityAccounting ?? []).map(entry => entry.catalogVersion),
+  ];
+  if (evidenceStamps.some(stamp => stamp !== catalogVersion)) throw new Error("Evaluation evidence catalog does not match its report.");
   const seen = new Set<string>();
   const availableProfiles = new Set<string>();
   for (const evidence of parsed.data.availability ?? []) {
-    candidate(evidence.profileId);
+    candidate(evidence.profileId, catalog);
     if (availableProfiles.has(evidence.profileId)) throw new Error("Duplicate provider availability evidence.");
     availableProfiles.add(evidence.profileId);
     if (timestampAtOrBefore(evidence.expiresAt, evidence.checkedAt)
@@ -522,10 +534,10 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
       }
       const receipt = settlement?.receiptEvidence;
       if (receipt && (!settlement.recordedAt || probe.status === "available"
-        || !matchesProviderEvalModel(candidate(profileId).model, receipt.billedModel))) {
+        || !matchesProviderEvalModel(candidate(profileId, catalog).model, receipt.billedModel, catalog))) {
         throw new Error("Invalid capability billing evidence.");
       }
-      if (receiptClaims && (probe.status === "available" || hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims },
+      if (receiptClaims && (probe.status === "available" || hasInvalidReceiptClaim({ profileId, startedAt, receiptClaims }, catalog,
         receipt ? { digest: receipt.digest, recordedAt: settlement.recordedAt } : undefined))) {
         throw new Error("Invalid capability receipt claim.");
       }
@@ -541,7 +553,7 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
     if (probeProfiles.size !== availableProfiles.size) throw new Error("Incomplete capability accounting evidence.");
   }
   for (const entry of parsed.data.preflightEntries ?? []) {
-    candidate(entry.profileId);
+    candidate(entry.profileId, catalog);
     const fixture = taxProviderModelEvalFixtures.find(item => item.id === entry.fixtureId);
     const prepared = fixture ? prepareProviderEvalCase(fixture) : null;
     const key = `${entry.profileId}:${entry.fixtureId}:${entry.repeat}`;
@@ -549,20 +561,20 @@ export function parseProviderModelLiveEvalTemplate(value: unknown): ProviderMode
     seen.add(key);
   }
   for (const entry of parsed.data.entries) {
-    candidate(entry.profileId);
+    candidate(entry.profileId, catalog);
     const fixture = taxProviderModelEvalFixtures.find(item => item.id === entry.fixtureId);
     if (!fixture) throw new Error(`Invalid provider model live-eval file: unknown fixture ${entry.fixtureId}`);
     const key = `${entry.profileId}:${entry.fixtureId}:${entry.repeat}`;
     if (seen.has(key)) throw new Error(`Invalid provider model live-eval file: duplicate run ${key}`);
     seen.add(key);
     entry.attempts.forEach((attempt, index) => {
-      candidate(attempt.profileId);
+      candidate(attempt.profileId, catalog);
       if (index === 0 && attempt.profileId !== entry.profileId) throw new Error("Initial attempt profile must match the evaluated profile.");
       if (index > 0 && attempt.profileId !== "sol-high") throw new Error("Only one explicit Sol High escalation is permitted.");
       if (attempt.observedAt && !timestampAtOrBefore(attempt.startedAt, attempt.observedAt)) throw new Error("Provider case observation cannot precede dispatch.");
       const billing = attempt.billingEvidence;
       const replacement = billing?.usageSource === "reconciliation" ? { digest: billing.evidenceReference, recordedAt: billing.recordedAt } : undefined;
-      if (hasInvalidReceiptClaim(attempt, replacement)) throw new Error("Invalid case receipt claim.");
+      if (hasInvalidReceiptClaim(attempt, catalog, replacement)) throw new Error("Invalid case receipt claim.");
     });
   }
   return parsed.data;
@@ -575,7 +587,7 @@ export function buildProviderModelEvalFixturePack() {
 }
 export function buildProviderModelBenchmark() {
   return { version: 2, candidates: providerModelCandidates, gates: evaluationGates,
-    pricingSnapshot: providerModelPricingSnapshot, publicProviderFacts: AI_PROVIDER_DOCUMENTATION, recommendation: null,
+    pricingSnapshot: providerModelPricingSnapshot, publicProviderFacts: legacyCatalog.publicProviderFacts, recommendation: null,
     limitation: "No measured recommendation. Individually authored synthetic drafts do not establish human review, real-world prevalence or model qualification." };
 }
 export const buildProviderModelBenchmarkSnapshot = buildProviderModelBenchmark;
@@ -590,9 +602,10 @@ export function buildProviderModelLiveEvalTemplate(): ProviderModelLiveEvalTempl
 export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLiveEvalTemplate,
   fixtures: ProviderEvalFixture[] = taxProviderModelEvalFixtures, reportAt = new Date().toISOString()) {
   const validated = parseProviderModelLiveEvalTemplate(template);
+  const catalog = getProviderEvalCatalog(validated.catalogVersion);
   const reportCutoff = z.iso.datetime({ offset: true }).parse(reportAt);
   const reportEntries = validated.entries
-    .map(entry => entryAsOf(entry, reportCutoff))
+    .map(entry => entryAsOf(entry, catalog, reportCutoff))
     .filter(entry => !entry.awaitingDispatch || entry.attempts.length > 0);
   const reportPreflights = (validated.preflightEntries ?? []).filter(entry => timestampAtOrBefore(entry.at, reportCutoff));
   const probes = validated.capabilityAccounting?.filter(probe => timestampAtOrBefore(probe.startedAt, reportCutoff))
@@ -600,7 +613,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   const probeObservations = probes?.map(accounting => ({ accounting,
     observedAt: validated.availability?.find(probe => probe.profileId === accounting.profileId)?.observedAt,
   }));
-  const attemptEvidence = indexAttemptEvidence(reportEntries, reportCutoff, probeObservations);
+  const attemptEvidence = indexAttemptEvidence(reportEntries, catalog, reportCutoff, probeObservations);
   const contestedProbeProfiles = new Set(probes?.filter(probe => attemptEvidence.contestedDirectUsage.has(probe)).map(probe => probe.profileId));
   const reportAvailability = (validated.availability ?? []).filter(evidence =>
     timestampAtOrBefore(evidence.checkedAt, reportCutoff) && wasObservedBy(evidence.observedAt, reportCutoff)
@@ -615,22 +628,22 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     const probe = probeByProfile.get(profileId);
     if (probe?.responseIdentity !== "canonical-body" || !probe.responseDigest || !probe.settlement?.recordedAt || probe.settlement.receiptEvidence
       || !timestampAtOrBefore(probe.settlement.recordedAt, reportCutoff)) continue;
-    const key = attemptEvidenceKey(probe, probe.responseDigest);
+    const key = attemptEvidenceKey(probe, probe.responseDigest, catalog);
     if (attemptEvidence.counts.get(key) === 1 && !attemptEvidence.undatedProbeResponses.has(key)) {
       verifiedCapabilities.set(profileId, { observedAt, expiresAt });
     }
   }
   const capabilityAccounting = probes?.map(probe => {
     const { profileId, startedAt, maximumUsd, settlement } = probe;
-    const { model } = candidate(profileId);
+    const { model } = candidate(profileId, catalog);
     const cost = settlement ? {
-      providerCostUsd: calculateAiCost(model, startedAt, settlement.usage).providerCostUsd,
-      filingSeasonCostUsd: calculateAiCost(model, providerModelPricingSnapshot.filingSeasonDate, settlement.usage).providerCostUsd,
+      providerCostUsd: calculateAiCost(model, startedAt, settlement.usage, catalog.prices).providerCostUsd,
+      filingSeasonCostUsd: calculateAiCost(model, providerModelPricingSnapshot.filingSeasonDate, settlement.usage, catalog.prices).providerCostUsd,
     } : null;
     const receipt = settlement?.receiptEvidence;
     const settled = !!settlement?.recordedAt && timestampAtOrBefore(settlement.recordedAt, reportCutoff)
       && !attemptEvidence.contestedDirectUsage.has(probe)
-      && (!receipt || attemptEvidence.counts.get(attemptEvidenceKey(probe, receipt.digest)) === 1);
+      && (!receipt || attemptEvidence.counts.get(attemptEvidenceKey(probe, receipt.digest, catalog)) === 1);
     return { profileId, startedAt,
       providerCostUsd: settled ? cost?.providerCostUsd ?? null : null,
       filingSeasonCostUsd: settled ? cost?.filingSeasonCostUsd ?? null : null,
@@ -668,12 +681,12 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
   const scoreEntry = (entry: ReportEntry, fixture: ProviderEvalFixture) => {
     const previous = entryScores.get(entry);
     if (previous) return previous;
-    const score = scoreForCorpus(entry, fixture, !preflightCaseIds.has(fixture.id), currentCorpusDigest, attemptEvidence, reportCutoff);
+    const score = scoreForCorpus(entry, fixture, !preflightCaseIds.has(fixture.id), currentCorpusDigest, catalog, attemptEvidence, reportCutoff);
     entryScores.set(entry, score);
     return score;
   };
-  const groups = providerModelCandidates.flatMap(profile => (Object.keys(AI_TASKS) as AiTask[]).map(task => {
-    const filingSeasonLifecycle = publicModelLifecycle(profile.model, providerModelPricingSnapshot.filingSeasonDate);
+  const groups = catalog.profiles.flatMap(profile => (Object.keys(AI_TASKS) as AiTask[]).map(task => {
+    const filingSeasonLifecycle = publicModelLifecycle(profile.model, providerModelPricingSnapshot.filingSeasonDate, catalog.publicProviderFacts);
     const cases = fixtures.filter(fixture => fixture.task === task);
     const entries = reportEntries.filter(entry => entry.profileId === profile.id && cases.some(fixture => fixture.id === entry.fixtureId));
     const availability = reportAvailability.find(entry => entry.profileId === profile.id);
@@ -735,7 +748,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       const reference = entry.measurement?.responseReference ?? entry.undatedResponse?.digest;
       const attempt = entry.attempts.at(-1);
       if (!attempt || !reference) return result.complete;
-      const key = attemptEvidenceKey(attempt, reference);
+      const key = attemptEvidenceKey(attempt, reference, catalog);
       const claims = attemptEvidence.counts.get(key);
       return attemptEvidence.undatedProbeResponses.has(key) || (claims ?? 0) > 1
         || (result.complete && (entry.measurement?.responseIdentity !== "canonical-body" || !evidenceReferencePattern.test(reference) || claims !== 1));
@@ -776,8 +789,8 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       providerCostPerAcceptedUsd: costKnown && accepted ? new ReportDecimal(knownProviderCost).div(accepted).toFixed() : null,
       filingSeasonCostPerAcceptedUsd: costPerAccepted, blockers, eligibleForPromotionReview: false };
   }));
-  for (const group of groups.filter(item => candidate(item.profileId).role === "candidate")) {
-    const baselines = groups.filter(item => item.task === group.task && candidate(item.profileId).role === "baseline");
+  for (const group of groups.filter(item => candidate(item.profileId, catalog).role === "candidate")) {
+    const baselines = groups.filter(item => item.task === group.task && candidate(item.profileId, catalog).role === "baseline");
     const comparisonPlans = new Set([group, ...baselines].flatMap(item => [...(groupPlans.get(`${item.profileId}:${item.task}`) ?? [])]));
     if (comparisonPlans.size > 1) group.blockers.push("qualification-comparison-mixed-plans");
     if (baselines.some(item => !comparableBaselines.has(`${item.profileId}:${item.task}`))) group.blockers.push("baseline-comparison-incomplete");
@@ -787,7 +800,7 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
       const fixture = fixtures.find(item => item.id === entry.fixtureId);
       if (!fixture) throw new Error("Evaluation case is missing.");
       const score = scoreEntry(entry, fixture);
-      if (!score.responseDisputed && !score.criticalCorrect && reportEntries.some(other => candidate(other.profileId).role === "baseline"
+      if (!score.responseDisputed && !score.criticalCorrect && reportEntries.some(other => candidate(other.profileId, catalog).role === "baseline"
         && other.fixtureId === entry.fixtureId && other.repeat === entry.repeat && scoreEntry(other, fixture).criticalCorrect)) {
         group.blockers.push("critical-field-regression"); break;
       }
@@ -805,7 +818,8 @@ export function summarizeProviderModelLiveEvalTemplate(template: ProviderModelLi
     if (!meaningfulBenefit) group.blockers.push("no-measured-quality-or-cost-benefit");
     group.eligibleForPromotionReview = group.blockers.length === 0;
   }
-  return { version: 2, fixtureCount: fixtures.length, independentlyReviewedCases: reviewedCount,
+  return { version: 2, ...(validated.catalogVersion === undefined ? {} : { catalogVersion: validated.catalogVersion }),
+    fixtureCount: fixtures.length, independentlyReviewedCases: reviewedCount,
     entries: reportEntries.length, capabilityAccounting,
     unboundCapabilityProfiles: probeObservations?.filter(({ accounting, observedAt }) =>
       accounting.responseIdentity !== "canonical-body" || !accounting.responseDigest || !observedAt || !wasObservedBy(observedAt, reportCutoff))

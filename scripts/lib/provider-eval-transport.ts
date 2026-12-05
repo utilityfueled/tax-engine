@@ -2,7 +2,7 @@ import { performance } from "node:perf_hooks";
 import { z } from "zod";
 import { geminiTextResponseSchema, readGeminiTextResponse } from "../../packages/engine/src/ai-gemini-text-response";
 import { assertOpenAiVisibleOutputUsage, openAiUsageSchema } from "../../packages/engine/src/ai-openai-usage";
-import { providerModelCandidates } from "../../packages/engine/src/provider-model-eval";
+import { getProviderEvalCatalog } from "../../packages/engine/src/provider-eval-provenance";
 import { evalHttpStatusSchema, evalUsageSchema, normalizeProviderEvalReference,
   type ProviderEvalRequest, type ProviderEvalTransport, type ProviderEvalTransportResult } from "./provider-eval-runner";
 import { PROVIDER_EVAL_CONTRACT as contract, providerEvalClientTrace } from "./provider-eval-contract";
@@ -23,14 +23,19 @@ async function readBounded(response: Response) {
   return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer)) as unknown;
 }
 /** Fixed official endpoints, one attempt, no tools, redirects, persisted conversation, automatic retries or continuations. */
-export function createLiveProviderEvalTransport(options: { profileIds: string[]; apiKeys: { openai?: string; google?: string }; fetchFn?: typeof fetch }): ProviderEvalTransport {
+export function createLiveProviderEvalTransport(options: { profileIds: string[]; catalogVersion?: string;
+  apiKeys: { openai?: string; google?: string }; fetchFn?: typeof fetch }): ProviderEvalTransport {
+  const { profiles } = getProviderEvalCatalog(options.catalogVersion);
+  const allowed = new Map<string, ProviderEvalRequest["profile"]>();
   for (const id of options.profileIds) {
-    const profile = providerModelCandidates.find(item => item.id === id);
+    const profile = profiles.find(item => item.id === id);
     if (!profile || !options.apiKeys[profile.provider]?.trim()) throw new Error("Every selected evaluation provider needs an explicitly configured key.");
+    allowed.set(id, profile);
   }
-  const allowed = new Set(options.profileIds);
   return async (request: ProviderEvalRequest, outerSignal?: AbortSignal): Promise<ProviderEvalTransportResult> => {
-    if (!allowed.has(request.profile.id)) throw new Error("Unapproved evaluation profile.");
+    const profile = allowed.get(request.profile.id);
+    if (!profile || profile.provider !== request.profile.provider || profile.model !== request.profile.model
+      || profile.effort !== request.profile.effort) throw new Error("Unapproved evaluation profile.");
     const signal = outerSignal ? AbortSignal.any([outerSignal, AbortSignal.timeout(request.timeoutMs)]) : AbortSignal.timeout(request.timeoutMs);
     signal.throwIfAborted();
     const started = performance.now(); const openai = request.profile.provider === "openai";
