@@ -562,7 +562,7 @@
     "apps/web/src/lib/hosted-ai-ledger.ts": "c51f81c5b61d7d39a878d980ce50b0f4a3ca2c9e1a7ff19239a367bb6ac4219f",
     "apps/web/src/lib/hosted-ai-route.ts": "441416cbbe8084abdc1c416f1a16e6ad7ef0bbb60d58e0f1387941cce7e2c65c",
     "apps/web/src/lib/hosted-ai-storage-mode.ts": "a6853f98e208191604e596e4a03b39261da3426c4bb96253327011ad67be5662",
-    "apps/web/src/lib/hosted-ai-task-accounting.ts": "3d762a923190bb3d39295ed1151fc3cce5daed18274845e6c3e3c9da8a2fe79c",
+    "apps/web/src/lib/hosted-ai-task-accounting.ts": "a5e8e7450714d9d7549cfc7d88104cabcb4adfcc161dd83b325062098abd2b6c",
     "apps/web/src/lib/hosted-ai-usage-db.ts": "c7dd0babd69601a8af02387c1e4b23fcf0984904e30c74f93d158805299d99f6",
     "apps/web/src/lib/hosted-auth.ts": "eaed8df89aab9d3a63a39792237fd9d84c544fc2b1f105ae9d3f82cee2eb2059",
     "apps/web/src/lib/hosted-billing-db.ts": "910ae1ccd228e97ccfbeb88a8c841f096ebe9fcf92083f5e0fe8384c27dc608c",

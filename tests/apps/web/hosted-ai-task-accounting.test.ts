@@ -18,6 +18,17 @@ describe("authenticated provider task accounting", () => {
     await hooks.recordAttempt!(attempt, outcome);
     expect(mocks.settle).toHaveBeenCalledWith({ ownerId: input.ownerId, requestId: input.requestId, attempt: 1, ...outcome, final: true });
   });
+  it("does not replay a final settlement failure", async () => {
+    const hooks = hostedAiTaskAccounting(input, {});
+    for (const error of [new Error("This provider usage identifier already settles another AI attempt."),
+      Object.assign(new Error("PostgreSQL constraint rejected the write"), { code: "23514" })]) {
+      mocks.settle.mockClear().mockRejectedValue(error);
+      await expect(hooks.recordAttempt(attempt, { accepted: true, usage: { inputTokens: 120, outputTokens: 48 } })).rejects.toBe(error);
+      expect(mocks.settle).toHaveBeenCalledOnce();
+    }
+    expect(mocks.cancel).not.toHaveBeenCalled();
+    expect(mocks.unknown).not.toHaveBeenCalled();
+  });
   it("never dispatches a duplicate reservation or insufficient-credit request", async () => {
     const hooks = hostedAiTaskAccounting(input, {});
     mocks.reserve.mockResolvedValueOnce({ accepted: true, created: false }).mockResolvedValueOnce({ accepted: false, created: false });

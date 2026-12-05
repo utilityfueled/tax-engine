@@ -236,6 +236,20 @@ lines:
     description: "Record cancellation after an additive schema migration"
     formula: "Keep the historical attempt states and all recorded usage. Add an optional timestamp for confirmed undispatched rejection. Its database check requires zero cost with no usage, pricing or provider reference and forbids marking a known successful attempt."
     testRef: "tests/apps/web/hosted-ai-ledger.test.ts::adds the undispatched marker without changing historical settled attempts"
+  - line: "hosted-settlement-retry"
+    description: "Record verified hosted usage across transient or uncertain SQL settlement"
+    formula: >-
+      If settlement reports a recognized transient database failure, including
+      the two pinned pg-pool checkout timeout errors, repeat the same operation
+      once with the original owner, request, attempt, usage, disposition and
+      verified provider references. Use the existing owner lock
+      and idempotent settlement to keep one provider request, one receipt and one
+      exact charge, including when the first commit succeeded but its reply was
+      lost. Propagate domain failures and a failed retry without canceling or
+      releasing the hold, redispatching to a provider, or substituting an answer.
+    testRef: "tests/apps/web/hosted-ai-ledger.test.ts::replays verified hosted settlement once after $interruption"
+    testRefs:
+      - "tests/apps/web/hosted-ai-task-accounting.test.ts::does not replay a final settlement failure"
   - line: "hosted-reconciliation-receipt"
     description: "Use each authoritative usage record for one dispatched attempt"
     formula: "Use an attempt-specific provider usage record reference. Ignore surrounding whitespace and serialize new claims on that reference across owners. Reject reuse by another attempt without adding a debit or releasing its hold. Permit idempotent replay of the original settlement and retain all historical charges."

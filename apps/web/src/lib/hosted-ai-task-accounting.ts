@@ -15,6 +15,27 @@ export class HostedAiRequestReplayError extends Error {
   }
 }
 
+const transientSettlementCodes = new Set([
+  "40001", "40003", "40P01", "55P03", // serialization, uncertain completion, deadlock, lock timeout
+  "08001", "08003", "08006", "08007", "57P01", "57P02", "57P03", // database connection or restart
+  "ECONNREFUSED", "ECONNRESET", "EPIPE", "ETIMEDOUT",
+]);
+
+// pg and pg-pool can report connection failures and deadlines without a SQLSTATE.
+const transientSettlementMessages = new Set([
+  "Connection terminated unexpectedly",
+  "Query read timeout",
+  "Hosted AI database connection was lost.",
+  "timeout exceeded when trying to connect",
+  "Connection terminated due to connection timeout",
+]);
+
+function retryableSettlementFailure(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  if ("code" in error && typeof error.code === "string") return transientSettlementCodes.has(error.code);
+  return transientSettlementMessages.has(error.message);
+}
+
 /** Bind billing to a server-authenticated owner. No input/response text is stored in the ledger. */
 export function hostedAiTaskAccounting(input: {
   ownerId: string; requestId: string; cycleKey: string; includedBudgetCents: number; requestPayload: unknown;
@@ -49,8 +70,16 @@ export function hostedAiTaskAccounting(input: {
       }
     },
     async recordAttempt(attempt, outcome) {
-      await (await ledger()).settle({ ...identity, attempt: attempt.attempt, ...outcome,
-        final: outcome.accepted || attempt.attempt === 2 || !input.escalationApprovalReference?.trim() });
+      const settlement = { ...identity, attempt: attempt.attempt, ...outcome, usage: { ...outcome.usage },
+        final: outcome.accepted || attempt.attempt === 2 || !input.escalationApprovalReference?.trim() };
+      const db = await ledger();
+      try {
+        await db.settle(settlement);
+      } catch (error) {
+        if (!retryableSettlementFailure(error)) throw error;
+        // The ledger verifies the same receipt and usage even if the first commit succeeded.
+        await db.settle(settlement);
+      }
     },
     async recordUndispatchedAttempt(attempt) {
       await (await ledger()).cancelUndispatched({ ...identity, attempt: attempt.attempt });

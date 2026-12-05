@@ -305,6 +305,76 @@ describe.skipIf(!databaseUrl)("AI credits against isolated PostgreSQL", () => {
     const cost = await pool.query("SELECT provider_cost_usd::text FROM hosted_ai_attempts");
     expect(cost.rows[0].provider_cost_usd).toBe("0.000582");
   });
+  // Spec: federal/ai-provider-refresh.yaml, hosted-settlement-retry.
+  it.each([
+    { interruption: "a transient SQL rollback", replyLost: false, persistent: false, checkoutError: undefined },
+    { interruption: "an already committed write whose reply was lost", replyLost: true, persistent: false, checkoutError: undefined },
+    { interruption: "a transient SQL failure that remains unresolved", replyLost: false, persistent: true, checkoutError: undefined },
+    ...["timeout exceeded when trying to connect", "Connection terminated due to connection timeout"].map(checkoutError =>
+      ({ interruption: checkoutError, replyLost: false, persistent: false, checkoutError })),
+  ])("replays verified hosted settlement once after $interruption", async ({ replyLost, persistent, checkoutError }) => {
+    const fetchFn = vi.fn(async () => Response.json({
+      id: "resp_SettlementRetry", status: "completed", model: "gpt-6-luna",
+      usage: { input_tokens: 120, output_tokens: 48 }, output_text: JSON.stringify({ answer: "Synthetic answer." }),
+    }, { headers: { "x-request-id": "req_SettlementRetry" } }));
+    const readSettlement = async () => (await pool.query(`SELECT a.state AS attempt, r.state AS reservation,
+      a.provider_request_id AS request_id, a.provider_response_id AS response_id, a.usage,
+      a.provider_cost_usd::text AS cost, r.included_charge_cents::text AS charge,
+      r.included_reserved_cents::text AS hold, r.purchased_charge_cents::text AS purchased
+      FROM hosted_ai_attempts a JOIN hosted_ai_reservations r USING (owner_id, request_id)`)).rows;
+    let settlementCheckouts = 0;
+    let settlementTransactions = 0;
+    let stateBeforeReplay: string | undefined;
+    const faultyPool = {
+      async connect() {
+        if (!fetchFn.mock.calls.length) return pool.connect();
+        const checkout = ++settlementCheckouts;
+        if (checkout === 1 && checkoutError) throw new Error(checkoutError);
+        if (checkout === 2) stateBeforeReplay = (await readSettlement())[0]?.attempt;
+        const client = await pool.connect();
+        settlementTransactions++;
+        return new Proxy(client, {
+          get(target, key) {
+            if (key === "query") return async (sql: string, values?: unknown[]) => {
+              if (sql === "COMMIT" && (checkout === 1 || persistent)) {
+                if (replyLost) {
+                  await target.query(sql);
+                  throw Object.assign(new Error("Lost synthetic commit acknowledgement"), { code: "ECONNRESET" });
+                }
+                // Force a real PostgreSQL transaction error before COMMIT.
+                return target.query(`DO $$ BEGIN RAISE EXCEPTION 'synthetic rollback' USING ERRCODE='40001'; END $$`);
+              }
+              return target.query(sql, values);
+            };
+            const value = Reflect.get(target, key);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+      },
+    };
+    getHostedServerDatabase.mockResolvedValue({ pool: faultyPool });
+    const pending = executeAiTask({ task: "workspace-summary", redactedText: "Synthetic workflow state.",
+      instructions: "Summarize the workflow state.", schema: z.object({ answer: z.string() }), validateGrounding() {} }, {
+      mode: "evaluation", syntheticFixtureId: "exact-settlement-retry", apiKey: "synthetic",
+      fetchFn, now: () => "2026-11-17T12:00:00Z",
+      ...hostedAiTaskAccounting({ ...first, cycleKey: base.cycleKey, includedBudgetCents: 100,
+        requestPayload: { synthetic: true } }, {}),
+    });
+    if (persistent) {
+      await expect(pending).rejects.toMatchObject({ code: "40001" });
+      expect(await readSettlement()).toEqual([{ attempt: "running", reservation: "running", request_id: null,
+        response_id: null, usage: null, cost: null, charge: "0", hold: "1", purchased: "0" }]);
+    } else {
+      await expect(pending).resolves.toMatchObject({ accepted: true, accounting: { providerCostUsd: "0.000036" } });
+      expect(await readSettlement()).toEqual([{ attempt: "accepted", reservation: "settled", request_id: "req_SettlementRetry",
+        response_id: "resp_SettlementRetry", usage: { inputTokens: 120, outputTokens: 48, cachedInputTokens: 0 },
+        cost: "0.000036", charge: "1", hold: "0", purchased: "0" }]);
+    }
+    expect(fetchFn).toHaveBeenCalledOnce();
+    expect(settlementCheckouts).toBe(2);
+    expect(settlementTransactions).toBe(checkoutError ? 1 : 2);
+    expect(stateBeforeReplay).toBe(replyLost ? "accepted" : "running");
+  });
   // Specs: federal/ai-evaluation-application.yaml, workspace-summary-numeric-grounding;
   // ops/hosted-ai-credit-checkout-reconciliation.yaml, workspace-reservation-replay.
   it.each([
