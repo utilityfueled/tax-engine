@@ -12,8 +12,8 @@
       "releaseChecks": {
         "lastPassingCombinedEvidence": "activeContinuation.dec05CombinedExperimentalChecks",
         "verifiedUnitAndCoverageSource": "dac857796a700fcb8a38530c9dadb506c93ae569",
-        "latestPassingCoverageSource": "ef2887988aff581bbc88a8d32eb877be4404e6fb",
-        "latestPassingCoverageEvidence": "activeContinuation.dec05Form5695ReleaseChecks.coverage",
+        "latestPassingCoverageSource": "c429940301d39de567062fb8cd2943eb2c34bc88",
+        "latestPassingCoverageEvidence": "activeContinuation.dec05SocialSecurityOnlyOriginal.coverage",
         "finalForm5695ReleaseChecks": "activeContinuation.dec05Form5695ReleaseChecks",
         "latestCompanionEvidence": "activeContinuation.dec05AuditBoundReleaseChecks.companions",
         "hostedSourceContinuityEvidence": "activeContinuation.dec05HostedSourceContinuity",
@@ -987,6 +987,16 @@
       "browserSummarySha256": "50ed521edb37ac3746297c54c0064f1f4e5186aa140805018e056c76e6dc0b5f",
       "originalSha256": "279848796f67cd74e88ccbdd1c3241c94827b357235c8b0b6df78bc39e0367d3",
       "backupSha256": "4c6d7c6d85aa2055967ffb643478572197ddc8693ed41f1d9b20170bc927c935",
+      "coverage": {
+        "passed": 34541,
+        "conditionalSkips": 102,
+        "branchesPercent": 88.83,
+        "branchThresholdPercent": 85,
+        "log": ".local/upgrade-evidence/dec05-ssa-integrated-release.sjnTGUMa/coverage.log",
+        "logSha256": "15cf66ee50de3bdec5396a122317e7c49beade1cc4517a524f274e8111489e06",
+        "candidateFilesSha256": "42443a597e5cc1c99194dab1e2f30e163f9351038350eca6eb358f1ec9f9c8c3",
+        "notes": "The earlier combined-review attempt failed the browser diagnostics stale-audit check. The final integrated candidate rebinds diagnostics to the exact browser audit with 683 cases, checks both browser journeys and passes the full existing coverage gate. Request and coverage thresholds were unchanged."
+      },
       "hosted": {
         "deployment": "dpl_AfeLJHaMt1Zhix6V7BedCgPLg8Xt",
         "archiveSha256": "15ef67053cbe2f6a564129749c6f593a5175d23114eb294bf8a9713f6776ba25",
@@ -998,7 +1008,7 @@
         "statusSha256": "423b0a945a73ecb5ab748c7c796af9328a4639bf6921af982e71ad00924f46e9",
         "backupSha256": "688a67e69aa2853c0e79f4523da2550a76fd0df7392de7e47e21d933df248465"
       },
-      "remaining": "The exact-source coverage result and independent human tax review."
+      "remaining": "Independent human tax review."
     },
     "dec05ProductionLockfileAdvisoryRefresh": {
       "command": "pnpm audit --prod --json",
