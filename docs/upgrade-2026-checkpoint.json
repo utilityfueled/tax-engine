@@ -603,6 +603,9 @@
       "archiveReceipt": ".local/upgrade-evidence/dec05-arm64-47483018614.t4WWTMgy/native-arm64-archive-evidence/container-archive-verification.json",
       "archiveReceiptSha256": "48003784dfc5a4bc5560ac461f5d2fa023f40ab14bb8be98095c46428ceb26b4",
       "result": "Candidate smoke and archive import passed and cleanup was verified. Strict Chromium finished all nine batches with 664 passes, five documented skips and 12 timeouts at the 30-second deadline. The timeouts affected Ohio business part-year, reciprocal wages, resident credit and school district journeys. The optional worker comparison reported unavailable and produced no paired evidence.",
+      "workerRegistration": ".local/upgrade-evidence/dec05-arm64-school-window-registration/registration.json",
+      "workerRegistrationSha256": "78ffff547fc12ac775e1846d7496413227d1e75ed3e59fda4828d773bf7c6cad",
+      "workerRegistrationResult": "Verified the newer 19-case school window against the retained native receipt and the audited offline Playwright collection. The optional comparison binds case identity, deadlines and order before running and in both reports. It reserves 24 minutes plus 5.5 minutes for cleanup, and preserves the historical 131-case registration. The CLI reports fixed failure reasons. All 40 focused tests, scoped lint, spec validation and the clean-source inventory check passed. The strict 30-second deadline and zero retries remain in force. No new paired native comparison is claimed.",
       "open": "Strict native Chromium remains open. The candidate recorded 199 scanner findings, including 70 High and zero Critical. Finding dispositions remain open."
     },
     "dec04BoundRuntimeAdvisoryReview": {

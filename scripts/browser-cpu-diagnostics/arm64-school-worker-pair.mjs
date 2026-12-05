@@ -17,27 +17,77 @@ import { projectSchoolCasePhases } from './school-phases.mjs';
 const origin = 'http://127.0.0.1:3109';
 const school = 'oh-school-district-part-year-native.spec.ts';
 const windowNumber = 8;
-const caseCount = 131;
-// Sorted ID and original body deadline pairs from native run 46014076098, artifact 15228734483.
-const windowDigest = '2bb7371be0486a1416d99c48a571e166128d42cc4492c1cbf1d71186d287bcee';
-const diagnosticMs = 29.5 * 60_000;
+const registeredSchoolWindows = [
+    // Native run 46014076098, artifact 15228734483.
+    { caseCount: 131, caseDeadlineDigest: '2bb7371be0486a1416d99c48a571e166128d42cc4492c1cbf1d71186d287bcee',
+        diagnosticMs: 29.5 * 60_000 },
+    // Native run 47483018614, browser timing artifact; receipt order also matched offline recollection.
+    { caseCount: 19, caseDeadlineDigest: '31214dc522cbafc8608548c2105707c76a323ea23366e58b4997e8595cfcd187',
+        orderedCaseDeadlineDigest: 'c9a44915190028d6096cb0282871eee7b3effb960be08bfe5e19b8dcb10410fd',
+        diagnosticMs: 24 * 60_000 },
+];
+const proofReadMs = 15_000;
 const jobMs = 90 * 60_000;
 const cleanupReserveMs = 5.5 * 60_000;
 const reportBytes = 64 * 1024 * 1024;
+const unavailableReasons = new Map([
+    ['Insufficient time for optional browser comparison', 'job-budget'],
+    ['Original browser result read timed out', 'proof-timeout'],
+    ['Original school window changed', 'window-identity'],
+    ['Original school case identities or deadlines changed', 'window-identity'],
+    ['Original school case order changed', 'window-identity'],
+    ['Collected school case order changed', 'collection-order'],
+    ['School replay case order changed', 'replay-order'],
+]);
 
-export function selectArm64SchoolWindow(observation, batches, audit, expectedDigest = windowDigest) {
+export function arm64WorkerUnavailableReason(error) {
+    return unavailableReasons.get(error instanceof Error ? error.message : '') ?? 'unverified';
+}
+
+const deadlineTuple = (id, deadlineMs) => `${id}:${deadlineMs}\n`;
+const tupleDigest = tuples => createHash('sha256').update(tuples.join('')).digest('hex');
+
+function originalSchoolWindow({ summary, batches }) {
+    need(summary.status === 'FAIL' && summary.cleanup && summary.batchesCompleted === batches.length, 'Incomplete original browser result');
+    const original = batches[windowNumber - 1];
+    need(original?.batch === windowNumber, 'Original school window changed');
+    return original;
+}
+
+function checkRegisteredSchoolCases(original, registration) {
+    need(original.cases.length === registration.caseCount, 'Original school window changed');
+    const tuples = original.cases.map(({ id, deadlineMs }) => deadlineTuple(id, deadlineMs));
+    need(tupleDigest([...tuples].sort()) === registration.caseDeadlineDigest, 'Original school case identities or deadlines changed');
+    if (registration.orderedCaseDeadlineDigest) {
+        need(tupleDigest(tuples) === registration.orderedCaseDeadlineDigest, 'Original school case order changed');
+    }
+}
+
+export function findArm64SchoolWindowRegistration(observation) {
+    const original = originalSchoolWindow(observation);
+    const registration = registeredSchoolWindows.find(window => window.caseCount === original.cases.length);
+    need(registration, 'Original school window changed');
+    checkRegisteredSchoolCases(original, registration);
+    return { ...registration };
+}
+
+export function selectArm64SchoolWindow(observation, batches, audit, registration = findArm64SchoolWindowRegistration(observation)) {
+    const original = originalSchoolWindow(observation);
+    checkRegisteredSchoolCases(original, registration);
     const { summary } = observation;
-    need(summary.status === 'FAIL' && summary.cleanup && summary.batchesCompleted === batches.length
+    need(summary.batchesCompleted === batches.length
         && summary.caseCount === batches.reduce((sum, batch) => sum + batch.rows.length, 0), 'Incomplete original browser result');
     const batch = batches[windowNumber - 1];
-    const original = observation.batches[windowNumber - 1];
-    need(original?.batch === windowNumber && original.cases.length === caseCount && batch?.rows.length === caseCount,
-        'Original school window changed');
+    const { caseCount, orderedCaseDeadlineDigest } = registration;
+    need(batch?.rows.length === caseCount, 'Original school window changed');
     const byId = new Map(original.cases.map(result => [result.id, result]));
-    const digest = createHash('sha256').update(original.cases.map(row => `${row.id}:${row.deadlineMs}\n`).sort().join('')).digest('hex');
-    need(byId.size === caseCount && new Set(batch.rows.map(row => row.id)).size === caseCount && digest === expectedDigest
+    need(byId.size === caseCount && new Set(batch.rows.map(row => row.id)).size === caseCount
         && batch.rows.every(row => row.expectedStatus === 'passed' && row.timeout === 30_000
             && byId.get(row.id)?.deadlineMs === (audit.files[row.file]?.bodyTimeoutMs ?? row.timeout)), 'Original school case identities or deadlines changed');
+    if (orderedCaseDeadlineDigest) {
+        const collected = batch.rows.map(row => deadlineTuple(row.id, audit.files[row.file]?.bodyTimeoutMs ?? row.timeout));
+        need(tupleDigest(collected) === orderedCaseDeadlineDigest, 'Collected school case order changed');
+    }
     need(batch.rows.some(row => row.file === school && byId.get(row.id)?.failureClue?.category === 'timeout'), 'No school deadline in original result');
     return batch;
 }
@@ -48,7 +98,7 @@ export function workerArguments(workers, list) {
         '--trace=retain-on-failure', '--test-list', list];
 }
 
-export async function runArm64SchoolWorkerPair(batch, audit, io) {
+export async function runArm64SchoolWorkerPair(batch, audit, io, orderedCaseDeadlineDigest) {
     const legs = [];
     for (const workers of [2, 1]) {
         let receipt;
@@ -56,16 +106,25 @@ export async function runArm64SchoolWorkerPair(batch, audit, io) {
             ...io,
             run: () => io.run(workers),
             record: ({ start, close, result }) => {
+                if (orderedCaseDeadlineDigest) {
+                    const reported = result.rows.map(row => deadlineTuple(row.id, row.timeout));
+                    need(tupleDigest(reported) === orderedCaseDeadlineDigest, 'School replay case order changed');
+                }
                 receipt = { workers, wallMs: Math.round(close.mono - start.mono),
                     cases: projectDiagnosticCases(result.rows, projectCaseResults).map((row, index) => ({
                         ...row, deadlineMs: result.rows[index].timeout, ...projectSchoolCasePhases(result.rows[index]),
                     })) };
             },
         } });
+        need(summary.error !== 'School replay case order changed', 'School replay case order changed');
         need(receipt && !summary.error && summary.cleanup && summary.caseCount === batch.rows.length, 'Incomplete worker comparison');
         legs.push({ ...receipt, failed: summary.failed, skipped: summary.skipped });
     }
     return legs;
+}
+
+export function requireArm64WorkerTime(jobDeadline, workMs, checked = Date.now()) {
+    need(jobDeadline - checked >= workMs + cleanupReserveMs, 'Insufficient time for optional browser comparison');
 }
 
 export async function readArm64WorkerJobBudget(env, signal, { fetchResponse = globalThis.fetch, now = Date.now } = {}) {
@@ -80,7 +139,7 @@ export async function readArm64WorkerJobBudget(env, signal, { fetchResponse = gl
     need(Number.isSafeInteger(started) && Number.isSafeInteger(checked) && started >= 0 && started <= checked,
         'Invalid recorded ARM64 job start');
     const deadline = started + jobMs;
-    need(deadline - checked >= diagnosticMs + cleanupReserveMs, 'Insufficient time for optional browser comparison');
+    requireArm64WorkerTime(deadline, proofReadMs, checked);
     return deadline;
 }
 
@@ -101,11 +160,20 @@ async function main(summary, env = process.env, root = fileURLToPath(new URL('..
     let temporary, timer;
     try {
         const jobDeadline = await readArm64WorkerJobBudget(env, signal);
-        const availableMs = jobDeadline - Date.now() - cleanupReserveMs;
-        need(availableMs >= diagnosticMs, 'Insufficient time for optional browser comparison');
+        requireArm64WorkerTime(jobDeadline, proofReadMs);
+        const proofTimer = new AbortController();
+        const observation = await Promise.race([
+            recoveryBrowserObservation({ directory: path.dirname(summary), sourceSha, candidateImageId, expectedContainerId }),
+            pause(proofReadMs, undefined, { signal: globalThis.AbortSignal.any([signal, proofTimer.signal]) }).then(() => {
+                throw new Error('Original browser result read timed out');
+            }),
+        ]).finally(() => proofTimer.abort());
+        const registration = findArm64SchoolWindowRegistration(observation);
+        const { diagnosticMs, orderedCaseDeadlineDigest } = registration;
+        requireArm64WorkerTime(jobDeadline, diagnosticMs);
+        signal.throwIfAborted();
         timer = setTimeout(stop, diagnosticMs);
         await noEnvFiles(root);
-        const observation = await recoveryBrowserObservation({ directory: path.dirname(summary), sourceSha, candidateImageId, expectedContainerId });
         const audit = JSON.parse(await readFile(path.join(root, 'scripts/browser-request-budgets.json'), 'utf8'));
         const identity = async () => {
             need(!signal.aborted, 'Diagnostic deadline reached');
@@ -129,7 +197,7 @@ async function main(summary, env = process.env, root = fileURLToPath(new URL('..
         need(collected.exit === 0, 'Cannot recollect original browser cases');
         const rows = rowsFromReport(JSON.parse(collected.stdout));
         auditCollection(rows, audit);
-        const batch = selectArm64SchoolWindow(observation, planBatches(rows, audit), audit);
+        const batch = selectArm64SchoolWindow(observation, planBatches(rows, audit), audit, registration);
         const list = path.join(temporary, 'window.txt');
         await writeFile(list, testList(batch.rows), { flag: 'wx', mode: 0o600 });
         const legs = await runArm64SchoolWorkerPair(batch, audit, {
@@ -147,9 +215,10 @@ async function main(summary, env = process.env, root = fileURLToPath(new URL('..
                 need(stat.isFile() && stat.size <= reportBytes, 'Invalid diagnostic report');
                 return { exit: result.exit, report: JSON.parse(await readFile(report, 'utf8')) };
             },
-        });
+        }, orderedCaseDeadlineDigest);
         return { qualification: 'NONQUALIFYING_DIAGNOSTIC', originalFailureSuperseded: false, sourceSha, candidateImageId,
-            summarySha256: observation.summarySha256, originalBatch: windowNumber, caseDeadlineDigest: windowDigest,
+            summarySha256: observation.summarySha256, originalBatch: windowNumber, caseDeadlineDigest: registration.caseDeadlineDigest,
+            ...(orderedCaseDeadlineDigest ? { orderedCaseDeadlineDigest } : {}),
             originalFailed: observation.summary.failed, configuredDeadlineMs: 30_000, retries: 0,
             limitation: 'The fixed run order and warmed container can affect timing.', legs };
     } finally {
@@ -163,8 +232,8 @@ async function main(summary, env = process.env, root = fileURLToPath(new URL('..
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
     try {
         process.stdout.write(`${JSON.stringify(await main(process.argv[2]), null, 2)}\n`);
-    } catch {
-        process.stderr.write('Optional native browser comparison unavailable.\n');
+    } catch (error) {
+        process.stderr.write(`Optional native browser comparison unavailable (${arm64WorkerUnavailableReason(error)}).\n`);
         process.exitCode = 1;
     }
 }

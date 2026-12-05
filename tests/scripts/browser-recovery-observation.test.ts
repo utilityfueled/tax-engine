@@ -5,13 +5,24 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'vitest';
 import { recoveryBrowserObservation } from '../../scripts/browser-recovery-observation.mjs';
-import { readArm64WorkerJobBudget, runArm64SchoolWorkerPair, selectArm64SchoolWindow, workerArguments } from '../../scripts/browser-cpu-diagnostics/arm64-school-worker-pair.mjs';
+import { arm64WorkerUnavailableReason, findArm64SchoolWindowRegistration, readArm64WorkerJobBudget, requireArm64WorkerTime,
+    runArm64SchoolWorkerPair, selectArm64SchoolWindow, workerArguments } from '../../scripts/browser-cpu-diagnostics/arm64-school-worker-pair.mjs';
 
 const sourceSha = 'a'.repeat(40);
 const candidateImageId = `sha256:${'b'.repeat(64)}`;
 const firstId = `${'1'.repeat(20)}-${'2'.repeat(20)}`;
 const secondId = `${'3'.repeat(20)}-${'4'.repeat(20)}`;
 const privateText = 'RAW_TEST_INPUT_MUST_STAY_PRIVATE';
+
+test('reports only fixed optional comparison failure reasons', () => {
+    assert.equal(arm64WorkerUnavailableReason(new Error('Insufficient time for optional browser comparison')), 'job-budget');
+    assert.equal(arm64WorkerUnavailableReason(new Error('Original browser result read timed out')), 'proof-timeout');
+    assert.equal(arm64WorkerUnavailableReason(new Error('Original school window changed')), 'window-identity');
+    assert.equal(arm64WorkerUnavailableReason(new Error('Collected school case order changed')), 'collection-order');
+    assert.equal(arm64WorkerUnavailableReason(new Error('School replay case order changed')), 'replay-order');
+    assert.equal(arm64WorkerUnavailableReason(new Error(privateText)), 'unverified');
+    assert.equal(arm64WorkerUnavailableReason({ message: privateText }), 'unverified');
+});
 
 test('uses the recorded native job start and rejects stale or late metadata', async () => {
     const started = Date.parse('2026-11-27T19:22:46Z');
@@ -28,11 +39,10 @@ test('uses the recorded native job start and rejects stale or late metadata', as
             return Response.json({ total_count: total, jobs });
         },
     });
-    const lastStart = started + 55 * 60_000;
+    const lastStart = started + 90 * 60_000 - (5.5 * 60_000 + 15_000);
     assert.equal(await read(lastStart), started + 90 * 60_000);
     await assert.rejects(read(lastStart + 1));
-    // A marker set six minutes after the GitHub job starts would have admitted this late launch.
-    await assert.rejects(read(started + 60 * 60_000));
+    assert.equal(await read(started + 60 * 60_000), started + 90 * 60_000);
     await assert.rejects(read(lastStart, [{ ...original, run_attempt: 1 }]));
     await assert.rejects(read(lastStart, [{ ...original, run_id: 46014076099 }]));
     await assert.rejects(read(lastStart, [{ ...original, head_sha: 'e'.repeat(40) }]));
@@ -62,12 +72,64 @@ test('binds the worker comparison to the original audited school window', () => 
     const observation = { summary, batches: [...Array.from({ length: 7 }, (_, i) => ({ batch: i + 1, cases: [] })), { batch: 8, cases }] };
     const batches = [...Array.from({ length: 7 }, () => ({ rows: [{}], bounds: {} })), batch];
     const digest = createHash('sha256').update(cases.map(row => `${row.id}:${row.deadlineMs}\n`).join('')).digest('hex');
-    assert.equal(selectArm64SchoolWindow(observation, batches, audit, digest), batch);
+    const registration = { caseCount:131, caseDeadlineDigest:digest };
+    assert.equal(selectArm64SchoolWindow(observation, batches, audit, registration), batch);
     assert.throws(() => selectArm64SchoolWindow(observation, batches, audit));
-    assert.throws(() => selectArm64SchoolWindow({ ...observation, summary: { ...summary, cleanup: false } }, batches, audit, digest));
-    assert.throws(() => selectArm64SchoolWindow(observation, batches, { files: { [school]: {}, [other]: {} } }, digest));
-    assert.throws(() => selectArm64SchoolWindow(observation, [...batches.slice(0, 7), { ...batch, rows: rows.slice(1) }], audit, digest));
-    assert.throws(() => selectArm64SchoolWindow(observation, [...batches.slice(0, 7), { ...batch, rows: [{ ...rows[0], id: secondId }, ...rows.slice(1)] }], audit, digest));
+    assert.throws(() => selectArm64SchoolWindow({ ...observation, summary: { ...summary, cleanup: false } }, batches, audit, registration));
+    assert.throws(() => selectArm64SchoolWindow(observation, batches, { files: { [school]: {}, [other]: {} } }, registration));
+    assert.throws(() => selectArm64SchoolWindow(observation, [...batches.slice(0, 7), { ...batch, rows: rows.slice(1) }], audit, registration));
+    assert.throws(() => selectArm64SchoolWindow(observation, [...batches.slice(0, 7), { ...batch, rows: [{ ...rows[0], id: secondId }, ...rows.slice(1)] }], audit, registration));
+});
+
+test('binds the registered 19-case school window to exact tuples and collection order', () => {
+    // Case IDs in native run 47483018614 observation order.
+    const ids = [
+        '1c6b3c0da1a0cee28bb0-b18fd5b3cbf9cf54a7d3', '1c6b3c0da1a0cee28bb0-413dd8bf0f3f19bfdebc',
+        '1c6b3c0da1a0cee28bb0-661a9801074b0ae1fd61', '1c6b3c0da1a0cee28bb0-b9cc83516ffaa9de7d41',
+        '221e3fbf79e2cd98ec20-da1a1866b03e3a302fc0', '4711347b927998f329ab-102cfaf7f68f950d1197',
+        '4711347b927998f329ab-98c5dfdc643fdcce8f2f', 'dea52e293800d48dc676-850bc71ea1c1aa50f182',
+        'dea52e293800d48dc676-f185a68e4f050a27095f', 'dea52e293800d48dc676-4634c520e2768358b2cd',
+        'dea52e293800d48dc676-35a1043fbf28043ab222', '08576fdc90adff2e2c1d-ee47d03c4a97a7a6f387',
+        '08576fdc90adff2e2c1d-10f136cc7ba24c5ccb3d', 'ce1c85becc2bac385063-50ff410acbfbb342dd87',
+        'ce1c85becc2bac385063-16fe14f00f9f08185951', '14acbef6b31b2abdb6e1-a8afe720b3fa29393ee0',
+        '14acbef6b31b2abdb6e1-62fac39b9238bdba751a', 'c3afecff2f383d453b37-2a17d9040f1dd3960115',
+        'c3afecff2f383d453b37-cdf5b571793778375949',
+    ];
+    const school = 'oh-school-district-part-year-native.spec.ts';
+    const other = 'other.spec.ts';
+    const rows = ids.map(id => ({ id, file:id.startsWith('dea52e') ? school : other, expectedStatus:'passed', timeout:30000 }));
+    const cases = rows.map(({ id, file }) => ({ id, deadlineMs:30000,
+        ...(file === school ? { failureClue:{ category:'timeout' } } : {}),
+    }));
+    const summary = { status:'FAIL', cleanup:true, batchesCompleted:8, caseCount:26 };
+    const makeObservation = (members = cases) => ({ summary,
+        batches:[...Array.from({ length:7 }, (_, i) => ({ batch:i+1, cases:[] })), { batch:8, cases:members }] });
+    const batch = { rows };
+    const makeBatches = (selection = batch) => [...Array.from({ length:7 }, () => ({ rows:[{}] })), selection];
+    const audit = { files:{ [school]:{}, [other]:{} } };
+    const registration = findArm64SchoolWindowRegistration(makeObservation());
+    assert.equal(registration.caseCount, 19);
+    assert.equal(registration.diagnosticMs, 24 * 60_000);
+    assert.equal(selectArm64SchoolWindow(makeObservation(), makeBatches(), audit), batch);
+    assert.throws(() => findArm64SchoolWindowRegistration(makeObservation([...cases].reverse())), /order/);
+    assert.throws(() => findArm64SchoolWindowRegistration(makeObservation([{ ...cases[0], deadlineMs:30001 }, ...cases.slice(1)])), /identities or deadlines/);
+    assert.throws(() => findArm64SchoolWindowRegistration(makeObservation([{ ...cases[0], id:secondId }, ...cases.slice(1)])), /identities or deadlines/);
+    assert.throws(() => findArm64SchoolWindowRegistration(makeObservation(cases.slice(1))), /window changed/);
+    assert.throws(() => selectArm64SchoolWindow(makeObservation(), makeBatches({ rows:[...rows].reverse() }), audit), /order/);
+    assert.throws(() => selectArm64SchoolWindow(makeObservation(), makeBatches(), { files:{ [school]:{ bodyTimeoutMs:30001 }, [other]:{} } }), /identities or deadlines/);
+    assert.throws(() => selectArm64SchoolWindow(makeObservation(cases.map(row => ({ ...row, failureClue:undefined }))), makeBatches(), audit), /No school deadline/);
+});
+
+test('requires the selected school window budget after reading the local proof', () => {
+    const jobDeadline = Date.parse('2026-12-05T06:56:01Z');
+    const actualDiagnosticStart = Date.parse('2026-12-05T06:24:32Z');
+    assert.doesNotThrow(() => requireArm64WorkerTime(jobDeadline, 24 * 60_000, actualDiagnosticStart));
+    assert.throws(() => requireArm64WorkerTime(jobDeadline, 29.5 * 60_000, actualDiagnosticStart), /Insufficient time/);
+    for (const duration of [24 * 60_000, 29.5 * 60_000]) {
+        const lastStart = jobDeadline - duration - 5.5 * 60_000;
+        assert.doesNotThrow(() => requireArm64WorkerTime(jobDeadline, duration, lastStart));
+        assert.throws(() => requireArm64WorkerTime(jobDeadline, duration, lastStart + 1), /Insufficient time/);
+    }
 });
 
 test('reconciles both worker legs after separate natural windows with unchanged case limits', async () => {
@@ -97,6 +159,31 @@ test('reconciles both worker legs after separate natural windows with unchanged 
     assert.equal(JSON.stringify(legs).includes(privateText), false);
     await assert.rejects(runArm64SchoolWorkerPair(batch, audit, { ...io, run: (workers: number) => run(workers, 2) }), /Incomplete/);
     await assert.rejects(runArm64SchoolWorkerPair(batch, audit, { ...io, cleanup: () => false }), /Incomplete/);
+});
+
+test('rejects reordered cases in the registered school replay', async () => {
+    const file = 'oh-school-district-part-year-native.spec.ts';
+    const rows = [firstId, secondId].map((id, index) => ({ id, file, timeout:30000, expectedStatus:'passed',
+        title:`case ${index}`, key:JSON.stringify(['chromium', file, [`case ${index}`]]) }));
+    const orderedDigest = createHash('sha256').update(rows.map(({ id }) => `${id}:30000\n`).join('')).digest('hex');
+    const batch = { rows };
+    const audit = { files:{ [file]:{} } };
+    let clock = 0;
+    const run = (workers: number, reverse = false) => {
+        const specs = rows.map(({ id, title }) => ({ id, title, file, tests:[{ projectName:'chromium',
+            timeout:30000, expectedStatus:'passed', results:[{ status:'passed', duration:1, retry:0 }] }] }));
+        if (reverse) specs.reverse();
+        return { exit:0, report:{ config:{ workers, projects:[{ retries:0, repeatEach:1 }] }, errors:[], suites:[{ title:file, specs }] } };
+    };
+    const io = { now:() => ({ mono:clock, wall:clock }), sleep:(ms: number) => { clock += ms; },
+        identity:() => {}, alive:() => true, cleanup:() => true, run };
+    const positive = await runArm64SchoolWorkerPair(batch, audit, io, orderedDigest);
+    assert.deepEqual(positive.map(leg => leg.cases.map((row: { id: string }) => row.id)), [[firstId, secondId], [firstId, secondId]]);
+    for (const reversedWorker of [2, 1]) {
+        await assert.rejects(runArm64SchoolWorkerPair(batch, audit, {
+            ...io, run:(workers:number) => run(workers, workers === reversedWorker),
+        }, orderedDigest), /order/);
+    }
 });
 
 async function fixture(t: TestContext) {
