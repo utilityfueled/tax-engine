@@ -244,8 +244,12 @@ blank routes returned 404. The first browser attempts had test-driver
 selector errors, which were corrected without changing the tested app.
 
 All 40 focused tests, 66 browser audit checks, web typecheck and 11,518 spec
-references passed. The [checkpoint](upgrade-2026-checkpoint.json) records
-source hashes, exact receipts and CI links.
+references passed. The exact release run passed 34,484 unit tests with 101
+documented skips and 88.84% branch coverage against the 85% gate. Managed
+Chromium passed 676 cases with five planned skips across nine batches and
+verified server cleanup. The generated coverage inventory passed after the
+one-line refresh at `07ecaff2e`. The [checkpoint](upgrade-2026-checkpoint.json)
+records source hashes, exact receipts and CI links.
 [Form 8863](https://www.irs.gov/pub/irs-prior/f8863--2026.pdf) ·
 [2026 IRS tax table](https://www.irs.gov/publications/p1040)
 

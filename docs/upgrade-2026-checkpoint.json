@@ -55,7 +55,7 @@
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
-    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
+    "currentExperimentalReleaseChecksEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
     "currentCombinedCandidate": "activeContinuation.dec03SentryRuntimeContractFollowup",
     "postgresBaseComparisonEvidence": "activeContinuation.dec03PostgresTrixieCandidate",
     "paFullYearRetireeEvidence": "activeContinuation.dec03PaFullYearRetiree",
@@ -621,6 +621,30 @@
       "loopbackAuditReceipt": {
         "file": ".local/upgrade-evidence/dec04-two-wage-aotc/audit-loopback.log",
         "sha256": "a9fba36f494bccf974c11b32c51fc5672dc359683ba5787945e1b8326f77ff68"
+      },
+      "releaseChecks": {
+        "unitPassed": 34484,
+        "documentedUnitSkips": 101,
+        "branchCoveragePercent": 88.84,
+        "branchGatePercent": 85,
+        "browserPassed": 676,
+        "documentedBrowserSkips": 5,
+        "browserBatches": 9,
+        "browserExit": 0,
+        "browserServerClosed": true,
+        "managedBrowser": {
+          "file": ".local/upgrade-evidence/dec04-two-wage-aotc/browser.i4lTECii/test-results/rate-window-1796431447362-75157/summary.json",
+          "sha256": "9ce57a0e3a2fa6b331a97bf5078da14d3d6739c8c8e00a8df7a53645e0d098be"
+        },
+        "unit": {
+          "file": ".local/upgrade-evidence/dec04-two-wage-aotc/unit.hOyL01Sj/unit.log",
+          "sha256": "836d4d6732f189b41a77a9577b43cbea908174dc40e21badd280ab9baab402fa"
+        },
+        "coverage": {
+          "file": ".local/upgrade-evidence/dec04-two-wage-aotc/coverage.HYTBDgld/coverage-summary.json",
+          "sha256": "c78123f2e6b9b545abd1d66e1dd29e5946e88482e49e58fd587a8e94fd558094"
+        },
+        "companionChecks": "Seven passed on ef8122fa5, plus the optimized web build from the local receipt. The generated inventory initially failed and passed after its one-line refresh at 07ecaff2e."
       },
       "remoteRuns": {
         "ci": 47455689849,
