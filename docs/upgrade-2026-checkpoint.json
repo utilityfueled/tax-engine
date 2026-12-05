@@ -742,7 +742,13 @@
       "beforeLogSha256": "c249891a3ad127d54a9140127ef31d1f15f14ecbdabfad7d0aad748e6d834a0e",
       "afterLog": ".local/upgrade-evidence/dec05-w2-paper-box8-broad-pdf.log",
       "afterLogSha256": "8631d52a8b93ef6dcf1a327ceabec48cae50fe078c9318861c554fe9b344c280",
-      "result": "The new regression first reproduced an accepted annual estimate despite unanswered Box 8 on a separately held 2026 Copy B. The fix requires an entered amount at confirmation and at replay, allows checked zero, and directs reported allocated tips to Form 4137 review. Both focused suites passed 63 tests. The broader 48-file guided and paper regression set passed 387 tests with the PDF test environment. Web typecheck, scoped lint, all spec references, and an exact two-pin audit source update passed. Stock browser confirmation is pending."
+      "source": "c4e7c7374b897289470926ba6ff453bcbb8ef837",
+      "selfHostReceipt": ".local/upgrade-evidence/dec05-2026-w2-separate-box8.ap7S2pkd/optimized-local.oohscctj/receipt.json",
+      "selfHostReceiptSha256": "8662092081749bb517953ad0ebee7cf3a21225037ad4105e99b5351c75dc056f",
+      "protectedPreviewDeployment": "dpl_6uZv3CfhEw2e7LT1ua1qZqn8MtUg",
+      "protectedPreviewReceipt": ".local/upgrade-evidence/dec05-hosted-separate-box8.DqTnelou/hosted.M4EpSye7/receipt.json",
+      "protectedPreviewReceiptSha256": "9af5cbd8cacdc0ea104101a13d2eeec13e04fcb8ad21cb3879991aa862b6c1f2",
+      "result": "The new regression first reproduced an accepted annual estimate despite unanswered Box 8 on a separately held 2026 Copy B. The fix requires an entered amount at confirmation and at replay, allows checked zero, and directs reported allocated tips to Form 4137 review. Both focused suites passed 63 tests. The broader 48-file guided and paper regression set passed 387 tests with the PDF test environment. Web typecheck, scoped lint, all spec references, and an exact two-pin audit source update passed. On both stock distributions an unanswered Box 8 held the estimate on confirmation and reopen, checked zero enabled and preserved $23 due, and clearing it withdrew the estimate after reopen. The synthetic Copy B was held separately throughout. Both filing routes returned 404, both test drafts were removed, and the protected test signed out after three saves with zero uploaded documents or transport errors. The first local driver reached the blank-field hold and stopped at a disabled review shortcut. Both completed runs followed the ordinary Continue buttons."
     },
     "dec05Arm64SchoolWorkerDiagnosis": {
       "source": "84acc6480920cdfc8344740626110e8221b1f06a",

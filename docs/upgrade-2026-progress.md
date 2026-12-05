@@ -34,6 +34,14 @@ with the exact original W-2. Restoring from the hosted backup made zero
 hosted writes. The four filing endpoints returned 404, and the drivers
 removed their test drafts. [Recovery receipt index](upgrade-2026-checkpoint.json).
 
+A single taxpayer who enters wages from a separately held Copy B must
+check Box 8 before Guided shows a 2026 estimate. Optimized self-host and
+protected Preview at `c4e7c7374` both held the estimate with Box 8 unanswered.
+Entering checked zero restored the $23 balance due after reopen. Clearing
+the field withdrew the estimate again. The synthetic W-2 stayed outside the
+workspace, the filing endpoints returned 404, and both test drafts were
+removed. [Browser receipt index](upgrade-2026-checkpoint.json).
+
 Exclusive unit and coverage runs on `dac857796` each passed 34,526 cases,
 with 101 existing skips. Statements reached 91.80%, branches 88.85%, functions
 90.13% and lines 94.65%, above the unchanged thresholds. Earlier managed
