@@ -90,6 +90,20 @@ both stock estimate receipts under `dec04StockJointTwoWageEducationEstimate`.
 [Form 8863](https://www.irs.gov/pub/irs-prior/f8863--2026.pdf) ·
 [2026 IRS tax table](https://www.irs.gov/publications/p1040)
 
+### Single worker with two employers
+
+Check the whole-dollar aggregation of $15,000.25 and $20,000.25 of wages
+and $899.25 and $1,100.25 of federal withholding for a single worker
+with no dependents. The expected result uses $35,001 wages and $2,000
+withholding after aggregation. After the $16,100 standard deduction,
+$18,901 of taxable income falls in the Single table row for $18,900
+through less than $18,950. The expected tax is $2,023 and the amount
+due is $23. The original hashes and both distribution receipts are in
+the [checkpoint](upgrade-2026-checkpoint.json) under
+`dec04StockTwoEmployerEstimate`.
+[2026 standard deduction](https://www.irs.gov/irb/2025-45_IRB) ·
+[Final 2026 IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4).
+
 ### One W-2 and one cash side business
 
 Check the single taxpayer's $35,000 wages, $3,000 withholding, $6,000 Form

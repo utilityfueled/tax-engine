@@ -215,6 +215,24 @@ stayed at 85%. The managed browser server closed and its scratch checkout was
 removed. The source notes added afterward passed their focused calculation and
 print checks, spec validation and the inventory check.
 
+## December 4 single worker with two employers
+
+A single worker with no dependents and wages from two different employers
+can upload both 2026 W-2s, confirm the employee copies and reopen the
+standard-deduction estimate. Optimized self-host and protected Preview
+from `83a3f4e50` reopened both original PDFs with matching hashes and
+showed $35,001 wages, the $16,100 standard deduction, $18,901 taxable
+income, $2,023 tax, $2,000 withholding and $23 due. Hosted workspace
+metadata stayed redacted. The synthetic returns were removed, the hosted
+test account signed out and the Form 1040 filing blank remained closed.
+The first test attempt used the private paper field label and also
+removed its disposable draft.
+
+The public support pages now describe the eligible two-employer case.
+All 24 focused tests and the complete browser request audit passed.
+[2026 standard deduction](https://www.irs.gov/irb/2025-45_IRB) ·
+[Final 2026 IRS tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=4).
+
 ## December 4 single W-2 and cash side business
 
 On `b6904a976` the 2026 Guided estimate shows adjusted gross income, the

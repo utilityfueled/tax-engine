@@ -51,6 +51,7 @@
     "stockJointDualRefundableEstimateEvidence": "activeContinuation.dec04StockJointDualRefundableEstimate",
     "stockJointTwoEarnerEstimateEvidence": "activeContinuation.dec04StockJointTwoEarnerEstimate",
     "stockSideBusinessEstimateEvidence": "activeContinuation.dec04StockSideBusinessEstimate",
+    "stockTwoEmployerEstimateEvidence": "activeContinuation.dec04StockTwoEmployerEstimate",
     "providerPublicCatalogEvidence": "activeContinuation.dec04ProviderPublicCatalog",
     "providerEvalCatalogVersionEvidence": "activeContinuation.dec04ProviderEvalCatalogVersion",
     "stockJointTwoWageEducationEvidence": "activeContinuation.dec04StockJointTwoWageEducationEstimate",
@@ -542,6 +543,26 @@
     ]
   },
   "activeContinuation": {
+    "dec04StockTwoEmployerEstimate": {
+      "scope": "Unseeded 2026 single taxpayer with no dependents, two ordinary W-2s from different employers as sole income, and the standard deduction. Both fictional employee Copy Bs uploaded and confirmed.",
+      "applicationSource": "83a3f4e50388a7ef1dde2a01d74d730d6ceda862",
+      "selfHostBuildId": "cM18exNCqOEm5MJo1jSsN",
+      "selfHostReceipt": ".local/upgrade-evidence/dec04-stock-two-employer/local.2UMhYYSu/self-host-2026-production-receipt.json",
+      "selfHostReceiptSha256": "475db0ef3903299a36baf955e0b87254864646b0aa71d468ddfabe7de10755ce",
+      "hostedPreview": "dpl_ELsfjWntMEKzWKxzn8bwnD1Htjud",
+      "hostedReceipt": ".local/upgrade-evidence/dec04-stock-two-employer/hosted.fwPUSWxH/receipt.json",
+      "hostedReceiptSha256": "a5465d25771dfc9757db38cd7462d76c1c9b10a3844c170bbb40b9550526945a",
+      "decimalReceipt": ".local/upgrade-evidence/dec04-stock-two-employer/independent-expected.json",
+      "decimalReceiptSha256": "565ee993f458d566932c1f11ed3c0228eb37bf97b3a777eb21a23ebd3713fc75",
+      "originals": {
+        "copy-b-employer-1-2026.pdf": "af2a41ee8747bdab941dc346872a02ecdecbb6e64e0a2717ac1307bbef5f0e74",
+        "copy-b-employer-2-2026.pdf": "738178d76e89e486b8c433547d35022bceb22968e3118f5705b2152e40b0262f"
+      },
+      "amounts": {"wages": "35001", "standardDeduction": "16100", "taxable": "18901", "tax": "2023", "withholding": "2000", "due": "23"},
+      "result": "Both distributions reopened the six amounts and both original hashes. Hosted data stayed redacted. The synthetic return was removed, the account signed out and the federal filing blank returned 404. The first run used a private paper field label that differs in stock; it also cleaned up.",
+      "checks": "24 focused two-employer and support-page tests plus the complete browser request source audit.",
+      "open": "Independent tax review and final general 2026 Form 1040 instructions. Official filing is deferred."
+    },
     "dec04OhioJointCompletedWageEstimate": {
       "scope": "Ordinary 2026 full-year Ohio joint residents with no dependents, one W-2 per spouse and confirmed exemption from Ohio school district income tax. The current source confirmation and actual post-year observation are required.",
       "selfHost": {

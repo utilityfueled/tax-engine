@@ -7,10 +7,12 @@ Official filing and the IRS software source code are deferred. Protected
 Preview rehearsals use synthetic returns. Automatic production builds from
 `main` are disabled.
 
-- The simple 2026 single W-2 return reopened on hosted and self-hosted
-  rehearsals. Recent stock checks also reopened the side business, joint
-  education, HSA, Social Security, unemployment, homeowner, overtime,
-  domestic bank interest and joint qualified dividend estimates.
+- The simple 2026 single W-2 return and the standard-deduction estimate
+  for a single worker with two W-2s from different employers reopened
+  on hosted and self-hosted rehearsals. Recent stock checks also reopened
+  the side business, joint education, HSA, Social Security, unemployment,
+  homeowner, overtime, domestic bank interest and joint qualified
+  dividend estimates.
   A married couple with two W-2s and paid daycare and a head of household
   with employer-reimbursed daycare reopened their childcare estimates on
   protected Preview and self-hosted.
