@@ -203,6 +203,7 @@ scratch checkout was removed. The matching native Linux jobs are queued.
 | Single senior with wages and Social Security | Both distributions reopened $13,850 taxable benefits, $2,719 tax and $219 due. The estimate held when only the cached SSA-1099 was lost. | Final general Form 1040 instructions and independent tax review. |
 | Single worker with wages and unemployment | Both distributions reopened $2,500 unemployment, $2,323 tax, $2,250 withholding and $73 due. The estimate held when only the cached Form 1099-G was lost. | Final general Form 1040 instructions and independent tax review. |
 | Single homeowner with one W-2 | Both distributions reopened $22,175 itemized deductions, $1,291 tax and $291 due. An edit to the property-tax evidence held the estimate after a second reopen. | Final 2026 Schedule A and instructions, and independent tax review. |
+| Single W-2 worker with documented qualified overtime | Both distributions reopened a $1,000 deduction and $97 overpayment. Marking Code TT inaccurate held the estimate and showed W-2c guidance. | Final general Form 1040 instructions and independent tax review. |
 | Pennsylvania and Ohio | All three 2026 PA residency wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected Ohio full-year, part-year and nonresident 2026 wage drafts reopened from W-2 uploads on optimized self-host and protected Preview. Selected 2025 state family packets reopened. | Both final 2026 state packets and independent review. |
 | Full-year PA resident with an Ohio W-2 and erroneous Ohio withholding | Both distributions reopened a $50,000 reciprocal exclusion, $0 Ohio tax and $1,000 overpayment. Clearing withholding held the estimate. | The final 2026 Ohio packet and independent tax review. |
 | Release and AI | `ef8122fa5` passed unit, branch coverage, optimized build and managed Chromium checks. The generated inventory passed after `07ecaff2e`. The latest npm audits returned zero findings. The earlier `777ae51a5` ARM64 image passed paper, recovery, archive import and scanning. The December 4 offline AI check passed 232 tests. | Current native Linux evidence, final image advisory dispositions, remaining hosted qualification, independent held-out AI review and launch authorization. |
@@ -298,6 +299,13 @@ tests and four scoped spec references passed. The checkpoint links both
 receipts, the first local locator failure and the eight successful companion
 release checks. [IRS Publication 915](https://www.irs.gov/publications/p915).
 
+The combined exact check on `dd0f90ddd` passed 34,488 unit tests and
+reached 88.84% branch coverage against the 85% gate. The managed production
+Chromium run closed its server after 674 passes, two failures and five
+documented skips. The failed desktop and mobile Pennsylvania child-inventory
+tests flagged a private marker in a captured request. Release status remains
+open pending diagnosis and a passing exact check.
+
 ## December 4 reopened wages and unemployment estimate
 
 On `7668d07d9`, optimized self-host and protected Preview uploaded and
@@ -331,6 +339,20 @@ the completed local build scratch was removed after the reader check.
 [2026 IRS tax table](https://www.irs.gov/publications/p1040),
 [current Schedule A instructions](https://www.irs.gov/instructions/i1040sca),
 [2026 draft Schedule A](https://www.irs.gov/pub/irs-dft/f1040sa--dft.pdf).
+
+## December 4 reopened qualified overtime estimate
+
+Optimized self-host and protected Preview on `7668d07d9` reopened one
+worker's $35,000 wages, $1,000 qualified overtime deduction, $17,900
+taxable income, $1,903 tax and $97 overpayment after $2,000 withholding.
+The W-2 matched the upload. Marking Code TT inaccurate showed W-2c
+guidance and held the estimate after a second reopen. Both filing routes
+returned 404. Both disposable returns were removed and the protected
+session signed out. The first Preview receipt driver expected an
+ungrouped saved amount. It passed on the same deployment after the
+receipt check handled the grouped amount.
+[Final 2026 Schedule 1-A](https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf),
+[2026 IRS tax table](https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=4).
 
 ## December 4 ARM64 release rehearsal
 

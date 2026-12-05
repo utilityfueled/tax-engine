@@ -57,6 +57,7 @@
     "stockW2SocialSecurityOriginalEvidence": "activeContinuation.dec04StockW2SocialSecurityOriginal",
     "stockW2UnemploymentOriginalEvidence": "activeContinuation.dec04StockW2UnemploymentOriginalEstimate",
     "stockW2HomeownerEstimateEvidence": "activeContinuation.dec04StockW2HomeownerEstimate",
+    "stockW2OvertimeEstimateEvidence": "activeContinuation.dec04StockW2OvertimeEstimate",
     "ohioNonresidentProtectedEvidence": "activeContinuation.dec04OhioNonresidentW2ProtectedEstimate",
     "ohioPartYearProtectedEvidence": "activeContinuation.dec04OhioPartYearW2ProtectedEstimate",
     "ohioReciprocalEstimateEvidence": "activeContinuation.dec04StockOhioReciprocalEstimate",
@@ -595,6 +596,56 @@
       "releaseCompanions": {
         "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/companions.URQO5CWh/checks.txt",
         "sha256": "5e9daabeb4a36e8112d9e34cf4f0299712014f68206b539c53c31a1abd473507"
+      },
+      "combinedRelease": {
+        "unitPassed": 34488,
+        "documentedUnitSkips": 101,
+        "branchCoveragePercent": 88.84,
+        "branchGatePercent": 85,
+        "browserPassed": 674,
+        "browserFailed": 2,
+        "documentedBrowserSkips": 5,
+        "browserExit": 1,
+        "browserServerClosed": true,
+        "browserFinding": "Desktop and mobile Pennsylvania child-inventory tests detected a private marker in a captured request. The release check is open while the match is investigated.",
+        "managedBrowser": {
+          "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/browser.v0H6k7cB/test-results/rate-window-1796433108793-96597/summary.json",
+          "sha256": "5a8db1a19bd6be7271adbdaa022c835905372a04503b1472714d7fdd130eae32"
+        },
+        "unit": {
+          "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/unit.pYKG4sQm/unit.log",
+          "sha256": "5dfa47c4812b2077700aee51a4b5c3a4288c8619a874c62838539f47b82a8a4a"
+        },
+        "coverage": {
+          "file": ".local/upgrade-evidence/dec04-w2-ssa-estimate-original/coverage.TpN0z2Bj/coverage-summary.json",
+          "sha256": "18130bfee83cf3e30f75af51e3c20e5b7ea3300654166b5a4ca5d6b7592d2e1a"
+        }
+      },
+      "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
+    },
+    "dec04StockW2OvertimeEstimate": {
+      "source": "7668d07d9920f877f153c6b2a9db8b954ca5b512",
+      "scope": "2026 single wage earner, one uploaded W-2 with Box 12 Code TT and original employer documentation of the qualified FLSA premium.",
+      "result": "Both stock distributions reopened $35,000 wages, $16,100 standard deduction, $1,000 qualified overtime deduction, $17,900 taxable income, $1,903 tax and $97 overpayment after $2,000 withholding. Marking Code TT inaccurate displayed W-2c guidance and held the estimate after another reopen. The original W-2 stayed byte-identical, both private blanks returned 404, both synthetic returns were removed and the protected session signed out.",
+      "w2Sha256": "6690cc373a48ab4ec413c7f85151324454c9aa2780082f4aa0fc7c754bc2442f",
+      "authorities": [
+        "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
+        "https://www.irs.gov/pub/irs-prior/p1040--2026.pdf#page=4",
+        "https://www.irs.gov/instructions/i1040gi"
+      ],
+      "hostedDeployment": "dpl_GdUu5LGFhLo379uXigzeav2mfBxT",
+      "local": {
+        "file": ".local/upgrade-evidence/dec04-stock-overtime/optimized-local.VCqO1y7h/receipt.json",
+        "sha256": "26a6836fa08eaba5679ed5d12ad9889abf0fa77490daec67664c05ee5ff9e5de"
+      },
+      "preview": {
+        "file": ".local/upgrade-evidence/dec04-stock-overtime/hosted.rPBZwvJW/receipt.json",
+        "sha256": "57694e817a7aae0f6ebb3648a2ef12ee1fbc5011c588677caaf2ab2eed532036"
+      },
+      "firstPreviewAttempt": {
+        "file": ".local/upgrade-evidence/dec04-stock-overtime/hosted.pqpgEZRq/receipt.json",
+        "sha256": "fc3ae706be4bbb3d6d02b42650055c2c7ed38cbeaf9bb6c9f81472765552b567",
+        "reason": "The receipt driver expected an ungrouped amount in the saved worksheet. The same application passed after it compared the grouped amount correctly."
       },
       "open": "Final general IRS Form 1040 instructions and independent qualified review. Official filing is deferred."
     },
