@@ -298,8 +298,11 @@ export function supportsCompletedOhio2026WageEstimate(
       || (residency === 'full_year_resident' && w2s.length > 0 && (!hasPaWithholdingRefund || w2s.length === 1));
   }
 
+  const dependents = taxpayer.dependents;
+  const supportedJointDependents = dependents.length === 0 || (!hasPaWithholdingRefund && dependents.length === 2
+    && dependents.every(child => child.relationship === 'child' && child.qualifiesForCTC && child.ctcSsnEligible === true));
   return taxpayer.filingStatus === 'married_filing_jointly' && !!taxpayer.spouse
-    && taxpayer.dependents.length === 0 && owners?.length === 2 && w2s.length === 2
+    && supportedJointDependents && owners?.length === 2 && w2s.length === 2
     && (['primary', 'spouse'] as const).every(holder =>
       owners.some(owner => owner.accountHolder === holder && owner.status === 'full_year_resident')
       && w2s.some(w2 => w2.accountHolder === holder));

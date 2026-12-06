@@ -117,3 +117,25 @@ lines:
       exemptions 2 x 1,900 = 3,800; taxable 86,200; tax 332 + .0275 x 60,150 = 1,986.125 -> 1,986; no exemption credit;
       refund 514. Withdrawing a review answer clears the confirmation and the replay holds.
     testRef: "tests/apps/web/ohio-2026-household-guided.test.tsx::enters, saves and reopens the 2026 Ohio household draft for a single employee with one federal dependent"
+  - line: "guided-joint-two-children"
+    description: "Review a completed-year Ohio wage estimate for a full-year married couple with two claimed children"
+    formula: |
+      Use the existing ordinary employee method for adults under 65 filing jointly, with one current 2026 W-2
+      per spouse, two children claimed for the federal child tax credit with confirmed SSN eligibility,
+      both owners domiciled in Ohio all year, and
+      confirmed absence of residency in an Ohio taxing school district. Require the existing confirmed annual
+      payroll, federal dependent inventory and Ohio account records, observed after year end and no later
+      than today. Rounded federal AGI must reach the $70,244 joint federal EITC phaseout for three or more
+      children; federal income or credit sources that need a separate Ohio method remain held.
+      Under R.C. 5747.025 and H.B. 96, two W-2s of $50,000 each and two claimed children give four
+      exemptions of $1,900, leaving $92,400. Under R.C. 5747.02(A)(3)(c), $332 + 2.75% x ($92,400 - $26,050)
+      rounds to $2,157. Both spouses earned more than $500 of qualifying income, so the 5% joint credit
+      under R.C. 5747.05(E) rounds to $108. Tax is $2,049 and $2,500 withholding gives a $451 overpayment.
+      Reopening retains the estimate only while the current source confirmations agree with the dependents
+      and both originals. Missing or changed dependent proof and other dependent counts remain held for this
+      joint path. The existing no-dependent estimate remains available. Final Ohio forms are required for filing.
+    sources:
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.025"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.02"
+      - "https://codes.ohio.gov/ohio-revised-code/section-5747.05"
+    testRef: "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows and reopens a full-year Ohio joint wage estimate with two claimed children"

@@ -78,8 +78,12 @@ lines:
     formula: |
       In the ordinary 2026 Ohio employment section, make the existing completed
       estimate available to a single full-year resident with one W-2, and to
-      a joint return without dependents when both spouses are full-year
-      Ohio residents and each has exactly one W-2. Require the current wage,
+      a joint return when both spouses are full-year Ohio residents and each
+      has exactly one W-2. The joint estimate accepts no dependents or two
+      children claimed for the federal child tax credit with confirmed SSN
+      eligibility. The child path also requires the existing confirmed federal
+      dependent inventory and the $70,244 rounded federal AGI floor
+      in state/oh-2026-household-draft.yaml. Require the current wage,
       domicile, non-taxing school district and actual Ohio account records to
       qualify under the ordinary employee source and timing checks. Keep the
       existing post-year as-of and filing chronology, including the actual
@@ -95,4 +99,5 @@ lines:
     testRefs:
       - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows the full-year Ohio return balance separately from its recorded payment"
       - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows and reopens a full-year Ohio joint wage estimate with both source owners"
+      - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::shows and reopens a full-year Ohio joint wage estimate with two claimed children"
       - "tests/apps/web/ohio-2026-ordinary-employment.test.tsx::requires two full-year Ohio owners with separate W-2s for the joint estimate"

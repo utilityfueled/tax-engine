@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 // Spec: state/guided-ohio-2026-ordinary-employment.yaml
+// Spec: state/oh-2026-household-draft.yaml#guided-joint-two-children
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GuidedInterviewShell } from '@/components/guided-interview/guided-interview-shell';
 import { calculateOhio2026ReturnDraftFromSources } from '@/engine/state/oh-engine';
 import { buildTaxInputFromGuidedData } from '@/lib/guided-interview-bridge';
 import { buildSectionRoute, loadGuidedFlowState, saveGuidedFlowState, setInterviewTaxYear, validateSection } from '@/lib/guided-interview-flow';
-import { buildGuidedOhio2026OrdinaryEmployment, supportsCompletedOhio2026WageEstimate } from '@/lib/guided-ohio-2026-ordinary-employment';
+import { buildGuidedOhio2026OrdinaryEmployment, confirmGuidedOhio2026OrdinaryEmployment, supportsCompletedOhio2026WageEstimate } from '@/lib/guided-ohio-2026-ordinary-employment';
 import { confirmGuidedOhioPaymentFacts, emptyOhioPaymentDraft } from '@/lib/guided-ohio-payment-facts';
 import { confirmGuidedOhioResidencyFacts, emptyOhioResidencyOwner } from '@/lib/guided-ohio-residency-facts';
 import { confirmGuidedW2StateLocalSources } from '@/lib/guided-w2-state-local-facts';
@@ -13,7 +14,7 @@ import { computeGuidedPreviewOutcome } from '@/lib/guided-preview-compute';
 import { TaxYearInputSchema } from '@/models/inputs';
 import { ohio2026OrdinaryFixture } from '../../fixtures/oh-2026-ordinary-return';
 import { stateOriginalsReviewWorkspace } from '../../fixtures/guided-state-originals';
-import { completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
+import { completeDependent, completeW2Entry, startCompleteInterview } from '../../guided-interview/complete-facts';
 import { required } from '../../fixtures/guided-pa-ordinary-panels';
 import { mountGuidedPanel } from './guided-panel-dom';
 
@@ -34,7 +35,7 @@ afterEach(() => {
   HTMLElement.prototype.scrollTo = scrollTo;
 });
 
-function fixture(status: typeof statuses[number], joint = false, wages = '50000.25') {
+function fixture(status: typeof statuses[number], joint = false, wages = '50000.25', twoChildren = false) {
   const packet = ohio2026OrdinaryFixture(status, wages, status === 'full_year_resident' ? wages : '20000.10', joint);
   const state = startCompleteInterview({ filingStatus: joint ? 'mfj' : 'single', stateCode: 'OH', incomeTypes: ['w2-wages'], lifeEvents: [] }, 2026);
   const person = packet.input.taxpayer.primary;
@@ -44,6 +45,13 @@ function fixture(status: typeof statuses[number], joint = false, wages = '50000.
     stateResidency: status === 'full_year_resident' ? 'full-year' : status === 'part_year_resident' ? 'part-year' : 'nonresident',
   });
   if (joint) Object.assign(required(personal.spouse), required(packet.input.taxpayer.spouse));
+  if (twoChildren) {
+    personal.dependentCount = '2';
+    personal.dependents = [
+      { ...completeDependent, firstName: 'Rowan', lastName: person.lastName, ssn: '900-70-0911' },
+      { ...completeDependent, firstName: 'Cameron', lastName: person.lastName, ssn: '900-70-0912', dateOfBirth: '2018-04-09' },
+    ];
+  }
   const entries = packet.input.w2s.map(w2 => ({
     ...completeW2Entry, sourceTaxYear: '2026', accountHolder: w2.accountHolder, employerName: w2.employer.name, employerEin: w2.employer.ein,
     wages: w2.wages, federalWithheld: w2.federalWithheld, socialSecurityWages: w2.socialSecurityWages,
@@ -98,15 +106,16 @@ function open(workspace: ReturnType<typeof fixture>['workspace'], resumeSectionI
   return mountGuidedPanel(<GuidedInterviewShell workspace={workspace} onExitGuided={() => {}} resumeSectionId={resumeSectionId} />);
 }
 
-async function enter(dom: Awaited<ReturnType<typeof open>>, employment: ReturnType<typeof fixture>['employment']) {
+async function enter(dom: Awaited<ReturnType<typeof open>>, employment: ReturnType<typeof fixture>['employment'], hasDependents = false) {
   await dom.click('Add ordinary Ohio employment originals');
   expect(dom.control('Ohio employment source reference').value).toBe('');
   await dom.change('Ohio employment source reference', 'Fictional complete Ohio employment file');
   for (const label of [
     'All actual income and adjustment originals included', 'No other income or federal adjustments', 'No Ohio additions or deductions',
-    'No qualifying children for the earned income credit', 'No other Ohio nonrefundable credit sources',
+    'No other Ohio nonrefundable credit sources',
     'No other state tax on Ohio resident income', 'No other payments or refundable credits',
   ]) await dom.change(label, 'true');
+  if (!hasDependents) await dom.change('No qualifying children for the earned income credit', 'true');
   await addEmployer(dom, employment);
 }
 
@@ -371,6 +380,92 @@ it('shows and reopens a full-year Ohio joint wage estimate with both source owne
     expect(() => replay(saved(workspace))).toThrow('Explicitly confirm');
   } finally {
     await reopened.dispose();
+  }
+});
+
+it('shows and reopens a full-year Ohio joint wage estimate with two claimed children', async () => {
+  const { state, workspace, employments } = fixture('full_year_resident', true, '50000', true);
+  expect(saveGuidedFlowState(window.localStorage, workspace.id, state)).toBe(true);
+  const dom = await open(workspace);
+  try {
+    await enter(dom, required(employments[0]), true);
+    await addEmployer(dom, required(employments[1]));
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(dom.container.querySelector(completedEstimateRegion)).toBeNull();
+    expect(dom.container.querySelector(region)?.textContent).toContain('Confirm the dependents claimed on the federal return');
+
+    await dom.change('Ohio federal dependents source reference', 'Fictional 2026 federal return, both children');
+    await dom.change('All 2 dependents are claimed on the federal return', 'true');
+    await dom.change('No other federal dependents', 'true');
+    await dom.click('Confirm ordinary Ohio employment originals');
+    expect(dom.container.querySelector(region)?.textContent).toContain('Ohio employment originals confirmed.');
+
+    const result = calculateOhio2026ReturnDraftFromSources(replay(saved(workspace)));
+    expect(result).toMatchObject({ calculationStatus: 'incomplete', filingQualified: false });
+    expect(result.exemptions.toFixed()).toBe('7600');
+    expect(result.refund.toFixed()).toBe('451');
+
+    await dom.click(completedEstimateButton);
+    const output = dom.container.querySelector(completedEstimateRegion)?.textContent;
+    expect(output).toContain('Ohio income tax before credits$2,157');
+    expect(output).toContain('Ohio joint filing credit$108');
+    expect(output).toContain('Estimated Ohio income tax$2,049');
+    expect(output).toContain('Ohio withholding$2,500');
+    expect(output).toContain('Estimated overpayment$451');
+    expect(output).toContain('The 2026 Ohio return requires final state forms.');
+  } finally {
+    await dom.dispose();
+  }
+
+  const reopened = await open(workspace);
+  try {
+    await reopened.click(completedEstimateButton);
+    expect(reopened.container.querySelector(completedEstimateRegion)?.textContent).toContain('Estimated overpayment$451');
+    await reopened.change('No other federal dependents', 'false');
+    expect(reopened.container.querySelector(completedEstimateRegion)).toBeNull();
+    expect(() => replay(saved(workspace))).toThrow('Explicitly confirm');
+    await reopened.change('No other federal dependents', 'true');
+    await reopened.click('Confirm ordinary Ohio employment originals');
+    await reopened.click(completedEstimateButton);
+    expect(reopened.container.querySelector(completedEstimateRegion)?.textContent).toContain('Estimated overpayment$451');
+  } finally {
+    await reopened.dispose();
+  }
+
+  const current = saved(workspace);
+  const originalInput = TaxYearInputSchema.parse(buildTaxInputFromGuidedData(current));
+  const currentOhio = required(current.sectionData['state-return']);
+  const { dependents } = originalInput.taxpayer;
+  const owners = currentOhio.ohioResidency?.owners;
+  expect(supportsCompletedOhio2026WageEstimate({ ...originalInput,
+    taxpayer: { ...originalInput.taxpayer, dependents: dependents.slice(0, 1) },
+  }, owners)).toBe(false);
+  expect(supportsCompletedOhio2026WageEstimate({ ...originalInput,
+    taxpayer: { ...originalInput.taxpayer, dependents: dependents.map(child => ({ ...child, ctcSsnEligible: undefined })) },
+  }, owners)).toBe(false);
+  const withForeignInterest = { ...originalInput,
+    form1099Int: [{ taxYear: 2026, payer: 'Fictional Foreign Bank', interestIncome: '250', foreignTaxPaid: '10', foreignCountry: 'Canada' }],
+  };
+  const recheckedOhio = { ...currentOhio,
+    ohioResidency: confirmGuidedOhioResidencyFacts(withForeignInterest, currentOhio.ohioResidency),
+    ohioPayments: confirmGuidedOhioPaymentFacts(withForeignInterest, currentOhio.ohioPayments),
+  };
+  expect(() => confirmGuidedOhio2026OrdinaryEmployment(withForeignInterest, recheckedOhio, required(currentOhio.ohio2026OrdinaryEmployment)))
+    .toThrow('retained other originals require their separate actual method');
+
+  const personal = await open(workspace, 'personal-info');
+  try {
+    await personal.click('Remove dependent 2');
+    expect(required(saved(workspace).sectionData['personal-info']).dependentCount).toBe('1');
+  } finally {
+    await personal.dispose();
+  }
+  const edited = await open(workspace);
+  try {
+    expect(edited.container.querySelector(completedEstimateRegion)).toBeNull();
+    expect(buildTaxInputFromGuidedData(saved(workspace))).toBeNull();
+  } finally {
+    await edited.dispose();
   }
 });
 
