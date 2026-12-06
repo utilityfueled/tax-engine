@@ -488,13 +488,23 @@
     "receiptSha256": "61dd3c2bd91d7dcef1d0653b3ea8d76c624c0474652dbe0d93fda67827855c12",
     "officialIndexFollowUp": {
       "observedDate": "2026-12-05",
+      "federalDraftInstructions": {
+        "currentInstructionYear": 2025,
+        "draftInstructionYear": 2026,
+        "draftResponseStatus": 200,
+        "form1040": "https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf",
+        "form2441": "https://www.irs.gov/pub/irs-dft/i2441--dft.pdf",
+        "result": "Both draft PDFs print 2026 and have an IRS draft watermark. The current instruction PDFs and HTML at the IRS form landing pages still print 2025. Both tested 2026 prior-year PDF addresses returned 404."
+      },
       "pennsylvaniaAnnualReturn": {
         "url": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax",
         "result": "The primary PA-40 download links identify the 2025 return."
       },
       "ohioAnnualInstructions": {
         "url": "https://tax.ohio.gov/individual/resources/individualincome",
-        "result": "The department announced draft 2026 individual and school district instructions on November 13."
+        "namedAnnual2026Booklet": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/ohio_individual/individual/2026/it1040-booklet.pdf",
+        "namedAnnual2026BookletStatus": 404,
+        "result": "The official alert indexed the November 13 release of draft 2026 individual and school district instructions. A direct catalog and alert check returned 404 from this environment. The official draft PDF returned 200, prints 2026 and says it is subject to change until January 2027."
       },
       "ohio2026EstimateRate": {
         "url": "https://tax.ohio.gov/individual/who-must-file/whats-new",
