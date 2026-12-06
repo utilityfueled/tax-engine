@@ -176,3 +176,27 @@ no provider request. Google project access, the timeout's authoritative
 settlement and independently reviewed held-out results remain pending. See
 [current status](upgrade-2026-current-status.md) for the later accounting
 evidence. The approved request-policy and price-table digests are preserved.
+
+## December 5 public-source recheck
+
+OpenAI still schedules retirement of `gpt-5-mini` and
+`gpt-5-mini-2025-08-07` for December 11, 2026. Its current deprecation
+table suggests `gpt-6.1-terra`. Terra is an evaluation candidate. Its
+public Standard rates per million tokens are $1 input, $5 output and
+$0.05 cache read. GPT-6 Luna is listed under `gpt-6-luna`. The pricing
+table lists the same Standard $2 input, $10 output and $0.10 cache read
+for `gpt-6.1-sol` and `gpt-6.2-sol`. Existing approved evaluations and
+application routing retain their pinned model IDs.
+[OpenAI deprecations](https://developers.openai.com/api/docs/deprecations#2026-06-11-gpt-5-and-o3-model-deprecations) ·
+[OpenAI models](https://developers.openai.com/api/docs/models) ·
+[OpenAI pricing](https://developers.openai.com/api/docs/pricing) ·
+[GPT-6.1 Terra model and rates](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
+
+Gemini 3.8 Flash's Standard paid text rates remain $0.75 input, $3.75
+output and $0.075 cache read through December 31, then $1.50, $7.50 and
+$0.15 from January 1. Google's deprecations table lists `gemini-3-flash-preview`
+without a scheduled shutdown date. This public-source check made no paid
+requests. Account availability, independent evaluation and model promotion
+still require their own evidence.
+[Google pricing](https://aistudio.google.com/docs/pricing#gemini-3.8-flash) ·
+[Google deprecations](https://aistudio.google.com/docs/deprecations).
