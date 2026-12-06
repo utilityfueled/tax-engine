@@ -10,9 +10,37 @@ serve as test evidence for the amounts and their placement on the forms.
 
 These cases use fictional records. The stock self-hosted app and protected
 Preview produced the same estimates after saving and reopening each case.
-Each W-2 case also recovered its exact original from an encrypted backup.
+Where noted, the case also recovered its exact original from an encrypted
+backup.
 Independent tax signoff is pending.
 [Evidence and exact source](upgrade-2026-checkpoint.json)
+
+**Single worker with two W-2s and bank interest.** A single filer with no
+dependents, adjustments or credits has $55,000 in regular wages, $250 of
+taxable domestic bank interest and $4,400 in federal withholding. The
+$16,100 standard deduction leaves $39,150 taxable. The Single table row for
+$39,150 through less than $39,200 gives $4,453 tax and $53 due. Please
+confirm the Form 1040 placement and tax table boundary. Both distributions
+reopened at these amounts. Each missing or replaced original held the
+estimate. Self-host uploaded all three originals, and Preview seeded the
+fictional originals before its ordinary confirmation and reopen.
+[2026 standard deduction](https://www.irs.gov/irb/2025-45_IRB) ·
+[Final 2026 tax table](https://www.irs.gov/pub/irs-pdf/p1040.pdf#page=7).
+
+**Full-year Pennsylvania joint filers with one earner.** A married couple
+with no children confirms one $14,124.60 W-2, $433.63 withheld, no wages for
+the other spouse all year, and no other income. Both confirm the Schedule SP
+claimant facts. Whole-dollar amounts are $14,125 in compensation and $434
+withheld. The proposed result applies the 3.07% rate for $434 gross tax and
+50% Tax Forgiveness for $217 net tax and $217 overpaid before the pending
+Working Pennsylvanians Tax Credit. Please confirm the married eligibility
+income table, rounding sequence and claimant requirements. For the separate
+two-earner case, please confirm that the federal joint credit limit rules
+out the Pennsylvania credit only with both confirmed fully taxable federal
+wage amounts totaling at least $70,244, and that $70,243.99 stays pending.
+[Pennsylvania Tax Forgiveness Guide](https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness) ·
+[State credit guidance](https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit) ·
+[Federal phaseout](https://www.irs.gov/irb/2025-45_IRB).
 
 **Ohio resident working in Pennsylvania.** The full-year Ohio resident is
 single, has no dependents and cannot be claimed as a dependent. All
